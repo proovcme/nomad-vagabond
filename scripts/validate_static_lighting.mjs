@@ -13,6 +13,10 @@ const {bakeTargets,refineBakeSurface,geometryKey,sceneTriangles,buildBakeBVH,bak
 const engine=new B.NullEngine(),scene=new B.Scene(engine);scene.useRightHandedSystem=true;
 const cam=new B.FreeCamera('validationCamera',new B.Vector3(0,60,100),scene);scene.activeCamera=cam;
 const world=new SkyArchipelagoWorld(scene,'AETHER-742'),base=new AsteroidBase(scene,742);world.registerVagabondBase(base);
+for(const id of ['vag_vista_ne','vag_vista_nw']){
+ const coast=scene.getTransformNodeByName('satelliteIslandNode_'+id);
+ assert.equal(coast.parent,world.shatteredFieldRoot,'inhabited islands must stay with the archipelago when the cruiser departs');
+}
 const previewScene=new B.Scene(engine);
 previewScene.activeCamera=new B.FreeCamera('previewCamera',new B.Vector3(0,60,100),previewScene);
 const previewWorld=new SkyArchipelagoWorld(previewScene,'AETHER-742','sunset','low',{menuPreview:true});

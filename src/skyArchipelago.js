@@ -729,7 +729,7 @@ function applyWorldRockUVs(mesh, ox, oy, oz, sx, sz, tileSize = 12.0) {
   mesh.setVerticesData(BABYLON.VertexBuffer.UVKind, uvs, true);
 }
 
-export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null) {
+export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, archipelagoRoot = null) {
   if (!asteroidBase || !asteroidBase.group) return;
   const rockMat = makeTerrainPBRMaterial(scene, 'vagabondRockPBR', 'aerial_rocks_02', 1, 1, '#8c8a84');
   applyRockProjection(rockMat, scene, 'military');
@@ -1373,14 +1373,14 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null) {
   // Scenic European islands in the background vista behind the 234m cruiser (White Cliffs of Dover + Continental Sky-City!)
   const vistaDover = buildSatelliteIsland(scene, {
     id: 'vag_vista_nw', seed: 'VAG-SAT-1', radiusX: 26, radiusZ: 22, depth: 32, scaleY: 1.38,
-    style: 'forest', parent: asteroidBase.group, pos: [-195.0, 52.0, 175.0], rot: [0.04, 0.6, 0.04],
+    style: 'forest', parent: archipelagoRoot, pos: [-195.0, 87.0, 175.0], rot: [0.04, 0.6, 0.04],
     trees: [{ file: 'pine_hero.glb', x: -12, z: 6, s: 1.15, r: 0.4 }, { file: 'fir_medium.glb', x: 10, z: -8, s: 1.0, r: 1.5 }, { file: 'coastal_alder.glb', x: -8, z: -10, s: 1.05, r: 2.3 }], shadowGen,
   });
   buildDoverCliffVillage(scene, vistaDover.node, vistaDover.island, 26, 22);
 
   const vistaParis = buildSatelliteIsland(scene, {
     id: 'vag_vista_ne', seed: 'VAG-SAT-2', radiusX: 24, radiusZ: 20, depth: 28, scaleY: 1.32,
-    style: 'forest', parent: asteroidBase.group, pos: [65.0, 38.0, 195.0], rot: [-0.04, 1.8, 0.04],
+    style: 'forest', parent: archipelagoRoot, pos: [65.0, 73.0, 195.0], rot: [-0.04, 1.8, 0.04],
     trees: [{ file: 'fir_medium.glb', x: -11, z: 8, s: 1.1, r: 1.2 }, { file: 'pine_hero.glb', x: 11, z: -8, s: 1.05, r: 2.1 }], shadowGen,
   });
   buildContinentalSkyCity(scene, vistaParis.node, vistaParis.island, 24, 20);
@@ -2931,7 +2931,7 @@ export class SkyArchipelagoWorld {
     asteroidBase.targetPlanet = null;
     asteroidBase.group.position.set(0, 35, 0);
     asteroidBase.prevPos.copyFrom(asteroidBase.group.position);
-    enhanceVagabondIsland(asteroidBase, this.scene, this.shadowGenerator);
+    enhanceVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
     if (this.industrialIsland && this.forestIsland) {
       this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland);
     }

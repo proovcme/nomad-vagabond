@@ -522,8 +522,11 @@ if (shotMode && worldMode === 'sky') {
     camera.position.copyFrom(vPos).addInPlaceFromFloats(-117,-44,-88);
     camera.setTarget(vPos.add(new BABYLON.Vector3(-45,-9,0)));camera.fov=.97;
   } else if (shotMode === 'arch_poster') {
+    // Frame the escort over open air, looking back toward the inhabited archipelago.
+    vPos.set(-520,144,-65);
+    asteroidBase.prevPos.copyFrom(vPos);
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-204,-55,-110));
+    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-194,-35,-108));
     const target = vPos.add(new BABYLON.Vector3(-58, 9, 0));
     camera.setTarget(target);
     camera.fov = .80;
