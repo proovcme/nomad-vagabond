@@ -23,8 +23,8 @@ export const references = [
     "category": "Авиация",
     "title": "USS Macon · воздушный ангар",
     "date": "1933",
-    "source": "National Museum of the U.S. Navy",
-    "url": "https://www.history.navy.mil/content/history/museums/nmusn/explore/photography/aircraft-us/aircraft-usn-m/uss-macon-zrs-5.html",
+    "source": "Smithsonian National Air and Space Museum",
+    "url": "https://airandspace.si.edu/stories/editorial/how-airship-became-flying-aircraft-carrier",
     "article": "Жёсткий дирижабль впервые поднялся в апреле 1933 года. Он брал на борт небольшие самолёты, которые цеплялись за выдвижную трапецию и поднимались в ангар.",
     "note": "Для парящих конструкций интересны видимые места подвеса и соотношение размеров оболочки и оборудования. Наши подвесные мосты — фантазия мира игры.",
     "gallery": [
