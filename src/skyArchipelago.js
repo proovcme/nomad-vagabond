@@ -2221,6 +2221,7 @@ export class SkyArchipelagoWorld {
     this.refuelNodes = [];
     this.geysers = [];
     this.islands = [];
+    this.woodlandIslands = [];
     this.cloudClusters = [];
     this.cloudSeaMats = [];
     this.skyMat = null;
@@ -2658,7 +2659,6 @@ export class SkyArchipelagoWorld {
       });
     }
 
-    this.woodlandIslands=[];
     for(const site of [
       {id:'CedarLake',pos:[350,62,116],rx:67,rz:51,water:[-7,4,26,14,.7],granite:true},
       {id:'AmberLake',pos:[1095,80,-310],rx:61,rz:54,water:[5,-2,16,23,2.8],granite:false},

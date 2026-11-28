@@ -13,6 +13,12 @@ const {bakeTargets,refineBakeSurface,geometryKey,sceneTriangles,buildBakeBVH,bak
 const engine=new B.NullEngine(),scene=new B.Scene(engine);scene.useRightHandedSystem=true;
 const cam=new B.FreeCamera('validationCamera',new B.Vector3(0,60,100),scene);scene.activeCamera=cam;
 const world=new SkyArchipelagoWorld(scene,'AETHER-742'),base=new AsteroidBase(scene,742);world.registerVagabondBase(base);
+const previewScene=new B.Scene(engine);
+previewScene.activeCamera=new B.FreeCamera('previewCamera',new B.Vector3(0,60,100),previewScene);
+const previewWorld=new SkyArchipelagoWorld(previewScene,'AETHER-742','sunset','low',{menuPreview:true});
+previewWorld.updateStreaming(cam.position);
+assert.equal(previewWorld.woodlandIslands.length,0);
+previewScene.dispose();
 const {animateLiftPropellers}=await import('../src/props/liftPropellers.js');
 const drive=base.liftDrive;
 assert.equal(drive.rotors.length,6);
