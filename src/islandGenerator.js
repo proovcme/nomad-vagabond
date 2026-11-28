@@ -1,3 +1,4 @@
+import { lakeDistance } from './props/woodlandLakes.js';
 import { fractureGeometry, cliffMaterial } from './props/railViaduct.js';
 import { paintMillFields } from './props/millFields.js';
 import { riverX, riverLevel } from './props/cascade.js';
@@ -76,6 +77,12 @@ export function generateIslandGeometry(options = {}) {
       h = topY + (terrace + quarryScarp) * (1 - apron) + hills * 0.6;
       // Flat building apron and a lower outer loading shelf.
       h = h * (1 - apron) + topY * apron;
+    }
+    if(options.lake){
+      const lake=options.lake, d=lakeDistance(x,z,lake);
+      const blend=smooth(1.04,1.75,d);
+      const bed=lake.level+Math.max(-4.8,(d-1)*10.5);
+      h=bed*(1-blend)+Math.max(lake.level+.85,h)*blend;
     }
     // Crisp cliff rim edge without a saucer lip or rounded dome
     h -= smooth(0.96, 1.025, r) * 0.45;
@@ -353,7 +360,11 @@ export function buildGeneratedIsland(scene, options = {}) {
     return mesh;
   });
   meshes[1].metadata = { ...meshes[1].metadata, turfEdge: { material: topMat, width: geometry.radiusX * 2.4, depth: geometry.radiusZ * 2.4 } };
-  const readyPromise = bakeTerrainTexture(scene, geometry, topMat, options.millFields).catch(error => console.warn('Terrain texture bake unavailable; keeping vertex-painted PBR terrain.', error));
+  if(options.lake){
+    topMat.albedoTexture=new BABYLON.Texture('./assets/textures/nomad/woodland-floor.webp',scene);
+    topMat.albedoTexture.uScale=topMat.albedoTexture.vScale=2.6;
+  }
+  const readyPromise = options.lake ? Promise.resolve() : bakeTerrainTexture(scene, geometry, topMat, options.millFields).catch(error => console.warn('Terrain texture bake unavailable; keeping vertex-painted PBR terrain.', error));
   return {terrain:meshes[0], rock:meshes[1], getHeight:geometry.getHeight, contains:geometry.contains, bounds:geometry.bounds,
     readyPromise, seed:geometry.seed, geometry,
     diagnostics:{meshes:2, triangles:(geometry.top.indices.length+geometry.rock.indices.length)/3, vertices:(geometry.top.positions.length+geometry.rock.positions.length)/3, textureSources:3},

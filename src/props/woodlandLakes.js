@@ -1,0 +1,83 @@
+// Both the terrain and water sample this shoreline in island-local coordinates.
+export function shoreRadius(a, lake) {
+  return 1+.13*Math.cos(3*a+lake.phase)+.08*Math.sin(2*a-lake.phase)+.06*Math.cos(5*a+.7);
+}
+export function lakeDistance(x,z,lake) {
+  const u=(x-lake.x)/lake.rx, v=(z-lake.z)/lake.rz;
+  return Math.hypot(u,v)/shoreRadius(Math.atan2(v,u),lake);
+}
+
+function waterMaterial(scene){
+  const B=BABYLON,name='woodlandLakeWater',existing=scene.getMaterialByName(name);
+  if(existing)return existing;
+  const mat=new B.ShaderMaterial(name,scene,{
+    vertexSource:`precision highp float;
+    attribute vec3 position; attribute vec4 color;
+    uniform mat4 worldViewProjection; varying vec2 p; varying vec3 tint;
+    void main(){p=position.xz;tint=color.rgb;gl_Position=worldViewProjection*vec4(position,1.);}`,
+    fragmentSource:`precision highp float;
+    varying vec2 p; varying vec3 tint; uniform float time;
+    void main(){
+      float swell=sin(p.y*.24+p.x*.11+time*.64)+.42*sin(p.x*.57-p.y*.12-time*.38);
+      float crest=sin(p.y*2.8+p.x*.19+1.6*swell+time*.98);
+      float glint=smoothstep(.86,.99,crest)*smoothstep(.45,1.20,swell);
+      gl_FragColor=vec4(tint+vec3(.31,.30,.22)*glint+.016*swell,1.);
+    }`
+  },{attributes:['position','color'],uniforms:['worldViewProjection','time']});
+  mat.onBindObservable.add(()=>mat.setFloat('time',scene.metadata?.windTime??0));
+  return mat;
+}
+
+export function fillWoodlandLake(scene,root,lake) {
+  const B=BABYLON,mesh=new B.Mesh('water_'+root.name,scene),vd=new B.VertexData();
+  vd.positions=[lake.x,lake.level,lake.z];vd.colors=[.095,.36,.43,1];vd.indices=[];
+  const count=84;
+  for(const [ring,r] of [.5,.82,.96,1.06].entries()){
+    for(let i=0;i<count;i++){
+      const a=i*Math.PI*2/count,s=r*shoreRadius(a,lake);
+      vd.positions.push(lake.x+lake.rx*Math.cos(a)*s,lake.level,lake.z+lake.rz*Math.sin(a)*s);
+      const sand=Math.max(0,(r-.55)*1.9);
+      vd.colors.push(.095+.23*sand,.36+.30*sand,.43+.16*sand,1);
+      const k=1+ring*count+i,next=1+ring*count+(i+1)%count;
+      if(ring)vd.indices.push(k-count,k,next,k-count,next,next-count);
+      else vd.indices.push(0,k,next);
+    }
+  }
+  vd.applyToMesh(mesh);mesh.parent=root;mesh.material=waterMaterial(scene);mesh.isPickable=false;
+  return mesh;
+}
+
+export function woodlandTrees(island,lake){
+  let seed=island.seed;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const {radiusX:rx,radiusZ:rz}=island.geometry,trees=[];
+  for(let i=0;i<780 && trees.length<94;i++){
+    const x=(rand()*2-1)*rx,z=(rand()*2-1)*rz,bank=lakeDistance(x,z,lake);
+    if(bank<1.14 || !island.contains(x,z,.12))continue;
+    // Leave a winding sunlit meadow at the lake mouth and a gap between the two woods.
+    if(z>lake.z+3 && Math.abs(x-lake.x-5*Math.sin(z*.12))<rx*.25)continue;
+    const grove=Math.sin(x*.092+lake.phase)+.70*Math.cos(z*.13-x*.031);
+    if(grove<-.50 || trees.some(t=>Math.hypot(t.x-x,t.z-z)<3.7))continue;
+    const file=bank<1.55 || rand()<.36?'coastal_alder.glb':rand()<.54?'pine_hero.glb':'fir_medium.glb';
+    trees.push({x,z,file,scale:.64+rand()*.70,rotation:rand()*Math.PI*2});
+  }
+  return trees;
+}
+
+export function shadeForestFloor(island,lake,trees){
+  const top=island.geometry.top, shaded=top.colors.slice();
+  for(let i=0;i<top.positions.length;i+=3){
+    const x=top.positions[i],z=top.positions[i+2],k=i/3*4;
+    let cover=0;
+    for(const tree of trees){
+      const dx=x-tree.x-1.25*tree.scale,dz=z-tree.z+.6*tree.scale;
+      const distance2=(dx*dx+dz*dz)/(tree.scale*tree.scale);
+      cover=Math.max(cover,Math.max(0,1-distance2/15));
+    }
+    const bank=Math.max(0,1-4.1*Math.abs(lakeDistance(x,z,lake)-1.04));
+    shaded[k]*=(1-.48*cover)*(1+.12*bank);
+    shaded[k+1]*=(1-.43*cover)*(1-.08*bank);
+    shaded[k+2]*=1-.48*cover;
+  }
+  island.terrain.setVerticesData('color',shaded);
+}

@@ -509,6 +509,11 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(BABYLON.Vector3.Zero());
     }
     camera.fov=.86;
+  } else if (shotMode === 'arch_lake') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const shore=world.woodlandIslands[0].root.position;
+    camera.position.copyFrom(shore).addInPlaceFromFloats(50,48,94);
+    camera.setTarget(shore.add(new BABYLON.Vector3(-4,1,0)));camera.fov=.93;
   } else if (shotMode === 'arch_crags') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     camera.position.set(-147,71,13);camera.setTarget(new BABYLON.Vector3(-131,55,73));camera.fov=.96;

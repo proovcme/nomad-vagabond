@@ -87,6 +87,18 @@ function orientation(mesh){
 const loose=world.floatingOrbiters.filter(({node})=>node.name.startsWith('driftingCrag'));
 assert.equal(loose.length,13);
 assert(loose.every(({node,orbitSpeed})=>node.checkCollisions && !node.getChildren().length && orbitSpeed>0));
+const {lakeDistance,shoreRadius}=await import('../src/props/woodlandLakes.js');
+assert.equal(world.woodlandIslands.length,2);
+for(const {lake,island,water,trees} of world.woodlandIslands){
+ assert(island.getHeight(lake.x,lake.z)<lake.level-3);
+ assert(trees.length>=65 && trees.every(t=>lakeDistance(t.x,t.z,lake)>1.1 && island.contains(t.x,t.z,.1)));
+ assert(water.getVerticesData('position').every((v,i)=>i%3!==1 || Math.abs(v-lake.level)<1e-5));
+ for(let i=0;i<64;i++){
+  const a=i*Math.PI/32,r=shoreRadius(a,lake);
+  const bed=f=>island.getHeight(lake.x+f*r*lake.rx*Math.cos(a),lake.z+f*r*lake.rz*Math.sin(a));
+  assert(bed(.93)<lake.level && bed(1.08)>lake.level,'lake escapes the terrain basin');
+ }
+}
 const granite=scene.getMaterialByName('jointedRoseGranite');
 assert(granite.albedoTexture.url.endsWith('rose-granite.webp'));
 assert(loose.some(({node})=>node.material===granite));

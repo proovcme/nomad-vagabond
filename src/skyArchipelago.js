@@ -1,3 +1,4 @@
+import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodlandLakes.js';
 import { cliffMaterial, headland } from './props/railViaduct.js';
 import { addDriftingCrags } from './props/driftingCrags.js';
 import { animateLiftPropellers } from './props/liftPropellers.js';
@@ -2657,6 +2658,30 @@ export class SkyArchipelagoWorld {
       });
     }
 
+    this.woodlandIslands=[];
+    for(const site of [
+      {id:'CedarLake',pos:[350,62,116],rx:67,rz:51,water:[-7,4,26,14,.7],granite:true},
+      {id:'AmberLake',pos:[1095,80,-310],rx:61,rz:54,water:[5,-2,16,23,2.8],granite:false},
+    ]){
+      const root=new BABYLON.TransformNode(site.id,this.scene);
+      root.parent=this.shatteredFieldRoot;root.position.set(...site.pos);
+      const [x,z,rx,rz,phase]=site.water,lake={x,z,rx,rz,phase,level:1.4};
+      const island=buildGeneratedIsland(this.scene,{seed:site.id,radiusX:site.rx,radiusZ:site.rz,depth:51,topY:5,
+        fractured:true,granite:site.granite,lake,parent:root});
+      island.terrain.name=site.id+'Meadow';island.rock.name=site.id+'Cliff';
+      makeSolid(island.terrain);makeSolid(island.rock);
+      const water=fillWoodlandLake(this.scene,root,lake),trees=woodlandTrees(island,lake);
+      shadeForestFloor(island,lake,trees);
+      const undergrowth=new BABYLON.TransformNode(site.id+'NearTrees',this.scene);
+      undergrowth.parent=root;
+      for(const [i,tree] of trees.entries()){
+        const parent=i%3===0?root:undergrowth;
+        instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',tree.file,parent,
+          new BABYLON.Vector3(tree.x,island.getHeight(tree.x,tree.z)-.12,tree.z),tree.scale,tree.rotation);
+      }
+      this.woodlandIslands.push({root,island,lake,water,trees,undergrowth});
+    }
+
     addDriftingCrags(this.scene,this.shatteredFieldRoot,this.floatingOrbiters);
 
     // 2. Multi-Root Marching-Tetrahedra Floating Rock Formations & Monoliths (same SDF technique & RockProjection shader as Vagabond!)
@@ -2984,6 +3009,10 @@ export class SkyArchipelagoWorld {
 
   updateStreaming(cameraPos) {
     if (!cameraPos) return;
+    for(const {root,undergrowth} of this.woodlandIslands){
+      const near=BABYLON.Vector3.DistanceSquared(cameraPos,root.getAbsolutePosition())<700*700;
+      if(undergrowth.isEnabled()!==near)undergrowth.setEnabled(near);
+    }
     for (const isl of this.islands) {
       if (!isl.detailNodes || !isl.group) continue;
       const dist = BABYLON.Vector3.Distance(cameraPos, isl.group.position);
