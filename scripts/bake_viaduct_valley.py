@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageOps
 root = Path(__file__).resolve().parents[1] / 'assets/textures/nomad'
 size = (1080, 504)
 grain = Image.open(root / 'painted-meadow-v3.jpg').convert('L').resize(size)
-atlas = ImageOps.colorize(grain, '#677748', '#96a357')
+atlas = ImageOps.colorize(grain, '#51784c', '#91a759')
 draw = ImageDraw.Draw(atlas)
 def point(x, z):
     return (round((x + 68)*6), round((42-z)*6))
@@ -14,7 +14,7 @@ for x in range(-68, 112, 18):
         if (x < 4 and z < 20) or (x == 4 and z < 0):
             continue
         ends = z+ (37 if z==-42 else 16)
-        ink = ['#aeb160','#d5ab60','#97a264','#bc9b5b'][(x//18+z)%4]
+        ink = ['#aeb160','#e5b35e','#799753','#b78b51'][(x//18+z)%4]
         draw.polygon([point(x,z),point(x+16,z),point(x+18,ends),point(x+2,ends)], fill=ink)
         for n in range(2,16,2):
             draw.line([point(x+n,z),point(x+n+2,ends)], fill='#b7a56b', width=2)

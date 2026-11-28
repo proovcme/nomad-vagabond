@@ -105,6 +105,14 @@ export function bridgeLift(scene,kind,scale,heading,base,materials,rotors) {
     if(kind==='balloon'){
       const z=x<30?-7:7,h=x<30?38:33;
       const skin=B.MeshBuilder.CreateLathe('bridgeGasCell',{shape:[[.02,-16],[2.2,-14.5],[4.1,-11],[5,-5],[5.1,3],[4.4,9],[2.7,13],[.04,16]].map(([r,y])=>new B.Vector3(r,y,0)),tessellation:20},scene);
+      const vertices=skin.getVerticesData(B.VertexBuffer.PositionKind);
+      const cloth=[];
+      for(let i=0;i<vertices.length;i+=3){
+        const sunlight=Math.max(0,Math.min(1,.5+vertices[i]/10));
+        if(Math.abs(vertices[i+1])>=14) cloth.push(.29,.39,.48,1);
+        else cloth.push(.72+.28*sunlight,.69+.31*sunlight,.63+.37*sunlight,1);
+      }
+      skin.setVerticesData(B.VertexBuffer.ColorKind,cloth);
       part('canvas',skin,x,h,z).rotation.z=Math.PI/2;
       for(const [dx,r] of [[-9,4.43],[3,5.04],[11,4.12]]){
         const belt=B.MeshBuilder.CreateTorus('belt',{diameter:2*r,thickness:.19,tessellation:24},scene);

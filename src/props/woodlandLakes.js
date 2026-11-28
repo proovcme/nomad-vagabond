@@ -30,14 +30,14 @@ function waterMaterial(scene){
 
 export function fillWoodlandLake(scene,root,lake) {
   const B=BABYLON,mesh=new B.Mesh('water_'+root.name,scene),vd=new B.VertexData();
-  vd.positions=[lake.x,lake.level,lake.z];vd.colors=[.095,.36,.43,1];vd.indices=[];
+  vd.positions=[lake.x,lake.level,lake.z];vd.colors=[.066,.35,.44,1];vd.indices=[];
   const count=84;
   for(const [ring,r] of [.5,.82,.96,1.06].entries()){
     for(let i=0;i<count;i++){
       const a=i*Math.PI*2/count,s=r*shoreRadius(a,lake);
       vd.positions.push(lake.x+lake.rx*Math.cos(a)*s,lake.level,lake.z+lake.rz*Math.sin(a)*s);
       const sand=Math.max(0,(r-.55)*1.9);
-      vd.colors.push(.095+.23*sand,.36+.30*sand,.43+.16*sand,1);
+      vd.colors.push(.066+.20*sand,.35+.34*sand,.44+.16*sand,1);
       const k=1+ring*count+i,next=1+ring*count+(i+1)%count;
       if(ring)vd.indices.push(k-count,k,next,k-count,next,next-count);
       else vd.indices.push(0,k,next);

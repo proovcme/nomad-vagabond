@@ -11,8 +11,8 @@ export class AirLine {
       m.roughness=.73; m.metallic=metallic; m.backFaceCulling=false;
       materials.set(name,m);
     };
-    paint('ivory','#f5dfa9'); paint('blue','#254052'); paint('red','#c3482c');
-    paint('glass','#407375',.32); paint('alloy','#b7b9a8',.55); paint('ochre','#dca451');
+    paint('ivory','#f9e4b9'); paint('blue','#203f60'); paint('red','#d04a31');
+    paint('glass','#39757c',.32); paint('alloy','#b7b9a8',.55); paint('ochre','#e7a648');
     for(const name of ['express','feeder','envelope']){
       paint(name,'#ffffff',name==='envelope'?.05:.19);
       const texture=new B.Texture('./assets/textures/nomad/airline-'+name+'.webp',scene,false,false);

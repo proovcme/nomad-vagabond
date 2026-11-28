@@ -86,7 +86,7 @@ export function finishRockHangar(scene, base, shadowGenerator, rockMasses) {
   sign('hangarTitleSign', 'АНГАР 01', [8.95,14.2,0], Math.PI/2);
   // A readable rear service bay gives the tunnel a real destination, not a black occluder.
   const servicePaint=new B.PBRMaterial('hangarRearServicePaint',scene);
-  servicePaint.albedoColor=B.Color3.FromHexString('#a89b88');servicePaint.metallic=.10;servicePaint.roughness=.86;
+  servicePaint.albedoColor=B.Color3.FromHexString('#478180');servicePaint.metallic=.10;servicePaint.roughness=.86;
   box('hangarRearServiceBody',[.60,2.4,6.2],[-37.65,4.65,10],servicePaint);
   box('hangarRearWorkbench',[1.05,.22,6.8],[-37.20,5.96,10],iron);
   for(const z of [-2.7,-.9,.9,2.7]) {

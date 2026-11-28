@@ -9,13 +9,13 @@ export function buildPortMachineWorks(scene, parent, steel, shadowGen) {
     m.roughness = roughness;
     return m;
   }
-  const stone = finish('portCastStone','#ecd4a6',.91);
-  const enamel = finish('portWorksEnamel','#225e62',.62,.12);
+  const stone = finish('portCastStone','#f4daac',.91);
+  const enamel = finish('portWorksEnamel','#19696c',.62,.12);
   const tiles = new B.Texture('./assets/textures/nomad/port-glazed-block.webp',scene);
   tiles.uScale=1;tiles.vScale=3;
   enamel.albedoTexture=tiles;
   stone.albedoTexture=tiles;
-  const brass = finish('portOxidisedBrass','#d0a261',.50,.58);
+  const brass = finish('portOxidisedBrass','#e1aa57',.50,.58);
   const glass = finish('portWiredGlass','#ffffff',.39);
   glass.albedoTexture = new B.Texture('./assets/textures/nomad/port-machine-glass.webp',scene);
   glass.emissiveColor.set(.035,.036,.022);

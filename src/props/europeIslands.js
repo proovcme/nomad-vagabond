@@ -39,7 +39,7 @@ function createEuropeanMasonryTextures(scene) {
     const off = (r % 2) * 32;
     for (let x = -32; x < 512; x += 64) {
       const v = (((r * 19 + x * 7) % 22) - 11);
-      ctx.fillStyle = `rgb(${190 + v}, ${176 + v}, ${149 + v})`;
+      ctx.fillStyle = `rgb(${208 + v}, ${186 + v}, ${149 + v})`;
       ctx.fillRect(x + off + 1, r * rh + 1, 62, rh - 2);
       ctx.strokeStyle = 'rgba(72, 62, 48, 0.35)';
       ctx.lineWidth = 1.5;
@@ -220,7 +220,7 @@ export function getEuropePalette(scene) {
 
   const limestone = getOrCreateMat(scene, 'euLimestoneMat', () => {
     const m = new B.PBRMaterial('euLimestoneMat', scene);
-    m.albedoColor = c3('#ddd3be');
+    m.albedoColor = c3('#efdfc0');
     m.metallic = 0.02; m.roughness = 0.84;
     if (!isNull) {
       const t = createEuropeanMasonryTextures(scene);
@@ -249,7 +249,7 @@ export function getEuropePalette(scene) {
     m.albedoColor = c3('#dedbd4');
     m.metallic = 0; m.roughness = 0.83;
     if (!isNull) {
-      const t = createRoofTileTextures(scene, 'euSlate', '#505d6b', '#2c343d');
+      const t = createRoofTileTextures(scene, 'euSlate', '#416079', '#243745');
       m.albedoTexture = t.albedo;
       m.bumpTexture = t.normal;
       m.bumpTexture.level = 0.8;
@@ -262,7 +262,7 @@ export function getEuropePalette(scene) {
     m.albedoColor = c3('#f1dbc4');
     m.metallic = 0; m.roughness = 0.92;
     if (!isNull) {
-      const t = createRoofTileTextures(scene, 'euTerra', '#b34f34', '#6e2c1b');
+      const t = createRoofTileTextures(scene, 'euTerra', '#c5603d', '#762e24');
       m.albedoTexture = t.albedo;
       m.bumpTexture = t.normal;
       m.bumpTexture.level = 0.8;
@@ -670,14 +670,14 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   const paint=(name,color)=>{
     const m=new B.StandardMaterial(name,scene);m.diffuseColor=c3(color);m.specularColor=B.Color3.Black();m.emissiveColor=m.diffuseColor.scale(.22);return m;
   };
-  const liftPaint={deck:paint('trackSleepers','#906948'),stone:paint('abutmentStone','#cab79a'),canvas:paint('airCellLinen','#f2cb87'),red:paint('airCellEnamel','#a63e2d'),metal:paint('viaductIron','#304854')};
+  const liftPaint={deck:paint('trackSleepers','#906948'),stone:paint('abutmentStone','#cab79a'),canvas:paint('airCellLinen','#f2cb87'),red:paint('airCellEnamel','#b4422c'),metal:paint('viaductIron','#263c50')};
   const groveMatrices=[];
   const cypress=B.MeshBuilder.CreateLathe('horizonCypressGroves',{
     shape:[[0,0],[.35,0],[.34,1.4],[1.05,1.7],[1.5,3.4],[1.18,5.5],[.68,7.2],[.05,8.4]].map(([r,h])=>new B.Vector3(r,h,0)),
     tessellation:7
   },scene);
   const cypressMat=new B.StandardMaterial('horizonCypressFoliage',scene);
-  cypressMat.diffuseColor=c3('#566037');cypressMat.specularColor=B.Color3.Black();
+  cypressMat.diffuseColor=c3('#395a3c');cypressMat.specularColor=B.Color3.Black();
   cypress.material=cypressMat;cypress.isPickable=false;
   islands.forEach(([ang, dist, y, kind, s], idx) => {
     const cx = Math.cos(ang) * dist;

@@ -4,7 +4,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageOps
 import random
 
 out=Path(__file__).resolve().parents[1]/'assets/textures/nomad'
-for kind,base,trim,mark in [('express','#e7d6ad','#1f4856','AL • 247'),('feeder','#b8462e','#efc989','AL • 36'),('envelope','#e4d4ad','#33545c','АЭРОЛИНИЯ')]:
+for kind,base,trim,mark in [('express','#f2dca8','#223e59','AL • 247'),('feeder','#c2452b','#ffe1a4','AL • 36'),('envelope','#eed5a0','#284755','АЭРОЛИНИЯ')]:
     im=Image.new('RGB',(1024,512),base)
     d=ImageDraw.Draw(im); rng=random.Random(1935)
     for x in range(22,1023,58):
@@ -15,6 +15,10 @@ for kind,base,trim,mark in [('express','#e7d6ad','#1f4856','AL • 247'),('feede
         x,y=rng.randrange(1024),rng.randrange(512)
         c=im.getpixel((x,y));d.point((x,y),fill=tuple(max(0,k-rng.randrange(1,15)) for k in c))
     for mid in [127,383]:
+        if kind=='envelope':
+            # Continuous lower trim remains visible against the cloud bank.
+            d.polygon([(12,mid+35),(260,mid+49),(805,mid+45),(1008,mid+18),
+                       (1008,mid+35),(805,mid+64),(260,mid+67),(12,mid+45)],fill=trim)
         d.polygon([(48,mid+3),(700,mid-4),(948,mid-1),(700,mid+9),(150,mid+15)],fill=trim)
         d.line((140,mid+19,735,mid+12),fill='#c49857',width=2)
         if kind!='envelope':

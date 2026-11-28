@@ -278,8 +278,8 @@ class AutumnLeaves extends BABYLON.MaterialPluginBase {
       #ifdef AUTUMN_LEAVES
       float leafLight = clamp(dot(surfaceAlbedo, vec3(.2126,.7152,.0722))*1.65+.22, .34, 1.0);
       float leafVariation = .5+.5*sin(vPositionW.x*.13+vPositionW.z*.17+vPositionW.y*.09);
-      // Muted russet-sienna & warm ochre foliage matching photogrammetry rock & Interbellum brass
-      vec3 leafPaint = mix(vec3(.52,.24,.13),vec3(.68,.48,.22),leafVariation);
+      // Copper leaves and honey-lit tips sit above the cooler conifer masses.
+      vec3 leafPaint = mix(vec3(.58,.235,.10),vec3(.87,.61,.22),leafVariation);
       surfaceAlbedo = toLinearSpace(leafPaint)*leafLight;
       #endif
       `,
@@ -322,9 +322,9 @@ class SunlitCanopy extends BABYLON.MaterialPluginBase {
       #ifdef SUNLIT_CANOPY
       float canopyLuma = clamp(dot(surfaceAlbedo, vec3(.2126,.7152,.0722))*1.60+.18, .28, 1.0);
       float sunTip = .5+.5*sin(vPositionW.x*.19-vPositionW.z*.15+vPositionW.y*.24);
-      // Natural desaturated coastal pine & olive-sage canopy (harmonizes with granite & olive turf, zero neon!)
-      vec3 deepPine = vec3(.14, .22, .14);
-      vec3 sunlitSage = vec3(.32, .40, .23);
+      // Blue-green needles anchor the skyline; lit tips retain the grassy hue.
+      vec3 deepPine = vec3(.12, .26, .21);
+      vec3 sunlitSage = vec3(.36, .51, .29);
       vec3 canopyCol = mix(deepPine, sunlitSage, sunTip * .72);
       surfaceAlbedo = toLinearSpace(canopyCol) * canopyLuma;
       #endif

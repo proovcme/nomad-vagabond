@@ -13,7 +13,7 @@ export function buildRailService(scene,origin,heading,scale,steam){
   line.position.copyFrom(origin);line.rotation.y=heading;line.scaling.setAll(scale);
   const vehicle=new B.TransformNode(steam?'valleyTankEngine':'ridgeRailcar',scene);
   vehicle.parent=line;vehicle.position.y=1.02; // bridge rail head above valley datum
-  const metal='#343d40',steel='#a4a5a1',cream='#ffdea1',glass='#496775',gold='#d1aa58';
+  const metal='#343d40',steel='#a4a5a1',cream='#ffdea1',glass='#37586d',gold='#d1aa58';
   const material=scene.getMaterialByName('railwayEnamel')||new B.StandardMaterial('railwayEnamel',scene);
   material.emissiveColor.set(.37,.34,.30);
   material.specularColor=B.Color3.FromHexString('#34322e');
@@ -46,7 +46,7 @@ export function buildRailService(scene,origin,heading,scale,steam){
     box('#b6a586',stop,.63,-4.0,18,1.6,3.0);
     box(cream,stop,1.46,-2.6,18,.12,.27);
     for(const dx of [-6,0,6])box(metal,stop+dx,3.15,-4.6,.19,3.4,.19);
-    box('#57685e',stop,4.92,-4.25,16,.25,2.45).rotation.x=.08;
+    box('#354f55',stop,4.92,-4.25,16,.25,2.45).rotation.x=.08;
   }
   batch('branchLineApproaches',line);
   const axle=(x,r=.66)=>{
@@ -78,11 +78,11 @@ export function buildRailService(scene,origin,heading,scale,steam){
   }
   if(steam){
     box('#a44832',0,1.29,0,8.9,.50,2.9);
-    drum('#2b5049',.72,2.60,0,2.06,2.06,5.65,'x');
+    drum('#216655',.72,2.60,0,2.06,2.06,5.65,'x');
     for(const x of [-1.8,.35,2.46,3.28])drum(gold,x,2.6,0,2.10,2.10,.085,'x');
     drum(metal,3.58,2.60,0,2.14,2.14,.44,'x');
-    for(const z of [-1.05,1.05])box('#355f51',-.2,2.32,z,4.1,1.04,.69);
-    box('#305549',-2.93,2.81,0,2.30,2.85,2.89);
+    for(const z of [-1.05,1.05])box('#357964',-.2,2.32,z,4.1,1.04,.69);
+    box('#28614f',-2.93,2.81,0,2.30,2.85,2.89);
     for(const z of [-1.46,1.46])box(glass,-2.93,3.45,z,1.57,.95,.09);
     box(metal,-2.99,4.36,0,2.85,.23,3.25);
     drum(metal,2.68,3.94,0,.49,.62,1.28);drum(metal,2.68,4.59,0,.82,.55,.28);
@@ -90,7 +90,7 @@ export function buildRailService(scene,origin,heading,scale,steam){
     drum(cream,3.87,3.32,0,.38,.38,.24,'x');
     for(const x of [-2.48,-.45,1.58])axle(x,.79);
     axle(3.25,.48);
-    carriage(-9.8,'#98493b',9.9);
+    carriage(-9.8,'#ac4933',9.9);
     box(metal,-4.75,1.17,0,1.3,.25,.41);
     box(metal,-15.05,1.17,0,1.2,.25,.41);
     box(metal,-19.1,1.10,0,7.2,.44,2.9);
@@ -101,7 +101,7 @@ export function buildRailService(scene,origin,heading,scale,steam){
     }
     for(const x of [-21.35,-16.85])axle(x,.57);
   }else{
-    carriage(0,'#ae473c',10.8,true);carriage(-11.65,'#ae473c',10.8,true);
+    carriage(0,'#bb4635',10.8,true);carriage(-11.65,'#bb4635',10.8,true);
     box(metal,-5.8,1.13,0,1.15,.23,.45);
   }
   batch('railwayRollingStock',vehicle);

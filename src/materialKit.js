@@ -58,12 +58,13 @@ export class MaterialKit {
     this.scene=scene;this.changed=[];this.textures=new Map();
     if(scene.getEngine() instanceof BABYLON.NullEngine)return;
     const indDeck=/^(indConcretePBR|indGratePBR)/;
-    const metal=/^(vagHullMat|vagPipeMat|vagabondPipeMat|hangarRibIron|indSteelMat|vagSteelScaleMat|islandRotorFrame|islandRotorBlade|practicalLampHousing|shipyardTealSteel)/;
+    const metal=/^(vagHullMat|vagPipeMat|vagabondPipeMat|indSteelMat|vagSteelScaleMat|islandRotorFrame|islandRotorBlade|practicalLampHousing|shipyardTealSteel)/;
     const rust=/^(indRustMat|indFactoryRust|shipyardOxideRed)/;
     const cloth=/^(shipyardPennantCloth|vagBannerMat)/;
     for(const mat of scene.materials.slice()) {
       if(mat.getClassName()!=='PBRMaterial')continue;
       if(indDeck.test(mat.name))this.apply(mat,'aviation-runway-graphite-v1.jpg',.32,.72,[.58,.56,.52,.48]);
+      else if(mat.name==='hangarRibIron')this.apply(mat,'aviation-runway-graphite-v1.jpg',.48,.52,[.29,.42,.47,.78]);
       else if(metal.test(mat.name))this.apply(mat,'aviation-runway-graphite-v1.jpg',.48,.52,[.58,.56,.52,.42]);
       else if(rust.test(mat.name))this.apply(mat,'weathered-iron-v2.jpg',.28,.74,[.56,.38,.24,.64]);
       else if(cloth.test(mat.name)){
@@ -76,7 +77,7 @@ export class MaterialKit {
       this.apply(mat,'aviation-runway-graphite-v1.jpg',.28,.78,[.84,.82,.78,.22]);
       runway.material=mat;runway.receiveShadows=true;
     }
-    const wall=new BABYLON.PBRMaterial('paintedHangarWallOlive',scene);this.apply(wall,'aviation-runway-graphite-v1.jpg',.24,.74,[.58,.56,.50,.48]);
+    const wall=new BABYLON.PBRMaterial('paintedHangarWallOlive',scene);this.apply(wall,'aviation-runway-graphite-v1.jpg',.24,.74,[.63,.61,.54,.52]);
     const ceiling=scene.getMeshByName('vagHangarCeil');
     if(ceiling)ceiling.material=wall;
     const floor=scene.getMeshByName('hangarInnerFloor');

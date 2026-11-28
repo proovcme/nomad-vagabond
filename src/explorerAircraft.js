@@ -119,8 +119,8 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         vec3 cowlingTone;
         if (aircraftLiveryParams.x < 0.5) {
           // CARGO ('cargo' — TaleSpin Sea Duck: weathered sand-ochre hull, deep maroon trim, dark anti-glare nose)
-          bodyTone = vec3(0.74, 0.55, 0.31);
-          trimTone = vec3(0.52, 0.16, 0.14);
+          bodyTone = vec3(0.83, 0.59, 0.28);
+          trimTone = vec3(0.49, 0.12, 0.14);
           cowlingTone = vec3(0.24, 0.27, 0.26);
         } else if (aircraftLiveryParams.x < 1.5) {
           // FIGHTER ('fighter' — Porco Rosso Savoia/Curtiss: weathered Adriatic crimson-terracotta, warm cream band, charcoal nose)
@@ -129,13 +129,13 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           cowlingTone = vec3(0.21, 0.24, 0.26);
         } else if (aircraftLiveryParams.x < 2.5) {
           // ATTACKER ('attacker' — Project Nomads gunship: utilitarian olive-drab, tactical ochre band, gunmetal armor)
-          bodyTone = vec3(0.39, 0.46, 0.29);
-          trimTone = vec3(0.70, 0.54, 0.28);
+          bodyTone = vec3(0.31, 0.46, 0.29);
+          trimTone = vec3(0.83, 0.63, 0.31);
           cowlingTone = vec3(0.23, 0.26, 0.28);
         } else {
           // BOMBER ('bomber' — Expedition khaki-bronze, deep naval slate band, soot-bronze nacelles)
-          bodyTone = vec3(0.52, 0.55, 0.49);
-          trimTone = vec3(0.25, 0.30, 0.34);
+          bodyTone = vec3(0.51, 0.58, 0.61);
+          trimTone = vec3(0.19, 0.29, 0.39);
           cowlingTone = vec3(0.23, 0.22, 0.21);
         }
 
