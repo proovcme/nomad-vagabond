@@ -523,17 +523,17 @@ if (shotMode && worldMode === 'sky') {
     camera.setTarget(vPos.add(new BABYLON.Vector3(-45,-9,0)));camera.fov=.97;
   } else if (shotMode === 'arch_poster') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-179,-17,-105));
-    const target = vPos.add(new BABYLON.Vector3(-55, 12, 0));
+    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-204,-55,-110));
+    const target = vPos.add(new BABYLON.Vector3(-58, 9, 0));
     camera.setTarget(target);
     camera.fov = .80;
     const forward = target.subtract(camera.position).normalize();
     const right = BABYLON.Vector3.Cross(forward, BABYLON.Axis.Y).normalize();
     ship.undockFromAsteroid({force:true});
     ship.group.position.copyFrom(camera.position).addInPlace(forward.scale(21))
-      .addInPlace(right.scale(6.6)).y -= 6.1;
+      .addInPlace(right.scale(7.4)).y -= 5.6;
     ship.group.rotationQuaternion = aircraftHeading(forward.scale(1.95).subtract(right).normalize())
-      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .68));
+      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .32));
   } else if (shotMode === 'arch_vagabond') {
     player.boardShip();
     controlMode = 'aircraft';

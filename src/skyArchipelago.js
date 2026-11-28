@@ -132,6 +132,9 @@ function registerSkyShaders() {
         // Deep cyan in openings between clouds; keep the cream paper in sunlit cloud banks.
         float blueInk=smoothstep(.035,.23,min(printed.g,printed.b)-printed.r);
         vec3 skyArt=mix(printed,printed*vec3(.55,.98,1.03),blueInk*(1.-nightMask));
+        // Oblique sunlight washes the cloud bank in ivory and leaves teal openings.
+        float cloudPaper=smoothstep(.38,.81,dot(printed,vec3(.30,.55,.15)))*(1.-blueInk);
+        skyArt=mix(skyArt,vec3(1.,.87,.65),cloudPaper*(.12+.25*sunDot)*(1.-nightMask));
         float artWeight=smoothstep(-.28,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -312,7 +315,7 @@ function registerSkyShaders() {
             float envelope = smoothstep(0.0,.16,altitude) * (1.0-smoothstep(.59,1.0,altitude));
             float thickness = smoothstep(.42,.75,body) * envelope;
             float extinction = 1.0 - exp(-thickness * stepSize * .051);
-            vec3 silver = mix(vec3(.32,.43,.57), vec3(.74,.79,.83), clamp(altitude * 1.44 + (1.0 - thickness) * .23,0.0,1.0));
+            vec3 silver = mix(vec3(.36,.45,.54), vec3(.99,.89,.72), clamp(altitude * 1.44 + (1.0 - thickness) * .23,0.0,1.0));
             silver = mix(silver, vec3(.12,.19,.35), nightMask);
             scattered += transmission * extinction * silver;
             transmission *= 1.0 - extinction;
@@ -329,7 +332,9 @@ function registerSkyShaders() {
         vec3 bank=mix(vec3(.44,.53,.63),vec3(1.,.92,.76),crest);
         float bankWeight=(1.-nightMask)*(.45-.35*horizonBlend);
         col=mix(col,bank,bankWeight);
-        alpha*=mix(.84,1.,smoothstep(.26,.70,billows.r));
+        // At grazing angles a ground proxy compresses into horizontal stripes.
+        // Let the painted horizon carry those rays, with a continuous transition.
+        alpha*=smoothstep(.035,.155,-ray.y)*mix(.84,1.,smoothstep(.26,.70,billows.r));
         gl_FragColor = vec4(col, alpha);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),uLinearOutput);
       }
@@ -2249,7 +2254,7 @@ export class SkyArchipelagoWorld {
       this.hemiLight.diffuse = c3(isNight ? '#2c4670' : isStorm ? '#707e96' : isDawn ? '#c8e4fa' : '#99c6fa');
       this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#455b7a');
     }
-    this.scene.fogColor = c3(isNight ? '#162034' : isStorm ? '#6e5c58' : isDawn ? '#e4d6d2' : '#b8cde1');
+    this.scene.fogColor = c3(isNight ? '#162034' : isStorm ? '#6e5c58' : isDawn ? '#e4d6d2' : '#dfd1b4');
     this.scene.environmentIntensity = isNight ? 0.18 : isStorm ? 0.56 : 0.78;
     if (this._sunFlareMesh) this._sunFlareMesh.isVisible = !isNight;
   }
@@ -2323,8 +2328,8 @@ export class SkyArchipelagoWorld {
 
     // Crisp atmospheric perspective haze preserving layered Interbellum island silhouettes
     this.scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-    this.scene.fogColor = c3(isNight ? '#162034' : isStorm ? '#625856' : isDawn ? '#dcd4c4' : '#b8cde1');
-    this.scene.fogDensity = isNight ? 0.00044 : isStorm ? 0.00048 : isDawn ? 0.00024 : 0.00025;
+    this.scene.fogColor = c3(isNight ? '#162034' : isStorm ? '#625856' : isDawn ? '#dcd4c4' : '#dfd1b4');
+    this.scene.fogDensity = isNight ? 0.00044 : isStorm ? 0.00048 : isDawn ? 0.00024 : 0.00054;
 
     // Lightweight 1-draw-call Anamorphic Sun Flare Billboard (cinematic glow with zero bloom cost!)
     if (this.scene.getEngine().constructor.name !== 'NullEngine' && typeof document !== 'undefined') {

@@ -358,7 +358,7 @@ export function createCruiserMaterials(scene) {
       material.roughness = 1;
     };
     const plates = createNavalHullTextures(scene);
-    plates.normal.level = .72;
+    plates.normal.level = .47;
     for (const material of [hull, hullDark]) applyPlates(material, plates);
     applyPlates(crimson, plates, .16);
     const deckPlates = createNavalHullTextures(scene, true);
@@ -721,6 +721,26 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   // Sculpted 1930s US Navy Cruiser Conning Tower & Wrap-Around Compass Bridge (curved octagonal tiers, zero boxes!)
   const bx = -54.0, bz = 0.0;
   const bridgeIvory=[];
+  // Tiered chart rooms behind the bridge. Each has semicircular ends and a
+  // straight window gallery, like the enclosed promenades of ocean liners.
+  function galleryBand(parts,name,x,y,z,length,width,height){
+    const shell=B.MeshBuilder.CreateCylinder(name,{diameter:width,height,tessellation:32},scene);
+    const vertices=shell.getVerticesData(B.VertexBuffer.PositionKind);
+    for(let i=0;i<vertices.length;i+=3){
+      if(Math.hypot(vertices[i],vertices[i+2])>.001)vertices[i]+=(vertices[i]>=0?1:-1)*(length-width)/2;
+    }
+    shell.setVerticesData(B.VertexBuffer.PositionKind,vertices);
+    put(parts,shell,x,y,z);
+  }
+  for(const [x,y,length,width] of [[-34,21.12,36,10],[-36,25.12,28,8]]){
+    const z=-6;
+    galleryBand(bridgeIvory,'cfGalleryCoaming',x,y+.83,z,length,width,1.66);
+    galleryBand(darkParts,'cfGalleryWindowRibbon',x,y+2.49,z,length-.44,width-.42,1.66);
+    galleryBand(bridgeIvory,'cfGalleryCanopy',x,y+3.66,z,length+.75,width+.8,.68);
+    for(const side of [-1,1])for(let dx=-(length-width)/2;dx<=(length-width)/2;dx+=2.3){
+      put(bridgeIvory,B.MeshBuilder.CreateBox('cfGalleryWindowPost',{width:.24,height:1.72,depth:.32},scene),x+dx,y+2.49,z+side*(width-.42)/2);
+    }
+  }
   // Base octagonal armored conning tower
   put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfConningBase', { diameterTop: 13.5, diameterBottom: 15.2, height: 6.4, tessellation: 8 }, scene), bx, 24.4, bz, 0, Math.PI / 8);
   // Wrap-around curved Admiral's Bridge & Compass Bridge decks with splinter shields
