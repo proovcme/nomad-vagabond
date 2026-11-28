@@ -2240,8 +2240,8 @@ export class SkyArchipelagoWorld {
 
   _applyExposureAndContrast(theme) {
     const ipc = this.scene.imageProcessingConfiguration;
-    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.08 : 1.13;
-    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.15;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.12 : 1.19;
+    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.18;
   }
 
   /** Instant zero-cost atmosphere mood preview (used when hovering missions in Main Menu). */
