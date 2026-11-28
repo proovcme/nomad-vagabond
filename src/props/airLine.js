@@ -1,3 +1,4 @@
+import {buildFreightQuays,updateFreightQuays} from './freightQuays.js';
 import {installLiftPropellers} from './liftPropellers.js';
 import {createLoftedHull} from './flightDeckCruiser.js';
 import { PortLedger } from '../portLedger.js';
@@ -110,6 +111,7 @@ export class AirLine {
       installLiftPropellers(root,[-.55,.55].map(f=>({x:f*length,y:-3.8,offset:beamWidth,radius:tug?2.2:3.6,anchorY:-.5,anchorZ:beamWidth*.65})),{mount:materials.get('blue'),blade:materials.get('ivory')});
       return root;
     });
+    this.quays=buildFreightQuays(scene,this.fields,materials);
     this.planes=[];
     for(let i=0;i<2;i++){
       const twin=i===0,root=new B.TransformNode(twin?'passengerExpress':'passengerFeeder',scene);
@@ -193,15 +195,13 @@ export class AirLine {
     root.rotation.z=-.10-.035*Math.cos(a);
     for(const hub of hubs)hub.rotation.z=time*38;
     const {ports,axis,side}=this.fields;
-    this.harbourShips.forEach((vessel,i)=>{
-      const a=time*(i?.027:.012)+(i?.52:1.15),t=.5-.5*Math.cos(a);
-      const from=ports[0],to=i?from.add(axis.scale(60)):ports[1];
-      vessel.position.copyFrom(BABYLON.Vector3.Lerp(from,to,t)).addInPlace(side.scale(-65-24*i-18*Math.sin(a)));
-      vessel.position.y+=9+4*i;
-      const tangent=to.subtract(from).scale(.5*Math.sin(a)).addInPlace(side.scale(-18*Math.cos(a)));
-      vessel.rotation.y=Math.atan2(tangent.z,-tangent.x);
-    });
+    const phase=time*.027+.52, tug=this.harbourShips[1];
+    tug.position.copyFrom(ports[0]).addInPlace(axis.scale(30*(1-Math.cos(phase)))).addInPlace(side.scale(-85-15*Math.sin(phase)));
+    tug.position.y+=1.8;
+    const tangent=axis.scale(30*Math.sin(phase)).addInPlace(side.scale(-15*Math.cos(phase)));
+    tug.rotation.y=Math.atan2(tangent.z,-tangent.x);
     this.ledger.update(time);
+    updateFreightQuays(this,time);
     updateShuttle(this,time);
   }
 }

@@ -1,6 +1,7 @@
 import { references } from './references.js';
 
 const sources = {
+  dockSilo:{source:'Historic England · Silo D, Royal Victoria Dock',url:'https://historicengland.org.uk/listing/the-list/list-entry/1245030',date:'портовая архитектура'},
   "tug": {"source": "National Historic Ships · Challenge, 1931", "date": "1930-е", "url": "https://www.nationalhistoricships.org.uk/register/13/challenge", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
   "coaster": {"source": "Aberdeen City Archives · Hall Russell, St Clement", "date": "1930-е", "url": "https://archives.aberdeencity.gov.uk/calmview/GetDocument.ashx?db=Catalog&fname=Hall+Russell+Records.pdf", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
   "skua": {"source": "Royal Navy · Blackburn Skua", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-skua.webp", "caption": "Игровая модель · Палубный пикировщик «Поморник»"}]},
@@ -128,6 +129,7 @@ const sources = {
 };
 
 const objects = [
+  {title:'Зерновая набережная',prototype:'dockSilo',article:'Мельничный порт принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay'},
   {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
   {"title": "Портовый буксир", "prototype": "tug", "article": "Игра · портовая служба. Короткий широкий корпус, высокая труба, открытая рабочая корма и кранцы вдоль борта. Курсирует у промышленного причала.", "files": ["src/props/airLine.js"], "view": "arch_tug"},
   {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "Игра · грузовая линия. Две стрелы обслуживают три трюма. Рубка и труба сдвинуты к корме. Ходит между промышленным и мельничным портами.", "files": ["src/props/airLine.js"], "view": "arch_coaster"},

@@ -74,6 +74,14 @@ export function drawAirChart(canvas,world,ship,base){
       c.save();c.translate((a[0]+b[0])/2,(a[1]+b[1])/2);c.rotate(Math.atan2(dy,dx)+(dx<0?Math.PI:0));
       c.fillStyle=red;c.font='italic 11px Georgia';c.textAlign='center';c.fillText('«Ласточка» · '+distance+' м',0,-7);c.restore();
     }
+    const quays=world.airLine.quays.map(q=>[px(q.berth.x),py(q.berth.z)]);
+    stroke(quays,'#325961',1);
+    quays.forEach(([qx,qy],i)=>{
+      c.fillStyle='#325961';c.fillRect(qx-2.5,qy-2.5,5,5);
+      label(qx,qy+11,i?'Мучная пристань':'Заводская пристань','#325961');
+    });
+    const coaster=world.airLine.harbourShips[0].position;
+    c.beginPath();c.arc(px(coaster.x),py(coaster.z),3.2,0,2*Math.PI);c.fillStyle='#325961';c.fill();
     const flight=world.airLine.planes[1].root.position;
     c.beginPath();c.arc(px(flight.x),py(flight.z),3.2,0,2*Math.PI);c.fillStyle=red;c.fill();
   }

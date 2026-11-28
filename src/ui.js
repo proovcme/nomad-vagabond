@@ -443,11 +443,12 @@ export class GameUI {
       if(world.airLine){
         const {ledger}=world.airLine;
         const freight=document.createElement('details');freight.open=true;freight.className='log-entry';
-        const title=document.createElement('summary');title.textContent='Ведомость воздушной линии';freight.append(title);
+        const title=document.createElement('summary');title.textContent='Портовая ведомость';freight.append(title);
         for(const text of [
           'Мельница · зерно '+ledger.grain+' · мука '+ledger.flour+' · запчасти '+ledger.millParts,
           'Западный порт · мука '+ledger.portFlour+' · запчасти '+ledger.spares+' · ремкомплекты '+ledger.kits,
           '«Ласточка» · '+ledger.manifest,
+          'Каботажный сухогруз · '+ledger.describeHold(ledger.shipCargo),
           '«Альбатрос» · ремкомплекты на борту '+ledger.airshipKits,
           ledger.lastDelivery]){
           const row=document.createElement('div');row.textContent=text;freight.append(row);

@@ -546,6 +546,13 @@ if (shotMode && worldMode === 'sky') {
     ship.group.rotationQuaternion=BABYLON.Quaternion.RotationYawPitchRoll(-.35,.04,.13);
     camera.position.copyFrom(ship.group.position).addInPlaceFromFloats(16,7,-7);
     camera.setTarget(ship.group.position.add(new BABYLON.Vector3(0,1.1,0)));camera.fov=.85;
+  } else if(shotMode==='arch_east_quay'||shotMode==='arch_west_quay'){
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const east=shotMode==='arch_east_quay',line=world.airLine;
+    world.simTime=east?104:14;line.update(world.simTime);
+    const dock=line.quays[Number(east)].root.computeWorldMatrix(true);
+    camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-101,26,-43),dock));
+    camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-39,4,2),dock));camera.fov=.86;
   } else if(shotMode==='arch_coaster'||shotMode==='arch_tug'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const tug=shotMode==='arch_tug',vessel=world.airLine.harbourShips[tug?1:0];

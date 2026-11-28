@@ -39,3 +39,21 @@ for(let t=0;t<350;t++){
 assert(touchedEast && touchedWest,'actual shuttle delivers both directions');
 ledger.loadAirship();assert(ledger.issueKit() && ledger.issueKit() && !ledger.issueKit(),'airship inventory is finite');
 console.log('PASS production, freight exchange and finite player supplies');
+
+const {updateFreightQuays}=await import('../src/props/freightQuays.js');
+globalThis.BABYLON={Vector3};
+const quay=z=>({berth:new Vector3(0,3,z),trolley:node(),cable:{...node(),scaling:Vector3.One()},sling:{...node(),setEnabled(enabled){this.enabled=enabled;}}});
+const freighter={ledger:new PortLedger(),fields:line.fields,harbourShips:[node()],quays:[quay(0),quay(600)]};
+for(let t=0;t<=189;t++){
+  updateFreightQuays(freighter,t);
+  if(t===14||t===104){
+    const i=Number(t===104);
+    assert(freighter.harbourShips[0].position.equals(freighter.quays[i].berth));
+    assert(freighter.quays[i].sling.enabled);
+  }
+  if(t===99)assert.equal(freighter.ledger.millParts,7);
+}
+assert.equal(freighter.ledger.portFlour,3);
+updateFreightQuays(freighter,189);
+assert.equal(freighter.ledger.portFlour,3,'no duplicate unload');
+console.log('PASS coaster docks, exchanges physical consignments at both quays and leaves the airway cargo intact');

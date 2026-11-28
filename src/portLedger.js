@@ -4,6 +4,7 @@ export class PortLedger {
     this.grain=4;this.flour=1;this.millParts=4;
     this.portFlour=2;this.spares=3;this.kits=1;this.airshipKits=1;
     this.cargo={kind:'spares',lots:2}; // First service is already inbound from the west.
+    this.shipCargo={kind:null,lots:0};
     this.nextHarvest=34;this.nextMilling=18;this.nextShift=55;
     this.lastDelivery='Западный порт отправил запчасти на мельницу.';
   }
@@ -25,23 +26,26 @@ export class PortLedger {
       }
     }
   }
-  unload(east){
-    const {kind,lots}=this.cargo;
+  unload(east,hold='cargo'){
+    const {kind,lots}=this[hold];
     if(!lots)return;
     if(east && kind==='spares')this.millParts+=lots;
     else if(!east && kind==='flour')this.portFlour+=lots;
     else return;
     this.lastDelivery=east?'Мельница получила запчасти, партий — '+lots+'.':'Мука для рабочих доставлена, партий — '+lots+'.';
-    this.cargo={kind:null,lots:0};
+    this[hold]={kind:null,lots:0};
   }
-  load(east){
-    if(this.cargo.lots)return;
-    const kind=east?'flour':'spares',lots=Math.max(0,Math.min(this[kind],4,east?10-this.portFlour:10-this.millParts));
-    this[kind]-=lots;this.cargo={kind,lots};
+  load(east,hold='cargo'){
+    if(this[hold].lots)return;
+    const other=this[hold==='cargo'?'shipCargo':'cargo'];
+    const kind=east?'flour':'spares',room=10-(east?this.portFlour:this.millParts)-(other.kind===kind?other.lots:0);
+    const lots=Math.max(0,Math.min(this[kind],hold==='cargo'?4:6,room));
+    this[kind]-=lots;this[hold]={kind,lots};
   }
   loadAirship(){const lots=Math.min(2-this.airshipKits,this.kits);this.kits-=lots;this.airshipKits+=lots;}
   issueKit(){if(!this.airshipKits)return false;this.airshipKits--;return true;}
-  get manifest(){
-    return this.cargo.lots?(this.cargo.kind==='flour'?'мука на запад':'запчасти на восток')+' · '+this.cargo.lots+' п.':'без груза';
+  get manifest(){return this.describeHold(this.cargo);}
+  describeHold(hold){
+    return hold.lots?(hold.kind==='flour'?'мука на запад':'запчасти на восток')+' · '+hold.lots+' п.':'без груза';
   }
 }
