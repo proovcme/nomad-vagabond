@@ -7,7 +7,10 @@ export function valleyElevation(x, z) {
   const u = originalX(x);
   const ridge = 17 * Math.exp(-((u + 24) ** 2 / 680 + (z + 6) ** 2 / 520));
   const pasture = 2.1 * Math.sin(u / 19) * Math.sin(z / 17);
-  return ridge + pasture;
+  // The approach track occupies a shallow level cutting below the station.
+  const verge=Math.min(1,Math.max(0,(Math.abs(z)-3)/5));
+  const cutting=Math.min(1,Math.max(0,(x+7)/7));
+  return (ridge+pasture)*(1-cutting*(1-verge));
 }
 
 export function buildViaductBanks(scene, center, heading, scale, grassParts, rockParts) {

@@ -1,3 +1,4 @@
+import { buildRailService } from './railwayTraffic.js';
 import { buildViaductBanks, valleyElevation } from './viaductBanks.js';
 import { headland, bridgeLift, cliffMaterial } from './railViaduct.js';
 import { cascadeMesh } from './cascade.js';
@@ -665,7 +666,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   ];
 
   const tiledRoofs=[], valleyGrass=[], valleyRock=[], graniteParts=[];
-  const railwayViews=[],rotors=[];
+  const railwayViews=[],rotors=[],trains=[];
   const paint=(name,color)=>{
     const m=new B.StandardMaterial(name,scene);m.diffuseColor=c3(color);m.specularColor=B.Color3.Black();m.emissiveColor=m.diffuseColor.scale(.22);return m;
   };
@@ -754,13 +755,14 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
       const [endX,endZ]=at(124,0);
       if(!splitValley) headland(scene,idx+19,28*s,51*s,chalkParts,meadowParts,new B.Vector3(endX,y+9*s,endZ));
       const [bx,bz]=at(36,0);
-      house(121,-5,19,8,6,true);house(132,4,9,6,8,false);
+      house(121,-11,19,8,6,true);house(132,8,9,6,8,false);
       house(12,-9,18,9,7,true);house(-12,-9,13,8,9,false);
       const towerX=splitValley?-25:-2;
       const [tx,tz]=at(towerX,-7), hill=ground(towerX,-7);
       put(cityParts,B.MeshBuilder.CreateBox('stationTower',{width:6*s,height:20*s,depth:6*s},scene),tx,y+(19+hill)*s,tz,0,heading);
       put(tiledRoofs,B.MeshBuilder.CreateCylinder('stationBelfry',{diameterTop:.6*s,diameterBottom:10*s,height:6*s,tessellation:4},scene),tx,y+(32+hill)*s,tz,0,heading+Math.PI*.25);
       const support=railwayViews.length===1?'rotor':'balloon';
+      if(railwayViews.length<2) trains.push(buildRailService(scene,center,heading,s,splitValley));
       bridgeLift(scene,support,s,heading,new B.Vector3(bx,y-2*s,bz),liftPaint,rotors);
       {
         const [x,z]=at(50,0),[eyeX,eyeZ]=at(splitValley?94:63,splitValley?207:175);
@@ -799,5 +801,5 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   finalize(roofParts, 'horizonEuropeSpires', pal.slateRoof);
   finalize(waterfallParts, 'horizonEuropeWaterfalls', pal.waterfallMat);
   finalize(tiledRoofs,'horizonTerracottaRoofs',pal.terracotta);
-  return {views:railwayViews,rotors};
+  return {views:railwayViews,rotors,trains};
 }

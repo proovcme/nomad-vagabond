@@ -563,6 +563,11 @@ if (shotMode && worldMode === 'sky') {
     camera.upVector.set(0, 1, 0);
     camera.setTarget(iPos.add(new BABYLON.Vector3(0, -4, 0)));
     camera.fov = 0.92;
+  } else if (shotMode === 'arch_train') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const track=world.horizonRail.trains[0].line.computeWorldMatrix(true);
+    camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(94,16,-43),track));
+    camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(73,2.6,0),track));camera.fov=.85;
   } else if (shotMode === 'arch_viaduct' || shotMode === 'arch_rotorbridge') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const view=world.horizonRail.views[shotMode==='arch_viaduct'?0:1];

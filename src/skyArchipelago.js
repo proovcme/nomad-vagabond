@@ -3075,6 +3075,7 @@ export class SkyArchipelagoWorld {
   update(dt, _ship, cameraPos) {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
+    for(const train of this.horizonRail.trains)train.update(this.simTime);
     for(const rotor of this.horizonRail.rotors)rotor.rotation.y=this.simTime*8;
     this.airLine?.update(this.simTime);
     this.skyLife?.update(dt, this._skyLifeCtx || {});
