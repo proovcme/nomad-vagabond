@@ -2238,9 +2238,16 @@ export class SkyArchipelagoWorld {
     }
   }
 
+  _applyExposureAndContrast(theme) {
+    const ipc = this.scene.imageProcessingConfiguration;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.08 : 1.13;
+    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.15;
+  }
+
   /** Instant zero-cost atmosphere mood preview (used when hovering missions in Main Menu). */
   setPreviewTheme(theme) {
     const t = theme || 'sunset';
+    this._applyExposureAndContrast(t);
     const isNight = t === 'night';
     const isStorm = t === 'storm';
     const isDawn = t === 'dawn';
@@ -2304,8 +2311,7 @@ export class SkyArchipelagoWorld {
     const ipc = this.scene.imageProcessingConfiguration;
     ipc.toneMappingEnabled = true;
     ipc.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ipc.exposure = isNight ? 0.62 : isStorm ? 0.88 : isDawn ? 1.02 : 1.06;
-    ipc.contrast = isNight ? 1.22 : isStorm ? 1.20 : 1.12;
+    this._applyExposureAndContrast(this.theme);
     ipc.vignetteEnabled = true;
     ipc.vignetteWeight = isNight ? 1.85 : isStorm ? 1.35 : 0.82;
     ipc.vignetteStretch = 0.45;
