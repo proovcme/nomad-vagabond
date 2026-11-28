@@ -2947,7 +2947,7 @@ export class SkyArchipelagoWorld {
     asteroidBase.prevPos.copyFrom(asteroidBase.group.position);
     enhanceVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
     if (this.industrialIsland && this.forestIsland) {
-      this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland);
+      this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland, this.shadowGenerator);
     }
     this.skyLife = new SkyLife(this.scene,asteroidBase,this.forestIsland);
     if (!this.islands.includes(asteroidBase)) {

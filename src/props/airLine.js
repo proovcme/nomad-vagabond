@@ -1,11 +1,10 @@
 import {buildFreightQuays,updateFreightQuays} from './freightQuays.js';
-import {installLiftPropellers} from './liftPropellers.js';
-import {createLoftedHull} from './flightDeckCruiser.js';
+import {buildHarbourShips} from './harbourShips.js';
 import { PortLedger } from '../portLedger.js';
 import { buildAirfields, updateShuttle } from './airfields.js';
 // Civil traffic uses -Z as its nose, matching the playable aircraft.
 export class AirLine {
-  constructor(scene, industrial, forest) {
+  constructor(scene, industrial, forest, shadowGenerator) {
     const B=BABYLON;
     const materials=new Map();
     const paint=(name,hex,metallic=.12)=>{
@@ -77,40 +76,7 @@ export class AirLine {
       return skin(rows.map(([f,k])=>section.map(([u,v])=>new B.Vector3(f*span/2,v*k*chord+.035*Math.abs(f)*span,(u-.32)*chord*k+sweep*Math.abs(f)))),ink,x,y,z);
     };
     const box=(ink,x,y,z,w,h,d)=>part(B.MeshBuilder.CreateBox('fitting',{width:w,height:h,depth:d},scene),ink,x,y,z);
-    this.harbourShips=['coaster','tug'].map(kind=>{
-      const tug=kind==='tug',root=new B.TransformNode(kind,scene);
-      const length=tug?11:25,beamWidth=tug?3.5:5;
-      const stations=[[-1,.03],[-.90,.43],[-.66,.86],[-.36,1],[.48,1],[.84,.86],[.98,.48],[1,.14]].map(([f,w])=>({
-        x:f*length,halfBeamTop:w*beamWidth,halfBeamMid:w*beamWidth*.87,halfBeamKeel:w*beamWidth*.3,
-        yTop:1.8+Math.pow(Math.abs(f),3)*.8,yMid:-.2,yKeel:-2.5+w*.25}));
-      createLoftedHull(scene,kind+'Hull',stations,{hull:materials.get('blue'),crimson:materials.get('red'),white:materials.get('ivory'),deckSteel:materials.get('apron')},root,null,{decorate:false,bowRake:1});
-      const bridge=tug?-2.2:14;
-      box('ivory',bridge,3.35,0,tug?6:8,3,tug?4.1:6.3);
-      box('ochre',bridge,5,0,tug?6.45:8.5,.32,tug?4.55:6.8);
-      for(const side of [-1,1])for(let k=-1;k<=1;k++)
-        box('glass',bridge+k*1.46,4,side*(tug?2.06:3.16),1.02,.8,.1);
-      const stack=tug?2.4:19;
-      for(const [y,d,h,ink] of [[5.25,tug?2.1:2.8,6,'ochre'],[8.4,tug?2.19:2.89,.65,'blue']])
-        part(B.MeshBuilder.CreateCylinder('funnel',{diameter:d,height:h,tessellation:18},scene),ink,stack,y,0);
-      if(tug){
-        for(const side of [-1,1])for(let j=-2;j<=2;j++){
-          const tyre=part(B.MeshBuilder.CreateTorus('ropeFender',{diameter:1.3,thickness:.38,tessellation:12},scene),'apron',j*3.2,1.3,side*3.4);
-          tyre.rotation.x=Math.PI/2;
-        }
-        beam([5,2,0],[5,3,0],.7,'alloy');
-      }else{
-        for(const x of [-14,-4,6])box('red',x,2.42,0,7.7,.9,6.7);
-        for(const x of [-9,1]){
-          beam([x,2,0],[x,12,0],.48,'ochre');
-          beam([x,3,0],[x-5,9,0],.38,'ochre');
-          beam([x,12,0],[x-5,9,0],.1,'blue');
-          beam([x-5,9,0],[x-5,4,0],.09,'blue');
-        }
-      }
-      finish(root);
-      installLiftPropellers(root,[-.55,.55].map(f=>({x:f*length,y:-3.8,offset:beamWidth,radius:tug?2.2:3.6,anchorY:-.5,anchorZ:beamWidth*.65})),{mount:materials.get('blue'),blade:materials.get('ivory')});
-      return root;
-    });
+    this.harbourShips=buildHarbourShips(scene,shadowGenerator);
     this.quays=buildFreightQuays(scene,this.fields,materials);
     this.planes=[];
     for(let i=0;i<2;i++){

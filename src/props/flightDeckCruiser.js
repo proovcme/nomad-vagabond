@@ -132,7 +132,7 @@ function createNavalHullTextures(scene, deck = false) {
   return { albedo, normal, surface };
 }
 
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0 } = {}) {
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], stripe = [], foredeck = [];
@@ -182,19 +182,32 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   }
 
   // A plate edge is a hard crease. Keep the top normals independent of the flared shell.
-  const deckStart = positions.length / 3;
-  for (let i = 0; i < stations.length; i++) {
+  const deckRows = stations.map((station, i) => {
+    const row = i * ringPts;
     for (const j of [0, ringPts - 1]) {
-      const v = i * ringPts + j;
-      positions.push(...positions.slice(v*3,v*3+3));
-      uvs.push(deckUvs[v*2],deckUvs[v*2+1]);
-      deckUvs.push(deckUvs[v*2],deckUvs[v*2+1]);
+      const vertex = row + j;
+      positions.push(...positions.slice(vertex * 3, vertex * 3 + 3));
+      uvs.push(deckUvs[vertex * 2], deckUvs[vertex * 2 + 1]);
+      deckUvs.push(deckUvs[vertex * 2], deckUvs[vertex * 2 + 1]);
     }
-  }
+    return positions.length / 3 - 2;
+  });
+  const hatchEdge = (station, z) => {
+    const vertex = positions.length / 3;
+    positions.push(station.x, station.yTop, z);
+    uvs.push(station.x / 6.4, z / 6.4);
+    deckUvs.push(station.x / 6.4, z / 6.4);
+    return vertex;
+  };
+  const face = (indices, a, b, c, d) => indices.push(a,b,c,c,b,d);
   for (let i = 0; i < stations.length - 1; i++) {
-    const a = deckStart + i*2;
-    const faces = decorate && stations[i + 1].x <= -64 ? foredeck : steel;
-    faces.push(a,a+1,a+2, a+2,a+1,a+3);
+    const a = deckRows[i], b = deckRows[i + 1];
+    const faces = platedDeck || (decorate && stations[i + 1].x <= -64) ? foredeck : steel;
+    if (deckHatch && stations[i].x >= deckHatch.min && stations[i + 1].x <= deckHatch.max) {
+      const [s,t] = stations.slice(i,i+2);
+      face(faces,a,hatchEdge(s,deckHatch.halfWidth),b,hatchEdge(t,deckHatch.halfWidth));
+      face(faces,hatchEdge(s,-deckHatch.halfWidth),a+1,hatchEdge(t,-deckHatch.halfWidth),b+1);
+    } else face(faces,a,a+1,b,b+1);
   }
 
   // End seals share the skin's section edges and carry the same lower belt.
