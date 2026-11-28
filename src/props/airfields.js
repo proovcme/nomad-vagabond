@@ -42,6 +42,9 @@ export function buildAirfields(scene, islands, materials) {
     counter('ivory',19,2.3,4,8.5,4.6,22);
     counter('glass',19,3.5,4,8.7,1.23,21.6);
     for(let z=-5;z<=13;z+=3)counter('ivory',14.62,3.5,z,.25,1.3,.2);
+    // Steel casements divide the apron-facing ribbon of windows.
+    counter('blue',14.63,3.63,4,.09,.07,21.5);
+    for(let z=-6;z<=14;z+=1.5)counter('blue',14.61,3.48,z,.08,1.17,.068);
     counter('red',19,4.68,4,9,.32,22.5);
     counter('ochre',14.6,2.7,8,3,.24,14);
     for(const z of [2,8,14])counter('blue',13.4,1.25,z,.13,2.5,.13);

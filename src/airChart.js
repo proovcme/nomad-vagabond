@@ -85,8 +85,14 @@ export function drawAirChart(canvas,world,ship,base){
   c.fillStyle=ink;c.beginPath();c.moveTo(0,-16);c.lineTo(-6,9);c.lineTo(0,4);c.fill();
   c.font='bold 11px Georgia';c.fillText('С',-4,-20);c.restore();
   c.font='12px Georgia';c.fillStyle=ink;
-  const m=grid/2,bar=m*scale;
-  stroke([[22,h-31],[22,h-27],[22+bar,h-27],[22+bar,h-31]],ink,1.5);c.fillText(m+' м',22,h-12);
+  // Four alternating engraved divisions; metres per sheet depend on its extent.
+  const unit=Math.pow(10,Math.floor(Math.log10(80/scale)));
+  const metres=unit*Math.max(1,Math.floor(80/scale/unit)),quarter=metres*scale/4;
+  for(let i=0;i<4;i++){
+    c.fillStyle=i%2?'#f6ebd1':ink;c.fillRect(22+i*quarter,h-30,quarter,4);
+  }
+  c.strokeStyle=ink;c.lineWidth=.8;c.strokeRect(22,h-30,4*quarter,4);
+  c.fillStyle=ink;c.fillText('0',20,h-13);c.fillText(metres+' м',22+4*quarter-9,h-13);
   if(world.airLine){c.setLineDash([6,3]);stroke([[w-169,h-24],[w-142,h-24]],red,1.6);c.setLineDash([]);c.fillStyle=ink;c.fillText('Пассажирская линия',w-136,h-20);}
   c.setTransform(1,0,0,1,0,0);
 }

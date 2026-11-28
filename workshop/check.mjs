@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import production from '../src/content/passage.js';
 import {references} from '../src/content/references.js';
+import {gamePrototypes} from '../src/content/gamePrototypes.js';
 import {check} from './productionSchema.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 try{
@@ -16,5 +17,15 @@ try{
    for(const plate of plates)if(!plate.caption||!plate.credit||!plate.license||!plate.source?.startsWith('https://')||
      !fs.existsSync(path.join(root,'assets/encyclopedia',plate.file)))throw Error('Проверьте иллюстрацию: '+entry.title);
  }
+ const linked=new Set(gamePrototypes.flatMap(entry=>entry.files));
+ for(const file of linked)if(!fs.existsSync(path.join(root,file)))throw Error('Устаревшая привязка прототипа: '+file);
+ for(const name of fs.readdirSync(path.join(root,'assets/benchmark/models'),{recursive:true})){
+   if(/\.(gltf|glb)$/i.test(name)&&!linked.has('assets/benchmark/models/'+name))throw Error('Нет ориентира для модели '+name);
+ }
+ const families=['assets/aircraft','assets/buildings','assets/character','assets/workshop','assets/textures/nomad','assets/benchmark/textures','src/props'];
+ for(const dir of families)for(const file of fs.readdirSync(path.join(root,dir),{recursive:true})){
+   if(/\.(glb|gltf|js|png|jpe?g|webp)$/i.test(file)&&!linked.has(dir+'/'+file))throw Error('Добавьте исторический или художественный ориентир: '+dir+'/'+file);
+ }
+ console.log('Прототипы игры: '+gamePrototypes.length+' карточек, '+linked.size+' привязанных файлов.');
  console.log('Проверены главы, персонажи, сценарий, кадры, звук, эффекты и '+references.length+' записей атласа.');
 }catch(e){console.error(e.message);process.exitCode=1;}

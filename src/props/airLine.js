@@ -94,6 +94,12 @@ export class AirLine {
         const wheel=part(B.MeshBuilder.CreateCylinder('landingWheel',{diameter:.8,height:.32,tessellation:16},scene),'blue',x,-1.43,-1.45);
         wheel.rotation.z=Math.PI/2;
       }
+      if(!twin){
+        // Fixed undercarriage with streamlined wheel trousers on the mail route.
+        for(const side of [-1,1]){
+          hull([[-.72,.03,.12],[-.39,.24,.43],[.12,.26,.47],[.68,.12,.22],[.95,.02,.05]],'red',side*2.13,-1.30,-1.45);
+        }
+      }
       const hubs=[];
       for(const x of twin?[-4.35,4.35]:[0]){
         const z=twin?-2.7:-tail+.35;

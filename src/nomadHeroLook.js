@@ -15,8 +15,7 @@ export function styleNomadHero(scene, importResult, container = importResult?.me
   const petrol=mat('nomadFlightKitPetrol','#254c50',.12,.83);
   const brass=mat('nomadFlightKitBrass','#c69a48',.58,.48);
   const ivory=mat('nomadFlightKitIvory','#e5dfba',.05,.78);
-  const etherGlow=mat('nomadFlightKitEtherGlow','#6ce8d4',.1,.28);
-  etherGlow.emissiveColor=B.Color3.FromHexString('#34b8a8');
+  const leather=mat('nomadFlightKitSaddleLeather','#713e27',.02,.83);
   const ochre=mat('nomadFlightKitScarf','#dca442',0,.94);
   ochre.backFaceCulling=false;ochre.twoSidedLighting=true;
   const clothTexture=scene.textures.find(t=>(t.url||t.name||'').endsWith('ochre-aircraft-canvas.png'));
@@ -38,7 +37,7 @@ export function styleNomadHero(scene, importResult, container = importResult?.me
     f.parent=node;f.rotationQuaternion=B.Quaternion.Identity();relative.decompose(f.scaling,f.rotationQuaternion,f.position);frames.push(f);return f;
   }
   const chestFrame=frame('nomadFlightKitChest',chest),neckFrame=frame('nomadFlightKitNeck',neck);
-  const batches=new Map([[petrol,[]],[brass,[]],[ivory,[]],[etherGlow,[]]]);
+  const batches=new Map([[petrol,[]],[brass,[]],[ivory,[]],[leather,[]]]);
   const put=(mesh,material)=>{mesh.material=material;batches.get(material).push(mesh);return mesh;};
   function extrude(name,profile,z0,z1,material){
     const positions=[],indices=[],uvs=[];
@@ -52,17 +51,15 @@ export function styleNomadHero(scene, importResult, container = importResult?.me
   const chamfer=(cx,cy,w,h,c)=>[[cx-w/2+c,cy-h/2],[cx+w/2-c,cy-h/2],[cx+w/2,cy-h/2+c],[cx+w/2,cy+h/2-c],[cx+w/2-c,cy+h/2],[cx-w/2+c,cy+h/2],[cx-w/2,cy+h/2-c],[cx-w/2,cy-h/2+c]];
   function tube(name,points,radius,material){return put(B.MeshBuilder.CreateTube(name,{path:points.map(p=>new B.Vector3(...p)),radius,tessellation:6,cap:B.Mesh.CAP_ALL},scene),material);}
   function disc(name,x,y,z,diameter,depth,material){const m=B.MeshBuilder.CreateCylinder(name,{diameter,height:depth,tessellation:16},scene);m.rotation.x=Math.PI/2;m.position.set(x,y,z);return put(m,material);}
-  // A compact chamfered ether satchel, with collar, service rails, leather lid & glowing ether cells.
-  extrude('nomadEtherSatchel',chamfer(0,1.285,.31,.36,.042),-.34,-.155,petrol);
-  extrude('nomadSatchelLid',chamfer(0,1.46,.33,.095,.025),-.354,-.145,petrol);
-  for(const x of[-.11,.11])tube('nomadSatchelEdgeRail',[[x,1.14,-.357],[x,1.40,-.357]],.009,brass);
-  extrude('nomadSatchelServicePlate',chamfer(0,1.29,.16,.19,.018),-.36,-.347,brass);
-  for(const y of[1.24,1.29,1.34])extrude('nomadEtherCellWindow',chamfer(0,y,.105,.025,.006),-.370,-.361,etherGlow);
-  for(const x of[-.125,.125])for(const y of[1.17,1.405])disc('nomadSatchelRivet',x,y,-.363,.016,.008,brass);
-  // Brass shoulder signal lamp on right strap + twin brass exhaust vents on satchel top
-  disc('nomadShoulderLampCase',.115,1.425,.138,.056,.038,brass);
-  disc('nomadShoulderLampLens',.115,1.425,.158,.038,.010,etherGlow);
-  for(const x of[-.085,.085])tube('nomadSatchelVent',[[x,1.495,-.24],[x,1.535,-.27]],.016,brass);
+  // A dispatch case closes with two straps and carries a folded route sheet.
+  extrude('dispatchCase',chamfer(0,1.29,.35,.34,.032),-.31,-.16,leather);
+  extrude('foldedRouteSheet',chamfer(.035,1.447,.23,.05,.006),-.3,-.20,ivory);
+  extrude('dispatchFlap',[[-.18,1.46],[.18,1.46],[.154,1.33],[.094,1.30],[-.13,1.31]],-.33,-.307,leather);
+  for(const x of [-.106,.106]){
+    extrude('caseStrap',chamfer(x,1.29,.032,.20,.005),-.339,-.33,petrol);
+    extrude('caseBuckle',chamfer(x,1.27,.044,.034,.004),-.344,-.34,brass);
+    extrude('buckleOpening',chamfer(x,1.27,.025,.017,.002),-.347,-.344,leather);
+  }
   // Waist utility pouch on left hip
   extrude('nomadWaistPouch',chamfer(-.175,1.06,.09,.12,.015),-.05,.06,petrol);
   extrude('nomadWaistPouchClasp',chamfer(-.175,1.09,.036,.032,.005),.061,.072,brass);
@@ -105,9 +102,6 @@ export function styleNomadHero(scene, importResult, container = importResult?.me
     const dt=Math.min(scene.getEngine().getDeltaTime()/1000,.05)*2;
     const spdFactor=Math.min(1.6,motionSpeed/6.5);
     time+=dt*(1.0+spdFactor*1.45);
-    // Subtle breathing glow on ether satchel cells & shoulder lamp
-    const pulse=0.72+Math.sin(time*1.8)*0.28;
-    etherGlow.emissiveColor.set(0.18*pulse,0.68*pulse,0.62*pulse);
     for(let i=tailStart;i<rest.length/3;i++){
       const t=Math.floor((i-tailStart)/2)/(tailRows-1),at=i*3;
       const flutter=(0.018+spdFactor*0.032)*t;

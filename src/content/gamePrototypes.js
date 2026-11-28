@@ -1,0 +1,515 @@
+import { references } from './references.js';
+
+const sources = {
+  "earhart": {
+    "source": "Smithsonian · лётное пальто Амелии Эрхарт",
+    "date": "1920–1930-е",
+    "url": "https://airandspace.si.edu/collection-objects/coat-flying-amelia-earhart-civilian/nasm_A19610155000"
+  },
+  "simoun": {
+    "source": "Музей Ле-Бурже · Caudron C.635 Simoun",
+    "date": "1930-е",
+    "url": "https://www.museeairespace.fr/aller-plus-haut/collections/caudron-c-635-simoun/"
+  },
+  "boeing": {
+    "source": "Smithsonian · Boeing 247-D",
+    "date": "1934",
+    "url": "https://airandspace.si.edu/collection-objects/boeing-247-d/nasm_A19540069000"
+  },
+  "hurricane": {
+    "source": "RAF Museum · Hawker Hurricane Mk I",
+    "date": "1930-е",
+    "url": "https://www.rafmuseum.org.uk/london/exhibition-items/hawker-hurricane-mk-i/"
+  },
+  "blenheim": {
+    "source": "RAF Museum · Bristol Blenheim IV",
+    "date": "1930-е",
+    "url": "https://www.rafmuseum.org.uk/research/collections/bristol-blenheim-iv"
+  },
+  "pinnace": {
+    "source": "Royal Museums Greenwich · модель парового катера",
+    "date": "морская традиция",
+    "url": "https://www.rmg.co.uk/collections/objects/rmgc-object-67218"
+  },
+  "croydon": {
+    "source": "Historic England · Airport House, Croydon",
+    "date": "1928",
+    "url": "https://historicengland.org.uk/listing/the-list/list-entry/1188970"
+  },
+  "battersea": {
+    "source": "Battersea Power Station · диспетчерская A",
+    "date": "1930-е",
+    "url": "https://batterseapowerstation.co.uk/news/battersea-power-station-unveils-newly-restored-control-room-a/"
+  },
+  "radar": {
+    "source": "RAF Museum · история британского радара",
+    "date": "1930-е",
+    "url": "https://www.rafmuseum.org.uk/our-collection/supporting-research/online-exhibitions/radar-the-battle-winner/"
+  },
+  "aa": {
+    "source": "Museum för rörligt kustartilleri · 40 mm автоматическая установка m/1936",
+    "date": "образец 1936 года",
+    "url": "https://digitaltmuseum.se/021028270314/40-mm-automatpjas-m-1936"
+  },
+  "aerofilms": {
+    "source": "Historic England · архив воздушных снимков Aerofilms",
+    "date": "коллекция с 1919 года",
+    "url": "https://historicengland.org.uk/images-books/photos/collection/AFL03"
+  },
+  "cassandre": {
+    "source": "MoMA · А. М. Кассандр, Nord Express",
+    "date": "1927",
+    "url": "https://www.moma.org/collection/works/105963"
+  },
+  "map": {
+    "source": "Library of Congress · карта Сент-Луис — Чикаго",
+    "date": "1930",
+    "url": "https://www.loc.gov/resource/g3701pm.gct00064/?sp=142"
+  },
+  "altimeter": {
+    "source": "Science Museum Group · механический высотомер",
+    "date": "музейная датировка 1920–1970",
+    "url": "https://collection.sciencemuseumgroup.org.uk/objects/co8005956/altimeter-three-pointer-type-1920-1970"
+  },
+  "crane": {
+    "source": "Historic Environment Scotland · Stobcross Crane",
+    "date": "1930-е",
+    "url": "https://portal.historicenvironment.scot/designation/LB33285"
+  },
+  "lantern": {
+    "source": "Royal Museums Greenwich · Board of Trade lantern",
+    "date": "морской предмет",
+    "url": "https://www.rmg.co.uk/collections/objects/rmgc-object-43169"
+  },
+  "dover": {
+    "source": "English Heritage · Дуврский замок и подземные службы",
+    "date": "довоенный форт и службы 1939 года",
+    "url": "https://www.english-heritage.org.uk/siteassets/home/learn/teaching-resources/teachers-kits/dover-castle-20th-century-teachers-kit_ks1-4.pdf"
+  },
+  "metal_grate_rusty": {
+    "source": "Poly Haven · metal grate rusty",
+    "date": "натурный образец материала",
+    "url": "https://polyhaven.com/a/metal_grate_rusty"
+  },
+  "anti_slip_concrete": {
+    "source": "Poly Haven · anti slip concrete",
+    "date": "натурный образец материала",
+    "url": "https://polyhaven.com/a/anti_slip_concrete"
+  },
+  "aerial_rocks_02": {
+    "source": "Poly Haven · aerial rocks 02",
+    "date": "натурный образец материала",
+    "url": "https://polyhaven.com/a/aerial_rocks_02"
+  },
+  "aerial_grass_rock": {
+    "source": "Poly Haven · aerial grass rock",
+    "date": "натурный образец материала",
+    "url": "https://polyhaven.com/a/aerial_grass_rock"
+  },
+  "coast_sand_01": {
+    "source": "Poly Haven · coast sand 01",
+    "date": "натурный образец материала",
+    "url": "https://polyhaven.com/a/coast_sand_01"
+  },
+  "brown_mud_leaves_01": {
+    "source": "Poly Haven · brown mud leaves 01",
+    "date": "натурный образец материала",
+    "url": "https://polyhaven.com/a/brown_mud_leaves_01"
+  }
+};
+
+const objects = [
+  {
+    "title": "Пилот и полётная сумка",
+    "prototype": "earhart",
+    "article": "Кожа, мягкие складки и крупная застёжка задают характер дорожной одежды. Сумка с картой и охристый шарф принадлежат нашему пилоту.",
+    "files": [
+      "assets/character/nomad_hero.glb",
+      "src/nomadHeroLook.js",
+      "assets/benchmark/models/character/explorer.glb"
+    ],
+    "view": "arch_hero"
+  },
+  {
+    "title": "Почтовый моноплан",
+    "prototype": "simoun",
+    "article": "Закрытая кабина, низкое крыло и обтекатели неподвижных колёс связывают силуэт с почтовой авиацией 1930-х. Раскраска принадлежит островной линии.",
+    "files": [
+      "src/props/airLine.js",
+      "assets/textures/nomad/airline-feeder.webp"
+    ]
+  },
+  {
+    "title": "Пассажирский экспресс",
+    "prototype": "boeing",
+    "article": "Двухмоторный низкоплан, секции остекления и открытый металл мотогондол. Схема шасси нашей машины упрощена.",
+    "files": [
+      "src/props/airLine.js",
+      "assets/textures/nomad/airline-express.webp"
+    ],
+    "view": "arch_airliner"
+  },
+  {
+    "title": "Дирижабль и причальная мачта",
+    "prototype": "ZR-3 Los Angeles · жёсткий дирижабль",
+    "article": "Носовой причальный узел, кольцевой набор оболочки и гондола задают масштаб воздушной станции.",
+    "files": [
+      "src/props/airLine.js",
+      "assets/textures/nomad/airline-envelope.webp"
+    ]
+  },
+  {
+    "title": "Истребитель",
+    "prototype": "hurricane",
+    "article": "Низкое крыло и пропорции одномоторной машины служат ориентиром для ангара. Открытая кабина игровой модификации — отдельная компоновка.",
+    "files": [
+      "assets/aircraft/scrapyard_fighter.glb",
+      "src/props/openCockpitFighter.js"
+    ]
+  },
+  {
+    "title": "Штурмовик",
+    "prototype": "Hawker Hart II",
+    "article": "Образец раннего армейского самолёта для сравнения капота, приспособлений экипажа и окраски. Игровая машина имеет собственную геометрию.",
+    "files": [
+      "assets/aircraft/scrapyard_attacker.glb",
+      "src/props/interbellumAircraft.js"
+    ]
+  },
+  {
+    "title": "Бомбардировщик",
+    "prototype": "blenheim",
+    "article": "Остеклённый нос и рабочие места экипажа задают ориентир для тяжёлой машины. Музейный предмет представляет вариант IV.",
+    "files": [
+      "assets/aircraft/scrapyard_bomber.glb"
+    ]
+  },
+  {
+    "title": "Транспорт пилота",
+    "prototype": "Lockheed Vega 5B Амелии Эрхарт",
+    "article": "Непрерывная окрашенная поверхность фюзеляжа и крупный контрастный знак читаются в полёте. Конструкция транспорта собрана в мире игры.",
+    "files": [
+      "assets/aircraft/scrapyard_plane.glb",
+      "src/explorerAircraft.js",
+      "assets/textures/nomad/airframe-sheet.webp",
+      "assets/textures/nomad/cargo-cowling.webp",
+      "assets/textures/nomad/ochre-aircraft-canvas.png"
+    ]
+  },
+  {
+    "title": "Бортовая живопись и ремонт",
+    "prototype": "Breguet XIX «Point d’interrogation»",
+    "article": "Личная эмблема превращает машину в узнаваемый борт. Сюжет нашей росписи и рисунок ремонтных вставок авторские.",
+    "files": [
+      "src/props/repairTexture.js",
+      "assets/textures/nomad/squadron-nose-art.webp",
+      "assets/textures/nomad/field-repairs.webp"
+    ]
+  },
+  {
+    "title": "Крейсер, палуба и ангар",
+    "prototype": "Ark Royal · ангарная и верхняя палубы",
+    "article": "Планы показывают связь ангара с полётной палубой. Основа подвески, устройство подъёма всего корабля и знамя вымышлены.",
+    "files": [
+      "src/props/flightDeckCruiser.js",
+      "src/props/nomadLandmarks.js",
+      "src/props/serviceEnsign.js",
+      "src/hangar.js",
+      "assets/textures/nomad/armored-deck-plates.png",
+      "assets/textures/nomad/cruiser-service-wear.webp",
+      "assets/textures/nomad/hangar-bulkhead-normal.webp",
+      "assets/textures/nomad/hangar-bulkhead.webp",
+      "assets/textures/nomad/service-ensign.webp",
+      "assets/textures/nomad/painted-teal-deck-v3.jpg",
+      "assets/textures/nomad/painted-teal-steel.png",
+      "assets/textures/nomad/weathered-iron-v2.jpg"
+    ]
+  },
+  {
+    "title": "Эсминец преследования",
+    "prototype": "Tribal · теоретический чертёж",
+    "article": "Обводы носа и переход к полному корпусу изучаем по чертежу Адмиралтейства. Воздушный ход корабля — свойство игрового мира.",
+    "files": [
+      "src/props/pursuitDestroyer.js"
+    ]
+  },
+  {
+    "title": "Линкор «Колосс»",
+    "prototype": "Линейные корабли типа Nelson (HMS Nelson / Rodney)",
+    "article": "Группа башен перед высокой надстройкой определяет профиль линкора.",
+    "files": [
+      "src/props/heavyBattleship.js"
+    ]
+  },
+  {
+    "title": "Рейдовый катер",
+    "prototype": "pinnace",
+    "article": "Служебная шлюпка служит ориентиром для масштаба рубки и корпуса. Катер мастерской имеет собственную надстройку.",
+    "files": [
+      "assets/workshop/harbor-launch.glb"
+    ]
+  },
+  {
+    "title": "Подъёмные винты",
+    "prototype": "Pitcairn PCA-2 · автожир",
+    "article": "Длинные лопасти и открытая втулка дают визуальный язык экспериментальной авиации. Подъём корабля винтами — фантастическое допущение.",
+    "files": [
+      "src/props/liftPropellers.js"
+    ]
+  },
+  {
+    "title": "Воздушный мост",
+    "prototype": "USS Macon · воздушный ангар",
+    "article": "Фермы и места подвеса различимы под крупной оболочкой. Мост на аэростатах — изобретение островитян.",
+    "files": [
+      "src/props/railViaduct.js",
+      "assets/textures/nomad/bridge-linen.webp"
+    ]
+  },
+  {
+    "title": "Поезд и железнодорожная станция",
+    "prototype": "Duchess of Hamilton · обтекаемый паровоз",
+    "article": "Контраст окрашенного корпуса, колёсной группы и тонкой линии вдоль борта. Местный паровоз имеет открытый котёл.",
+    "files": [
+      "src/props/railwayTraffic.js"
+    ]
+  },
+  {
+    "title": "Аэровокзал и диспетчерская",
+    "prototype": "croydon",
+    "article": "Пассажирский зал, часы и приподнятый пост выходят к полосе. Частый переплёт окон даёт зданию человеческий масштаб.",
+    "files": [
+      "assets/buildings/control_tower.glb",
+      "src/props/airfields.js",
+      "assets/textures/nomad/airfield-east.webp",
+      "assets/textures/nomad/airfield-west.webp",
+      "assets/textures/nomad/aviation-runway-graphite-v1.jpg"
+    ],
+    "view": "arch_airport"
+  },
+  {
+    "title": "Портовая фабрика и склады",
+    "prototype": "Van Nelle · фабрика в Роттердаме",
+    "article": "Ленты остекления и переходы показывают, как устроена работа в корпусах. Кирпич, штукатурка и вывески — местная отделка.",
+    "files": [
+      "src/props/portMachineWorks.js",
+      "assets/textures/nomad/port-brick-normal.webp",
+      "assets/textures/nomad/port-brick.webp",
+      "assets/textures/nomad/port-glazed-block.webp",
+      "assets/textures/nomad/port-machine-glass.webp",
+      "assets/textures/nomad/port-workshop-sign.webp",
+      "assets/textures/nomad/painted-olive-wall-v3.jpg"
+    ]
+  },
+  {
+    "title": "Электростанция и щит управления",
+    "prototype": "battersea",
+    "article": "Светлые шкалы и тёмные корпуса приборов повторяют иерархию исторического диспетчерского щита. Эфирный генератор вымышлен.",
+    "files": [
+      "assets/buildings/ether_generator.glb",
+      "assets/textures/nomad/switchboard-volts.webp",
+      "assets/textures/nomad/switchboard-enamel.webp"
+    ]
+  },
+  {
+    "title": "Радиопост и радар",
+    "prototype": "radar",
+    "article": "Ранние британские станции дают ориентир для решётчатых опор и отдельного поста оператора. Вращающаяся антенна и ракетная установка — игровая техника.",
+    "files": [
+      "assets/buildings/radar_array.glb",
+      "src/props/dieselpunkStructures.js"
+    ]
+  },
+  {
+    "title": "Зенитная установка",
+    "prototype": "aa",
+    "article": "Открытое рабочее место расчёта и отдельный пост наблюдения дают ориентир для силуэта игровой установки.",
+    "files": [
+      "assets/buildings/flak_turret.glb",
+      "src/flak88.js"
+    ]
+  },
+  {
+    "title": "Посёлки, мельницы и поля",
+    "prototype": "aerofilms",
+    "article": "Аэрофотографии позволяют сравнить размеры полей, участков и поселений. Леса и озёра расположены по географии игрового архипелага.",
+    "files": [
+      "src/props/europeIslands.js",
+      "src/props/millFields.js",
+      "src/props/woodlandLakes.js",
+      "assets/textures/nomad/woodland-floor.webp",
+      "assets/textures/nomad/mill-limewash.webp",
+      "assets/textures/nomad/headland-farmland.webp",
+      "assets/textures/nomad/autumn-meadow-albedo.png",
+      "assets/textures/nomad/painted-meadow-v3.jpg",
+      "assets/textures/nomad/viaduct-valley.webp",
+      "assets/benchmark/models/trees/coastal_alder.glb",
+      "assets/benchmark/models/trees/dead_snag.glb",
+      "assets/benchmark/models/trees/fir_medium.glb",
+      "assets/benchmark/models/trees/grass_clump.glb",
+      "assets/benchmark/models/trees/pine_hero.glb",
+      "assets/benchmark/models/fern_02/fern_02_1k.gltf",
+      "src/islands/biomeIslands.js"
+    ]
+  },
+  {
+    "title": "Обрывы, водопады и дрейфующие скалы",
+    "prototype": "aerofilms",
+    "article": "По воздушным снимкам сверяем переход от освоенного берега к обрыву. Разломы, парящие обломки и водопады в облака — авторский ландшафт.",
+    "files": [
+      "src/props/viaductBanks.js",
+      "src/props/driftingCrags.js",
+      "src/props/cascade.js",
+      "assets/textures/nomad/viaduct-rock.webp",
+      "assets/textures/nomad/railway-sandstone.webp",
+      "assets/textures/nomad/rose-granite.webp",
+      "assets/textures/nomad/golden-cliff-albedo.png",
+      "assets/textures/nomad/painted-rust-cliff-v3.jpg",
+      "assets/benchmark/models/boulder_01/boulder_01_1k.gltf",
+      "assets/benchmark/models/coast_rocks_01/coast_rocks_01_1k.gltf"
+    ]
+  },
+  {
+    "title": "Плакат, небо и панно воздушной почты",
+    "prototype": "cassandre",
+    "article": "Крупная диагональ и ограниченное число печатных красок связывают изображение с транспортным плакатом. Облака и грузовая сцена нарисованы для архипелага.",
+    "files": [
+      "scripts/bake_terminal_panel.py",
+      "assets/textures/nomad/airmail-poster.webp",
+      "assets/textures/nomad/terminal-freight-panel.webp",
+      "assets/textures/nomad/airmail-cloud-horizon.webp",
+      "assets/textures/nomad/cloud-bank-relief.webp",
+      "assets/textures/nomad/ivory-cloud-bank-v1.webp",
+      "assets/textures/nomad/shattered-world-sky.png",
+      "assets/textures/nomad/shattered-world-sky.webp"
+    ]
+  },
+  {
+    "title": "Бортовая карта",
+    "prototype": "map",
+    "article": "Направление маршрута, север и линейный масштаб позволяют ориентироваться по печатному листу. Береговая линия меняется вместе с игровым сектором.",
+    "files": [
+      "src/airChart.js"
+    ]
+  },
+  {
+    "title": "Приборная доска",
+    "prototype": "altimeter",
+    "article": "Круглый корпус, светлые риски и механическая стрелка читаются с места пилота. Игровые шкалы соответствуют показаниям симуляции.",
+    "files": [
+      "src/ui.js",
+      "index.html",
+      "src/combatHud.js"
+    ]
+  },
+  {
+    "title": "Диспетчер, пилот и офицер перехвата",
+    "prototype": "Антуан де Сент-Экзюпери · Ночной полёт",
+    "article": "Литературный ориентир для ночной почтовой линии, ожидания в наземной службе и ответственности пилота. Все три персонажа и радиореплики написаны для игры.",
+    "files": [
+      "src/content/passage.js"
+    ]
+  },
+  {
+    "title": "Портовые краны",
+    "prototype": "crane",
+    "article": "Ажурная стальная башня и высоко поднятая грузовая стрела дают порту характерный профиль. У игрового крана собственная кинематика.",
+    "files": [
+      "src/industrialCranes.js"
+    ]
+  },
+  {
+    "title": "Дозорный форт",
+    "prototype": "dover",
+    "article": "Обжитые помещения внутри скалы, портал и вынесенный наблюдательный пост задают последовательность подхода. Летающая крепость — игровая постройка.",
+    "files": [
+      "src/enemyFortressIsland.js",
+      "src/archipelagoLandmarks.js"
+    ]
+  },
+  {
+    "title": "Палубный фонарь",
+    "prototype": "lantern",
+    "article": "Ручка, корпус и защищённое стекло объясняют устройство переносного фонаря. Музейный экспонат используется для сравнения формы.",
+    "files": [
+      "assets/benchmark/models/Lantern_01/Lantern_01_1k.gltf",
+      "src/practicalLights.js"
+    ]
+  },
+  {
+    "title": "Грузовые ящики и бочки",
+    "prototype": "Ark Royal · ангарная и верхняя палубы",
+    "article": "Масштаб груза сверяем с проходами верхней палубы. Образцы формы и материала самих ящиков и бочек — натурные модели мастерской.",
+    "files": [
+      "assets/benchmark/models/old_military_crate/old_military_crate_1k.gltf",
+      "assets/benchmark/models/Barrel_01/Barrel_01_1k.gltf"
+    ]
+  },
+  {
+    "title": "Напольная решётка",
+    "prototype": "metal_grate_rusty",
+    "article": "Натурный образец для сравнения цвета, шероховатости и мелкого рельефа поверхности. Датировка эпохи к природному материалу не применяется.",
+    "files": [
+      "assets/benchmark/textures/metal_grate_rusty/Diffuse.jpg",
+      "assets/benchmark/textures/metal_grate_rusty/arm.jpg",
+      "assets/benchmark/textures/metal_grate_rusty/nor_gl.jpg"
+    ]
+  },
+  {
+    "title": "Бетон перрона",
+    "prototype": "anti_slip_concrete",
+    "article": "Натурный образец для сравнения цвета, шероховатости и мелкого рельефа поверхности. Датировка эпохи к природному материалу не применяется.",
+    "files": [
+      "assets/benchmark/textures/anti_slip_concrete/Diffuse.jpg",
+      "assets/benchmark/textures/anti_slip_concrete/arm.jpg",
+      "assets/benchmark/textures/anti_slip_concrete/nor_gl.jpg"
+    ]
+  },
+  {
+    "title": "Скальный выход",
+    "prototype": "aerial_rocks_02",
+    "article": "Натурный образец для сравнения цвета, шероховатости и мелкого рельефа поверхности. Датировка эпохи к природному материалу не применяется.",
+    "files": [
+      "assets/benchmark/textures/aerial_rocks_02/Diffuse.jpg",
+      "assets/benchmark/textures/aerial_rocks_02/arm.jpg",
+      "assets/benchmark/textures/aerial_rocks_02/nor_gl.jpg"
+    ]
+  },
+  {
+    "title": "Трава на камне",
+    "prototype": "aerial_grass_rock",
+    "article": "Натурный образец для сравнения цвета, шероховатости и мелкого рельефа поверхности. Датировка эпохи к природному материалу не применяется.",
+    "files": [
+      "assets/benchmark/textures/aerial_grass_rock/Diffuse.jpg",
+      "assets/benchmark/textures/aerial_grass_rock/arm.jpg",
+      "assets/benchmark/textures/aerial_grass_rock/nor_gl.jpg"
+    ]
+  },
+  {
+    "title": "Песок на берегу",
+    "prototype": "coast_sand_01",
+    "article": "Натурный образец для сравнения цвета, шероховатости и мелкого рельефа поверхности. Датировка эпохи к природному материалу не применяется.",
+    "files": [
+      "assets/benchmark/textures/coast_sand_01/Diffuse.jpg",
+      "assets/benchmark/textures/coast_sand_01/arm.jpg",
+      "assets/benchmark/textures/coast_sand_01/nor_gl.jpg"
+    ]
+  },
+  {
+    "title": "Листва на влажном грунте",
+    "prototype": "brown_mud_leaves_01",
+    "article": "Натурный образец для сравнения цвета, шероховатости и мелкого рельефа поверхности. Датировка эпохи к природному материалу не применяется.",
+    "files": [
+      "assets/benchmark/textures/brown_mud_leaves_01/Diffuse.jpg",
+      "assets/benchmark/textures/brown_mud_leaves_01/arm.jpg",
+      "assets/benchmark/textures/brown_mud_leaves_01/nor_gl.jpg"
+    ]
+  }
+];
+
+export const gamePrototypes = objects.map(({title,prototype,article,files,view})=>{
+  const record=sources[prototype] || references.find(entry=>entry.title===prototype);
+  if(!record) throw new Error('Нет источника для '+title);
+  return {...record, category:'Прототипы игры', title, article, files, view, paragraphs:[],
+    note:article, source:sources[prototype]?.source || prototype+' · '+record.source};
+});
