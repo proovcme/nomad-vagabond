@@ -671,6 +671,9 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
     const m=new B.StandardMaterial(name,scene);m.diffuseColor=c3(color);m.specularColor=B.Color3.Black();m.emissiveColor=m.diffuseColor.scale(.22);return m;
   };
   const liftPaint={deck:paint('trackSleepers','#906948'),stone:paint('abutmentStone','#cab79a'),canvas:paint('airCellLinen','#f2cb87'),red:paint('airCellEnamel','#b4422c'),metal:paint('viaductIron','#263c50')};
+  liftPaint.canvas.diffuseColor=B.Color3.White();
+  liftPaint.canvas.diffuseTexture=new B.Texture('./assets/textures/nomad/bridge-linen.webp',scene);
+  liftPaint.canvas.emissiveColor=new B.Color3(.25,.22,.19);
   const groveMatrices=[];
   const cypress=B.MeshBuilder.CreateLathe('horizonCypressGroves',{
     shape:[[0,0],[.35,0],[.34,1.4],[1.05,1.7],[1.5,3.4],[1.18,5.5],[.68,7.2],[.05,8.4]].map(([r,h])=>new B.Vector3(r,h,0)),

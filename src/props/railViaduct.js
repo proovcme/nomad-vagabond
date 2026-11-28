@@ -104,7 +104,7 @@ export function bridgeLift(scene,kind,scale,heading,base,materials,rotors) {
   for(const x of [22.5,52.5]){
     if(kind==='balloon'){
       const z=x<30?-7:7,h=x<30?38:33;
-      const skin=B.MeshBuilder.CreateLathe('bridgeGasCell',{shape:[[.02,-16],[2.2,-14.5],[4.1,-11],[5,-5],[5.1,3],[4.4,9],[2.7,13],[.04,16]].map(([r,y])=>new B.Vector3(r,y,0)),tessellation:20},scene);
+      const skin=B.MeshBuilder.CreateLathe('bridgeGasCell',{shape:[[.02,-16],[1.65,-15.5],[2.55,-14.5],[3.65,-12.7],[4.5,-10],[5,-6],[5.14,-2],[5.05,3],[4.62,7],[3.76,10],[2.68,12.5],[1.4,14.6],[.52,15.6],[.04,16]].map(([r,y])=>new B.Vector3(r,y,0)),tessellation:32},scene);
       const vertices=skin.getVerticesData(B.VertexBuffer.PositionKind);
       const cloth=[];
       for(let i=0;i<vertices.length;i+=3){
@@ -114,13 +114,19 @@ export function bridgeLift(scene,kind,scale,heading,base,materials,rotors) {
       }
       skin.setVerticesData(B.VertexBuffer.ColorKind,cloth);
       part('canvas',skin,x,h,z).rotation.z=Math.PI/2;
-      for(const [dx,r] of [[-9,4.43],[3,5.04],[11,4.12]]){
-        const belt=B.MeshBuilder.CreateTorus('belt',{diameter:2*r,thickness:.19,tessellation:24},scene);
+      for(const [dx,r] of [[-9,4.05],[3,5.11],[11,4.19]]){
+        const belt=B.MeshBuilder.CreateTorus('belt',{diameter:2*r,thickness:.19,tessellation:32},scene);
         part('metal',belt,x+dx,h,z).rotation.z=Math.PI/2;
       }
-      part('red',B.MeshBuilder.CreateBox('keel',{width:14,height:1.5,depth:2.5},scene),x,h-5.1,z);
+      for(const side of [-1,1]){
+        const keelZ=z+side*.75;
+        beam('red','suspensionChord',x,h-5.7,keelZ,12.2,.27,.24);
+        for(const [ax,ay,bx,by] of [[-9,-4,-6,-5.7],[-6,-5.7,0,-4.8],[0,-4.8,6,-5.7],[6,-5.7,11,-4.15]]){
+          stay([x+ax,h+ay,keelZ],[x+bx,h+by,keelZ],.13,'metal');
+        }
+      }
       for(const dx of [-6,6])for(const side of [-1,1]){
-        stay([x+dx,h-4.8,z+side*.9],[x+dx*1.8,13.8,side*2.75 ],.24,'metal');
+        stay([x+dx,h-5.7,z+side*.75],[x+dx*1.8,13.8,side*2.75 ],.24,'metal');
       }
     }else{
       const hubY=5.4;
