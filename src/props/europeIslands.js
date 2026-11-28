@@ -664,7 +664,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
     [5.30, 1480, 44, 'viaduct', 1.80],
   ];
 
-  const tiledRoofs=[], valleyGrass=[], valleyRock=[];
+  const tiledRoofs=[], valleyGrass=[], valleyRock=[], graniteParts=[];
   const railwayViews=[],rotors=[];
   const paint=(name,color)=>{
     const m=new B.StandardMaterial(name,scene);m.diffuseColor=c3(color);m.specularColor=B.Color3.Black();m.emissiveColor=m.diffuseColor.scale(.22);return m;
@@ -689,7 +689,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
     const ground=(x,z)=>splitValley ? valleyElevation(x,z) : 0;
     const center=new B.Vector3(cx,y+9*s,cz);
     if(splitValley) buildViaductBanks(scene,center,-face,s,valleyGrass,valleyRock);
-    const coast=splitValley ? [] : headland(scene,idx,46*s,68*s,chalkParts,meadowParts,new B.Vector3(cx,y+9*s,cz));
+    const coast=splitValley ? [] : headland(scene,idx,46*s,68*s,kind==='alpine'?graniteParts:chalkParts,meadowParts,center,kind==='alpine');
 
     // Small hillside groves flank settlements, leaving the market and viaduct clear.
     for(const flank of [-1,1])for(let j=0;j<6;j++){
@@ -792,6 +792,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   valleyStone.albedoTexture=new B.Texture('./assets/textures/nomad/viaduct-rock.webp',scene);
   valleyStone.metallic=0; valleyStone.roughness=1;
   finalize(valleyRock,'viaductValleyEscarpment',valleyStone);
+  finalize(graniteParts,'horizonAlpineGranite',cliffMaterial(scene,true));
   finalize(chalkParts,'horizonEuropeChalkCliffs',cliffMaterial(scene));
   finalize(meadowParts, 'horizonEuropeMeadows', pal.grass);
   finalize(cityParts, 'horizonEuropeCities', pal.limestone);

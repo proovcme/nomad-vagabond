@@ -87,6 +87,10 @@ function orientation(mesh){
 const loose=world.floatingOrbiters.filter(({node})=>node.name.startsWith('driftingCrag'));
 assert.equal(loose.length,13);
 assert(loose.every(({node,orbitSpeed})=>node.checkCollisions && !node.getChildren().length && orbitSpeed>0));
+const granite=scene.getMaterialByName('jointedRoseGranite');
+assert(granite.albedoTexture.url.endsWith('rose-granite.webp'));
+assert(loose.some(({node})=>node.material===granite));
+assert(scene.getMeshByName('horizonAlpineGranite').material===granite);
 for(const {island} of world.satelliteNodes.values()){
  const {geometry:g,terrain,rock}=island;
  const top=g.top.positions,cliff=rock.getVerticesData('position');

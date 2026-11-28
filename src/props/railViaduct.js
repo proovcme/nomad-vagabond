@@ -1,79 +1,66 @@
 // A continuous rim joins the turf to stepped, fissured rock. Both pieces go into the horizon batches.
-export function cliffMaterial(scene){
-  const B=BABYLON,existing=scene.getMaterialByName('horizonSunlitSandstone');
+export function cliffMaterial(scene,granite=false){
+  const B=BABYLON,name=granite?'jointedRoseGranite':'horizonSunlitSandstone',existing=scene.getMaterialByName(name);
   if(existing)return existing;
-  const mat=new B.PBRMaterial('horizonSunlitSandstone',scene);
-  mat.albedoTexture=new B.Texture('./assets/textures/nomad/railway-sandstone.webp',scene);
+  const mat=new B.PBRMaterial(name,scene);
+  mat.albedoTexture=new B.Texture('./assets/textures/nomad/'+(granite?'rose-granite.webp':'viaduct-rock.webp'),scene);
   mat.albedoColor=B.Color3.FromHexString('#fff0d9').toLinearSpace();
   mat.roughness=.98;mat.metallic=0;return mat;
 }
 
-export function fractureGeometry(seed, radius, depth, edge){
-  const B=BABYLON, count=edge.length, phase=seed%817*.47;
-  // Adjacent outcrops expose different successions of beds. Thin dark seams sit
-  // between the thick sandstone and limestone shelves, following the bedding dip.
-  const sections=[
-    [[1,0],[1.01,.05],[.98,.21],[.89,.23],[.94,.26],[.90,.51],[.80,.55],[.81,.64],[.51,.76]],
-    [[1,0],[1.025,.04],[1.03,.12],[.96,.15],[.99,.19],[.96,.32],[.80,.37],[.83,.59],[.62,.68]],
-    [[1,0],[1.015,.04],[.96,.28],[.87,.30],[.91,.33],[.81,.61],[.68,.65],[.69,.80],[.37,.91]],
-  ];
-  const pigments=[
-    ['#87934c','#ffe4ac','#f6c880','#855647','#ffd194','#da834f','#927080','#dfad87'],
-    ['#a0a553','#ffdf9f','#fff2ca','#ab7951','#f6bd68','#f9dbac','#68828a','#bbcab6'],
-    ['#918f4a','#ffd58e','#f19962','#83534b','#f7c78f','#eeab74','#776b83','#be99a2'],
-  ];
-  const type=seed%3, profiles=sections[type], points=[],colors=[],uvs=[],indices=[],normals=[];
-  const bedrock=B.Color3.FromHexString(['#e8ab76','#eed6a2','#db9e75'][type]).toLinearSpace();
-  const rim=(j,scale,drop)=>{
-    const [ex,ey,ez]=edge[j%count];
-    const a=j%count*Math.PI*2/count, cleft=Math.pow(.5+.5*Math.cos(7*a+phase),8);
-    // A slanting shear plane removes a wedge from one flank. The opposite
-    // flank carries a long spur; the keel sits to one side of the meadow.
-    const spur=Math.max(0,Math.cos(a-phase)), cleaved=Math.max(0,Math.cos(a-phase-2.6));
-    const width=Math.max(.075,scale+drop*(.16*spur-.38*cleaved-.16*cleft));
-    const dip=(.12*Math.cos(a-phase)+.045*Math.tanh(4*Math.sin(2*a+phase)))*Math.min(1,drop*3.3);
-    const toe=(.25*spur*spur-.23*cleaved+.11*cleft)*drop;
-    return [ex*width-radius*.22*drop,ey*(1-drop)-depth*(drop+toe+dip),ez*width+radius*.11*drop];
+export function fractureGeometry(seed, radius, depth, edge, granite=false){
+  const B=BABYLON,count=edge.length,phase=seed%817*.47;
+  const points=[],colors=[],uvs=[],indices=[],normals=[];
+  // Use a few persistent joint sets down the entire face. Intersecting faults
+  // leave long fins below the rim, deep slots and a broad off-centre foot.
+  const rings=granite ? [[1,0],[1,.045],[.96,.32],[.84,.34],[.87,.60],[.78,.84],[.58,1]] : [[1,0],[1,.045],[.99,.30],[.96,.35],[.98,.52],[.83,.80],[.65,1]];
+  const sandstone=['#d8b783','#ffcc8d','#ffe4a9','#ffb676','#e8a57e','#d49a80'];
+  const graniteTint=['#e8d7b4','#fff4e9','#fff2e3','#ffece1','#f5e4e2','#dfd5db'];
+  const pigments=(granite?graniteTint:sandstone).map(h=>B.Color3.FromHexString(h).toLinearSpace());
+  const section=(j,scale,t)=>{
+    const [x,y,z]=edge[j%count],a=j%count*2*Math.PI/count;
+    const fault=Math.abs(Math.sin(3*a+phase))+.46*Math.abs(Math.sin(7*a-phase));
+    const slot=Math.pow(Math.max(0,1-fault*.86),2);
+    const spur=Math.cos(a-phase);
+    const fin=.53*Math.max(0,spur)+.36*Math.max(0,Math.cos(2*a+phase*.4));
+    const brokenFoot=.11*Math.abs(Math.sin(3*a+phase))*(1-Math.max(0,spur));
+    const split=Math.min(1,t*3.8);
+    const width=scale+split*(.09*fin-.31*slot)-t*.10*Math.max(0,Math.cos(a+phase));
+    const bedDip=.19*x-.12*z;
+    const height=y*(1-split)+split*bedDip-depth*t*(.81+.45*fin+.06*fault-.23*slot-brokenFoot);
+    return [x*width-.16*radius*t,height,z*width+.09*radius*t];
   };
-  for(let layer=0;layer<profiles.length-1;layer++){
-    const pigment=B.Color3.FromHexString(pigments[type][layer]).toLinearSpace();
+  for(let h=0;h<rings.length-1;h++){
     for(let row=0;row<2;row++){
-      const [scale,drop]=profiles[layer+row];
       for(let j=0;j<=count;j++){
-        points.push(...rim(j,scale,drop));
-        const bearing=(j%count)*2*Math.PI/count;
-        const cleft=Math.pow(.5+.5*Math.cos(9*bearing+.8*seed),12);
-        const shade=.96+.06*Math.sin(7*bearing+phase)-.15*cleft;
-        // Fault faces expose the underlying buff limestone across several beds.
-        const exposed=Math.max(0,Math.cos(2*bearing+phase+drop*.8))**2*.86;
-        const base=B.Color3.Lerp(pigment,bedrock,exposed);
-        colors.push(base.r*shade,base.g*shade,base.b*shade,1);
-        uvs.push(j/count*3+(seed%37)*.21,1-drop*1.45);
+        const p=section(j,...rings[h+row]),a=(j%count)*2*Math.PI/count;
+        points.push(...p);
+        const shade=.9+.10*Math.abs(Math.sin(a*5+phase))+.05*Math.cos(a*2-phase);
+        const c=pigments[h];colors.push(c.r*shade,c.g*shade,c.b*shade,1);
+        uvs.push(j/count*(radius/2.7),p[1]/16);
         if(row&&j){const k=points.length/3-1,b=k-count-1;indices.push(k,b-1,b,k,k-1,b-1);}
       }
     }
   }
-  const bottom=points.length/3;
-  points.push(-radius*.18,-depth*.87,0);colors.push(.46,.36,.29,1);uvs.push(.5,2);
-  const last=bottom-count-1;
+  const bottom=points.length/3,last=bottom-count-1;
+  points.push(-radius*.18,-depth*.87,0);colors.push(.65,.52,.47,1);uvs.push(.5,2);
   for(let j=0;j<count;j++)indices.push(bottom,last+j,last+j+1);
-  // Test one normal against the radial direction, since the scene uses right-handed rendering.
   B.VertexData.ComputeNormals(points,indices,normals);
   if(normals[0]<0){indices.reverse();B.VertexData.ComputeNormals(points,indices,normals);}
   return {positions:points,indices,normals,colors,uvs};
 }
 
-export function headland(scene,seed,radius,depth,stoneParts,turfParts,center){
+export function headland(scene,seed,radius,depth,stoneParts,turfParts,center,granite=false){
   const B=BABYLON,count=60,edge=[];
   for(let j=0;j<count;j++){
     const a=j*2*Math.PI/count,c=Math.cos(a),s=Math.sin(a);
     // The shoreline meets two near-planar breaks. Preserve a central pad for the town.
     const reach=Math.min(1.14+.08*Math.cos(3*a+seed),.88/Math.max(.1,Math.cos(a-seed)),
       .86/Math.max(.1,Math.cos(a-seed-2.1)))+.037*Math.sin(9*a+seed);
-    edge.push([radius*1.14*c*reach,radius*(.023*Math.sin(3*a+seed)+.015*Math.cos(7*a)),radius*.89*s*reach]);
+    edge.push([radius*1.34*c*reach,radius*(.023*Math.sin(3*a+seed)+.015*Math.cos(7*a)),radius*.89*s*reach]);
   }
   const shell=new B.Mesh('terracedHeadland',scene);
-  const data=new B.VertexData();Object.assign(data,fractureGeometry(seed,radius,depth*.82,edge));data.applyToMesh(shell);
+  const data=new B.VertexData();Object.assign(data,fractureGeometry(seed,radius,depth*1.24,edge,granite));data.applyToMesh(shell);
   shell.position.copyFrom(center);stoneParts.push(shell);
   const grass=new B.Mesh('headlandMeadow',scene),top=new B.VertexData();
   top.positions=[0,0,0];top.indices=[];top.uvs=[.5,.5];top.normals=[];

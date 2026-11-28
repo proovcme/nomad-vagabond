@@ -676,12 +676,12 @@ function buildSatelliteIsland(scene, { id = 'sat', seed = 101, radiusX = 24, rad
 
   const isl = buildGeneratedIsland(scene, {
     seed,
-    radiusX,
+    radiusX:radiusX*1.20,
     radiusZ,
     topY: 1.6,
     depth,
     style: style === 'military' ? 'forest' : style,
-    fractured:true,
+    fractured:true, granite: style==='military' || seed==='FOR-SAT-1',
     parent: node,
     shadowGenerator: shadowGen,
   });

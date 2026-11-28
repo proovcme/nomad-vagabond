@@ -27,7 +27,7 @@ export function buildViaductBanks(scene, center, heading, scale, grassParts, roc
     for (let j = 0; j <= rows; j++) {
       const v = j / rows, z = -32 + v * 64;
       const taper = Math.abs(2 * v - 1) ** 3;
-      const outer = farm ? 103 - 29*taper + 4*Math.cos(z*.15) : -62 + 22*taper + 5*Math.sin(z*.13);
+      const outer = farm ? 113 - 35*taper + 4*Math.cos(z*.15) : -78 + 29*taper + 5*Math.sin(z*.13);
       const split = fault(z);
       for (let i = 0; i <= cols; i++) {
         const t = i / cols;
@@ -49,17 +49,17 @@ export function buildViaductBanks(scene, center, heading, scale, grassParts, roc
     function section(k) {
       const [x,top,z]=positions.slice(k*3,k*3+3), u=x-offset;
       const seam = -10 + .079*u - .14*z;
-      const depth = farm ? 24+6*Math.cos(u*.09)+3*Math.sin(z*.22) :
-        40+13*Math.cos((u+20)*.056)+7*Math.sin(z*.14+u*.05);
+      const depth = farm ? 34+10*Math.cos(u*.09)+7*Math.sin(z*.22) :
+        58+19*Math.cos((u+20)*.056)+12*Math.sin(z*.14+u*.05);
       const cx=farm?67:-12, ledge=1.3*Math.sin(z*.33+u*.19);
       const joint = Math.abs(Math.sin(z*.18+u*.23)) + .65*Math.cos(u*.29-z*.083);
-      const spurX = (u-cx)*.048*joint, spurZ=z*.13*joint;
+      const spurX = (u-cx)*.091*joint, spurZ=z*.25*joint;
       return [[x,top,z],[x,top-1.4,z],[x+ledge+spurX,seam+1.8,z+.5*ledge+spurZ],
         [x+ledge+spurX,seam-1.5,z+.5*ledge+spurZ],[offset+cx+(u-cx)*.90,-depth*.72,z*.86+spurZ*1.5],
         [offset+cx+(u-cx)*.69+ledge,-depth,z*.62]];
     }
     const sections=rim.map(section);
-    const inks=['#a47f4d','#ecab76','#ffe1a1','#d08a60','#a47b66','#846e63'].map(h=>B.Color3.FromHexString(h).toLinearSpace());
+    const inks=['#a47f4d','#ffbf7b','#ffe9b1','#f8a36d','#dc9772','#846e63'].map(h=>B.Color3.FromHexString(h).toLinearSpace());
     function face(points, layer, shade) {
       const start=stone.length/3,c=inks[layer];
       for(const [x,y,z] of points){
@@ -72,7 +72,7 @@ export function buildViaductBanks(scene, center, heading, scale, grassParts, roc
     sections.forEach((a,i)=>{
       const b=sections[(i+1)%sections.length], grain=.95+.07*Math.sin(i*1.7);
       for(let h=0;h<5;h++) face([a[h],a[h+1],b[h+1],b[h]],h,grain);
-      face([b[5],a[5],[offset+(farm?67:-12),farm?-33:-53,0]],5,grain);
+      face([b[5],a[5],[offset+(farm?67:-12),farm?-38:-62,0]],5,grain);
     });
     rockParts.push(mesh('oldValleyFaults',stone,faces,stoneUV,colors));
   }

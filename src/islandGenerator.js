@@ -42,7 +42,8 @@ export function generateIslandGeometry(options = {}) {
     const crag = 0.07 * Math.cos(angle * 5 + phase * 1.4) + 0.045 * Math.sin(angle * 7 - phase * 0.8);
     const cleft = -0.07 * Math.pow(Math.max(0, Math.sin(angle * 2 - phase * 1.1)), 3);
     const teeth = 0.016 * Math.cos(angle * 9 + phase * 1.7);
-    return Math.max(0.72, 1 + shear + crag + cleft + teeth);
+    const notch = options.fractured ? .19*Math.max(0,1-3.6*Math.abs(Math.sin(angle*2+phase))) : 0;
+    return Math.max(options.fractured ? .63 : .72, 1 + shear + crag + cleft + teeth - notch);
   };
   const radial = (x, z) => {
     const angle = Math.atan2(z / rz, x / rx);
@@ -316,7 +317,7 @@ export function buildGeneratedIsland(scene, options = {}) {
   if(options.fractured){
     const edge=[],top=geometry.top.positions;
     for(let i=top.length-3*geometry.segments;i<top.length;i+=3)edge.push(top.slice(i,i+3));
-    geometry.rock=fractureGeometry(geometry.seed,geometry.radiusX,geometry.depth*.90,edge);
+    geometry.rock=fractureGeometry(geometry.seed,geometry.radiusX,geometry.depth*1.37,edge,options.granite);
     const vertices=geometry.rock.positions;
     for(let i=0;i<vertices.length;i++){
       const axis=i%3;
@@ -334,7 +335,7 @@ export function buildGeneratedIsland(scene, options = {}) {
     paintMillFields(ctx,256,geometry);
     preview.update(false);topMat.albedoTexture=preview;
   }
-  const rockMat = options.fractured ? cliffMaterial(scene) : createMaterial(scene, `${prefix}_rockMat`, '#f5efe6');
+  const rockMat = options.fractured ? cliffMaterial(scene,options.granite) : createMaterial(scene, `${prefix}_rockMat`, '#f5efe6');
   if (!options.fractured && scene.getEngine().constructor.name !== 'NullEngine') {
     const texture = new BABYLON.Texture('./assets/benchmark/textures/aerial_rocks_02/Diffuse.jpg', scene);
     texture.anisotropicFilteringLevel = 8;

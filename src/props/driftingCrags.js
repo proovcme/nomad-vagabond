@@ -4,7 +4,8 @@ import { makeSolid } from '../collisions.js';
 // A coarse fracture outline gives each fragment planar faces and an offset keel.
 function buildCrag(scene,seed){
   const B=BABYLON,n=9,vertices=[],indices=[],normals=[],uvs=[],colors=[];
-  const strata=['#c7bf9b','#edba78','#ad7961','#7e7981','#936954'].map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
+  const granite=seed===71;
+  const strata=(granite ? ['#ffefe1','#fff6e9','#f9e6dc','#efdee1','#dfccd0'] : ['#c7bf9b','#edba78','#ad7961','#7e7981','#936954']).map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
   const profile=[[.54,.58],[1,.31],[.97,-.08],[.81,-.46],[.30,-.77]];
   for(const [level,[reach,height]] of profile.entries()){
     for(let j=0;j<=n;j++){
@@ -36,9 +37,10 @@ function buildCrag(scene,seed){
   for(let i=0;i<points.length;i+=3){
     const [x,y,z]=[points[i],points[i+1],points[i+2]];
     const nx=Math.abs(faces[i]),ny=Math.abs(faces[i+1]),nz=Math.abs(faces[i+2]);
-    projected.push((nx>nz?z:x)*.58,(ny>Math.max(nx,nz)?z:y)*.63);
+    const cap=ny>Math.max(nx,nz), tile=granite?2.8:.63;
+    projected.push((cap||nz>=nx?x:z)*tile,(cap?z:y)*tile);
   }
-  mesh.setVerticesData('uv',projected);mesh.material=cliffMaterial(scene);mesh.receiveShadows=true;
+  mesh.setVerticesData('uv',projected);mesh.material=cliffMaterial(scene,granite);mesh.receiveShadows=true;
   return mesh;
 }
 
