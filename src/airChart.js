@@ -3,7 +3,10 @@ export function drawAirChart(canvas,world,ship,base){
   const w=window.innerWidth<620?440:680,h=430,ink='#233f47',red='#a23c27';
   canvas.width=w*2;canvas.height=h*2;
   const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
-  const bounds=[...world.islands.map(i=>i.group.position),ship.group.position];
+  const islands=[...world.islands,...(world.woodlandIslands??[]).map(({root,island,lake})=>({
+    group:root,generated:island,name:lake.habitat==='wetland'?'Ольховое озеро':'Гранитное нагорье'
+  }))];
+  const bounds=[...islands.map(i=>i.group.position),ship.group.position];
   if(world.missionTarget)bounds.push(world.missionTarget.position);
   const xs=bounds.map(p=>p.x),zs=bounds.map(p=>p.z);
   const left=Math.min(...xs)-95,right=Math.max(...xs)+95,top=Math.max(...zs)+85,bottom=Math.min(...zs)-85;
@@ -40,7 +43,7 @@ export function drawAirChart(canvas,world,ship,base){
     labels.push(best[2]);c.lineWidth=3;c.strokeStyle='#f4e9cd';c.strokeText(text,best[0],best[1]);
     c.fillStyle=color;c.fillText(text,best[0],best[1]);
   };
-  for(const island of world.islands){
+  for(const island of islands){
     const center=island.group.position,x=px(center.x),y=py(center.z),g=island.generated?.geometry;
     if(island===base){
       c.save();c.translate(x,y);c.rotate(island.group.rotation.y);

@@ -183,7 +183,7 @@ export class SoundEngine {
     this.engineSubOsc.start();
   }
 
-  setAircraftEngine(throttle = 0, airspeed = 0, boost = false, silent = false) {
+  setAircraftEngine(throttle = 0, airspeed = 0, boost = false, silent = false, shaftRatio = null) {
     if (!this.ctx || !this.engineGain) return;
     const now = this.ctx.currentTime;
     if (silent) {
@@ -191,7 +191,7 @@ export class SoundEngine {
       if (this.windGain) this.windGain.gain.setTargetAtTime(0.045, now, 0.20);
       return;
     }
-    const rpmNorm = Math.max(0, Math.min(1.35, throttle * 0.85 + (airspeed / 80) * 0.35 + (boost ? 0.30 : 0)));
+    const rpmNorm = Math.max(0, Math.min(1.35, shaftRatio ?? (throttle * 0.85 + (airspeed / 80) * 0.35 + (boost ? 0.30 : 0))));
     const baseFreq = 40 + rpmNorm * 68;
     this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.08);
     this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.08);

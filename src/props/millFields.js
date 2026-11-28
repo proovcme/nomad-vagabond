@@ -1,6 +1,7 @@
 // Coordinates are local to Emerald Cliff. The same strips define the terrain paint and planting exclusions.
 const plots=[
-  {kind:'rye', x:34.5,z:-23,w:15,d:14,tilt:.18},
+  {kind:'rye', x:39,z:-26,w:23,d:19,tilt:.18},
+  {kind:'rye',x:33,z:-40,w:15,d:8,tilt:-.14},
   {kind:'stubble',x:39,z:-6,w:17,d:13,tilt:.16},
   {kind:'earth',x:18,z:-34,w:18,d:10,tilt:-.14},
 ];
@@ -29,10 +30,15 @@ export function paintMillFields(ctx,size,geometry){
     ctx.save();ctx.translate(p.x,p.z);ctx.transform(1,0,p.tilt,1,0,0);
     const w=p.w/2,d=p.d/2;
     ctx.beginPath();ctx.moveTo(-w+1,-d);ctx.lineTo(w,-d+.65);ctx.lineTo(w-.7,d);ctx.lineTo(-w,d-.35);ctx.closePath();ctx.clip();
-    ctx.fillStyle={rye:'#cfa44f',stubble:'#b49459',earth:'#835e48'}[p.kind];ctx.fillRect(-w,-d,p.w,p.d);
+    ctx.fillStyle={rye:'#e9b43f',stubble:'#c5a370',earth:'#835e48'}[p.kind];ctx.fillRect(-w,-d,p.w,p.d);
+    if(p.kind==='rye'){
+      const light=ctx.createLinearGradient(-w,-d,w,d);
+      for(const [at,ink] of [[0,'#c48a30'],[.32,'#edb335'],[.54,'#f2c45d'],[.79,'#db992b'],[1,'#f4ca68']])light.addColorStop(at,ink);
+      ctx.fillStyle=light;ctx.fillRect(-w,-d,p.w,p.d);
+    }
     for(let j=0;j<p.w*2;j++){
       const x=-w+j*.54;
-      ctx.strokeStyle=p.kind==='earth'?'#584838':p.kind==='rye'?'#f6cf78':'#dfbb73';
+      ctx.strokeStyle=p.kind==='earth'?'#584838':p.kind==='rye'?'#ffe18a':'#dfbb73';
       ctx.lineWidth=p.kind==='earth'?.19:.15;ctx.beginPath();ctx.moveTo(x,-d);
       ctx.bezierCurveTo(x+.8,-d*.4,x-.35,d*.6,x+.36,d);ctx.stroke();
     }
@@ -59,16 +65,17 @@ export function paintMillFields(ctx,size,geometry){
 export function dressMillFields(scene,island){
   const B=BABYLON, vertices=[],colors=[],indices=[];
   let seed=1936;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const p=plots[0];
-  for(let row=0;row<24;row++)for(let n=0;n<34;n++){
-    const dz=-p.d/2+.5+n*.38+rand()*.16;
-    const x=p.x-p.w/2+1+row*.54+dz*p.tilt+rand()*.18,z=p.z+dz;
-    if(!island.generated.contains(x,z,.06))continue;
-    const y=island.getTopHeightLocal(x,z),h=.52+rand()*.38;
-    const i=vertices.length/3;
-    vertices.push(x-.05,y,z,x+.06,y,z,x+.16,y+h,z+.06,x+.09,y+h+.21,z+.08);
-    indices.push(i,i+1,i+2,i,i+2,i+3);
-    colors.push(.45,.34,.09,1,.54,.43,.13,1,.96,.73,.26,1,1,.85,.44,1);
+  for(const p of plots.filter(plot=>plot.kind==='rye')){
+    for(let row=.6;row<p.w-.7;row+=.57)for(let depth=.5;depth<p.d-.55;depth+=.45){
+      const dz=depth-p.d/2+rand()*.18;
+      const x=p.x-p.w/2+row+dz*p.tilt+rand()*.18,z=p.z+dz;
+      if(!island.generated.contains(x,z,.06))continue;
+      const y=island.getTopHeightLocal(x,z),h=.52+rand()*.30,i=vertices.length/3;
+      const tint=.90+.10*rand();
+      vertices.push(x-.055,y,z,x+.055,y,z,x+.14,y+h,z+.07,x+.065,y+h+.27,z+.14);
+      indices.push(i,i+1,i+2,i,i+2,i+3);
+      colors.push(.49,.29,.06,1,.64,.40,.08,1,tint,.72,.17,1,1,.87,.45,1);
+    }
   }
   const crop=new B.Mesh('millRyeHeads',scene),data=new B.VertexData(),normals=[];
   B.VertexData.ComputeNormals(vertices,indices,normals);Object.assign(data,{positions:vertices,indices,colors,normals});data.applyToMesh(crop);

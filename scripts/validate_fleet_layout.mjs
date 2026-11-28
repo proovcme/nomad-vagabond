@@ -8,7 +8,7 @@ globalThis.BABYLON=require('../vendor/babylon.js');
 const B=BABYLON;
 const {HANGAR_FLEET_BAYS,HANGAR_BOUNDS}=await import('../src/hangar.js');
 const {HANGAR_FLEET}=await import('../src/hangarFleet.js');
-const files={cargo:'scrapyard_plane.glb',bomber:'scrapyard_bomber.glb',fighter:'scrapyard_fighter.glb',attacker:'scrapyard_attacker.glb'};
+const files={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',bomber:'scrapyard_bomber.glb',fighter:'scrapyard_fighter.glb',attacker:'scrapyard_attacker.glb'};
 function readAsset(file){
  const bytes=fs.readFileSync(new URL(`../assets/aircraft/${file}`,import.meta.url));
  assert.equal(bytes.toString('ascii',0,4),'glTF');assert.equal(bytes.readUInt32LE(4),2);
@@ -46,8 +46,8 @@ function boundsOfAsset(file){
 }
 const checks=[],bays=[];let failures=0;
 function check(name,fn){try{checks.push({name,status:'pass',evidence:fn()});}catch(error){failures++;checks.push({name,status:'fail',error:error.message});}}
-check('Fleet module coordinates match the shared four-bay hangar contract',()=>{
- assert.equal(HANGAR_FLEET.length,4);assert.equal(HANGAR_FLEET_BAYS.length,4);
+check('Fleet module coordinates match the shared six-bay hangar contract',()=>{
+ assert.equal(HANGAR_FLEET.length,6);assert.equal(HANGAR_FLEET_BAYS.length,6);
  for(const bay of HANGAR_FLEET_BAYS){const actual=HANGAR_FLEET.find(r=>r.variant===bay.variant);assert(actual);assert.equal(actual.x,bay.x);assert.equal(actual.z,bay.z);}
  return {variants:HANGAR_FLEET_BAYS.map(b=>b.variant)};
 });
@@ -60,7 +60,7 @@ for(const bay of HANGAR_FLEET_BAYS)check(`${bay.variant}: authored GLB geometry 
 });
 check('All parked aircraft have disjoint real AABBs',()=>{
  let pairs=0;for(let i=0;i<bays.length;i++)for(let j=i+1;j<bays.length;j++){const a=bays[i],b=bays[j];assert(a.maxX<=b.minX||b.maxX<=a.minX||a.maxZ<=b.minZ||b.maxZ<=a.minZ,`${a.variant}/${b.variant} overlap`);pairs++;}
- assert.equal(pairs,6);return {testedPairs:pairs};
+ assert.equal(pairs,15);return {testedPairs:pairs};
 });
 check('A continuous central pedestrian aisle and preserved south staircase remain clear',()=>{
  const southMax=Math.max(...bays.filter(b=>b.centerZ===0).map(b=>b.maxZ)),northMin=Math.min(...bays.filter(b=>b.centerZ===20).map(b=>b.minZ));

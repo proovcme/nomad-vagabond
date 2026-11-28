@@ -1,6 +1,15 @@
 import { references } from './references.js';
 
 const sources = {
+  "tug": {"source": "National Historic Ships · Challenge, 1931", "date": "1930-е", "url": "https://www.nationalhistoricships.org.uk/register/13/challenge", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
+  "coaster": {"source": "Aberdeen City Archives · Hall Russell, St Clement", "date": "1930-е", "url": "https://archives.aberdeencity.gov.uk/calmview/GetDocument.ashx?db=Catalog&fname=Hall+Russell+Records.pdf", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
+  "skua": {"source": "Royal Navy · Blackburn Skua", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-skua.webp", "caption": "Игровая модель · Палубный пикировщик «Поморник»"}]},
+  "swordfish": {"source": "Royal Navy · Swordfish и авиагруппа Ark Royal", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-swordfish.webp", "caption": "Игровая модель · Палубный торпедоносец «Рыба-меч»"}]},
+  "fieldOak": {
+    "source": "Woodland Trust · Quercus robur",
+    "date": "ботанический образец",
+    "url": "https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/english-oak"
+  },
   "earhart": {
     "source": "Smithsonian · лётное пальто Амелии Эрхарт",
     "date": "1920–1930-е",
@@ -119,6 +128,18 @@ const sources = {
 };
 
 const objects = [
+  {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
+  {"title": "Портовый буксир", "prototype": "tug", "article": "Игра · портовая служба. Короткий широкий корпус, высокая труба, открытая рабочая корма и кранцы вдоль борта. Курсирует у промышленного причала.", "files": ["src/props/airLine.js"], "view": "arch_tug"},
+  {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "Игра · грузовая линия. Две стрелы обслуживают три трюма. Рубка и труба сдвинуты к корме. Ходит между промышленным и мельничным портами.", "files": ["src/props/airLine.js"], "view": "arch_coaster"},
+  {"title": "Палубный пикировщик «Поморник»", "prototype": "skua", "article": "Игра · пикировщик. Одно низкое крыло, длинный остеклённый фонарь и убирающееся шасси. Воздушный тормоз S замедляет машину на снижении. F сбрасывает бомбу.", "files": ["assets/aircraft/fleet_diver.glb"], "view": "arch_skua"},
+  {"title": "Палубный торпедоносец «Рыба-меч»", "prototype": "swordfish", "article": "Игра · торпедоносец. Два крыла с расчалками, три открытых места, неподвижное шасси. В ангаре свободного полёта занимает место у ворот. Клавиша T отделяет воздушную торпеду от фюзеляжа.", "files": ["assets/aircraft/fleet_biplane.glb"], "view": "arch_swordfish"},
+  {
+    "title": "Черешчатый дуб у мельничной дороги",
+    "prototype": "fieldOak",
+    "article": "Низкая развилка и широкая неровная крона служат ориентиром для полевых дубов. Влажную полосу у озера занимают ольхи, а верхние склоны нагорья — хвойный лес.",
+    "files": ["assets/benchmark/models/trees/field_oak.glb","scripts/bake_field_oak.py"],
+    "view": "arch_mill"
+  },
   {
     "title": "Пилот и полётная сумка",
     "prototype": "earhart",

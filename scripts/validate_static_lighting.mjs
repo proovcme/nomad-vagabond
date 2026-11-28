@@ -116,6 +116,12 @@ assert(loose.every(({node,orbitSpeed})=>node.checkCollisions && !node.getChildre
 const {lakeDistance,shoreRadius}=await import('../src/props/woodlandLakes.js');
 assert.equal(world.woodlandIslands.length,2);
 for(const {lake,island,water,trees} of world.woodlandIslands){
+ const species=new Set(trees.map(t=>t.file));
+ if(lake.habitat==='wetland'){
+   assert(species.has('field_oak.glb') && !species.has('fir_medium.glb'));
+ }else{
+   assert.equal(lake.habitat,'upland');assert(species.has('pine_hero.glb') && species.has('fir_medium.glb'));
+ }
  assert(island.getHeight(lake.x,lake.z)<lake.level-3);
  assert(trees.length>=65 && trees.every(t=>lakeDistance(t.x,t.z,lake)>1.1 && island.contains(t.x,t.z,.1)));
  assert(water.getVerticesData('position').every((v,i)=>i%3!==1 || Math.abs(v-lake.level)<1e-5));
@@ -150,5 +156,16 @@ const open=bakeVertex(tree,[10000,3,0],[0,1,0]),closed=bakeVertex(tree,[10000,0,
 const cache=JSON.parse(fs.readFileSync('assets/lighting/static-irradiance-v2.json'));assert.equal(cache.version,BAKE_VERSION);
 const cacheRows=[];targets.forEach(m=>refineBakeSurface(m));assert.deepEqual(cache.occluders,targets.map(geometryKey).sort(),'all static bake occluders must match the current scene');
 for(const mesh of targets){refineBakeSurface(mesh);const key=geometryKey(mesh),data=cache.meshes[key];assert(data,`stale or missing bake ${key}`);assert.equal(data.length,mesh.getTotalVertices()*5);assert(data.every(Number.isFinite));assert(data.every(v=>v>=0&&v<=1));applyBakedData(mesh,data);assert(mesh.isVerticesDataPresent('bakedIrradiance'));assert(mesh.isVerticesDataPresent('bakedSunVisibility'));assert.equal(mesh._lightSources[0].name,'archSunLight','baked sunlight controls sun slot only');cacheRows.push({name:mesh.name,vertices:mesh.getTotalVertices(),cacheKey:key});}
+drive.speed=drive.power=1;
+base.targetPlanet=null;base.velocity.setAll(0);
+function advanceHelm(keys,frames){
+  for(let i=0;i<frames;i++){base.applyPilotInput(keys,1/60);base.update(1/60);animateLiftPropellers(scene,1/60);}
+}
+advanceHelm({Space:true},1);
+assert.equal(base.velocity.y,0);
+advanceHelm({Space:true},119);
+assert(base.velocity.y>1 && drive.speed>1);
+advanceHelm({KeyC:true},240);
+assert(base.velocity.y<0 && drive.speed<1);
 const report={engine:B.Engine.Version,winding,cache:cacheRows,synthetic:{invertedWindingCaught:true,emptyHemisphere:open[3],closedBox:closed[3],rayDistance:2},scope:'Clockwise render orientation, physical normals, oriented closed volume, actual cached geometry fingerprints and independent ray fixtures. AO and sun visibility are vertex bakes of static architecture/terrain; not a path-traced full-scene GI solution.'};
 fs.writeFileSync('artifacts/lighting-20261114/validation.json',JSON.stringify(report,null,2));console.log('PASS',winding.length,'native-oriented island surfaces;',cacheRows.length,'current static vertex bakes; genuine ray visibility fixtures');scene.dispose();engine.dispose();

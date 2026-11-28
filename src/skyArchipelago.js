@@ -431,7 +431,7 @@ async function instantiateGLBInto(scene, rootUrl, file, parent, pos, scale, rotY
     if (!containerPromise) {
       containerPromise = BABYLON.SceneLoader.LoadAssetContainerAsync(rootUrl, file, scene).then((container) => {
         if (file === 'coastal_alder.glb') applyAutumnFoliage(container.meshes);
-        else if (rootUrl.includes('/trees/') || rootUrl.includes('/fern_')) applySunlitCanopy(container.meshes);
+        else if (file!=='field_oak.glb' && (rootUrl.includes('/trees/') || rootUrl.includes('/fern_'))) applySunlitCanopy(container.meshes);
         if (rootUrl.includes('/buildings/')) {
           for (const m of container.meshes) configureBuildingMaterial(m.material, file, scene.getEngine());
         }
@@ -1517,7 +1517,7 @@ export class ForestIsland {
     this.id = 'island_forest';
     this.name = 'Изумрудный Утёс';
     this.type = 'forest';
-    this.biomeLabel = 'Лесной остров с водопадом';
+    this.biomeLabel = 'Сельское предгорье · дубравы и ржаные поля';
     this.seedNum = seedNum;
     this.radius = 74;
     this.topY = 6.0;
@@ -1755,8 +1755,8 @@ export class ForestIsland {
     if (this.scene.getEngine().constructor.name === 'NullEngine' || !BABYLON.SceneLoader) return;
 
     const specs = [
-      { dir: './assets/benchmark/models/trees/', file: 'pine_hero.glb', count: 31, scaleMin: 0.9, scaleMax: 1.45, minR: 0.0, maxR: 0.86 },
-      { dir: './assets/benchmark/models/trees/', file: 'fir_medium.glb', count: 34, scaleMin: 0.85, scaleMax: 1.35, minR: 0.0, maxR: 0.88 },
+      { dir: './assets/benchmark/models/trees/', file: 'field_oak.glb', count: 33, scaleMin: .75, scaleMax: 1.23, minR: 0.0, maxR: 0.86 },
+      { dir: './assets/benchmark/models/trees/', file: 'fir_medium.glb', count: 7, scaleMin: .68, scaleMax: 1.05, minR: 0.0, maxR: 0.88 },
       { dir: './assets/benchmark/models/trees/', file: 'coastal_alder.glb', count: 24, scaleMin: 0.85, scaleMax: 1.25, minR: 0.08, maxR: 0.84 },
       { dir: './assets/benchmark/models/fern_02/', file: 'fern_02_1k.gltf', count: 12, scaleMin: 1.6, scaleMax: 2.5, minR: 0.0, maxR: 0.86 },
       { dir: './assets/benchmark/models/trees/', file: 'grass_clump.glb', count: 36, scaleMin: 1.3, scaleMax: 2.3, minR: 0.0, maxR: 0.88 },
@@ -1775,8 +1775,10 @@ export class ForestIsland {
         if (sp.file === 'coastal_alder.glb') applyAutumnFoliage(res.meshes);
         else if (/pine_|fir_|fern_|grass_/.test(sp.file)) applySunlitCanopy(res.meshes);
         const matrices = [];
-        const tree=/pine_|fir_|coastal_alder/.test(sp.file);
-        const groves=[[-35,-22],[-40,11],[11,-33],[34,12],[32,-4],[-4,37],[4,-30]];
+        const tree=/field_oak|pine_|fir_|coastal_alder/.test(sp.file);
+        const groves=sp.file==='fir_medium.glb'?[[-47,4],[-28,35]]:
+          sp.file==='coastal_alder.glb'?[[26,18],[-3,-8],[30,31],[2,32]]:
+          [[-25,-35],[-43,-17],[44,16],[1,-34],[-37,32]];
         for (let i = 0; i < (tree?sp.count*8:sp.count) && matrices.length<sp.count; i++) {
           const ang = rand() * Math.PI * 2;
           const r = sp.minR + rand() * (sp.maxR - sp.minR);
@@ -1812,7 +1814,7 @@ export class ForestIsland {
 
         const buf = new Float32Array(matrices.length * 16);
         matrices.forEach((m, idx) => m.copyToArray(buf, idx * 16));
-        if (/pine_|fir_|coastal_alder/.test(sp.file)) {
+        if (/field_oak|pine_|fir_|coastal_alder/.test(sp.file)) {
           matrices.forEach((matrix,index)=>{
             const scale=new BABYLON.Vector3(), rotation=new BABYLON.Quaternion(), position=new BABYLON.Vector3();
             matrix.decompose(scale,rotation,position);
@@ -1832,7 +1834,7 @@ export class ForestIsland {
           mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
           mesh.thinInstanceRefreshBoundingInfo(true);
           mesh.receiveShadows = true;
-          if (shadowGen && sp.file.includes('pine')) shadowGen.addShadowCaster(mesh, false);
+          if (shadowGen && sp.file==='field_oak.glb') shadowGen.addShadowCaster(mesh, false);
           this.detailNodes.push(mesh);
         }
       } catch (_) {
@@ -2677,12 +2679,12 @@ export class SkyArchipelagoWorld {
     }
 
     for(const site of [
-      {id:'CedarLake',pos:[350,62,116],rx:67,rz:51,water:[-7,4,26,14,.7],granite:true},
-      {id:'AmberLake',pos:[1095,80,-310],rx:61,rz:54,water:[5,-2,16,23,2.8],granite:false},
+      {id:'CedarLake',habitat:'wetland',pos:[350,62,116],rx:67,rz:51,water:[-7,4,26,14,.7],granite:false},
+      {id:'AmberLake',habitat:'upland',pos:[1095,80,-310],rx:61,rz:54,water:[5,-2,16,23,2.8],granite:true},
     ]){
       const root=new BABYLON.TransformNode(site.id,this.scene);
       root.parent=this.shatteredFieldRoot;root.position.set(...site.pos);
-      const [x,z,rx,rz,phase]=site.water,lake={x,z,rx,rz,phase,level:1.4};
+      const [x,z,rx,rz,phase]=site.water,lake={x,z,rx,rz,phase,level:1.4,habitat:site.habitat};
       const island=buildGeneratedIsland(this.scene,{seed:site.id,radiusX:site.rx,radiusZ:site.rz,depth:51,topY:5,
         fractured:true,granite:site.granite,lake,parent:root});
       island.terrain.name=site.id+'Meadow';island.rock.name=site.id+'Cliff';

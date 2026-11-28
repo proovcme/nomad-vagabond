@@ -3,13 +3,13 @@ const require=createRequire(import.meta.url);globalThis.BABYLON=require('../vend
 const gradient={addColorStop(){}};const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),measureText:()=>({width:100})},{get:(t,k)=>t[k]||(()=>{})});
 const el=()=>({width:256,height:256,style:{},getContext:()=>ctx,addEventListener(){},removeEventListener(){},setAttribute(){},appendChild(){},classList:{add(){},remove(){},toggle(){}}});globalThis.document={createElement:el,getElementById:el,addEventListener(){},removeEventListener(){},body:{appendChild(){},append(){}}};globalThis.window={addEventListener(){},removeEventListener(){},devicePixelRatio:1};globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
 const {ExplorerAircraft,deriveAircraftLightSockets}=await import('../src/explorerAircraft.js');const {CollisionWorld}=await import('../src/collisions.js');const {SkyArchipelagoWorld}=await import('../src/skyArchipelago.js');const {AsteroidBase}=await import('../src/asteroidBase.js');
-const FILES={cargo:'scrapyard_plane.glb',fighter:'scrapyard_fighter.glb',bomber:'scrapyard_bomber.glb',attacker:'scrapyard_attacker.glb'};const report={checks:[],variants:{}};let failures=0;const engines=[];const audio=new Proxy({},{get:()=>()=>{}});
+const FILES={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',fighter:'scrapyard_fighter.glb',bomber:'scrapyard_bomber.glb',attacker:'scrapyard_attacker.glb'};const report={checks:[],variants:{}};let failures=0;const engines=[];const audio=new Proxy({},{get:()=>()=>{}});
 function check(name,fn){try{const evidence=fn();report.checks.push({name,status:'pass',evidence});}catch(error){failures++;report.checks.push({name,status:'fail',error:error.message});}}
 function loadGLB(aircraft,variant,scene){
  const raw=fs.readFileSync(new URL(`../assets/aircraft/${FILES[variant]}`,import.meta.url)),length=raw.readUInt32LE(12),doc=JSON.parse(raw.subarray(20,20+length)),binary=raw.subarray(28+length);
  const read=index=>{const a=doc.accessors[index],v=doc.bufferViews[a.bufferView],components={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],bytes={5126:4,5125:4,5123:2,5121:1}[a.componentType],start=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||bytes*components,out=[];for(let i=0;i<a.count;i++)for(let k=0;k<components;k++){const at=start+i*stride+k*bytes;out.push(a.componentType===5126?binary.readFloatLE(at):a.componentType===5125?binary.readUInt32LE(at):a.componentType===5123?binary.readUInt16LE(at):binary.readUInt8(at));}return out;};
  const root=new B.TransformNode(`acGlbRoot_${variant}`,scene);root.parent=aircraft.group;root.position.y=-.72;aircraft.glbRoot=root;
- const nodes=doc.nodes.map(node=>{let m;if(node.mesh!==undefined){const primitive=doc.meshes[node.mesh].primitives[0],data=new B.VertexData();data.positions=read(primitive.attributes.POSITION);data.normals=read(primitive.attributes.NORMAL);data.uvs=read(primitive.attributes.TEXCOORD_0);data.indices=read(primitive.indices);m=new B.Mesh(node.name,scene);data.applyToMesh(m);}else m=new B.TransformNode(node.name,scene);if(node.translation)m.position.set(...node.translation);if(node.rotation)m.rotationQuaternion=B.Quaternion.FromArray(node.rotation);if(node.scale)m.scaling.set(...node.scale);return m;});
+ const nodes=doc.nodes.map(node=>{let m;if(node.mesh!==undefined){const primitive=doc.meshes[node.mesh].primitives[0],data=new B.VertexData();data.positions=read(primitive.attributes.POSITION);data.normals=read(primitive.attributes.NORMAL);if(primitive.attributes.TEXCOORD_0!==undefined)data.uvs=read(primitive.attributes.TEXCOORD_0);data.indices=read(primitive.indices);m=new B.Mesh(node.name,scene);data.applyToMesh(m);}else m=new B.TransformNode(node.name,scene);if(node.matrix){m.rotationQuaternion=B.Quaternion.Identity();B.Matrix.FromArray(node.matrix).decompose(m.scaling,m.rotationQuaternion,m.position);}if(node.translation)m.position.set(...node.translation);if(node.rotation)m.rotationQuaternion=B.Quaternion.FromArray(node.rotation);if(node.scale)m.scaling.set(...node.scale);return m;});
  const children=new Set();doc.nodes.forEach((node,i)=>(node.children||[]).forEach(child=>{nodes[child].parent=nodes[i];children.add(child);}));nodes.forEach((node,i)=>{if(!children.has(i))node.parent=root;node.computeWorldMatrix(true);});
  const meshes=nodes.filter(n=>n.getTotalVertices?.()>0),gears=nodes.filter(n=>n.name.startsWith('gear_'));
  aircraft.gearStruts=gears;aircraft._rememberLandingGear(gears,true);aircraft.aircraftLightSockets=deriveAircraftLightSockets(meshes,root,variant);aircraft._setLandingGear(true);aircraft.visual.setEnabled(false);return {meshes,gears};
@@ -17,7 +17,7 @@ function loadGLB(aircraft,variant,scene){
 function fixture(variant){const engine=new B.NullEngine({renderWidth:800,renderHeight:600});engines.push(engine);const scene=new B.Scene(engine);scene.useRightHandedSystem=true;const camera=new B.FreeCamera('camera',new B.Vector3(80,90,80),scene);camera.setTarget(new B.Vector3(0,40,0));scene.collisionWorld=new CollisionWorld(scene);const world=new SkyArchipelagoWorld(scene,'AIRCRAFT-TAKEOFF-742'),base=new AsteroidBase(scene,742);world.registerVagabondBase(base);base.group.rotation.y=.35;base.group.computeWorldMatrix(true);const aircraft=new ExplorerAircraft(scene,camera,audio,variant);const loaded=loadGLB(aircraft,variant,scene);scene.meshes.forEach(m=>m.computeWorldMatrix(true));return {engine,scene,world,base,aircraft,...loaded};}
 function lowestWheelWorld(gears){let bottom=Infinity;for(const mesh of gears){mesh.computeWorldMatrix(true);const vertices=mesh.getVerticesData(B.VertexBuffer.PositionKind);for(let i=0;i<vertices.length;i+=3)bottom=Math.min(bottom,B.Vector3.TransformCoordinates(B.Vector3.FromArray(vertices,i),mesh.getWorldMatrix()).y);}return bottom;}
 for(const variant of Object.keys(FILES))check(`${variant}: authored gear contacts moving deck, actual ground roll stays level, then guarded +X takeoff clears the swept collider`,()=>{
- const {scene,world,base,aircraft:a,gears}=fixture(variant);const profile=a.positionForTakeoff(base,{x:8,y:3.38,z:0}),deck=base.group.position.y+3.38;
+ const {scene,world,base,aircraft:a,gears}=fixture(variant);const profile=a.positionForTakeoff(base,{x:10,y:3.38,z:0}),deck=base.group.position.y+3.38;
  let initial=lowestWheelWorld(gears);assert(Math.abs(initial-deck)<.002,`Initial gear clearance ${initial-deck}`);
  if(variant==='fighter'){
    a._setLandingGear(false,true);
@@ -27,11 +27,11 @@ for(const variant of Object.keys(FILES))check(`${variant}: authored gear contact
  // A premature Space/E launch request must not create the old vertical impulse.
  const original=a.group.position.clone();assert.equal(a.undockFromAsteroid(),false);for(let i=0;i<15;i++)a.update(1/60,world,'aircraft');assert(a.dockedAsteroid===base);assert(B.Vector3.Distance(a.group.position,original)<.002);
  base.velocity.set(1.5,0,.7);const baseStart=base.group.position.clone();
- a.keys={KeyW:true,ArrowUp:true};let groundedFrames=0,airFrames=0,groundTravel=0,maxWheelError=0,collisionAdjustments=0,lastLocalX=8,time=0,takeoffTime=null;
+ a.keys={KeyW:true,ArrowUp:true};let groundedFrames=0,airFrames=0,groundTravel=0,maxWheelError=0,collisionAdjustments=0,lastLocalX=10,time=0,takeoffTime=null;
  for(let frame=0;frame<480;frame++){
   const before=a.group.position.clone();base.prevPos.copyFrom(base.group.position);base.group.position.addInPlace(base.velocity.scale(1/60));base.group.computeWorldMatrix(true);for(const mesh of base.group.getChildMeshes())mesh.computeWorldMatrix(true);a.update(1/60,world,'aircraft');time+=1/60;
   if(a.dockedAsteroid){
-   groundedFrames++;const local=B.Vector3.TransformCoordinates(a.group.position,base.group.getWorldMatrix().clone().invert());groundTravel=local.x-8;
+   groundedFrames++;const local=B.Vector3.TransformCoordinates(a.group.position,base.group.getWorldMatrix().clone().invert());groundTravel=local.x-10;
    assert(local.x>=lastLocalX-.001);assert(Math.abs(local.z)<.002);lastLocalX=local.x;
    maxWheelError=Math.max(maxWheelError,Math.abs(lowestWheelWorld(gears)-deck));
    const matrix=B.Matrix.FromQuaternionToRef(a.group.rotationQuaternion,new B.Matrix()),right=B.Vector3.TransformNormal(B.Axis.X,matrix);assert(Math.abs(right.y)<1e-5,'Uncommanded bank on runway');
@@ -46,6 +46,19 @@ for(const variant of Object.keys(FILES))check(`${variant}: authored gear contact
  assert(groundedFrames>20&&groundTravel>10,`No real roll: ${groundTravel}`);assert(maxWheelError<.004,`Wheel penetration/floating ${maxWheelError}`);
  assert(a.lastTakeoff,`Never lifted off; x=${lastLocalX},speed=${a.driveSpeed}`);assert(a.lastTakeoff.localX>=profile.noseClearX);assert(a.lastTakeoff.speed>=profile.liftoffSpeed);assert(a.lastTakeoff.pitch>=.055);assert(collisionAdjustments===0,`Takeoff hit floor/walls ${collisionAdjustments}times: ${scene.collisionWorld.snapshot.lastHit}`);
  const evidence={profile,movingBaseDistance:B.Vector3.Distance(baseStart,base.group.position),initialWheelError:initial-deck,maxWheelError,groundTravel,groundedFrames,takeoffTime,lastTakeoff:a.lastTakeoff,collisionAdjustments};report.variants[variant]=evidence;scene.dispose();return evidence;
+});
+check('Propeller inflow, shaft inertia and windmilling',()=>{
+ const {scene,aircraft:a}=fixture('cargo');
+ a._propRpm=0;
+ const first=a._stepPropeller(1/60,0,1,'running');
+ for(let i=0;i<400;i++)a._stepPropeller(1/60,0,1,'running');
+ const staticDrive=a._stepPropeller(1/60,0,1,'running');
+ const fastDrive=a._stepPropeller(1/60,45,1,'running');
+ assert(staticDrive>.95 && first<staticDrive*.01 && fastDrive>0 && fastDrive<staticDrive*.6);
+ for(let i=0;i<500;i++)a._stepPropeller(1/60,45,0,'off');
+ const windmillDrive=a._stepPropeller(1/60,45,0,'off');
+ assert(a._propRpm>600 && windmillDrive<0);
+ scene.dispose();return {staticDrive,fastDrive,windmillDrive};
 });
 check('Mounted stores detach in place on a banked airframe and replenish only empty stations',()=>{
  const {scene,aircraft:a}=fixture('attacker');
@@ -63,9 +76,9 @@ check('Mounted stores detach in place on a banked airframe and replenish only em
  a.stores.reload('rocket');assert.equal(a.stores.slots.filter(s=>s.store).length,2);
  scene.dispose();
 });
-check('Ground braking stops without a vertical kick or reverse takeoff',()=>{const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base,{x:8,y:3.38,z:0});assert(a.toggleRunwayEngine());for(let i=0;i<85;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert.equal(a._runwayState.ignition,'running');assert(a._propRpm>3);assert(a.toggleRunwayEngine());assert.equal(a._runwayState.ignition,'off');a.keys={KeyW:true};for(let i=0;i<130;i++)a.update(1/60,world,'aircraft');const fast=a.driveSpeed;assert(fast>3);a.keys={KeyS:true};for(let i=0;i<90;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert(a.dockedAsteroid===base);assert(!a.lastTakeoff);scene.dispose();return{beforeBrakeSpeed:fast,afterBrakeSpeed:a.driveSpeed};});
+check('Ground braking stops without a vertical kick or reverse takeoff',()=>{const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base,{x:10,y:3.38,z:0});assert(a.toggleRunwayEngine());for(let i=0;i<85;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert.equal(a._runwayState.ignition,'running');assert(a._propRpm>3);assert(a.toggleRunwayEngine());assert.equal(a._runwayState.ignition,'off');a.keys={KeyW:true};for(let i=0;i<130;i++)a.update(1/60,world,'aircraft');const fast=a.driveSpeed;assert(fast>3);a.keys={KeyS:true};for(let i=0;i<90;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert(a.dockedAsteroid===base);assert(!a.lastTakeoff);scene.dispose();return{beforeBrakeSpeed:fast,afterBrakeSpeed:a.driveSpeed};});
 check('Fighter takeoff handoff eases a held Up key into a 15–25 degree climb, then restores full pitch authority',()=>{
- const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base,{x:8,y:3.38,z:0});a.keys={KeyW:true,ArrowUp:true};
+ const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base,{x:10,y:3.38,z:0});a.keys={KeyW:true,ArrowUp:true};
  for(let i=0;i<300&&a.dockedAsteroid;i++)a.update(1/60,world,'aircraft');assert(a.lastTakeoff);
  for(let i=0;i<39;i++)a.update(1/60,world,'aircraft');
  const forward=()=>B.Vector3.TransformNormal(new B.Vector3(0,0,-1),B.Matrix.FromQuaternionToRef(a.group.rotationQuaternion,new B.Matrix())).normalize();

@@ -82,6 +82,12 @@ export function generateIslandGeometry(options = {}) {
       const lake=options.lake, d=lakeDistance(x,z,lake);
       const blend=smooth(1.04,1.75,d);
       const bed=lake.level+Math.max(-4.8,(d-1)*10.5);
+      if(lake.habitat==='upland'){
+        const shoulder=smooth(1.24,2.6,d);
+        h+=shoulder*(3+8*smooth(-.23,.72,z/rz-.28*x/rx));
+      }else if(lake.habitat==='wetland'){
+        h=lake.level+1.6+.64*(h-lake.level-1.6);
+      }
       h=bed*(1-blend)+Math.max(lake.level+.85,h)*blend;
     }
     // Crisp cliff rim edge without a saucer lip or rounded dome

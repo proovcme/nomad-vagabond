@@ -1,6 +1,7 @@
 import { buildRockShell } from './rockShell.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
 export const HANGAR_FLEET_BAYS=Object.freeze([
+  Object.freeze({variant:'torpedo',x:-2.4,z:20}),Object.freeze({variant:'diver',x:-2.4,z:0}),
   Object.freeze({variant:'cargo',x:-29,z:0}),Object.freeze({variant:'bomber',x:-29,z:20}),
   Object.freeze({variant:'fighter',x:-13,z:0}),Object.freeze({variant:'attacker',x:-13,z:20}),
 ]);

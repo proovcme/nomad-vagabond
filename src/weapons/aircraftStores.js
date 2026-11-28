@@ -8,7 +8,7 @@ export class AircraftStores {
     this.root.parent = parent;
     this.root.position.y = modelOffset;
     this.slots = [];
-    this.mount('torpedo', 0, .72, -.38, .97);
+    this.mount(variant==='diver'?'bomb':'torpedo', 0, .72, -.38, variant==='diver'?.70:.97);
     if (variant === 'attacker') {
       for (const side of [-1, 1]) this.mount('rocket', side * 3.4, 1.29, -1.3, .70);
     }

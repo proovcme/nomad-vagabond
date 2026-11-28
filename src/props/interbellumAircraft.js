@@ -244,6 +244,7 @@ function fitCargoCowling(frame, scene) {
 }
 
 export function fitInterbellumAircraft(meshes, scene, variant, shadowGenerator = null, occupied = false) {
+  if (variant === 'torpedo' || variant === 'diver') return;
   const B = BABYLON, profile = PROFILES[variant] || PROFILES.cargo;
   const mat = finishMaterial(scene, variant, profile.color);
   if (variant === 'fighter') {

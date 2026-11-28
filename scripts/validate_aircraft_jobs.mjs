@@ -37,6 +37,24 @@ test('Bombing requires bomb impacts at each depot, rejects gunfire, misses and d
  assert.equal(jobs.onProjectileImpact({kind:'bomb',position:a}),true);assert.equal(jobs.snapshot.completed,1);assert.equal(jobs.onProjectileImpact({kind:'bomb',position:a}),false);assert.equal(salvage,170);
  assert.equal(jobs.onProjectileImpact({kind:'bomb',position:b}),true);assert.equal(jobs.snapshot.stage,'complete');assert.equal(salvage,200);jobs.onProjectileImpact({kind:'bomb',position:b});assert.equal(salvage,200);
 });
+test('Survey needs an airborne shutter press above each island',()=>{
+ const survey=new AircraftJobs(scene,world,base);survey.start('recon');ship.variant='fighter';
+ for(const point of survey.entities){
+   ship.keys={};survey.update(.1,context);
+   ship.group.position.copyFrom(point.root.getAbsolutePosition()).addInPlaceFromFloats(0,45,0);
+   ship.keys.KeyP=true;survey.update(.1,context);
+ }
+ assert.equal(survey.snapshot.stage,'complete');survey.dispose();
+});
+test('Naval classes accept only the active exercise target',()=>{
+ const exercise=new AircraftJobs(scene,world,base);
+ exercise.start('torpedo');const target=exercise.torpedoTarget;
+ assert(target.root.getChildMeshes().length>2);exercise.markTrainingHit({});assert.equal(exercise.snapshot.completed,0);
+ exercise.markTrainingHit(target);assert.equal(exercise.snapshot.stage,'complete');
+ ship.variant='diver';exercise.start('diver');exercise.update(0,context);
+ for(const e of exercise.entities)assert(exercise.onProjectileImpact({kind:'bomb',position:e.root.getAbsolutePosition()}));
+ assert.equal(exercise.snapshot.stage,'complete');exercise.dispose();
+});
 test('Contracts repeat with a new ID; disposal removes only owned targets and never pays cancellation',()=>{
  const old=jobs.snapshot.id;jobs.start('bomber');assert(jobs.snapshot.id>old);assert.equal(jobs.snapshot.completed,0);assert.equal(jobs.snapshot.reward,0);const owned=jobs.entities.map(e=>e.root);jobs.dispose();assert(owned.every(n=>n.isDisposed()));assert.equal(base.group.isDisposed(),false);assert.equal(world.forestIsland.group.isDisposed(),false);assert.equal(salvage,200);assert.equal(paid.length,4);
 });

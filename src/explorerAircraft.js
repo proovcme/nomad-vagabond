@@ -368,6 +368,16 @@ export function deriveAircraftLightSockets(meshes, modelRoot, variant = 'cargo')
     tail: socket(tail, [0, 0, 1]), beacon: socket(roof, [0, 1, 0])};
 }
 
+// Tuned propeller-shaft limits and pitch travel per turn for the fictional fleet.
+const propellerProfiles={
+  cargo:{ratedRpm:1850,pitchMetres:2.4,response:.82},
+  torpedo:{ratedRpm:1820,pitchMetres:2.14,response:.8},
+  diver:{ratedRpm:2250,pitchMetres:2.53,response:.55},
+  fighter:{ratedRpm:2350,pitchMetres:2.85,response:.42},
+  bomber:{ratedRpm:1680,pitchMetres:2.35,response:1.05},
+  attacker:{ratedRpm:2100,pitchMetres:2.5,response:.64}
+};
+
 export const AIRCRAFT_SPECS = {
   cargo: {
     name: 'Грузовой «Бродяга»',
@@ -452,7 +462,12 @@ export const AIRCRAFT_SPECS = {
   },
 };
 
+AIRCRAFT_SPECS.torpedo = {...AIRCRAFT_SPECS.attacker, name:'Торпедоносец «Рыба-меч»', maxSpeed:43, boostSpeed:59, accel:33, rollRate:1.65, pitchRate:1.54, special:'torpedo'};
+AIRCRAFT_SPECS.diver = {...AIRCRAFT_SPECS.fighter, name:'Пикировщик «Поморник»', maxSpeed:61, boostSpeed:84, accel:48, rollRate:2.5, brake:60, special:'bomb', specialCd:1.7};
+
 export const AIRCRAFT_GROUND_PROFILES = Object.freeze({
+  torpedo: {gearBottom:-.72, rotationSpeed:15,liftoffSpeed:18,groundAccel:11,wingspan:14,noseClearX:12,autoRotateX:43},
+  diver: {gearBottom:-.72, rotationSpeed:18,liftoffSpeed:21,groundAccel:12,wingspan:12.3,noseClearX:12,autoRotateX:44},
   cargo: {gearBottom:-.744974918, rotationSpeed:20, liftoffSpeed:22, groundAccel:10, wingspan:13.64, noseClearX:12, autoRotateX:45},
   fighter: {gearBottom:-.747499999, rotationSpeed:17, liftoffSpeed:20, groundAccel:13, wingspan:10.28, noseClearX:12, autoRotateX:43},
   bomber: {gearBottom:-.744974918, rotationSpeed:22, liftoffSpeed:24, groundAccel:9, wingspan:16.30, noseClearX:14, autoRotateX:46},
@@ -577,6 +592,7 @@ export class ExplorerAircraft {
 
   async _loadGlbAircraft(variant = 'cargo') {
     const fileMap = {
+      torpedo:'fleet_biplane.glb', diver:'fleet_diver.glb',
       cargo: 'scrapyard_plane.glb',
       fighter: 'scrapyard_fighter.glb',
       bomber: 'scrapyard_bomber.glb',
@@ -1680,7 +1696,7 @@ export class ExplorerAircraft {
   }
 
   _setLandingGear(deployed, immediate = false) {
-    this._gearDeployTarget = deployed || this.variant === 'fighter' ? 1 : 0;
+    this._gearDeployTarget = deployed || this.variant === 'fighter' || this.variant === 'torpedo' ? 1 : 0;
     if (immediate || this._gearDeployProgress === undefined) {
       this._gearDeployProgress = this._gearDeployTarget;
       this._applyGearPose(this._gearDeployProgress);
@@ -1757,7 +1773,7 @@ export class ExplorerAircraft {
   }
 
   /** Start a real +X runway roll. The local start is a deck point, not an aircraft pivot. */
-  positionForTakeoff(asteroid, localStart = {x:8,y:3.38,z:0}) {
+  positionForTakeoff(asteroid, localStart = {x:10,y:3.38,z:0}) {
     this.dockOnAsteroid(asteroid,{localPad:localStart});
     this._runwayState={base:asteroid,local:this._dockLocal.clone(),yaw:0,pitch:0,requestTakeoff:false,ignition:"off",startElapsed:0};
     this.lastTakeoff=null;this.keys={};this.camInited=false;
@@ -1786,12 +1802,13 @@ export class ExplorerAircraft {
         state.startElapsed += dt;
         if (state.startElapsed >= 1.2) state.ignition = 'running';
       }
-      if(this.keys.KeyW && state.ignition === 'running'){
-        this.throttle=clamp(this.throttle+dt*1.4,0,1);
-        this.driveSpeed=Math.min(profile.liftoffSpeed+6,this.driveSpeed+profile.groundAccel*(.30+.70*this.throttle)*dt);
-        this.fuel=Math.max(0,this.fuel-.20*dt);
-      }else if(this.keys.KeyS){this.throttle=Math.max(0,this.throttle-1.5*dt);this.driveSpeed=Math.max(0,this.driveSpeed-14*dt);}
-      else{this.throttle=Math.max(0,this.throttle-.18*dt);this.driveSpeed=Math.max(0,this.driveSpeed-1.1*dt);}
+      const advancing=this.keys.KeyW && state.ignition==='running';
+      if(advancing)this.throttle=clamp(this.throttle+dt*1.4,0,1);
+      else this.throttle=Math.max(0,this.throttle-dt*(this.keys.KeyS?1.5:.18));
+      const drive=this._stepPropeller(dt,this.driveSpeed,this.throttle,state.ignition);
+      const acceleration=advancing?profile.groundAccel*1.34*drive:this.keys.KeyS?-14:-1.1;
+      this.driveSpeed=clamp(this.driveSpeed+acceleration*dt,0,profile.liftoffSpeed+6);
+      if(advancing)this.fuel=Math.max(0,this.fuel-.20*dt);
       const steering=(this.keys.KeyA?1:0)-(this.keys.KeyD?1:0);
       state.yaw=clamp(state.yaw+steering*.24*dt,-.12,.12);
       if(!steering)state.yaw*=Math.exp(-dt*3);
@@ -1804,13 +1821,7 @@ export class ExplorerAircraft {
       const rotate=canRotate&&(this.keys.ArrowUp||this.keys.Space||state.requestTakeoff||state.local.x>=profile.autoRotateX);
       state.pitch+=( (rotate ? .12 : 0)-state.pitch)*Math.min(1,dt*3.5);
       for(const wheel of this.wheels)wheel.rotation.x-=this.driveSpeed*dt*2.5;
-      const targetSpeed = state.ignition === 'running' ? 8 + this.throttle * 30
-        : state.ignition === 'starting' ? 3.5 : 0;
-      this._propRpm += (targetSpeed - this._propRpm) * (1 - Math.exp(-dt * 3));
-      if (this._propRpm < .05 && !targetSpeed) this._propRpm = 0;
-      this._spinPropellers(Math.min(.42, dt * this._propRpm));
-      if (this._propBlurMat) this._propBlurMat.alpha = clamp((this._propRpm - 10) / 30, 0, 1) * .42;
-      this.audio?.setAircraftEngine?.(this._propRpm / 38, this.driveSpeed, false, !targetSpeed);
+      this.audio?.setAircraftEngine?.(this.engineSpeedRatio,this.driveSpeed,false,state.ignition==='off',this.engineSpeedRatio);
       this._updateGlbControlSurfaceRig(dt, 0, 0.36, rotate ? 0.34 : 0, steering * 0.38, 1.0);
     }
     this._dockLocal.copyFrom(state.local);this._applyDockPose();
@@ -1979,6 +1990,25 @@ export class ExplorerAircraft {
     }
   }
 
+  _stepPropeller(dt,axialSpeed,power,ignition){
+    const p=propellerProfiles[this.variant] || propellerProfiles.cargo;
+    const inflow=Math.max(0,axialSpeed);
+    const windmillRpm=Math.min(p.ratedRpm*1.1,60*inflow/p.pitchMetres*.78);
+    const governor=ignition==='running'?p.ratedRpm*(.19+.81*Math.sqrt(power)):
+      ignition==='starting'?p.ratedRpm*.095:0;
+    const target=Math.max(windmillRpm,governor);
+    const previous=this._propRpm || 0;
+    this._propRpm=target+(previous-target)*Math.exp(-dt/p.response);
+    const turns=this._propRpm/60;
+    this._spinPropellers(dt*turns*2*Math.PI);
+    if(this._propBlurMat)this._propBlurMat.alpha=.45*clamp((this._propRpm/p.ratedRpm-.25)/.7,0,1);
+    this.engineSpeedRatio=this._propRpm/p.ratedRpm;
+    // Forward inflow unloads the blades. Above pitch speed the disc adds drag.
+    const slip=turns*p.pitchMetres-inflow;
+    const loading=this.engineSpeedRatio*slip/(p.ratedRpm*p.pitchMetres/60);
+    return clamp(loading,-.3,1.55);
+  }
+
   _spinPropellers(angle) {
     const props = (this.propellers && this.propellers.length)
       ? this.propellers
@@ -2042,8 +2072,8 @@ export class ExplorerAircraft {
     // Smooth mechanical landing-gear folding animation + manual [L] toggle + aviation strobe/landing lights
     if (isPiloted && !this.dockedAsteroid && !this.dockedPlanet && this._toggleLandingGear) {
       this._toggleLandingGear = false;
-      if (this.variant === 'fighter') {
-        toastCb?.('У «Осы» неубираемое шасси',1800);
+      if (this.variant === 'fighter' || this.variant === 'torpedo') {
+        toastCb?.('На этом борту неубираемое шасси',1800);
       } else {
         const nextDeployed = (this._gearDeployTarget ?? 0) < 0.5;
         this._setLandingGear(nextDeployed, false);
@@ -2248,15 +2278,22 @@ export class ExplorerAircraft {
       this.dorsalTurretYaw.rotation.y += (targetTurretYaw - this.dorsalTurretYaw.rotation.y) * Math.min(1, dt * 10);
       this.dorsalTurretPitch.rotation.x += (targetTurretPitch - this.dorsalTurretPitch.rotation.x) * Math.min(1, dt * 10);
     }
-    const airSpdFactor = clamp((this.airspeed || 0) / 55, 0, 1);
-    const throttleFactor = clamp(Math.abs(this.throttle || 0), 0, 1);
-    const boostFactor = (isPiloted && this.keys['ShiftLeft'] && this.fuel > 0) ? 1.0 : 0.0;
-    const targetPropRpm = (5.5 + airSpdFactor * 16.5 + throttleFactor * 10.5 + boostFactor * 10.0) * (0.45 + 0.55 * dens);
-    this._propRpm = (this._propRpm ?? targetPropRpm) + (targetPropRpm - (this._propRpm ?? targetPropRpm)) * Math.min(1, dt * 6.0);
-    // Cap per-frame step below 3-blade aliasing threshold so firing/frame jitter never alters visual prop speed
-    this._spinPropellers(Math.min(0.42, dt * this._propRpm));
-    if (this._propBlurMat && !this._propBlurMat.isDisposed) {
-      this._propBlurMat.alpha = clamp((this._propRpm - 10) / 30, 0, 1) * 0.42;
+    let propellerDrive=0;
+    if(world.isSkyWorld){
+      const boost=isPiloted && (this.keys.ShiftLeft || this.keys.ShiftRight);
+      const power=this.throttle*(boost?1.4:1);
+      propellerDrive=this._stepPropeller(dt,BABYLON.Vector3.Dot(refVel,forward),Math.max(0,power),this.fuel>.05?'running':'off');
+    }else{
+      const airSpdFactor = clamp((this.airspeed || 0) / 55, 0, 1);
+      const throttleFactor = clamp(Math.abs(this.throttle || 0), 0, 1);
+      const boostFactor = (isPiloted && this.keys['ShiftLeft'] && this.fuel > 0) ? 1.0 : 0.0;
+      const targetPropRpm = (5.5 + airSpdFactor * 16.5 + throttleFactor * 10.5 + boostFactor * 10.0) * (0.45 + 0.55 * dens);
+      this._propRpm = (this._propRpm ?? targetPropRpm) + (targetPropRpm - (this._propRpm ?? targetPropRpm)) * Math.min(1, dt * 6.0);
+      // Cap per-frame step below 3-blade aliasing threshold so firing/frame jitter never alters visual prop speed
+      this._spinPropellers(Math.min(0.42, dt * this._propRpm));
+      if (this._propBlurMat && !this._propBlurMat.isDisposed) {
+        this._propBlurMat.alpha = clamp((this._propRpm - 10) / 30, 0, 1) * 0.42;
+      }
     }
 
     // Aerobatic toggles & pro-flight maneuvers (V = Expert 360°, X = Barrel Roll, C = High-G Cobra Turn, T = Show Smoke)
@@ -2341,9 +2378,10 @@ export class ExplorerAircraft {
     const isBrake = isPiloted && this.keys['KeyS'];
     const thrustPower = (isBoost ? spec.accel * 1.55 : spec.accel) * (0.35 + 0.65 * Math.abs(this.throttle));
 
+    if(world.isSkyWorld && isPiloted)netForce.addInPlace(forward.scale(spec.accel*propellerDrive));
     if (isPiloted && hasFuel && !(world.isSkyWorld && this.keys['KeyS']) && (thrusting || Math.abs(this.throttle) > 0.08)) {
       const dirSign = this.throttle >= 0 ? 1 : -0.5;
-      netForce.addInPlace(forward.scale(thrustPower * dirSign));
+      if(!world.isSkyWorld)netForce.addInPlace(forward.scale(thrustPower * dirSign));
       const burnRate = dens < 0.25 ? (isBoost ? 6.5 : 2.8) : (isBoost ? 1.8 : 0.45);
       this.fuel = Math.max(0, this.fuel - burnRate * dt);
     }
@@ -2385,6 +2423,7 @@ export class ExplorerAircraft {
     if (isPiloted && (this.keys['Space'] || this.keys['MouseLeft']) && this.gunCooldown <= 0) {
       this._firePrimaryGuns(forward, right, up);
     }
+    if(this.specialCooldown===0 && this.variant==='diver')this.stores.reload('bomb');
     if (this.specialCooldown === 0 && spec.special === 'rocket_salvo') this.stores.reload('rocket');
     if (isPiloted && this.specialInputEnabled !== false && (this.keys['KeyF'] || this.keys['MouseRight']) && this.specialCooldown <= 0) {
       this._fireSpecialWeapon(forward, right, up);
@@ -2402,7 +2441,7 @@ export class ExplorerAircraft {
       // Bank-coupled lift, real dive overspeed energy, steep climb speed bleed, airbrake drag & low-speed stall/sink
       this.liftRatio = clamp((this.airspeed - 5.0) / 13.0, 0, 1);
       this.isStalling = this.airspeed < 13.5;
-      const airbrakeDrag = (isPiloted && this.keys['KeyS'] && this.airspeed > 16) ? 0.34 : 0.12;
+      const airbrakeDrag = (isPiloted && this.keys['KeyS'] && this.airspeed > 16) ? (this.variant==='diver' ? .67 : .34) : 0.12;
       netForce.addInPlace(refVel.scale(-airbrakeDrag));
       if (isPiloted && this.airspeed > 6 && this.airspeed < 16.5 && this._takeoffPitchGrace <= 0) {
         // Tactile stall buffet warning before nose drops
@@ -2543,7 +2582,7 @@ export class ExplorerAircraft {
 
     // Engine audio feedback (continuous RPM & airspeed modulation when piloted)
     if (isPiloted && this.audio?.setAircraftEngine) {
-      this.audio.setAircraftEngine(this.throttle, this.airspeed, isBoost, false);
+      this.audio.setAircraftEngine(world.isSkyWorld?this.engineSpeedRatio:this.throttle, this.airspeed, isBoost, world.isSkyWorld && !hasFuel,world.isSkyWorld?this.engineSpeedRatio:null);
     }
 
     // Continuous ribbon trails behind engines & wingtips (never discrete particle balls!)
@@ -2882,11 +2921,12 @@ export class ExplorerAircraft {
         ? this.velocity.add(up.scale(-4.5))
         : this.velocity.add(launchDir.scale(115));
 
-      const ord = isBomb ? BABYLON.MeshBuilder.CreateCylinder('acProjBomb',
+      const mountedBomb=isBomb && this.variant==='diver';
+      const ord = mountedBomb ? this.stores.release('bomb') : isBomb ? BABYLON.MeshBuilder.CreateCylinder('acProjBomb',
         { diameterTop:.38, diameterBottom:.52, height:1.5, tessellation:8 }, this.scene)
         : this.stores.release('rocket');
       if (!ord) continue;
-      if (isBomb) {
+      if (isBomb && !mountedBomb) {
         ord.position.copyFrom(spawnPos);
         ord.lookAt(spawnPos.add(launchDir));
         ord.rotate(BABYLON.Axis.X, Math.PI * .5, BABYLON.Space.LOCAL);

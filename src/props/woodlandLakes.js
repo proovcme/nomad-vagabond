@@ -58,7 +58,9 @@ export function woodlandTrees(island,lake){
     if(z>lake.z+3 && Math.abs(x-lake.x-5*Math.sin(z*.12))<rx*.25)continue;
     const grove=Math.sin(x*.092+lake.phase)+.70*Math.cos(z*.13-x*.031);
     if(grove<-.50 || trees.some(t=>Math.hypot(t.x-x,t.z-z)<3.7))continue;
-    const file=bank<1.55 || rand()<.36?'coastal_alder.glb':rand()<.54?'pine_hero.glb':'fir_medium.glb';
+    const wet=lake.habitat==='wetland';
+    const file=bank<(wet?1.75:1.29)?'coastal_alder.glb':
+      wet?'field_oak.glb':rand()<.53?'pine_hero.glb':'fir_medium.glb';
     trees.push({x,z,file,scale:.64+rand()*.70,rotation:rand()*Math.PI*2});
   }
   return trees;
@@ -78,6 +80,13 @@ export function shadeForestFloor(island,lake,trees){
     shaded[k]*=(1-.48*cover)*(1+.12*bank);
     shaded[k+1]*=(1-.43*cover)*(1-.08*bank);
     shaded[k+2]*=1-.48*cover;
+    // Mossy damp margins grade into russet grass on exposed upland shoulders.
+    if(lake.habitat==='upland'){
+      const exposure=Math.max(0,Math.min(1,(lakeDistance(x,z,lake)-1.2)*.75));
+      shaded[k]*=1+.19*exposure;shaded[k+1]*=1-.17*exposure;
+    }else{
+      shaded[k]*=.88;shaded[k+1]*=1.07;shaded[k+2]*=1.10;
+    }
   }
   island.terrain.setVerticesData('color',shaded);
 }

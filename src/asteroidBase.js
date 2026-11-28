@@ -804,12 +804,18 @@ export class AsteroidBase {
       this.velocity.addInPlace(fwd.scale(-accel * 0.75 * dt));
       thrusting = true;
     }
-    if (keys['Space']) {
+    if(this.liftDrive){
+      this._helmActive=true;
+      const climb=Number(Boolean(keys.Space))-Number(Boolean(keys.KeyC));
+      if(climb)this.targetPlanet=null;
+      this.liftDrive.collective=Math.max(.72,Math.min(1.30,1+.27*climb-.023*this.velocity.y));
+      thrusting ||= climb!==0;
+    }else if (keys['Space']) {
       this.targetPlanet = null;
       this.velocity.y += accel * 0.7 * dt;
       thrusting = true;
     }
-    if (keys['KeyC']) {
+    if (!this.liftDrive && keys['KeyC']) {
       this.targetPlanet = null;
       this.velocity.y -= accel * 0.7 * dt;
       thrusting = true;
@@ -853,6 +859,13 @@ export class AsteroidBase {
     } else {
       this.velocity.scaleInPlace(Math.max(0, 1 - dt * 0.18));
       this.enginePower = Math.max(0.22, this.enginePower - dt * 0.5);
+    }
+
+    if(this.liftDrive?.collective!==undefined){
+      // At nominal shaft speed the lift screws balance the hull's weight.
+      this.velocity.y+=(this.liftDrive.speed**2-1)*10.5*dt;
+      if(!this._helmActive)this.liftDrive.collective=Math.max(.8,Math.min(1.2,1-.035*this.velocity.y));
+      this._helmActive=false;
     }
 
     // Optional manual low-speed correction when piloting asteroid directly

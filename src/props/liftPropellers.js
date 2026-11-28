@@ -48,7 +48,8 @@ export function installLiftPropellers(root, stations, material) {
 export function animateLiftPropellers(scene,dt){
   for(const drive of drives.get(scene)||[]){
     if(!drive.root.isEnabled())continue;
-    drive.speed+=Math.max(-dt*.45,Math.min(dt*.45,drive.power-drive.speed));
+    const target=drive.power*(drive.collective??1);
+    drive.speed+=Math.max(-dt*.45,Math.min(dt*.45,target-drive.speed));
     for(const {mesh,side} of drive.rotors)mesh.rotation.y+=side*dt*drive.speed*5;
   }
 }

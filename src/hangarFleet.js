@@ -2,6 +2,8 @@ import { AircraftStores } from './weapons/aircraftStores.js';
 import { fitInterbellumAircraft } from './props/interbellumAircraft.js?v=mission1';
 import { configureImportedAircraftMaterial } from './explorerAircraft.js?v=mission1';
 export const HANGAR_FLEET=Object.freeze([
+ {variant:'torpedo',name:'Торпедоносец «Рыба-меч»',role:'Палубный биплан · учебная торпеда',file:'fleet_biplane.glb',x:-2.4,z:20},
+ {variant:'diver',name:'Пикировщик «Поморник»',role:'Палубный моноплан · воздушный тормоз',file:'fleet_diver.glb',x:-2.4,z:0},
  {variant:'cargo',name:'Грузовой «Бродяга»',role:'Доставка припасов',file:'scrapyard_plane.glb',x:-29,z:0},
  {variant:'bomber',name:'Бомбардировщик «Молот»',role:'Бомбометание по складам',file:'scrapyard_bomber.glb',x:-29,z:20},
  {variant:'fighter',name:'Истребитель «Оса»',role:'Воздушный перехват',file:'scrapyard_fighter.glb',x:-13,z:0},

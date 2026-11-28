@@ -1,7 +1,12 @@
 import {aircraftHeading,configureImportedAircraftMaterial} from './explorerAircraft.js?v=mission1';
 import {configureBuildingMaterial} from './buildingMaterials.js?v=mission1';
 
+import {buildPursuitDestroyer} from './props/pursuitDestroyer.js';
+
 const JOBS=Object.freeze({
+  recon:{title:'Фоторазведчик · картографическая съёмка',stage:'survey',detail:'Пройдите над отмеченным островом на высоте 20–100 м над точкой и нажмите P для экспозиции.',total:2},
+  torpedo:{title:'Торпедоносец · корабль-мишень',stage:'torpedo',detail:'Найдите учебный корабль и сбросьте воздушную торпеду клавишей T.',total:1},
+  diver:{title:'Пикировщик · учебный склад',stage:'bomb',detail:'Воздушный тормоз — S. Сброс бомбы — F.',total:2},
   cargo:{title:'Грузовой: лесной конвой',stage:'collect',detail:'Снизьтесь к ближайшему ящику (скорость < 18 м/с, высота до 22 м) и удерживайте F — лебёдка.',total:3},
   fighter:{title:'Истребитель: перехват',stage:'intercept',detail:'Перехватите два разведчика над лесным островом. Пулемёт — ЛКМ / Space.',total:2},
   attacker:{title:'Штурмовик: подавление батареи',stage:'strike',detail:'Уничтожьте две зенитные позиции на промышленном острове. Ракетный залп — F.',total:2},
@@ -29,8 +34,17 @@ export class AircraftJobs {
     this._clear();this.epoch++;this.loadErrors=[];
     this.job={id:++this.sequence,variant,stage:JOBS[variant].stage,done:0,total:JOBS[variant].total,paid:false,time:0,loading:0};
     const forest=this.world.forestIsland,industrial=this.world.industrialIsland;
-    if((variant==='cargo'||variant==='fighter')&&!forest||(variant==='attacker'||variant==='bomber')&&!industrial){this.job.stage='failed';this.onToast('Для задания нужен остров назначения.');return this.snapshot;}
+    if((variant==='cargo'||variant==='fighter')&&!forest||(variant==='attacker'||variant==='bomber'||variant==='diver')&&!industrial||variant==='recon'&&(!forest||!industrial)){this.job.stage='failed';this.onToast('Для задания нужен остров назначения.');return this.snapshot;}
     const loads=[];
+    if(variant==='recon' && forest && industrial){
+      for(const [id,island] of [forest,industrial].entries())this._ground('survey',island,0,0,0,1,id);
+    }
+    if(variant==='torpedo'){
+      const root=buildPursuitDestroyer(this.scene);
+      root.name='trainingTargetShip';root.position.copyFrom(this.base.group.getAbsolutePosition());
+      root.position.x+=220;root.position.y+=40;root.position.z-=160;root.scaling.setAll(.6);
+      this.entities.push({id:0,kind:'targetShip',root,alive:true,loaded:true});
+    }
     if(variant==='cargo')for(const [i,p]of[[-28,17],[-22,22],[-16,17]].entries()){
       const e=this._ground('supply',forest,p[0],p[1],1.9,0,i);e.pickupProgress=0;e.radius=3;
       loads.push(this._load(e,'./assets/benchmark/models/old_military_crate/','old_military_crate_1k.gltf',1.8));
@@ -43,7 +57,7 @@ export class AircraftJobs {
       const e=this._ground('flak',industrial,p[0],p[1],4.8,140,i);e.radius=4.7;e.fireCooldown=2+i;
       loads.push(this._load(e,'./assets/buildings/','flak_turret.glb',7));
     }
-    if(variant==='bomber')for(const [i,p]of[[-31,-22],[20,-29]].entries()){
+    if(variant==='bomber'||variant==='diver')for(const [i,p]of[[-31,-22],[20,-29]].entries()){
       const e=this._ground('depot',industrial,p[0],p[1],2.4,1,i);e.radius=7;
       for(const [j,off]of[[-1.8,0], [0,0], [1.8,0]].entries())loads.push(this._load(e,'./assets/benchmark/models/Barrel_01/','Barrel_01_1k.gltf',2.5,{offset:[off[0],0,off[1]],part:`fuel${j}`}));
       loads.push(this._load(e,'./assets/benchmark/models/old_military_crate/','old_military_crate_1k.gltf',2.4,{offset:[0,0,2.1],part:'storage'}));
@@ -80,14 +94,16 @@ export class AircraftJobs {
     if(this.job.stage==='complete')return {name:'Домой: ВПП и выбор следующего борта',position:this.base.group.getAbsolutePosition().add(this.base.padLocalPos||BABYLON.Vector3.Zero())};
     if(this.job.stage==='deliver')return {name:'Разгрузка: домашний ангар',position:this.base.group.getAbsolutePosition().add(this.base.padLocalPos||BABYLON.Vector3.Zero())};
     const e=this.entities.find(e=>e.alive&&!e.collected);if(!e)return null;
-    const p=e.root.getAbsolutePosition().clone();if(e.kind==='scout')return {name:`Разведчик ${e.id+1} · ${e.hp}/${e.maxHp}`,position:p,velocity:e.velocity||BABYLON.Vector3.Zero()};
+    const p=e.root.getAbsolutePosition().clone();if(e.kind==='survey')return {name:e.id?'Промышленный остров · затвор P':'Мельничный остров · затвор P',position:p};
+    if(e.kind==='targetShip')return {name:'Учебный эсминец',position:p};
+    if(e.kind==='scout')return {name:`Разведчик ${e.id+1} · ${e.hp}/${e.maxHp}`,position:p,velocity:e.velocity||BABYLON.Vector3.Zero()};
     p.y+=e.kind==='depot'?1.5:e.kind==='flak'?2:1;
     return {name:e.kind==='supply'?`Груз ${e.id+1}: лебёдка F`:e.kind==='flak'?`Зенитная позиция ${e.id+1}`:`Топливный склад ${e.id+1}`,position:p};
   }
   get snapshot(){
     if(!this.job)return {active:false,stage:'idle',title:'Контракт не выбран',detail:'Выберите самолёт в ангаре.'};
     const j=this.job,definition=JOBS[j.variant];
-    return {active:!['complete','failed'].includes(j.stage),id:j.id,variant:j.variant,stage:j.stage,title:definition.title,detail:j.stage==='complete'?'Задание выполнено: +30 лома. Вернитесь на ВПП и выберите следующий борт.':j.stage==='failed'?'Задание прервано. Выберите самолёт повторно.':j.stage==='deliver'?'Все три ящика на борту. Выполните посадку на своём острове для разгрузки.':`${definition.detail} ${j.done}/${j.total}.`,completed:j.done,total:j.total,reward:j.paid?30:0,winchProgress:Math.round((j.loading||0)/2.5*100),targets:this.entities.filter(e=>e.alive&&!e.collected).length,loadErrors:this.loadErrors.slice()};
+    return {active:!['complete','failed'].includes(j.stage),id:j.id,variant:j.variant,airframe:j.variant==='recon'?'fighter':j.variant,stage:j.stage,title:definition.title,detail:j.stage==='complete'?'Задание выполнено: +30 лома. Вернитесь на ВПП и выберите следующий борт.':j.stage==='failed'?'Задание прервано. Выберите самолёт повторно.':j.stage==='deliver'?'Все три ящика на борту. Выполните посадку на своём острове для разгрузки.':`${definition.detail} ${j.done}/${j.total}.`,completed:j.done,total:j.total,reward:j.paid?30:0,winchProgress:Math.round((j.loading||0)/2.5*100),targets:this.entities.filter(e=>e.alive&&!e.collected).length,loadErrors:this.loadErrors.slice()};
   }
   update(dt,{ship,controlMode,onFoot=false,landed=false}={}){
     if(this.disposed)return;
@@ -97,6 +113,18 @@ export class AircraftJobs {
     dt=safeDt;this.ship=ship;this.controlMode=controlMode;this.job.time+=dt;
     if(ship.hull<=0){this.job.stage='failed';this._removeCable();this.onToast('Борт потерян: контракт можно начать заново.');return;}
     const correctVariant=ship.variant===this.job.variant;
+    if(this.job.variant==='torpedo')return;
+    if(this.job.variant==='recon'){
+      const shutter=Boolean(ship.keys?.KeyP),pressed=shutter&&!this.job.shutter;
+      this.job.shutter=shutter;
+      if(!pressed||controlMode!=='aircraft'||ship.variant!=='fighter'||ship.dockedAsteroid)return;
+      const point=this.entities.find(e=>!e.collected);
+      const delta=ship.group.position.subtract(point.root.getAbsolutePosition());
+      if(Math.hypot(delta.x,delta.z)>38 || delta.y<20 || delta.y>100){this.onToast('Точка съёмки вне кадра');return;}
+      point.collected=true;this.job.done++;this.onToast('Кадр экспонирован');
+      if(this.job.done===this.job.total)this._complete();
+      return;
+    }
     if(this.job.variant==='cargo'){
       if(!correctVariant){this._removeCable();return;}
       if(this.job.stage==='deliver'){
@@ -145,6 +173,13 @@ export class AircraftJobs {
     this._updateHostileBolts(dt,ship);
     if(this.job.done>=this.job.total)this._complete();
   }
+  get torpedoTarget(){
+    return this.job?.stage==='torpedo'?this.entities[0]:null;
+  }
+  markTrainingHit(target){
+    if(!target || target!==this.torpedoTarget)return;
+    target.alive=false;this.job.done=1;this._complete();
+  }
   _moveScout(e,dt){
     e.phase+=dt*.25;const center=this.world.forestIsland.group.getAbsolutePosition();
     const desired=center.add(new BABYLON.Vector3(Math.cos(e.phase)*110,54+Math.sin(e.phase*2)*11,Math.sin(e.phase)*90));
@@ -164,7 +199,7 @@ export class AircraftJobs {
     }
   }
   onProjectileImpact(event){
-    if(!this.job||this.job.stage!=='bomb'||(this.ship&&this.ship.variant!=='bomber')||event?.kind!=='bomb')return false;
+    if(!this.job||this.job.stage!=='bomb'||(this.ship&&this.ship.variant!==this.job.variant)||event?.kind!=='bomb')return false;
     const point=event.position||event.to;if(!point)return false;let hit=false;
     for(const e of this.entities){if(!e.alive||!e.loaded)continue;const center=e.root.getAbsolutePosition().add(new BABYLON.Vector3(0,1.5,0));
       if(BABYLON.Vector3.Distance(center,point)<=e.radius+3){this._destroy(e);hit=true;}}
@@ -226,6 +261,6 @@ export class AircraftJobs {
   _drawCable(from,to){if(this.cable)BABYLON.MeshBuilder.CreateLines('contractWinchCable',{points:[from,to],instance:this.cable},this.scene);else{this.cable=BABYLON.MeshBuilder.CreateLines('contractWinchCable',{points:[from,to],updatable:true},this.scene);this.cable.color=BABYLON.Color3.FromHexString('#c9bd98');this.cable.isPickable=false;}}
   _removeCable(){this.cable?.dispose();this.cable=null;}
   cancel(){if(this.disposed)return;this.epoch++;this._clear();this.job=null;}
-  _clear(){this._removeCable();this.entities.forEach(e=>e.root.dispose(false,true));this.entities=[];this.hostileBolts.forEach(b=>b.mesh.dispose());this.hostileBolts=[];}
+  _clear(){this._removeCable();this.entities.forEach(e=>e.root.dispose(false,e.kind!=='targetShip'));this.entities=[];this.hostileBolts.forEach(b=>b.mesh.dispose());this.hostileBolts=[];}
   dispose(){if(this.disposed)return;this.disposed=true;this.epoch++;this._clear();}
 }
