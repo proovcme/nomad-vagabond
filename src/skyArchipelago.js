@@ -2,7 +2,7 @@ import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodl
 import { cliffMaterial, headland } from './props/railViaduct.js';
 import { addDriftingCrags } from './props/driftingCrags.js';
 import { animateLiftPropellers } from './props/liftPropellers.js';
-import { dressMillFields, millCultivated } from './props/millFields.js';
+import { dressMillFields, millCultivated, portCottages } from './props/millFields.js';
 import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
 import { AirLine } from './props/airLine.js';
 import { buildPortMachineWorks } from './props/portMachineWorks.js';
@@ -21,7 +21,7 @@ import { buildFlak88Turret } from './flak88.js?v=mission1';
 import { buildSculptedRadar, buildSculptedSamLauncher } from './props/dieselpunkStructures.js?v=mission1';
 import { decorateVagabondCarrier, buildAncientWindmillLandmark, buildSkyLighthouseLandmark, buildAetherMonolithLandmark, populateSatelliteIslandDiorama } from './props/nomadLandmarks.js?v=mission1';
 import { applyCruiserDeckMaterial, buildFlightDeckCruiserModel } from './props/flightDeckCruiser.js?v=mission1';
-import { buildDoverCliffVillage, buildContinentalSkyCity, buildAlpineCastleDiorama, buildGothicRuinsDiorama, buildEuropeHorizonArchipelago } from './props/europeIslands.js?v=mission1';
+import { dressCottageRow, buildDoverCliffVillage, buildContinentalSkyCity, buildAlpineCastleDiorama, buildGothicRuinsDiorama, buildEuropeHorizonArchipelago } from './props/europeIslands.js?v=mission1';
 import { AssetManager } from './engine/assetManager.js?v=mission1';
 import { getLevel } from './levels/levelRegistry.js?v=mission1';
 import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
@@ -1739,6 +1739,12 @@ export class ForestIsland {
     const wmX = 22, wmZ = -18;
     const wmY = this.getTopHeightLocal(wmX, wmZ);
     dressMillFields(this.scene,this);
+    const street=new BABYLON.TransformNode('millPortStreet',this.scene);
+    street.parent=this.group;
+    dressCottageRow(this.scene,street,portCottages,(x,z)=>this.getTopHeightLocal(x,z));
+    for(const mesh of street.getChildMeshes()){
+      mesh.receiveShadows=true;makeSolid(mesh);shadowGen?.addShadowCaster(mesh);
+    }
     this.windmillLandmark = buildAncientWindmillLandmark(this.scene, this.group, new BABYLON.Vector3(wmX, wmY - 0.4, wmZ), shadowGen);
     const castleX = -10, castleZ = 18;
     const castleY = this.getTopHeightLocal(castleX, castleZ);

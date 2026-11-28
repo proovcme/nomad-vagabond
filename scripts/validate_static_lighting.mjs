@@ -26,6 +26,12 @@ previewScene.dispose();
 const {animateLiftPropellers}=await import('../src/props/liftPropellers.js');
 const drive=base.liftDrive;
 assert.equal(drive.rotors.length,6);
+const street=scene.getTransformNodeByName('millPortStreet');
+assert(street?.getChildMeshes().some(mesh=>mesh.name==='villagePlaster'),'missing cottage walls');
+for(const mesh of street.getChildMeshes()){
+  const positions=mesh.getVerticesData('position');
+  assert(positions.length && positions.every(Number.isFinite),'invalid cottage geometry: '+mesh.name);
+}
 for(const island of [world.forestIsland,world.industrialIsland]){
  assert(!island.group.getChildMeshes().some(mesh=>/liftPropeller|^islandRotor/i.test(mesh.name)));
 }

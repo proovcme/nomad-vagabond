@@ -450,5 +450,65 @@ export const references = [
         "license": "CC0 / Original project diagram"
       }
     ]
+  },
+  {
+    "category": "Живопись",
+    "title": "Чарльз Демут · Мой Египет",
+    "date": "1927",
+    "source": "Whitney Museum of American Art",
+    "url": "https://whitney.org/collection/works/635",
+    "article": "Демут написал зерновой элеватор в Ланкастере, Пенсильвания. Низкая точка зрения и крыши соседних зданий у основания подчёркивают высоту бетонных силосов. В конце пролёта к восточному порту камера спускается к уровню перрона. Загрузочная галерея остаётся выше линии крыш.",
+    "note": "В конце пролёта к восточному порту камера спускается к уровню перрона. Загрузочная галерея остаётся выше линии крыш.",
+    "view": "arch_mill_port",
+    "gallery": [
+      {
+        "file": "painting-demuth.webp",
+        "caption": "«Мой Египет». Элеватор над крышами Ланкастера.",
+        "credit": "Чарльз Демут · версия WebP",
+        "source": "https://commons.wikimedia.org/wiki/File:Charles_Demuth_-_My_Egypt.jpg",
+        "license": "Public Domain Mark",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+      }
+    ]
+  },
+  {
+    "category": "Живопись",
+    "title": "Эрик Равилиус · Пейзаж из поезда",
+    "date": "1939",
+    "source": "Aberdeen Art Gallery",
+    "url": "https://emuseum.aberdeencity.gov.uk/objects/2547/train-landscape",
+    "article": "В акварели Train Landscape тёмные сиденья и рамы вагона окружают освещённый склон с белой фигурой лошади. Музей связывает окончательную композицию с работой художника и его жены Тирзы Гарвуд над двумя акварелями. На пути к аэродрому ближние крыши проходят под путником, дальняя станция некоторое время остаётся в поле зрения.",
+    "note": "На пути к аэродрому ближние крыши проходят под путником, дальняя станция некоторое время остаётся в поле зрения.",
+    "view": "arch_mill_port",
+    "gallery": [
+      {
+        "file": "painting-ravilious.webp",
+        "caption": "Train Landscape. Вид из купе на меловой склон.",
+        "credit": "Эрик Равилиус · версия WebP",
+        "source": "https://commons.wikimedia.org/wiki/File:Ravilious_-_train-landscape%282%29.jpg",
+        "license": "Public Domain Mark",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+      }
+    ]
+  },
+  {
+    "category": "Живопись",
+    "title": "Рауль Дюфи · Фея Электричества",
+    "date": "1937",
+    "source": "Musée d’Art Moderne de Paris",
+    "url": "https://www.mam.paris.fr/en/oeuvre/la-fee-electricite",
+    "article": "Дюфи создал монументальное панно для парижской выставки 1937 года. Художник свёл историю электричества, фигуры учёных и современную жизнь в единую панораму. В маршруте по острову поле, дорога, воздушная станция и зерновой причал показывают путь одного груза.",
+    "note": "В маршруте по острову поле, дорога, воздушная станция и зерновой причал показывают путь одного груза.",
+    "view": "arch_mill_port",
+    "gallery": [
+      {
+        "file": "painting-dufy.webp",
+        "caption": "Фрагмент панно в Музее современного искусства Парижа.",
+        "credit": "Рауль Дюфи · фотография GFreihalter, 2023 · версия WebP",
+        "source": "https://commons.wikimedia.org/wiki/File:Paris_16e_Palais_de_Tokyo_Mus%C3%A9e_d%E2%80%99Art_moderne_de_Paris_La_F%C3%A9e_%C3%89lectricit%C3%A9_074.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    ]
   }
 ];

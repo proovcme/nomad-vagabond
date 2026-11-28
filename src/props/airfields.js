@@ -1,3 +1,4 @@
+import { installLiftPropellers } from './liftPropellers.js';
 // Local +Z follows the route between the two terminals.
 export function buildAirfields(scene, islands, materials) {
   const B = BABYLON;
@@ -102,6 +103,7 @@ export function buildAirfields(scene, islands, materials) {
       print.emissiveColor=new B.Color3(.19,.16,.12);print.specularColor=B.Color3.Black();
     }
     panel.material=print;panel.isPickable=false;
+    let cargoHoist=null;
     if(i===1){
 
       for(const z of [22,26.8,31.6]){
@@ -114,6 +116,36 @@ export function buildAirfields(scene, islands, materials) {
       counter('ivory',20,8.5,35.1,3.5,17,3.3);
       counter('glass',20,16.2,35.1,3.57,.8,3.37);
       counter('red',20,17.23,35.1,4,.42,3.8);
+      // The grain tender lies outboard of the silos, clear of the runway.
+      counter('blue',25,0,27,4.5,.72,19);
+      for(const z of [21,32])drum('ochre',26,.74,z,.52,.66,1.05);
+      // A travelling hoist moves sacks from the landing stage to the tender.
+      for(const z of [22.5,25.5])counter('blue',24,3.6,z,.32,7.2,.32);
+      counter('blue',24,7.28,24,.5,.36,3.6);
+      counter('ochre',27.4,7.48,24,7.5,.34,.38);
+      const brace=counter('blue',26.6,5.93,24,6.02,.26,.27);
+      brace.rotation.z=.50;
+      const hook=new B.TransformNode('grainHoist',scene);hook.parent=root;
+      const rope=B.MeshBuilder.CreateCylinder('hoistWire',{diameter:.065,height:1,tessellation:6},scene);
+      rope.parent=hook;rope.material=materials.get('blue');
+      const sack=B.MeshBuilder.CreateLathe('grainSling',{shape:[[.2,0],[.64,.2],[.72,.64],[.51,1],[.15,1.26]].map(([r,y])=>new B.Vector3(r,y,0)),tessellation:10},scene);
+      sack.parent=hook;sack.material=materials.get('ochre');
+      const block=B.MeshBuilder.CreateSphere('grainHookBlock',{diameter:.31,segments:8},scene);
+      block.parent=hook;block.material=materials.get('blue');
+      cargoHoist={hook,rope,sack,block};
+      if(!(scene.getEngine() instanceof B.NullEngine)){
+        B.SceneLoader.ImportMeshAsync('','./assets/workshop/','harbor-launch.glb',scene).then(({meshes})=>{
+          if(root.isDisposed()){meshes[0].dispose();return;}
+          const cradle=new B.TransformNode('eastGrainTender',scene);cradle.parent=root;
+          cradle.position.set(29.6,-.88,26);cradle.rotation.y=Math.PI/2;
+          meshes[0].parent=cradle;
+          const drives=[-4,4].map(x=>({x,y:-1.35,offset:1.85,radius:1.3,anchorY:-.4,anchorZ:.82}));
+          const lift=installLiftPropellers(cradle,drives,{mount:materials.get('alloy'),blade:materials.get('ochre')});
+          lift.power=.35;
+          for(const {mesh} of lift.rotors)mesh.name='tenderLiftPropeller';
+          for(const mesh of meshes)if(mesh.getTotalVertices?.()){mesh.checkCollisions=true;mesh.receiveShadows=true;}
+        }).catch(error=>console.warn('Grain tender:',error.message));
+      }
       const chute=counter('ochre',17.25,7.5,28,1,1.15,14);
       chute.rotation.x=-.70;chute.rotation.y=.24;
 
@@ -157,8 +189,8 @@ export function buildAirfields(scene, islands, materials) {
       person.parent=root;
       workers.push(person);
     }
-    services.push({cart,workers,hands,sign:terminal});
-    const from=islands[i].group.position.add(new B.Vector3(i?-34:0,12,26));
+    services.push({cart,workers,hands,cargoHoist,sign:terminal});
+    const from=islands[i].group.position.add(new B.Vector3(i?-34:0,i?islands[i].getTopHeightLocal(-34,26)+.2:12,26));
     const to=port.add(side.scale(terminal*16)).addInPlace(axis.scale(terminal*14));
     const distance=B.Vector3.Distance(from,to);
     const pier=B.MeshBuilder.CreateBox('airfieldAccessPier'+i,{width:4,height:1.3,depth:distance},scene);
@@ -204,8 +236,16 @@ export function updateShuttle(line, time) {
   plane.rotation.set(pitch,Math.atan2(-sign*axis.x,-sign*axis.z)+yawOffset,0);
   for(const hub of line.planes[1].hubs)hub.rotation.z=time*(t>58||t<6?7:32);
   // The ramp team comes out only after the aircraft has turned and stopped.
-  for(const [index,{cart,workers,hands,sign:station}] of line.fields.services.entries()){
+  for(const [index,{cart,workers,hands,cargoHoist,sign:station}] of line.fields.services.entries()){
     const dwell=index===1-origin && t>=58?t-58:index===origin && t<6?t+10:-1;
+    if(cargoHoist){
+      const {hook,rope,sack,block}=cargoHoist;
+      const phase=(time%20)/20,cross=(1-Math.cos(phase*2*Math.PI))*.5;
+      hook.position.set(24+5.6*cross,7.18,24);
+      const drop=2.2+3.15*Math.pow(Math.cos(phase*2*Math.PI),6);
+      rope.scaling.y=drop;rope.position.y=-drop/2;block.position.y=-drop;
+      sack.position.y=-drop-1.24;sack.isVisible=phase<.5;
+    }
     if(hands){
       const minutes=8*60+time;
       hands[0].rotation.z=-minutes*Math.PI/360;hands[1].rotation.z=-minutes*Math.PI/30;

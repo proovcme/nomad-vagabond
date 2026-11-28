@@ -5,8 +5,21 @@ const plots=[
   {kind:'earth',x:18,z:-34,w:18,d:10,tilt:-.14},
 ];
 const lane=[[23,-14],[27,-13],[30,-15],[41,-14],[48,-12]];
+// Cart road skirts the lake and joins the east terminal's access pier.
+const portRoad=[[23,-14],[18,-20],[9,-25],[-2,-32],[-16,-32],[-28,-24],[-36,-12],[-41,2],[-42,12],[-37,20],[-34,26]];
+export const portCottages=[
+  {x:-17,z:-27,ry:2.68,redRoof:true},{x:-27,z:-30,ry:.71,redRoof:false},
+  {x:-35,z:-22,ry:1.0,redRoof:true},{x:-41,z:-13,ry:1.2,redRoof:false},
+];
+function besidePortRoad(x,z){
+  return portRoad.slice(1).some(([bx,bz],i)=>{
+    const [ax,az]=portRoad[i],dx=bx-ax,dz=bz-az;
+    const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
+    return Math.hypot(x-ax-t*dx,z-az-t*dz)<2.5;
+  });
+}
 export function millCultivated(x,z){
-  return plots.some(p=>Math.abs(z-p.z)<p.d*.5+1.5 && Math.abs(x-p.x-p.tilt*(z-p.z))<p.w*.5+1.5) ||
+  return besidePortRoad(x,z) || portCottages.some(c=>Math.hypot(x-c.x,z-c.z)<4.2) || plots.some(p=>Math.abs(z-p.z)<p.d*.5+1.5 && Math.abs(x-p.x-p.tilt*(z-p.z))<p.w*.5+1.5) ||
     (x>22 && x<49 && z>-16.6 && z<-11);
 }
 export function paintMillFields(ctx,size,geometry){
@@ -31,6 +44,11 @@ export function paintMillFields(ctx,size,geometry){
       ctx.fillRect((rand()-.5)*p.w,(rand()-.5)*p.d,.1+rand()*.24,.15+rand()*.64);
     }
     ctx.restore();
+  }
+  ctx.lineJoin='round';ctx.lineCap='round';
+  for(const [width,colour] of [[3.5,'#88795a'],[2.8,'#d5b684']]){
+    ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.beginPath();
+    portRoad.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](x,z));ctx.stroke();
   }
   for(const offset of [-.52,.52]){
     ctx.strokeStyle='#b89a74';ctx.lineWidth=.47;ctx.lineJoin='round';

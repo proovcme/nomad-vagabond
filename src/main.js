@@ -471,6 +471,25 @@ if (shotMode && worldMode === 'sky') {
     camera.fov = .88;
   } else if (shotMode === 'arch_chart') {
     requestAnimationFrame(()=>openDeviceModal('map','playing'));
+  } else if (shotMode === 'arch_mill_port') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const B=BABYLON, local=(x,y,z)=>fPos.add(new B.Vector3(x,y,z));
+    const {ports,side,axis}=world.airLine.fields;
+    const dock=(x,y,z)=>ports[1].add(side.scale(x)).addInPlace(axis.scale(z)).addInPlaceFromFloats(0,y,0);
+    const eyes=[local(95,37,-62),local(49,33,-63),local(0,31,-61),local(-41,29,-58),local(-70,34,-20),dock(47,18,-28),dock(44,9,48)];
+    const views=[local(22,16,-18),local(15,9,-21),local(-20,6,-27),local(-33,6,-20),dock(18,8,10),dock(19,7,23),dock(25,5,26)];
+    const points=track=>B.Curve3.CreateCatmullRomSpline(track,40).getPoints();
+    const path=points(eyes),targets=points(views);
+    camera.fov=.90;
+    let seconds=0;
+    camera.position.copyFrom(path[0]);camera.setTarget(targets[0]);
+    const observer=scene.onBeforeRenderObservable.add(()=>{
+      seconds+=Math.min(.10,engine.getDeltaTime()/1000);
+      const u=Math.min(1,seconds/26)*(path.length-1),i=Math.min(path.length-2,Math.floor(u));
+      B.Vector3.LerpToRef(path[i],path[i+1],u-i,camera.position);
+      camera.setTarget(B.Vector3.Lerp(targets[i],targets[i+1],u-i));
+      if(u>=path.length-1)scene.onBeforeRenderObservable.remove(observer);
+    });
   } else if (shotMode === 'arch_mill') {
     player.boardShip(); controlMode='aircraft'; ui.setMode('aircraft');
     camera.position.copyFrom(fPos).addInPlace(new BABYLON.Vector3(68,40,17));
@@ -4071,7 +4090,7 @@ engine.runRenderLoop(() => {
       }
     }
 
-    world.updateShadowFocus(freezeCameraForShot ? (shotMode==='arch_forest'?world.forestIsland.group.position:shotMode==='arch_industrial'||shotMode==='arch_workshops'||shotMode==='arch_crane'?world.industrialIsland.group.position:shotMode==='arch_landmark'?world.landmarks.root.position:asteroidBase.group.position) : controlMode === 'foot' ? player.group.position : ship.group.position);
+    world.updateShadowFocus(freezeCameraForShot ? ((shotMode==='arch_forest'||shotMode==='arch_mill_port')?world.forestIsland.group.position:shotMode==='arch_industrial'||shotMode==='arch_workshops'||shotMode==='arch_crane'?world.industrialIsland.group.position:shotMode==='arch_landmark'?world.landmarks.root.position:asteroidBase.group.position) : controlMode === 'foot' ? player.group.position : ship.group.position);
 
     // Sync controlMode when aircraft lifts off from planet
     if (controlMode === 'drive' && !ship.dockedPlanet) {

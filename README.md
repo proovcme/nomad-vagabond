@@ -128,3 +128,5 @@ Engine and glTF loader are self-hosted, pinned to Babylon.js8.56.2; provenance a
 Вдоль фарватера и рядом с крейсером дрейфуют тринадцать необитаемых скал. Камера `?shot=arch_crags&hud=0` показывает ближнюю группу. У малых островов обрыв повторяет кромку поверхности. Текстуру полей и дорог для дальних поселений собирает `python3 scripts/bake_headland_fields.py`.
 
 В [разделе «Прототипы игры»](https://locia.work/nomad/src/content/atlas.html?prototypes) можно найти образец по игровому названию. Источники и привязки лежат в [gamePrototypes.js](src/content/gamePrototypes.js). При добавлении модели, иллюстрации, материала из набора `nomad` или генератора декора добавьте карточку либо укажите файл у существующего образца. Команда `node workshop/check.mjs` проверяет покрытие.
+
+[Пролёт от мельницы к зерновому причалу](https://locia.work/nomad/?shot=arch_mill_port&hud=0) проходит через посёлок Изумрудного Утёса. Три картины с репродукциями и музейными источниками собраны в [разделе «Живопись»](https://locia.work/nomad/src/content/atlas.html?painting).

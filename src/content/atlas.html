@@ -6,7 +6,7 @@ import {references as historicalEntries} from './references.js';
 import {gamePrototypes} from './gamePrototypes.js';
 const references=[...historicalEntries,...gamePrototypes];
 const workshop=new URLSearchParams(location.search).has('studio'),filters=document.querySelector('#filters'),query=document.querySelector('#query'),list=document.querySelector('#list'),article=document.querySelector('#article');
-const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text??'';return n;};let category=new URLSearchParams(location.search).has('prototypes')?'Прототипы игры':'Техника эпохи',active=0;
+const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text??'';return n;};let category=new URLSearchParams(location.search).has('prototypes')?'Прототипы игры':new URLSearchParams(location.search).has('painting')?'Живопись':'Техника эпохи',active=0;
 function closeBook(){if(parent!==window)parent.postMessage('nomad:close-atlas',location.origin);else if(workshop)location.href='../../workshop/';else location.href='../../';}
 document.querySelector('#close').onclick=closeBook;window.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
 function displayMedia(record){
@@ -38,5 +38,5 @@ function render(){const ids=references.map((r,i)=>i).filter(i=>{const r=referenc
   const preview=el('a','Посмотреть в игре');preview.href='../../?shot='+references[active].view+'&hud=0';preview.target='_blank';preview.rel='noopener';
   article.append(el('p'));article.lastChild.append(preview);
 }if(rights)article.append(el('small',rights));}
-for(const cat of ['Техника эпохи','Прототипы игры','Об эпохе','Авиация','Корабли','Техника','Архитектура','Литература','Все']){const b=el('button',cat);b.onclick=()=>{category=cat;render()};filters.append(b);}query.oninput=render;render();
+for(const cat of ['Техника эпохи','Прототипы игры','Об эпохе','Авиация','Корабли','Техника','Архитектура','Живопись','Литература','Все']){const b=el('button',cat);b.onclick=()=>{category=cat;render()};filters.append(b);}query.oninput=render;render();
 </script></html>

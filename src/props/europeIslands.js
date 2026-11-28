@@ -407,6 +407,21 @@ export function buildDoverCliffVillage(scene, parent, island, rx = 24, rz = 19) 
     { x: 1.5, z: -8.0, ry: 0.8, redRoof: true },
     { x: -10.0, z: -6.5, ry: 0.1, redRoof: false },
   ];
+  dressCottageRow(scene,root,cottages,hAt,{timber,slate,red});
+  mergeGroup(timber,'euDoverTimber',root,pal.timber);
+  mergeGroup(stone, 'euDoverStone', root, pal.limestone, null);
+  mergeGroup(slate, 'euDoverSlate', root, pal.slateRoof, null);
+  mergeGroup(red, 'euDoverRed', root, pal.terracotta, null);
+  mergeGroup(glow, 'euDoverGlow', root, pal.warmWin, null);
+  return root;
+}
+
+export function dressCottageRow(scene,root,cottages,hAt,batches){
+  const B=BABYLON,pal=getEuropePalette(scene);
+  const {timber,slate,red}=batches || {timber:[],slate:[],red:[]};
+  const put=(group,mesh,x,y,z,rx=0,ry=0,rz=0)=>{
+    mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);group.push(mesh);
+  };
   const joinery=[], windowGlass=[], brick=[];
   function cottageFinish(name, hex, roughness) {
     return getOrCreateMat(scene,name,()=>{
@@ -488,12 +503,10 @@ export function buildDoverCliffVillage(scene, parent, island, rx = 24, rz = 19) 
   mergeGroup(joinery,'euVillageOak',root,oak);
   mergeGroup(windowGlass,'euVillageWindows',root,glazing);
   mergeGroup(brick,'euVillageBrickwork',root,firedBrick);
-  mergeGroup(stone, 'euDoverStone', root, pal.limestone, null);
-  mergeGroup(timber, 'euDoverTimber', root, pal.timber, null);
-  mergeGroup(slate, 'euDoverSlate', root, pal.slateRoof, null);
-  mergeGroup(red, 'euDoverRed', root, pal.terracotta, null);
-  mergeGroup(glow, 'euDoverGlow', root, pal.warmWin, null);
-  return root;
+  if(batches)return;
+  mergeGroup(timber,'villagePlaster',root,pal.timber);
+  mergeGroup(slate,'villageSlate',root,pal.slateRoof);
+  mergeGroup(red,'villageTiles',root,pal.terracotta);
 }
 
 /**
