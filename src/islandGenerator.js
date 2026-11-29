@@ -312,6 +312,7 @@ async function bakeTerrainTexture(scene, geometry, material, millFields) {
   texture.anisotropicFilteringLevel = 8;
   const preview=material.albedoTexture;
   material.albedoTexture = texture;
+  material.albedoColor.set(1,1,1);
   if(preview?.name==='millGroundPreview')preview.dispose();
   const bumpPath = geometry.style === 'industrial'
     ? './assets/benchmark/textures/anti_slip_concrete/nor_gl.jpg'
@@ -340,7 +341,10 @@ export function buildGeneratedIsland(scene, options = {}) {
   }
   const prefix = `generatedIsland_${geometry.style}_${geometry.seed}`;
   const topMat = createMaterial(scene, `${prefix}_terrainMat`, '#ffffff');
-  topMat.albedoColor.set(1, 1, 1);
+  if (!options.millFields && !options.lake && !(scene.getEngine() instanceof BABYLON.NullEngine)) {
+    const paint = geometry.style === 'forest' ? '#707c4e' : '#746658';
+    topMat.albedoColor = BABYLON.Color3.FromHexString(paint).toLinearSpace();
+  }
   if(options.millFields && typeof document!=='undefined' && scene.getEngine().constructor.name!=='NullEngine'){
     const preview=new BABYLON.DynamicTexture('millGroundPreview',256,scene,true);
     const ctx=preview.getContext();
