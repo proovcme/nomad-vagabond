@@ -6,7 +6,11 @@ globalThis.BABYLON=require('../vendor/babylon.js');
 const {Vector3}=BABYLON;
 const {updateShuttle}=await import('../src/props/airfields.js');
 const node=()=>({position:Vector3.Zero(),rotation:Vector3.Zero()});
-const services=[-1,1].map(sign=>({cart:node(),workers:[node()],sign}));
+const person=duty=>({root:node(),torso:node(),neck:node(),duty,arms:[],legs:[],phase:0});
+const services=[-1,1].map(sign=>({
+  cart:node(),cartWheels:[node()],workers:[person('marshal')],driver:person('driver'),
+  tractor:{root:node(),wheels:[{wheel:node(),radius:.4}]},sign
+}));
 const root=node(),calls=[];
 const line={fields:{ports:[Vector3.Zero(),new Vector3(0,38,600)],axis:new Vector3(0,0,1),side:new Vector3(1,0,0),services},
   planes:[null,{root,hubs:[node()]}],onRadio:(_speaker,who,_text,clip)=>calls.push({who,clip})};
@@ -20,7 +24,11 @@ for(let tick=0;tick<=1360;tick++){
     const east=time===36,port=east?1:0,sign=east?1:-1;
     assert.ok(Math.abs(root.position.y-1.83-line.fields.ports[port].y)<1e-6);
     assert.equal(root.position.z,line.fields.ports[port].z+27*sign);
-    assert.equal(services[port].cart.position.x,7*sign);
+    const {cart,cartWheels,tractor}=services[port];
+    assert.equal(cart.position.x,tractor.root.position.x);
+    assert.ok(Math.abs(tractor.root.position.z-cart.position.z-2.65*sign)<1e-6);
+    assert.equal(cart.rotation.y,tractor.root.rotation.y);
+    assert.ok(tractor.wheels[0].wheel.rotation.x>0 && cartWheels[0].rotation.x>0);
   }
 }
 assert.equal(calls.length,8);
