@@ -41,7 +41,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
     root.parent=group;
     const stations=form.map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.87,halfBeamKeel:w*.29,yTop:y,yMid:.18,yKeel:k}));
     createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:dark,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
-      decorate:false,platedDeck:true,bowRake:carrier?5:2.25
+      decorate:false,solid:true,platedDeck:true,bowRake:carrier?5:2.25
     });
     const batches=new Map();
     const add=(m,mat,x=0,y=0,z=0)=>{

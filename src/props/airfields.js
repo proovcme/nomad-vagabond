@@ -1,8 +1,53 @@
 import {buildGrainTender} from './harbourShips.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {buildFuelTruck,buildTowTractor,setWheelTravel} from './groundVehicles.js';
-
 import {paintTerminalConcrete,layPavingUV} from './freightQuays.js';
+import {makeSolid} from '../collisions.js?v=mission1';
+
+function buildIslandAccessPier(scene, island, port, side, axis, index, material) {
+  const B=BABYLON,origin=island.group.position;
+  const anchor=index?[-34,26]:[0,26];
+  const land=offset=>{
+    const x=anchor[0]+axis.x*offset,z=anchor[1]+axis.z*offset;
+    return origin.add(new B.Vector3(x,island.getTopHeightLocal(x,z)-.10,z));
+  };
+  const from=land(0);
+  const apron=port.add(side.scale(index?24:12)).addInPlace(axis.scale(index?17.4:-31.5));
+  const width=2.1;
+  const corners=[land(-width),land(width),apron.add(axis.scale(-width)),apron.add(axis.scale(width))];
+  const profile=[0,1,3,2];
+  const positions=[],uvs=[],indices=[],normals=[];
+  const face=points=>{
+    const at=positions.length/3;
+    const u=points[1].subtract(points[0]).normalize();
+    const v=points[3].subtract(points[0]);
+    v.subtractInPlace(u.scale(B.Vector3.Dot(u,v))).normalize();
+    for(const point of points){
+      const local=point.subtract(points[0]);
+      positions.push(point.x,point.y,point.z);
+      uvs.push(B.Vector3.Dot(local,u)/4.8,B.Vector3.Dot(local,v)/4.8);
+    }
+    indices.push(at,at+1,at+2,at,at+2,at+3);
+  };
+  const bottom=corners.map(p=>p.add(new B.Vector3(0,-.72,0)));
+  face(profile.map(i=>corners[i]));
+  face([...profile].reverse().map(i=>bottom[i]));
+  for(let i=0;i<profile.length;i++){
+    const a=profile[i],b=profile[(i+1)%profile.length];
+    face([corners[b],corners[a],bottom[a],bottom[b]]);
+  }
+  B.VertexData.ComputeNormals(positions,indices,normals);
+  if(normals[1]<0){
+    for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+    B.VertexData.ComputeNormals(positions,indices,normals);
+  }
+  const mesh=new B.Mesh('airfieldAccessPier'+index,scene),data=new B.VertexData();
+  Object.assign(data,{positions,indices,normals,uvs});data.applyToMesh(mesh);
+  mesh.material=material;mesh.receiveShadows=true;mesh.isPickable=false;
+  mesh.metadata={routeStart:from,routeEnd:apron};
+  makeSolid(mesh);
+  return mesh;
+}
 
 // Local +Z follows the route between the two terminals.
 export function buildAirfields(scene, islands, materials) {
@@ -39,7 +84,7 @@ export function buildAirfields(scene, islands, materials) {
     const drum = (ink,x,y,z,top,bottom,h) => add(ink,B.MeshBuilder.CreateCylinder('airfieldDrum',{height:h,diameterTop:top,diameterBottom:bottom,tessellation:16},scene),x,y,z);
     // A cantilevered landing stage with exposed ribs and a stepped passenger terminal.
     const deck = B.MeshBuilder.CreateBox('passengerRunway'+i,{width:24,height:.8,depth:81},scene);
-    deck.parent=root;deck.position.y=-.4;deck.material=materials.get('apron');deck.checkCollisions=true;deck.receiveShadows=true;
+    deck.parent=root;deck.position.y=-.4;deck.material=materials.get('apron');makeSolid(deck);deck.receiveShadows=true;
 
     for(const x of [-11.5,11.5]){
       slab('ochre',x,-.9,0,.65,1.05,81);
@@ -134,7 +179,7 @@ export function buildAirfields(scene, islands, materials) {
       counter('glass',20,16.2,35.1,3.57,.8,3.37);
       counter('red',20,17.23,35.1,4,.42,3.8);
       // The grain tender lies outboard of the silos, clear of the runway.
-      counter('blue',25,0,27,4.5,.72,19);
+      counter('blue',25,0,28.05,4.5,.72,16.9);
       for(const z of [21,32])drum('ochre',26,.74,z,.52,.66,1.05);
       // A travelling hoist moves sacks from the landing stage to the tender.
       for(const z of [22.5,25.5])counter('blue',24,3.6,z,.32,7.2,.32);
@@ -161,6 +206,7 @@ export function buildAirfields(scene, islands, materials) {
     for(const [ink,parts] of batches){
       const mesh=B.Mesh.MergeMeshes(parts,true,true);mesh.parent=root;mesh.name=root.name+'_'+ink;
       mesh.material=materials.get(ink);mesh.receiveShadows=true;mesh.isPickable=false;
+      if(ink!=='glass')makeSolid(mesh);
     }
     const cart=new B.TransformNode('baggageCart'+i,scene);
     cart.parent=root;
@@ -188,13 +234,9 @@ export function buildAirfields(scene, islands, materials) {
     const tanker=buildFuelTruck(root,'airfieldTanker'+i,i?'#8c523b':'#4a7277');
     tanker.root.position.set(13.35*terminal,0,-12.58*terminal);
     tanker.root.rotation.y=terminal>0?0:Math.PI;
-    const workers=Array.from({length:3},(_,n)=>buildGroundCrew(root,'groundCrew'+i+'_'+n,i+n,n===0?'marshal':'ramp'));
-    services.push({root,cart,cartWheels,workers,tractor,driver,tanker,hands,cargoHoist,sign:terminal});
-    const from=islands[i].group.position.add(new B.Vector3(i?-34:0,i?islands[i].getTopHeightLocal(-34,26)+.2:12,26));
-    const to=port.add(side.scale(terminal*16)).addInPlace(axis.scale(terminal*14));
-    const distance=B.Vector3.Distance(from,to);
-    const pier=B.MeshBuilder.CreateBox('airfieldAccessPier'+i,{width:4,height:1.3,depth:distance},scene);
-    pier.position.copyFrom(B.Vector3.Center(from,to));pier.lookAt(to);pier.material=materials.get('apron');pier.checkCollisions=true;
+    const workers=['marshal','porter','porter'].map((duty,n)=>buildGroundCrew(root,'groundCrew'+i+'_'+n,i+n,duty));
+    const pier=buildIslandAccessPier(scene,islands[i],port,side,axis,i,materials.get('apron'));
+    services.push({root,cart,cartWheels,workers,tractor,driver,tanker,hands,cargoHoist,sign:terminal,pier});
   }
   return {ports,axis,side,services};
 }
@@ -260,12 +302,20 @@ export function updateShuttle(line, time) {
     cart.rotation.y=tractor.root.rotation.y;
     for(const axle of cartWheels)axle.rotation.x=13.2*ramp/.295;
     workers.forEach((person,n)=>{
+      if(person.duty==='marshal'){
+        person.root.position.set(station*11.1,0,station*20.4);
+        person.root.rotation.y=-station*Math.PI/2;
+        const signalling=(index===1-origin&&t>=49&&t<58)||(index===origin&&t>=4&&t<12);
+        poseGroundCrew(person,time,0,signalling);
+        return;
+      }
       const step=Math.max(0,Math.min(1,(ramp-.08*n)/(1-.08*n)));
       const moving=step>0&&step<1;
       person.root.position.set(station*(13.35+n*.29-1.45*step),0,station*(15.2+n*1.02+16*step));
       const walkingYaw=Math.atan2(-1.45*station,16*station)+(dwell>12?Math.PI:0);
-      person.root.rotation.y=moving?walkingYaw:station*Math.PI/2;
-      poseGroundCrew(person,time,moving?1:0);
+      person.root.rotation.y=moving?walkingYaw:-station*Math.PI/2;
+      const carrying=dwell>=0&&step>.02&&(n===1?dwell<6:dwell>8);
+      poseGroundCrew(person,time,moving?1:0,carrying);
     });
   }
   const since=line.lastClock??clock;

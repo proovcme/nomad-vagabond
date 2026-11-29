@@ -60,7 +60,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     [72,15.33,6.37,-12.2],[84,11.86,6.39,-10.31],[92,8.9,6.58,-8.03],
     [99,5.12,6.76,-5.6],[102,2.37,6.88,-3.85],[104,.46,6.96,-2.45],
   ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.80,halfBeamKeel:w*.21,yTop:y,yMid:Math.max(k+.96,-4.8),yKeel:k}));
-  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,bowRake:18.4,platedDeck:true});
+  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:18.4,platedDeck:true});
 
   const groups = new Map();
   const add = (finish, mesh, x, y, z) => {

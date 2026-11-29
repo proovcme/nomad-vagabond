@@ -20,7 +20,6 @@ import { leadPoint, bombImpactPoint } from './combatAim.js?v=mission1';
 import { SmokeTrail } from './smoke.js?v=mission1';
 import { CollisionWorld } from './collisions.js?v=mission1';
 import { IslandConstruction } from './islandConstruction.js?v=mission1';
-import { ExplorationArtifacts } from './explorationArtifacts.js?v=mission1';
 import { Prologue, PROLOGUE_DURATION } from './prologue.js?v=mission1';
 import { ExplorerAircraft, aircraftHeading, configureImportedAircraftMaterial } from './explorerAircraft.js?v=mission1';
 import { NavigatorPlayer } from './player.js?v=mission1';
@@ -260,7 +259,6 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
   player.placeOnAsteroid(asteroidBase);
   if (worldMode==='sky' && !menuPreview) {
     world.islandConstruction=construction;
-    world.artifacts=new ExplorationArtifacts(scene,world,{construction,ui,audio});
     world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship);
     world.industrialCranes=new IndustrialCranes(scene,world.industrialIsland.group,world.shadowGenerator);
     world.materialKit=new MaterialKit(scene);
@@ -518,11 +516,11 @@ if (shotMode && worldMode === 'sky') {
   } else if (shotMode === 'arch_ramp') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,line=world.airLine,station=line.fields.services[1].root;
-    world.simTime=36.2;
+    world.simTime=34.65;
     line.update(world.simTime);
     const matrix=station.computeWorldMatrix(true);
-    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(16.4,2.55,35.2),matrix));
-    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(13.5,1.0,28),matrix));
+    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(8.6,2.2,35.7),matrix));
+    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(13.1,1.02,30.5),matrix));
     camera.fov=.88;
   } else if (shotMode === 'arch_airfield') {
     player.boardShip();
@@ -1124,9 +1122,6 @@ if (shotMode && worldMode === 'sky') {
 }
 if (shotMode && urlParams.get('hud') === '0') {
   ui.showHUD(false);
-  for (const mesh of scene.meshes) {
-    if (mesh.name.startsWith('artifactBeacon_')) mesh.isVisible = false;
-  }
 }
 
 async function startRun(seedStr, { skipPrologue = false, fastStream = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
@@ -1935,9 +1930,9 @@ function updateInteractions() {
     }
 
     if(demoState?.passage)return;
-    // Check landing zones on ForestIsland ("Изумрудный Утёс") & IndustrialIsland ("Ржавый Док")
+    // Civil runways and the two island service fields are reachable in free flight.
     if (worldMode === 'sky' && world.islands) {
-      for (const isl of world.islands) {
+      for (const isl of world.serviceLandingSites || world.islands) {
         if (!isl.landingZone || isl === asteroidBase || !isl.group) continue;
         isl.group.computeWorldMatrix(true);
         const lzWorld = BABYLON.Vector3.TransformCoordinates(isl.landingZone.localPos, isl.group.getWorldMatrix());
@@ -1949,6 +1944,11 @@ function updateInteractions() {
               label: `[E] Сесть на «${isl.name}» (дозаправка и ремонт)`,
               execute: () => {
                 ship.group.position.copyFrom(lzWorld).addInPlace(new BABYLON.Vector3(0, (ship.getGroundClearance?.() || 0.75) + 0.6, 0));
+                if(isl.landingZone.heading){
+                  const axis=isl.landingZone.heading;
+                  const along=BABYLON.Vector3.Dot(ship.velocity,axis)<0?-1:1;
+                  ship.group.rotationQuaternion=aircraftHeading(axis.scale(along));
+                }
                 ship.velocity.set(0, 0, 0);
                 ship.throttle = 0;
                 ship.fuel = ship.maxFuel;
@@ -2923,7 +2923,6 @@ engine.runRenderLoop(() => {
       for (const mesh of ship.group.getChildMeshes()) mesh.checkCollisions = controlMode === 'foot' && mesh.isVisible && !/Flame|Trail|Nozzle|Shadow|LightBulb/i.test(mesh.name);
     }
     construction?.update(dt, {controlMode, stage: demoState?.stage});
-    world.artifacts?.update(dt, controlMode === 'foot' ? player.group.position : ship.group.position, camera, !freezeCameraForShot);
     updateMission(dt);
 
     if (asteroidBase && !freezeCameraForShot) {
@@ -2961,7 +2960,7 @@ engine.runRenderLoop(() => {
           const hitMeshName = scene.collisionWorld.lastHit || '';
           let inIslandLandingZone = false;
           if (world.islands) {
-            for (const isl of world.islands) {
+            for (const isl of world.serviceLandingSites || world.islands) {
               if (!isl.landingZone || isl === asteroidBase || !isl.group) continue;
               const lzWorld = BABYLON.Vector3.TransformCoordinates(isl.landingZone.localPos, isl.group.getWorldMatrix());
               if (BABYLON.Vector3.Distance(safe, lzWorld) < isl.landingZone.radius + 8 && Math.abs(ship.velocity.y) < 11.5) {

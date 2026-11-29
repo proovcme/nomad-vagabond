@@ -101,7 +101,7 @@ function createPosterFinish(scene, camera, finish) {
         float pigment = inkGrain(pigmentCell) - inkGrain(pigmentCell + vec2(93.0, 21.0));
         float tooth = paperTooth(paperPoint / vec2(3.3, 2.7)) - .5;
         float safeRange = smoothstep(.025, .21, value) * (1.0 - .67*smoothstep(.77, 1.0, value));
-        float textureInk = (pigment*.74 + tooth*.70) * grainAmount * safeRange;
+        float textureInk = (pigment*.50 + tooth*.76) * grainAmount * safeRange;
         finish += textureInk * vec3(1.03, .98, .89);
       }
       gl_FragColor = vec4(clamp(finish, 0.0, 1.0), source.a);
@@ -113,7 +113,7 @@ function createPosterFinish(scene, camera, finish) {
   );
   pass.onApply = (effect) => {
     effect.setFloat('strength', finish.posterStrength);
-    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .075);
+    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .062);
     effect.setFloat('grainPitch', finish.quality === 'ultra' ? 1.45 : 1);
   };
   return pass;

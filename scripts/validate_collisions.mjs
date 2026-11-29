@@ -118,6 +118,67 @@ if(process.argv.includes('--hangar')) {
     assert(result.end[0]>=10.75,`Downhill stalled at ${result.end}; hit ${result.hitMeshes.join(', ')}`);
     assert(result.end[1]<3.8,`Did not reach apron: ${result.end}`);return result;
   });
+  const local=(node,v)=>B.Vector3.TransformCoordinates(B.Vector3.FromArray(v),node.computeWorldMatrix(true));
+  check('Civil piers carry a continuous surface to open airfield space',()=>{
+    const {fields}=world.airLine;
+    for(const [index,{root,pier}] of fields.services.entries()){
+      const {routeStart,routeEnd}=pier.metadata;
+      assert(pier.checkCollisions);
+      for(const t of [.13,.36,.63,.86]){
+        const point=B.Vector3.Lerp(routeStart,routeEnd,t);
+        const ray=new B.Ray(point.add(new B.Vector3(0,2,0)),new B.Vector3(0,-1,0),4);
+        const hit=scene.pickWithRay(ray,mesh=>mesh===pier);
+        assert(hit.hit&&Math.abs(hit.pickedPoint.y-point.y)<.26,`Pier ${index} has a break at ${t}`);
+      }
+      const start=local(root,index?[23.7,.06,17.4]:[11.8,.06,-31.5]);
+      const destination=local(root,index?[17.1,.06,17.4]:[6.0,.06,-31.5]);
+      const moved=collision.move(start,destination);
+      assert(B.Vector3.Distance(destination,moved)<.15,`Pier ${index} blocked by ${collision.lastHit} at ${moved.asArray()}`);
+    }
+    const fieldsWithLanding=world.serviceLandingSites.filter(site=>site.landingZone.heading);
+    assert.equal(fieldsWithLanding.length,2);
+    assert(fieldsWithLanding.every(site=>site.group.getChildMeshes().some(mesh=>mesh.checkCollisions&&mesh.name.startsWith('passengerRunway'))));
+    return {piers:fields.services.length,runways:fieldsWithLanding.length,samplesPerPier:4};
+  });
+  check('Foot ellipsoid stops at the actual east terminal masonry',()=>{
+    const root=world.airLine.fields.services[1].root;
+    const start=local(root,[12.7,.06,0]),desired=local(root,[20,.06,0]);
+    const actual=collision.move(start,desired);
+    assert(B.Vector3.Distance(actual,desired)>2);
+    assert.equal(collision.lastHit,'eastAirfield_limeRender');
+    return actual.asArray();
+  });
+  check('All three railway routes meet their spans at rail height',()=>{
+    for(const {line,span,vehicle} of world.horizonRail.trains){
+      for(const [entry,landing] of [[36,0],[111,75]]){
+        const approach=local(line,[entry,1.02,0]),track=local(span,[landing,12.02,0]);
+        assert(B.Vector3.Distance(approach,track)<.005,`Gap at ${line.name} / ${entry}`);
+      }
+      assert(span.liftDrive.rotors.length===4&&span.getChildMeshes().some(mesh=>mesh.checkCollisions&&mesh.name.endsWith('_deck')));
+      assert(vehicle.getChildMeshes().some(mesh=>mesh.checkCollisions));
+    }
+    return {railwayRoutes:world.horizonRail.trains.length};
+  });
+  check('Airborne hull, propellers and headland colliders exist in the actual world',()=>{
+    const carrierShips=world.airLine.carrierGroup.ships;
+    const civilShips=world.airLine.harbourShips;
+    const dirigibles=[world.airLine.moored,scene.getTransformNodeByName('skySupplyAirshipAlbatross')];
+    for(const ship of [...carrierShips,...civilShips,scene.getTransformNodeByName('eastGrainTender')]){
+      assert(ship.liftDrive.rotors.length>=2,`No lifting screws at ${ship.name}`);
+      assert(ship.getChildMeshes().some(mesh=>mesh.checkCollisions&&/hull/i.test(mesh.name)),`No solid hull at ${ship.name}`);
+    }
+    for(const ship of dirigibles)assert.equal(ship.thrustDrive.rotors.length,2);
+    assert(world.airLine.planes.every(({hubs,root})=>hubs.length>0&&root.getChildMeshes().some(mesh=>mesh.checkCollisions)));
+    assert(scene.meshes.some(mesh=>mesh.name.startsWith('terracedHeadlandCollision')&&mesh.checkCollisions));
+    const barge=dirigibles[1];
+    barge.position.set(2500,180,2600);
+    barge.getChildMeshes().forEach(mesh=>mesh.computeWorldMatrix(true));
+    const from=local(barge,[-33,0,0]),to=local(barge,[1,0,0]);
+    assert(B.Vector3.Distance(collision.move(from,to,'aircraft'),to)>5);
+    assert.equal(collision.lastHit,'skySupplyAirshipHull');
+    assert(!scene.meshes.some(mesh=>/skyRelic|relicAstrolabe|ruinCrystal|MonolithCrystal|shatteredMoon/.test(mesh.name)));
+    return {solidShips:carrierShips.length+civilShips.length+1,dirigibles:dirigibles.length};
+  });
   if (process.argv.includes('--diagnose')) {
     stair.diagnostics=[];
     for (const names of [['baseReentryGlow'], ['vagabondUnifiedRockShell','vagUpperMossRim','vagBuildZone','vagBuildPylon_1'], ['vagUpperCourtyard']]) {

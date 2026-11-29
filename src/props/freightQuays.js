@@ -1,3 +1,5 @@
+import { makeSolid } from '../collisions.js?v=mission1';
+
 // Negative local X points out across the apron; local Z runs along the berth.
 const BERTH_X=-56, QUAY_X=-39, LEG=90, DWELL=22;
 const smooth=t=>t*t*(3-2*t);
@@ -70,7 +72,8 @@ export function buildFreightQuays(scene,fields,materials){
       m.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(B.Axis.Y,v.normalize(),new B.Quaternion());
     };
     // The access bridge meets the existing island-to-airfield pier at the runway edge.
-    box('apron',-20.5,-.22,-30,17,1,5);
+    const approachEdge=index ? -12 : -24;
+    box('apron',(approachEdge-29)*.5,-.5,-30,approachEdge+29,1,5);
     layPavingUV(box('quayPaving',QUAY_X,-.55,0,20,1.1,69));
     for(const z of [-32,-24,-16,-8,0,8,16,24,32]){
       beam('blue',[-48,-1,z],[-34,-6,z],.63);
@@ -142,7 +145,7 @@ export function buildFreightQuays(scene,fields,materials){
     for(const [ink,parts] of batches){
       const mesh=B.Mesh.MergeMeshes(parts,true,true);mesh.name=root.name+'_'+ink;mesh.material=dockMaterials.get(ink);
       mesh.parent=root;mesh.receiveShadows=true;mesh.isPickable=false;
-      mesh.checkCollisions=ink==='apron'||ink==='quayPaving';
+      if(ink!=='glass')makeSolid(mesh);
     }
     const moving=(name,mesh,ink)=>{mesh.name=name;mesh.parent=root;mesh.material=materials.get(ink);mesh.isPickable=false;return mesh;};
     const trolley=moving('craneTrolley',B.MeshBuilder.CreateBox('trolley',{width:2.1,height:.75,depth:4.65},scene),'red');

@@ -66,7 +66,7 @@ assert.equal(trainPosition(35,0),trainPosition(40,0));
 assert(trainPosition(12,0)<trainPosition(20,0) && trainPosition(47,0)>trainPosition(55,0));
 const lifts=scene.transformNodes.filter(node=>node.name.startsWith('bridgeLift_'));
 assert.equal(lifts.length,4);
-assert.equal(world.horizonRail.rotors.length,8);
+assert.equal(world.horizonRail.rotors.length,16);
 for(const lift of lifts){
  const stone=lift.getChildMeshes().find(mesh=>mesh.name.endsWith('_stone'));
  const vertices=stone.getVerticesData('position');

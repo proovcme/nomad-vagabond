@@ -1,3 +1,6 @@
+import { makeSolid } from './collisions.js?v=mission1';
+import { installThrustPropellers } from './props/liftPropellers.js';
+
 // Flocks of sky seabirds / albatrosses & windblown foliage across the Sky Archipelago.
 export class SkyLife {
   constructor(scene, base, forest) {
@@ -81,6 +84,7 @@ export class SkyLife {
       }
     }
 
+    this._buildSupplyAirship();
     if (scene.getEngine() instanceof B.NullEngine) return;
     const tex = new B.DynamicTexture('autumnLeafSprite', { width: 64, height: 64 }, scene, false);
     const ctx = tex.getContext();
@@ -174,6 +178,10 @@ export class SkyLife {
     motes.start();
     this.motes = motes;
 
+  }
+
+  _buildSupplyAirship() {
+    const scene=this.scene, B=BABYLON;
     // 1. Living Interbellum Supply & Mail Airship «Альбатрос» (painted crimson-and-cream zeppelin with props & resupply!)
     const airshipRoot = new B.TransformNode('skySupplyAirshipAlbatross', scene);
     const creamMat = new B.PBRMaterial('albatrossCreamMat', scene);
@@ -213,23 +221,19 @@ export class SkyLife {
       addP(glowParts, B.MeshBuilder.CreateBox(`albWinR_${wz}`, { width: 0.14, height: 1.0, depth: 1.3 }, scene), 2.35, -7.6, wz);
     }
     // Twin outboard engine nacelles + spinning props
-    this._airshipProps = [];
     for (const side of [-1, 1]) {
       addP(gondolaParts, B.MeshBuilder.CreateBox(`albStrut_${side}`, { width: 4.4, height: 0.45, depth: 0.7 }, scene), side * 4.2, -7.4, 2.5);
       addP(brassParts, B.MeshBuilder.CreateCylinder(`albPod_${side}`, { diameterTop: 1.4, diameterBottom: 1.8, height: 4.8, tessellation: 10 }, scene), side * 6.4, -7.4, 2.5, Math.PI * 0.5);
-      const prop = B.MeshBuilder.CreateBox(`albProp_${side}`, { width: 3.4, height: 0.36, depth: 0.12 }, scene);
-      prop.parent = airshipRoot; prop.position.set(side * 6.4, -7.4, 5.1);
-      prop.material = brassMat; prop.isPickable = false;
-      this._airshipProps.push(prop);
     }
-    const finalizePart = (arr, name, mat) => {
+    installThrustPropellers(airshipRoot,[-6.4,6.4].map(x=>({x,y:-7.4,z:5.12,radius:2.15})), woodSteelMat);
+    const finalizePart = (arr, name, mat, solid=false) => {
       const m = B.Mesh.MergeMeshes(arr, true, true, undefined, false, false);
-      if (m) { m.name = name; m.parent = airshipRoot; m.material = mat; m.isPickable = false; m.checkCollisions = false; }
+      if (m) { m.name = name; m.parent = airshipRoot; m.material = mat; m.isPickable = false; if (solid) makeSolid(m); }
     };
-    finalizePart(creamParts, 'skySupplyAirshipHull', creamMat);
+    finalizePart(creamParts, 'skySupplyAirshipHull', creamMat,true);
     finalizePart(crimsonParts, 'skySupplyAirshipTrim', crimsonMat);
     finalizePart(brassParts, 'skySupplyAirshipBrass', brassMat);
-    finalizePart(gondolaParts, 'skySupplyAirshipGondola', woodSteelMat);
+    finalizePart(gondolaParts, 'skySupplyAirshipGondola', woodSteelMat,true);
     finalizePart(glowParts, 'skySupplyAirshipWindows', winGlowMat);
     this._horizonBarge = airshipRoot;
     this._supplyCooldown = 0;
@@ -263,8 +267,6 @@ export class SkyLife {
         this._horizonBarge.position.set(440*Math.cos(a),96+5*Math.sin(this.time*.42),440*Math.sin(a));
         this._horizonBarge.rotation.y=Math.atan2(Math.sin(a),-Math.cos(a));
       }
-      for (const p of this._airshipProps || []) p.rotation.z += dt * 22;
-
       if (isPlaying && playerPos) {
         const dist = BABYLON.Vector3.Distance(playerPos, this._horizonBarge.position);
         if (dist < 78 && this._supplyCooldown <= 0 && (!airLine || airLine.ledger.issueKit())) {

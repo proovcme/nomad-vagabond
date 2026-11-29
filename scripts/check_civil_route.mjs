@@ -6,9 +6,13 @@ globalThis.BABYLON=require('../vendor/babylon.js');
 const {Vector3}=BABYLON;
 const {updateShuttle}=await import('../src/props/airfields.js');
 const node=()=>({position:Vector3.Zero(),rotation:Vector3.Zero()});
-const person=duty=>({root:node(),torso:node(),neck:node(),duty,arms:[],legs:[],phase:0});
+const person=duty=>({
+  root:node(),torso:node(),neck:node(),duty,legs:[],phase:0,seated:duty==='driver',
+  arms:[{arm:node(),elbow:node(),side:1}],
+  baggage:duty==='porter'?{setEnabled(enabled){this.enabled=enabled;}}:null,
+});
 const services=[-1,1].map(sign=>({
-  cart:node(),cartWheels:[node()],workers:[person('marshal')],driver:person('driver'),
+  cart:node(),cartWheels:[node()],workers:['marshal','porter','porter'].map(person),driver:person('driver'),
   tractor:{root:node(),wheels:[{wheel:node(),radius:.4}]},sign
 }));
 const root=node(),calls=[];
@@ -20,6 +24,12 @@ for(let tick=0;tick<=1360;tick++){
   updateShuttle(line,time);
   if(previous)assert.ok(Vector3.Distance(previous,root.position)<2.2,'route discontinuity');
   previous=root.position.clone();
+  if(time===24 || time===36 || time===42){
+    const [marshal,unloader,loader]=services[1].workers;
+    assert.equal(marshal.arms[0].arm.rotation.z>.7,time===24,'east marshal signals during rollout');
+    assert.equal(unloader.baggage.enabled,time===36,'an inbound bag travels when unloading');
+    assert.equal(loader.baggage.enabled,time===42,'an outbound bag travels before departure');
+  }
   if(time===36||time===104){
     const east=time===36,port=east?1:0,sign=east?1:-1;
     assert.ok(Math.abs(root.position.y-1.83-line.fields.ports[port].y)<1e-6);

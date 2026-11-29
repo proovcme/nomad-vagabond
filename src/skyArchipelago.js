@@ -1,5 +1,4 @@
 import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodlandLakes.js';
-import { cliffMaterial, headland } from './props/railViaduct.js';
 import { addDriftingCrags } from './props/driftingCrags.js';
 import { animateLiftPropellers } from './props/liftPropellers.js';
 import { dressMillFields, millCultivated, portCottages } from './props/millFields.js';
@@ -10,7 +9,6 @@ import { buildFuelTruck,buildTowTractor,setWheelTravel } from './props/groundVeh
 import { buildDisplayTank } from './props/lightTank.js';
 import { buildPortMachineWorks } from './props/portMachineWorks.js';
 import { configureBuildingMaterial } from './buildingMaterials.js?v=mission1';
-import { SkyCelestials } from './skyCelestials.js?v=mission1';
 import { ArchipelagoLandmarks } from './archipelagoLandmarks.js?v=mission1';
 import { SkyLife } from './skyLife.js?v=mission1';
 import { applyRockProjection, applyAutumnFoliage, applySunlitCanopy } from './terrainMaterials.js?v=mission1';
@@ -22,7 +20,7 @@ import { GraphicsManager } from './graphics.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
 import { buildFlak88Turret } from './flak88.js?v=mission1';
 import { buildSculptedRadar, buildSculptedSamLauncher } from './props/dieselpunkStructures.js?v=mission1';
-import { decorateVagabondCarrier, buildAncientWindmillLandmark, buildSkyLighthouseLandmark, buildAetherMonolithLandmark, populateSatelliteIslandDiorama } from './props/nomadLandmarks.js?v=mission1';
+import { decorateVagabondCarrier, buildAncientWindmillLandmark, buildSkyLighthouseLandmark, populateSatelliteIslandDiorama } from './props/nomadLandmarks.js?v=mission1';
 import { applyCruiserDeckMaterial, buildFlightDeckCruiserModel } from './props/flightDeckCruiser.js?v=mission1';
 import { dressCottageRow, buildDoverCliffVillage, buildContinentalSkyCity, buildAlpineCastleDiorama, buildGothicRuinsDiorama, buildEuropeHorizonArchipelago } from './props/europeIslands.js?v=mission1';
 import { AssetManager } from './engine/assetManager.js?v=mission1';
@@ -138,7 +136,16 @@ function registerSkyShaders() {
         // Painted panorama with cool blues and ivory sunlit clouds.
         vec2 artUv=vec2(fract(atan(d.z,d.x)/6.2831853+.5+uTime*.00005),
                         clamp(.84-asin(clamp(h,-1.,1.))*.62,.015,.985));
-        vec3 printed=texture2D(uSkyArtwork,artUv).rgb;
+        vec3 printed;
+        float seam = artUv.x < .5 ? artUv.x : artUv.x-1.;
+        const float overlap = .034;
+        if (abs(seam) < overlap) {
+          vec3 west = texture2D(uSkyArtwork,vec2(1.-overlap*.5+seam*.5,artUv.y)).rgb;
+          vec3 east = texture2D(uSkyArtwork,vec2(overlap*.5+seam*.5,artUv.y)).rgb;
+          printed = mix(west,east,smoothstep(-overlap,overlap,seam));
+        } else {
+          printed = texture2D(uSkyArtwork,artUv).rgb;
+        }
         // Deep cyan in openings between clouds; keep the cream paper in sunlit cloud banks.
         float blueInk=smoothstep(.035,.23,min(printed.g,printed.b)-printed.r);
         vec3 skyArt=mix(printed,printed*vec3(.55,.98,1.03),blueInk*(1.-nightMask));
@@ -282,21 +289,6 @@ function registerSkyShaders() {
         float paintedLight = .60*smoothstep(.19,.56,lit) + .40*smoothstep(.53,.82,lit);
         vec3 col = mix(shadowCol, litCol, mix(paintedLight,smoothstep(.08,.95,lit),nightMask));
         col = mix(col, warmRim, smoothstep(0.38, 0.92, lit) * 0.35 + sunGlint * 0.42);
-
-        // Abyssal chaos below the clouds: intermittent deep storm-lightning blooms & sunken ether-engine flashes!
-        vec2 cellId = floor(vWorldPos.xz * 0.0024);
-        vec2 cellF = fract(vWorldPos.xz * 0.0024) - 0.5;
-        float cRnd = hash21(cellId);
-        float pulseT = fract(uTime * (0.22 + cRnd * 0.25) + cRnd * 19.7);
-        float flashBase = max(0.0, 1.0 - pulseT * 4.8);
-        float flashEnv = (flashBase * flashBase * flashBase) * step(0.68, cRnd);
-        float flashRad = exp(-dot(cellF, cellF) * 16.0);
-        vec3 flashCol = mix(vec3(0.35, 0.86, 1.00), vec3(1.00, 0.52, 0.18), fract(cRnd * 13.7));
-        col += flashCol * flashEnv * flashRad * (.04 + .85 * nightMask) * (0.45 + 0.55 * density);
-
-        // Faint glowing abyssal fissures shimmering in the deepest cloud troughs (reuses n2 — 0 extra noise fetches!)
-        float trough = (1.0 - smoothstep(0.18, 0.58, density)) * smoothstep(0.62, 0.88, n2);
-        col += vec3(0.22, 0.68, 0.72) * trough * (0.22 + 0.35 * nightMask);
 
         float horizonBlend = smoothstep(950.0, 2700.0, dist);
         vec3 horizonHaze = mix(
@@ -1027,8 +1019,17 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   bench.rotation.y=.35;
   for (const [name,x,y,z,width,height,depth,mat] of [
     ['worktop',0,.82,0,.66,.09,1.08,pipeMat],
-    ['cabinet',0,.44,0,.47,.66,.87,pipeMat],
-    ['toolbox',-.04,.96,.22,.31,.19,.38,hazardMat],
+    ['cabinet',-.02,.51,.03,.45,.47,.87,pipeMat],
+    ['kick',0,.13,0,.38,.08,.91,grateMat],
+    ['drawerUpper',.222,.644,.03,.042,.132,.77,grateMat],
+    ['drawerLower',.222,.463,.03,.042,.132,.77,grateMat],
+    ['drawerPullTop',.25,.65,.03,.032,.028,.24,copperMat],
+    ['drawerPullBottom',.25,.47,.03,.032,.028,.24,copperMat],
+    ['legLeft',-.01,.30,.42,.33,.52,.07,pipeMat],
+    ['legRight',-.01,.30,-.42,.33,.52,.07,pipeMat],
+    ['toolbox',-.04,.95,.22,.31,.16,.38,hazardMat],
+    ['toolboxLid',-.04,1.048,.22,.33,.036,.40,pipeMat],
+    ['toolboxHandle',-.04,1.0835,.22,.062,.035,.171,copperMat],
     ['vise',.12,.94,-.30,.24,.14,.18,pipeMat],
   ]) {
     const part=BABYLON.MeshBuilder.CreateBox('vagBench_'+name,{width,height,depth},scene);
@@ -1036,10 +1037,10 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
     part.isPickable=false;part.receiveShadows=true;
     part.metadata={visualOnly:true};
   }
-  const hangarRunner=buildGroundCrew(asteroidBase.group,'vagHangarRunner',3);
-  const deckHand=buildGroundCrew(asteroidBase.group,'vagFuelMechanic',0,'mechanic');
-  deckHand.root.position.set(12.5,3.38,7.07);
-  deckHand.root.rotation.y=1.14;
+  const hangarRunner=buildGroundCrew(asteroidBase.group,'vagHangarRunner',3,'dispatch');
+  const deckHand=buildGroundCrew(asteroidBase.group,'vagFuelMechanic',0,'fuel');
+  deckHand.root.position.set(13.13,3.38,6.50);
+  deckHand.root.rotation.y=.49;
   asteroidBase.serviceCrew={deckMarshal,hangarMechanic,hangarRunner,deckHand};
   for(const person of Object.values(asteroidBase.serviceCrew))person.root.setEnabled(false);
 
@@ -1286,7 +1287,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   // Ochre/brass perimeter hazard framing strips around the construction pad
   const bzTrimParts = [];
   for (const [tx, tz, tw, td] of [
-    [-10.0, -12.85, 28.2, 0.32], [-10.0, 12.85, 28.2, 0.32],
+    [-21.5, -12.85, 5.2, 0.32], [-3.7, -12.85, 15.6, 0.32], [-10.0, 12.85, 28.2, 0.32],
     [-23.85, 0.0, 0.32, 26.0],   [3.85, 0.0, 0.32, 26.0],
   ]) {
     const strip = BABYLON.MeshBuilder.CreateBox(`vagBzTrim_${tx}_${tz}`, { width: tw, height: 0.08, depth: td }, scene);
@@ -1518,7 +1519,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
  * - Sculpted playable upper plateau with hills, landing clearing, mountain lake, and river
  * - Cliff rim & craggy overhanging basalt underside with deep spires & arches
  * - Animated waterfall plunging into the cloud sea below
- * - Ancient stone ruin with glowing resonator crystal
+ * - Weathered masonry and a grounded aircraft wreck
  * - Thin-instanced real GLB/glTF pines, firs, alders, ferns, grass & boulders
  */
 export class ForestIsland {
@@ -1716,26 +1717,6 @@ export class ForestIsland {
     lintel.material = stoneMat;
     if (shadowGen) shadowGen.addShadowCaster(lintel, false);
 
-    const crystalMat = new BABYLON.StandardMaterial('ruinCrystalMat', this.scene);
-    crystalMat.diffuseColor = c3('#4de3ff');
-    crystalMat.emissiveColor = c3('#28d8ff');
-    const crystal = BABYLON.MeshBuilder.CreatePolyhedron('ruinCrystal', { type: 1, size: 1.75 }, this.scene);
-    crystal.parent = ruinNode;
-    crystal.position.set(0, 3.6, 0);
-    crystal.material = crystalMat;
-
-    const haloMat = new BABYLON.StandardMaterial('ruinHaloGlowMat', this.scene);
-    haloMat.diffuseColor = c3('#ffe28a');
-    haloMat.emissiveColor = c3('#ffb838');
-    const halo = BABYLON.MeshBuilder.CreateTorus('ruinCrystalLightHalo', { diameter: 5.4, thickness: 0.22, tessellation: 24 }, this.scene);
-    halo.parent = ruinNode;
-    halo.position.set(0, 3.6, 0);
-    halo.rotation.x = 0.42;
-    halo.rotation.z = -0.28;
-    halo.material = haloMat;
-    halo.isPickable = false;
-    halo.checkCollisions = false;
-
     // Crashed aircraft wreck embedded in the mossy western slope of Forest Island
     const crashX = -35, crashZ = -10;
     const crashY = this.getTopHeightLocal(crashX, crashZ);
@@ -1751,7 +1732,7 @@ export class ForestIsland {
     dressMillFields(this.scene,this);
     this.fieldTractor=buildTowTractor(this.group,'millTractor','#5a7055');
     this.fieldTractor.root.scaling.setAll(1.1);
-    const ploughman=buildGroundCrew(this.fieldTractor.root,'millPloughman',2,'driver');
+    const ploughman=buildGroundCrew(this.fieldTractor.root,'millPloughman',2,'farmer');
     ploughman.root.position.set(0,.29,-.67);
     poseGroundCrew(ploughman,0);
     this.updateFieldTractor(0);
@@ -2429,7 +2410,7 @@ export class SkyArchipelagoWorld {
       const placeholder = BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128,160,192,255]),1,1,this.scene,false,false);
       this.skyMat.setTexture('uSkyArtwork',placeholder);
       const artwork = new BABYLON.Texture('./assets/textures/nomad/airmail-cloud-horizon.webp',this.scene,false,false);
-      artwork.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+      artwork.wrapU = artwork.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
       const applyArtwork = () => {
         if (this.scene.isDisposed) return;
         this.skyMat.setTexture('uSkyArtwork',artwork);
@@ -2439,7 +2420,6 @@ export class SkyArchipelagoWorld {
       if (artwork.isReady()) applyArtwork();
       else artwork.onLoadObservable.addOnce(applyArtwork);
     }
-    this.celestials=new SkyCelestials(this.scene,this.scene.activeCamera);
     this.skyMat.setFloat('uTime', 0);
     this.skyMat.setFloat('uVolumetricClouds',1);
     this.skyMat.setFloat('uTimeOfDay', this.timeOfDay);
@@ -2783,24 +2763,6 @@ export class SkyArchipelagoWorld {
       });
       mesh.scaling.set(...rp.scale);
       makeSolid(mesh);
-      // Dress every floating crag/spire with an Interbellum aviation beacon mast + windswept cliff pine (no bare rocks!)
-      const topY = rp.type === 'spire' ? 21.5 : 12.2;
-      const bMast = BABYLON.MeshBuilder.CreateCylinder(`cragBeaconMast_${idx}`, { diameterTop: 0.18, diameterBottom: 0.42, height: 6.2, tessellation: 6 }, this.scene);
-      bMast.parent = mesh; bMast.position.set(rp.type === 'spire' ? 0 : 4.2, topY + 2.8, rp.type === 'spire' ? 0 : 1.8);
-      bMast.material = this.scene.getMaterialByName('nomadKitBrassMat') || rp.mat; bMast.isPickable = false;
-      const bLamp = BABYLON.MeshBuilder.CreateSphere(`cragBeaconLamp_${idx}`, { diameter: 0.95, segments: 6 }, this.scene);
-      bLamp.parent = bMast; bLamp.position.y = 3.2;
-      bLamp.material = this.scene.getMaterialByName('nomadKitWarmGlowMat') || rp.mat; bLamp.isPickable = false;
-      instantiateGLBInto(
-        this.scene,
-        './assets/benchmark/models/trees/',
-        idx % 2 === 0 ? 'pine_hero.glb' : 'fir_medium.glb',
-        mesh,
-        new BABYLON.Vector3(rp.type === 'spire' ? 1.8 : -3.4, topY - 1.2, rp.type === 'spire' ? -1.4 : -1.5),
-        0.78,
-        idx * 1.1,
-        null
-      );
       this.floatingOrbiters ||= [];
       this.floatingOrbiters.push({
         node: mesh,
@@ -2816,137 +2778,10 @@ export class SkyArchipelagoWorld {
       });
     });
 
-    this._buildShatteredWorldRelics(seedValue);
+    this._placeGroundedWrecks();
   }
 
-  /**
-   * Adds shattered-world relics across the islands and mid-air sky:
-   * - Strange floating ancient/dieselpunk structures (Celestial Gyro-Astrolabe, Shattered Sky Viaduct, Floating Aether Lighthouse)
-   * - Ruined buildings & collapsed watchtowers on islands
-   * - Crashed & derelict aircraft wrecks
-   */
-  _buildShatteredWorldRelics(seedValue = 101) {
-    this.relicRings = [];
-    const stoneMat = makeTerrainPBRMaterial(this.scene, 'relicStoneMat', 'anti_slip_concrete', 2, 2, '#98a6b2');
-    const rustTex = createRustedMetalTexture(this.scene, [154, 102, 68]);
-    const rustMat = new BABYLON.PBRMaterial('relicRustMat', this.scene);
-    rustMat.albedoTexture = rustTex.albedoTex;
-    rustMat.bumpTexture = rustTex.bumpTex;
-    rustMat.metallic = 0.68;
-    rustMat.roughness = 0.44;
-
-    const brassMat = new BABYLON.PBRMaterial('relicBrassMat', this.scene);
-    brassMat.albedoColor = c3('#d49e48');
-    brassMat.metallic = 0.85;
-    brassMat.roughness = 0.26;
-
-    const aetherMat = new BABYLON.StandardMaterial('relicAetherGlowMat', this.scene);
-    aetherMat.diffuseColor = c3('#5cf4ff');
-    aetherMat.emissiveColor = c3('#24dcff');
-
-    const amberBeaconMat = new BABYLON.StandardMaterial('relicAmberGlowMat', this.scene);
-    amberBeaconMat.diffuseColor = c3('#ffd166');
-    amberBeaconMat.emissiveColor = c3('#ff9e2c');
-
-    // 1. Strange Floating Celestial Gyro-Astrolabe & Aether Core at (145, 92, -148) (between Vagabond & ForestIsland)
-    const astrolabe = new BABYLON.TransformNode('skyRelicAstrolabe', this.scene);
-    astrolabe.parent = this.shatteredFieldRoot;
-    astrolabe.position.set(145, 92, -148);
-    this.floatingOrbiters.push({
-      node: astrolabe,
-      basePos: new BABYLON.Vector3(145, 92, -148),
-      baseRot: [0.12, 0.4, -0.08],
-      orbitRx: 4.2, orbitRz: 3.6, orbitSpeed: 0.15, bobAmp: 3.2, bobSpeed: 0.55, spinSpeed: 0.05, phase: 0.8,
-    });
-
-    const core = BABYLON.MeshBuilder.CreatePolyhedron('relicAstrolabeCoreGlow', { type: 2, size: 3.4 }, this.scene);
-    core.parent = astrolabe;
-    core.material = aetherMat;
-    this.relicRings.push({ mesh: core, vx: 0.45, vy: 0.75, vz: 0.25 });
-
-    [13.5, 19.5, 25.5].forEach((diam, idx) => {
-      const ring = BABYLON.MeshBuilder.CreateTorus(`relicAstrolabeRing_${idx}`, { diameter: diam, thickness: 0.85 + idx * 0.15, tessellation: 32 }, this.scene);
-      ring.parent = astrolabe;
-      ring.rotation.set(idx * 0.55, idx * 0.9, idx * 0.35);
-      ring.material = idx === 1 ? brassMat : rustMat;
-      makeSolid(ring);
-      this.relicRings.push({ mesh: ring, vx: (idx % 2 ? 0.28 : -0.22), vy: 0.34 * (idx - 1), vz: (idx === 1 ? 0.32 : -0.18) });
-    });
-
-    for (let k = 0; k < 4; k++) {
-      const ang = (k / 4) * Math.PI * 2;
-      const pillar = BABYLON.MeshBuilder.CreateBox(`relicAstrolabeShard_${k}`, { width: 2.2, height: 9.5, depth: 2.2 }, this.scene);
-      pillar.parent = astrolabe;
-      pillar.position.set(Math.cos(ang) * 16.5, Math.sin(k * 1.7) * 2.5, Math.sin(ang) * 16.5);
-      pillar.rotation.set(0.18, -ang, 0.22);
-      pillar.material = stoneMat;
-      makeSolid(pillar);
-    }
-
-    // 2. Shattered Sky Viaduct / Broken Aqueduct Bridge suspended in mid-air at (-92, 56, -140)
-    const viaduct = new BABYLON.TransformNode('skyRelicBrokenBridge', this.scene);
-    viaduct.parent = this.shatteredFieldRoot;
-    viaduct.position.set(-92, 56, -140);
-    viaduct.rotation.set(0.06, 0.52, -0.05);
-    this.monolithLandmark = buildAetherMonolithLandmark(this.scene, this.shatteredFieldRoot, new BABYLON.Vector3(-145, 58, 160));
-    const relicCliffs = [], relicCaps = [];
-    headland(this.scene, 37, 12, 26, relicCliffs, relicCaps, BABYLON.Vector3.Zero());
-    for (const part of [...relicCliffs, ...relicCaps]) {
-      part.name = part === relicCliffs[0] ? 'nomadMonolithIslandBase' : 'nomadMonolithIslandCap';
-      part.parent = this.monolithLandmark.root;
-      part.material = cliffMaterial(this.scene);
-      makeSolid(part);
-    }
-    this.floatingOrbiters.push({
-      node: viaduct,
-      basePos: new BABYLON.Vector3(-92, 56, -140),
-      baseRot: [0.06, 0.52, -0.05],
-      orbitRx: 3.0, orbitRz: 2.8, orbitSpeed: -0.12, bobAmp: 2.2, bobSpeed: 0.42, spinSpeed: 0.025, phase: 2.1,
-    });
-
-    [-18, 0, 19].forEach((bx, idx) => {
-      const span = BABYLON.MeshBuilder.CreateBox(`relicBridgeSpan_${idx}`, { width: 12.5, height: 2.4, depth: 6.4 }, this.scene);
-      span.parent = viaduct;
-      span.position.set(bx, (idx === 1 ? 1.8 : -1.2), (idx - 1) * 1.6);
-      span.rotation.set((idx - 1) * 0.08, (idx % 2 ? 0.09 : -0.07), (idx - 1) * 0.14);
-      span.material = stoneMat;
-      makeSolid(span);
-
-      const pier = BABYLON.MeshBuilder.CreateBox(`relicBridgePier_${idx}`, { width: 3.4, height: 14.0, depth: 5.8 }, this.scene);
-      pier.parent = viaduct;
-      pier.position.set(bx - 3.5, -7.5, (idx - 1) * 1.6);
-      pier.rotation.z = (idx - 1) * 0.11;
-      pier.material = rustMat;
-      makeSolid(pier);
-
-      const lamp = BABYLON.MeshBuilder.CreateSphere(`relicBridgeLampGlow_${idx}`, { diameter: 1.2, segments: 8 }, this.scene);
-      lamp.parent = span;
-      lamp.position.set(0, 2.2, 2.8);
-      lamp.material = amberBeaconMat;
-    });
-
-    // 3. Derelict Floating Aether Spire & Ruined Watchtower at (48, 96, -245)
-    const spireNode = new BABYLON.TransformNode('skyRelicAetherSpire', this.scene);
-    spireNode.parent = this.shatteredFieldRoot;
-    spireNode.position.set(48, 96, -245);
-    this.floatingOrbiters.push({
-      node: spireNode,
-      basePos: new BABYLON.Vector3(48, 96, -245),
-      baseRot: [-0.14, 1.1, 0.16],
-      orbitRx: 4.8, orbitRz: 4.2, orbitSpeed: 0.14, bobAmp: 3.4, bobSpeed: 0.48, spinSpeed: -0.04, phase: 3.4,
-    });
-    const spireTower = BABYLON.MeshBuilder.CreateCylinder('relicSpireBody', { diameterTop: 2.6, diameterBottom: 6.8, height: 26, tessellation: 10 }, this.scene);
-    spireTower.parent = spireNode;
-    spireTower.material = rustMat;
-    makeSolid(spireTower);
-    for (const ry of [-6, 2, 9]) {
-      const collar = BABYLON.MeshBuilder.CreateTorus(`relicSpireCollarGlow_${ry}`, { diameter: 6.4, thickness: 0.45, tessellation: 20 }, this.scene);
-      collar.parent = spireNode;
-      collar.position.y = ry;
-      collar.material = aetherMat;
-    }
-
-    // 4. Crashed Aircraft Wrecks & Ruined Buildings parented directly to their orbiting Satellite Islands
+  _placeGroundedWrecks() {
     const wreckPlacements = [
       { satId: 'sky_sat_1', dir: './assets/aircraft/',  file: 'scrapyard_fighter.glb', localXZ: [1.5, 2.0],  scale: 1.45, rot: [-0.34, 0.85, 0.48] },
       { satId: 'sky_sat_0', dir: './assets/aircraft/',  file: 'scrapyard_bomber.glb',  localXZ: [2.0, 2.0],  scale: 1.35, rot: [0.28, -1.2, -0.38] },
@@ -2974,6 +2809,13 @@ export class SkyArchipelagoWorld {
     enhanceVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
     if (this.industrialIsland && this.forestIsland) {
       this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland, this.shadowGenerator);
+      this.serviceLandingSites=[
+        ...this.islands.filter(island=>island.landingZone),
+        ...this.airLine.fields.services.map(({root},index)=>({
+          group:root,name:index?'Восточный аэродром':'Западный аэродром',
+          landingZone:{localPos:new BABYLON.Vector3(0,.02,index?-14:14),radius:14,heading:this.airLine.fields.axis},
+        })),
+      ];
       this.groundPatrols=this.airLine.fields.services.map(({root},i)=>{
         const tank=buildDisplayTank(root,i?'easternTank':'westernLightTank',i===0);
         tank.root.position.set(i?21.1:-21.4,-.008,i?-13.4:-34.0);
@@ -3127,7 +2969,6 @@ export class SkyArchipelagoWorld {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
     for(const train of this.horizonRail.trains)train.update(this.simTime);
-    for(const rotor of this.horizonRail.rotors)rotor.rotation.y=this.simTime*8;
     this.airLine?.update(this.simTime);
     this.forestIsland?.updateFieldTractor(this.simTime);
     this.groundPatrols?.forEach((tank,i)=>{
@@ -3136,7 +2977,6 @@ export class SkyArchipelagoWorld {
     this.skyLife?.update(dt, this._skyLifeCtx || {});
     this.landmarks?.update(dt);
     this.practicalLights?.update(dt);
-    this.celestials?.update(dt);
     if (this.skyMat) {
       this.skyMat.setFloat('uTime', this.simTime);
       if (cameraPos) this.skyMat.setVector3('uCameraPosition', cameraPos);
@@ -3219,20 +3059,8 @@ export class SkyArchipelagoWorld {
         );
       }
     }
-    if (this.relicRings) {
-      for (const rr of this.relicRings) {
-        if (!rr.mesh || rr.mesh.isDisposed()) continue;
-        rr.mesh.rotation.x += rr.vx * dt;
-        rr.mesh.rotation.y += rr.vy * dt;
-        rr.mesh.rotation.z += rr.vz * dt;
-      }
-    }
     if (this.forestIsland) this.forestIsland.update(dt);
     if (this.industrialIsland) this.industrialIsland.update(dt);
-    if (this.monolithLandmark?.crystal) {
-      this.monolithLandmark.crystal.rotation.y += dt * 0.65;
-      this.monolithLandmark.crystal.position.y = 9.5 + Math.sin(this.simTime * 1.6) * 0.85;
-    }
     const deckCrew=this.vagabondBase?.serviceCrew;
     if(deckCrew){
       const visible=Boolean(this._skyLifeCtx?.deckCrewActive);

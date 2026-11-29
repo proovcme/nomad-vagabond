@@ -779,8 +779,12 @@
     @keyframes stormRainFall { from { background-position:0 0; } to { background-position:-36px 180px; } }
     @media (max-width: 960px) { #mission-preview-card { display:none !important; } #tactical-radar-wrap { width:104px; height:104px; right:12px; bottom:12px; } }
 
-    #menu-overlay {background: #ecd6a8 url('./assets/textures/nomad/airmail-poster.webp') center / cover no-repeat;}
-    #menu-overlay .menu-col {width:min(390px,38vw);padding:clamp(24px,4vw,70px);box-sizing:content-box;background:linear-gradient(90deg,#f4dfb8 0%,#f4dfb8ed 69%,#f4dfb800);}
+    #menu-overlay {--poster-height:100dvh;background:#f3dfbb;}
+    #menu-overlay::before {
+      content:'';position:absolute;inset:0 0 auto;height:var(--poster-height);pointer-events:none;
+      background:url('./assets/encyclopedia/brodyaga-interbellum-poster.webp') right top / max(100vw,calc(var(--poster-height) * 1.98)) auto no-repeat;
+    }
+    #menu-overlay .menu-col {position:relative;width:min(390px,38vw);padding:clamp(24px,4vw,70px);box-sizing:content-box;background:linear-gradient(90deg,#f4dfb8 0%,#f4dfb8f5 79%,#f4dfb800);}
     #menu-overlay .menu-col::before {content:'ВОЗДУШНЫЕ ЛИНИИ АРХИПЕЛАГА';color:#304e54;letter-spacing:.14em;font-weight:700;}
     #menu-overlay .menu-emblem {filter:brightness(.34) sepia(.55);width:146px;}
     #menu-overlay .menu-title {background:none;-webkit-text-fill-color:#173f49;color:#173f49;text-shadow:none;filter:none;font:700 clamp(48px,5.7vw,92px)/1 Georgia,serif!important;letter-spacing:-.055em!important;}
@@ -790,9 +794,13 @@
     #menu-overlay .menu-item:is(.selected,:hover,:focus-visible) {background:#184956;color:#fff0ce;box-shadow:inset 4px 0 #bc4c32;}
     #menu-overlay .menu-item .dot {border-color:currentColor;}
     #menu-overlay .menu-bottom {color:#29454a;background:#f3dfbb;padding:3px 8px;right:auto;}
-    #menu-overlay #mission-preview-card {background:#193e47f5!important;border-color:#e9ce9c!important;box-shadow:none!important;}
+    #menu-overlay #mission-preview-card {
+      left:clamp(24px,4vw,70px);right:auto;bottom:48px;width:min(390px,29vw);padding:11px 14px;
+      background:#193e47f5!important;border-color:#e9ce9c!important;box-shadow:none!important;
+    }
+    @media(max-height:820px){#menu-overlay #mission-preview-card{display:none!important;}}
     @media(max-width:720px){
-      #menu-overlay {background-position:65% top;background-size:auto 55%;background-color:#f3dfbb;align-items:flex-end;}
+      #menu-overlay {--poster-height:min(46dvh,50.4vw);padding-top:calc(var(--poster-height) + 18px);box-sizing:border-box;align-items:flex-start;overflow-y:auto;}
       #menu-overlay .menu-col {width:100%;padding:14px 23px 30px;background:linear-gradient(0deg,#f3dfbb 88%,#f3dfbb00);box-sizing:border-box;}
       #menu-overlay .menu-col::before,#menu-overlay .menu-rule,#menu-overlay .menu-emblem,#menu-overlay .menu-bottom {display:none;}
       #menu-overlay .menu-title {font-size:44px!important;}

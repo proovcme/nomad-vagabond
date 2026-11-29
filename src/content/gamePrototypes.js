@@ -334,7 +334,8 @@ const objects = [
     "title": "Экипаж ангара и аэродрома",
     "view": "arch_crew",
     "prototype": "Кройдон · аэровокзал и вышка",
-    "article": "Механик занимается инструментом у верстака, посыльный проходит вдоль стоянок, сигнальщик работает на перроне. По ролям различаются одежда, реквизит и позы.",
+    "article": "У механика синий комбинезон и гаечный ключ, у заправщика фартук и заправочный наконечник. Посыльный носит документы в кожаной сумке. Сигнальщик в форменной фуражке поднимает флажки при рулении. Синие джерси носильщиков взяты из описания Кройдона 1930-х; носильщики выходят с чемоданами после остановки борта.",
+    "sourceOverride": {"source":"Historic Croydon Airport · пассажиры и багаж в 1930-х","url":"https://www.historiccroydonairport.org.uk/the-ten-minute-check-in/"},
     "files": ["src/props/groundCrew.js"],
     "modelViews": [
       {"file":"plates/ground-crew.webp","caption":"Смена в ангаре «Бродяги»."},
@@ -597,10 +598,10 @@ const objects = [
 ];
 
 const historicalAliases={croydon:'Кройдон · аэровокзал и вышка'};
-export const gamePrototypes = objects.map(({title,prototype,article,files,view,modelViews})=>{
+export const gamePrototypes = objects.map(({title,prototype,article,files,view,modelViews,sourceOverride})=>{
   const historical=references.find(entry=>entry.title===(historicalAliases[prototype]||prototype));
   const record=sources[prototype] || historical;
   if(!record) throw new Error('Нет источника для '+title);
   return {...record, ...fleetIllustrations(title), category:'Прототипы игры', title, article, files, view, modelViews, paragraphs:[],historicalPrototype:historical?.title,
-    note:article, source:sources[prototype]?.source || prototype+' · '+record.source};
+    note:article, source:sources[prototype]?.source || prototype+' · '+record.source, ...sourceOverride};
 });

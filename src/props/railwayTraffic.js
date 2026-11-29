@@ -1,3 +1,5 @@
+import { makeSolid } from '../collisions.js?v=mission1';
+
 // Each train shuttles between two termini. The clock describes a full round trip,
 // including dwell and cosine acceleration, so a suspended tab resumes consistently.
 export function trainPosition(time, phase) {
@@ -47,7 +49,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     for(const dx of [-6,0,6])box(metal,stop+dx,3.15,-4.6,.19,3.4,.19);
     box('#354f55',stop,4.92,-4.25,16,.25,2.45).rotation.x=.08;
   }
-  batch('branchLineApproaches',line);
+  makeSolid(batch('branchLineApproaches',line));
   function axle(x,r=.66){
     for(const side of [-1,1]){
       drum(metal,x,r,side,2*r,2*r,.24,'z');
@@ -168,7 +170,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     carriage(0,'#8f4136',10.8,true);carriage(-11.65,'#8f4136',10.8,true);
     box(metal,-5.8,1.13,0,1.15,.23,.45);
   }
-  batch(inspection?'inspectionRollingStock':'railwayRollingStock',vehicle);
+  makeSolid(batch(inspection?'inspectionRollingStock':'railwayRollingStock',vehicle));
   let rods;
   if(steam){
     for(const z of [-1.32,1.32])box(steel,-.45,.79,z,4.20,.13,.12);

@@ -2,6 +2,7 @@ import { buildRailService } from './railwayTraffic.js';
 import { buildViaductBanks, valleyElevation } from './viaductBanks.js';
 import { headland, bridgeLift, cliffMaterial } from './railViaduct.js';
 import { cascadeMesh } from './cascade.js';
+import { makeSolid } from '../collisions.js?v=mission1';
 /**
  * «Осколки Европы Интербеллума (1920–1939)» — High-Detail Textured 3D European Islands & Architecture.
  * Built with Babylon.js 8 PBR paired albedo + tangent-space normal maps, CreateLathe profiles,
@@ -332,6 +333,7 @@ function mergeGroup(meshes, name, parent, material, shadowGen = null) {
   merged.material = material;
   merged.receiveShadows = true;
   merged.isPickable = false;
+  if (!material.disableLighting) makeSolid(merged);
   if (shadowGen) shadowGen.addShadowCaster(merged, false);
   return merged;
 }
@@ -717,7 +719,7 @@ export function buildGothicRuinsDiorama(scene, parent, island) {
   root.parent = parent;
   const hAt = (x, z) => (typeof island?.getHeight === 'function' ? island.getHeight(x, z) : 1.6);
 
-  const stone = [], slate = [], glow = [];
+  const stone = [], slate = [];
   const put = (arr, m, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => { m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); arr.push(m); };
 
   const cy = hAt(0, 0);
@@ -738,11 +740,9 @@ export function buildGothicRuinsDiorama(scene, parent, island) {
   }
   put(stone, B.MeshBuilder.CreateBox('euGothTower', { width: 5.8, height: 15.8, depth: 5.8 }, scene), -13.5, cy + 7.6, 0);
   put(slate, B.MeshBuilder.CreateCylinder('euGothCap', { diameterTop: 0.8, diameterBottom: 6.4, height: 4.5, tessellation: 4 }, scene), -13.5, cy + 17.5, 0, 0, Math.PI * 0.25);
-  put(glow, B.MeshBuilder.CreateSphere('euGothBrazier', { diameter: 1.5, segments: 8 }, scene), 0, cy + 2.6, 0);
 
   mergeGroup(stone, 'euGothicStone', root, pal.limestone, null);
   mergeGroup(slate, 'euGothicSlate', root, pal.slateRoof, null);
-  mergeGroup(glow, 'euGothicGlow', root, pal.warmWin, null);
   return root;
 }
 
@@ -877,8 +877,8 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
       put(cityParts,B.MeshBuilder.CreateBox('stationTower',{width:6*s,height:20*s,depth:6*s},scene),tx,y+(19+hill)*s,tz,0,heading);
       put(tiledRoofs,B.MeshBuilder.CreateCylinder('stationBelfry',{diameterTop:.6*s,diameterBottom:10*s,height:6*s,tessellation:4},scene),tx,y+(32+hill)*s,tz,0,heading+Math.PI*.25);
       const support=railwayViews.length===1?'rotor':'balloon';
-      if(railwayViews.length<2) trains.push(buildRailService(scene,center,heading,s,splitValley));
-      bridgeLift(scene,support,s,heading,new B.Vector3(bx,y-2*s,bz),liftPaint,rotors);
+      const span=bridgeLift(scene,support,s,heading,new B.Vector3(bx,y-2*s,bz),liftPaint,rotors);
+      if(railwayViews.length<2) trains.push({...buildRailService(scene,center,heading,s,splitValley),span});
       {
         const [x,z]=at(50,0),[eyeX,eyeZ]=at(splitValley?94:63,splitValley?207:175);
         railwayViews.push({target:new B.Vector3(x,y+9*s,z),eye:new B.Vector3(eyeX,y+(splitValley?69:28)*s,eyeZ)});
@@ -898,8 +898,8 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   const branchPaint={...liftPaint,red:paint('branchOxide','#90674e'),metal:paint('branchWroughtIron','#485451')};
   branchPaint.metal.emissiveColor.scaleInPlace(.42);
   branchPaint.red.emissiveColor.scaleInPlace(.42);
-  bridgeLift(scene,'rotor',branchScale,branchAngle,atBranch(36,-11,0),branchPaint,rotors);
-  trains.push(buildRailService(scene,branch,branchAngle,branchScale,false,true));
+  const span=bridgeLift(scene,'rotor',branchScale,branchAngle,atBranch(36,-11,0),branchPaint,rotors);
+  trains.push({...buildRailService(scene,branch,branchAngle,branchScale,false,true),span});
   railwayViews.push({target:atBranch(72,-4,0),eye:atBranch(100,35,113)});
 
   const canopyBuffer=new Float32Array(groveMatrices.length*16);

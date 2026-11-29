@@ -13,7 +13,7 @@ export function buildPursuitDestroyer(scene) {
     [-15,5.95,5.9,-6],[-12,6,3.35,-6],[12,5.95,3.35,-5.85],[34,5.45,3.5,-5.5],
     [46,4.7,3.65,-4.75],[54,3.4,3.8,-3.75],[56,2.25,3.85,-2.65],
   ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.86,halfBeamKeel:w*.26,yTop:y,yMid:.25,yKeel:k}));
-  createLoftedHull(scene,'fogDestroyerHull',stations,mats,root,null,{decorate:false,bowRake:2.5});
+  createLoftedHull(scene,'fogDestroyerHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:2.5});
   const groups=new Map();
   const add=(finish,mesh,x,y,z)=>{
     mesh.position.set(x,y,z);

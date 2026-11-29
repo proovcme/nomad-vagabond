@@ -1,4 +1,5 @@
 import { installLiftPropellers } from './liftPropellers.js';
+import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
 import { fieldRepairTexture } from './repairTexture.js';
 /**
@@ -136,7 +137,7 @@ function createNavalHullTextures(scene, deck = false) {
   return { albedo, normal, surface };
 }
 
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false } = {}) {
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], stripe = [], foredeck = [];
@@ -254,6 +255,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   }
   mesh.receiveShadows = true;
   mesh.isPickable = false;
+  if (solid) makeSolid(mesh);
   if (shadowGen) shadowGen.addShadowCaster(mesh, false);
   return mesh;
 }
@@ -807,7 +809,14 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   ];
   const fairing=createLoftedHull(scene,'cfForecastleShoulders',shoulders,{...mats,crimson:mats.hullDark},parent,shadowGen,{decorate:false});
   unwrapCruiserArmor(fairing,mats.upperArmor);
-  put(deckParts, B.MeshBuilder.CreateBox('cfUpperDeckMain', { width: 50, height: 0.65, depth: 33.4 }, scene), -24, 20.78, 0);
+  // Frame the upper stair hatch into the steel deck itself.
+  for(const [left,right,near,far] of [
+    [-49,-18.9,-16.7,16.7],[-11.6,1,-16.7,16.7],
+    [-18.9,-11.6,-16.7,-14.9],[-18.9,-11.6,-9.2,16.7],
+  ]){
+    put(deckParts,B.MeshBuilder.CreateBox('cfUpperDeckMain',{width:right-left,height:.65,depth:far-near},scene),
+      (left+right)*.5,20.78,(near+far)*.5);
+  }
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailL', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6, -17.0);
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailR', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6,  17.0);
 

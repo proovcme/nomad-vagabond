@@ -1,3 +1,6 @@
+import { makeSolid } from '../collisions.js?v=mission1';
+import { installLiftPropellers } from './liftPropellers.js';
+
 // A continuous rim joins the turf to stepped, fissured rock. Both pieces go into the horizon batches.
 export function cliffMaterial(scene,granite=false){
   const B=BABYLON,name=granite?'jointedRoseGranite':'horizonSunlitSandstone',existing=scene.getMaterialByName(name);
@@ -81,7 +84,14 @@ export function headland(scene,seed,radius,depth,stoneParts,turfParts,center,gra
     else top.indices.push(0,k,next);
   }
   B.VertexData.ComputeNormals(top.positions,top.indices,top.normals);
-  top.applyToMesh(grass);grass.position.copyFrom(center);turfParts.push(grass);return edge;
+  top.applyToMesh(grass);grass.position.copyFrom(center);turfParts.push(grass);
+  for(const piece of [shell,grass]){
+    const proxy=piece.clone(piece.name+'Collision'+seed);
+    proxy.isVisible=false;proxy.isPickable=false;
+    proxy.metadata={collisionProxy:true};
+    makeSolid(proxy);proxy.freezeWorldMatrix();
+  }
+  return edge;
 }
 
 export function bridgeLift(scene,kind,scale,heading,base,materials,rotors) {
@@ -136,25 +146,18 @@ export function bridgeLift(scene,kind,scale,heading,base,materials,rotors) {
       for(const dx of [-6,6])for(const side of [-1,1]){
         stay([x+dx,h-5.7,z+side*.75],[x+dx*1.8,13.8,side*2.75 ],.24,'metal');
       }
-    }else{
-      const hubY=5.4;
-      for(const side of [-1,1]){
-        const z=side*7;
-        stay([x-4,10.65,side*2.75],[x,hubY,z],.48,'metal');
-        stay([x+4,10.65,side*2.75],[x,hubY,z],.48,'metal');
-        part('red',B.MeshBuilder.CreateCylinder('liftNacelle',{height:3,diameterTop:3.3,diameterBottom:2.3,tessellation:12},scene),x,hubY,z);
-        const rotor=new B.TransformNode('bridgePropeller',scene);rotor.parent=root;rotor.position.set(x,hubY-1.9,z);
-        const blades=[];
-        for(let n=0;n<3;n++){
-          const blade=B.MeshBuilder.CreateSphere('laminatedBlade',{diameter:1,segments:8},scene);
-          const angle=n*2*Math.PI/3;blade.scaling.set(1.45,.35,7.2);
-          blade.rotation.y=angle;blade.position.set(Math.sin(angle)*3.4,0,Math.cos(angle)*3.4);blades.push(blade);
-        }
-        const prop=B.Mesh.MergeMeshes(blades,true,true);prop.parent=rotor;prop.material=materials.metal;rotors.push(rotor);
-      }
     }
   }
   for(const [ink,parts] of batches){
     const mesh=B.Mesh.MergeMeshes(parts,true,true);mesh.name=`bridge_${kind}_${ink}`;mesh.parent=root;mesh.material=materials[ink];mesh.isPickable=false;mesh.freezeWorldMatrix();
+    if(['deck','stone','metal','canvas'].includes(ink))makeSolid(mesh);
   }
+  const buoyant=kind==='balloon';
+  const stations=[22.5,52.5].map(x=>({
+    x,y:buoyant?7.7:3.5,offset:buoyant?3.7:7,radius:buoyant?1.85:5.2,anchorY:10.65,anchorZ:2.75,
+  }));
+  const drive=installLiftPropellers(root,stations,{mount:materials.metal,blade:materials.deck});
+  if(buoyant)drive.power=drive.speed=.45;
+  rotors.push(...drive.rotors.map(rotor=>rotor.mesh));
+  return root;
 }

@@ -61,7 +61,7 @@ export function buildHarbourShips(scene,shadowGenerator){
       x,halfBeamTop:beam,halfBeamMid:beam*.84,halfBeamKeel:beam*.28,yTop:top,yMid:-.36,yKeel:keel
     }));
     createLoftedHull(scene,name+'Hull',stations,{hull:body,crimson:oxide,white:enamel,deckSteel:deck},root,shadowGenerator,{
-      decorate:false,bowRake:tug?1.2:2.1,platedDeck:true,deckHatch:tug?null:COASTER_HATCH
+      decorate:false,solid:true,bowRake:tug?1.2:2.1,platedDeck:true,deckHatch:tug?null:COASTER_HATCH
     });
 
     const groups=new Map();
@@ -238,8 +238,7 @@ export function buildGrainTender(scene,materials){
     [-3.7,1.78,1.16,-1.43],[-.2,1.88,1.06,-1.43],[3.5,1.82,1.06,-1.24],
     [5.8,1.56,1.11,-.96],[7.05,.87,1.17,-.66],[7.36,.22,1.17,-.60]
   ].map(([x,w,top,keel])=>({x,halfBeamTop:w,halfBeamMid:.86*w,halfBeamKeel:.24*w,yTop:top,yMid:.04,yKeel:keel}));
-  const skin=createLoftedHull(scene,'tenderHull',stations,{hull,crimson:oxide,white:materials.get('ivory'),deckSteel:deck},root,null,{decorate:false,bowRake:1.2,platedDeck:true});
-  skin.checkCollisions=true;
+  createLoftedHull(scene,'tenderHull',stations,{hull,crimson:oxide,white:materials.get('ivory'),deckSteel:deck},root,null,{decorate:false,solid:true,bowRake:1.2,platedDeck:true});
   const groups=new Map();
   const place=(mesh,finish,x,y,z)=>{
     mesh.position.set(x,y,z);

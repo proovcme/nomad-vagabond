@@ -3,6 +3,8 @@ import {buildFreightQuays,updateFreightQuays} from './freightQuays.js';
 import {buildHarbourShips} from './harbourShips.js';
 import { PortLedger } from '../portLedger.js';
 import { buildAirfields, updateShuttle } from './airfields.js';
+import { makeSolid } from '../collisions.js?v=mission1';
+import { installThrustPropellers } from './liftPropellers.js';
 // Civil traffic uses -Z as its nose, matching the playable aircraft.
 export class AirLine {
   constructor(scene, industrial, forest, shadowGenerator) {
@@ -37,10 +39,11 @@ export class AirLine {
       if(!batches.has(ink))batches.set(ink,[]);
       batches.get(ink).push(m); return m;
     };
-    const finish=(root)=>{
+    const finish=(root,solidInks=[])=>{
       for(const [ink,meshes] of batches){
         const m=B.Mesh.MergeMeshes(meshes,true,true); m.name=root.name+'_'+ink;
         m.parent=root;m.material=materials.get(ink);m.receiveShadows=true;m.isPickable=false;
+        if(solidInks.includes(ink))makeSolid(m);
       }
       batches=new Map();
     };
@@ -172,7 +175,7 @@ export class AirLine {
         const airscrew=B.Mesh.MergeMeshes([...blades,boss],true,true);
         airscrew.parent=hub;airscrew.material=materials.get(express?'cowling':'alloy');hubs.push(hub);
       }
-      finish(root);this.planes.push({root,hubs});
+      finish(root,['express','feeder','duralumin','red']);this.planes.push({root,hubs});
     }
     const mast=(island,x,z,name)=>{
       const root=new B.TransformNode(name,scene);root.parent=island.group;
@@ -189,7 +192,7 @@ export class AirLine {
       for(const [y,d,h,ink] of [[20,4.6,.40,'ochre'],[21.2,3.1,1.92,'glass'],[22.3,3.85,.42,'ivory'],[26.3,1.65,.85,'red']]){
         part(B.MeshBuilder.CreateCylinder('mastHead',{height:h,diameter:d,tessellation:12},scene),ink,0,y,0);
       }
-      finish(root);return root;
+      finish(root,['blue','ochre','ivory']);return root;
     };
     this.berths=[mast(industrial,-21,16,'westMooringMast'),mast(forest,27,11,'eastMooringMast')];
     const moored=new B.TransformNode('passengerAirship',scene);
@@ -207,7 +210,9 @@ export class AirLine {
     }
     foil(21,7.6,4.3,'red',0,0,57.5);
     foil(22,8,4.3,'ivory',0,0,58).rotation.z=Math.PI/2;
-    finish(moored);moored.parent=this.berths[0];moored.position.y=26.6;this.moored=moored;
+    finish(moored,['envelope','blue']);
+    installThrustPropellers(moored,[-6.1,6.1].map(x=>({x,y:-6.3,z:38.51,radius:1.82})),materials.get('cowling'),0);
+    moored.parent=this.berths[0];moored.position.y=26.6;this.moored=moored;
     this.update(0);
   }
   update(time){

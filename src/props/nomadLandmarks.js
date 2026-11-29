@@ -4,6 +4,8 @@ import { mountServiceEnsign } from './serviceEnsign.js';
  * Every static kit merges into 1–3 draw calls so 60 FPS is preserved across all presets.
  */
 
+import { makeSolid } from '../collisions.js?v=mission1';
+
 function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
 }
@@ -59,14 +61,7 @@ function getNomadPalette(scene) {
     m.disableLighting = true;
     return m;
   });
-  const aetherGlow = getOrCreateMat(scene, 'nomadKitAetherGlowMat', () => {
-    const m = new BABYLON.StandardMaterial('nomadKitAetherGlowMat', scene);
-    m.emissiveColor = c3('#4be4ff');
-    m.diffuseColor = c3('#9af4ff');
-    m.disableLighting = true;
-    return m;
-  });
-  return { steel, brass, limestone, canvas, terracotta, warmGlow, aetherGlow };
+  return { steel, brass, limestone, canvas, terracotta, warmGlow };
 }
 
 function mergeGroup(meshes, name, parent, material, shadowGen = null) {
@@ -364,47 +359,6 @@ export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null)
 }
 
 /**
- * Ancient Aether Monolith Circle (Project Nomads mystery landmark).
- * Floating glowing cyan obelisk framed by 6 weathered limestone standing stones.
- */
-export function buildAetherMonolithLandmark(scene, parent, pos) {
-  const pal = getNomadPalette(scene);
-  const root = new BABYLON.TransformNode('nomadMonolithLandmark', scene);
-  root.parent = parent;
-  root.position.copyFrom(pos);
-
-  const stoneParts = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const h = 6.5 + (i % 2) * 2.4;
-    const pillar = BABYLON.MeshBuilder.CreateCylinder(`monoStone_${i}`, { diameterTop: 1.1, diameterBottom: 1.9, height: h, tessellation: 6 }, scene);
-    pillar.position.set(Math.cos(a) * 7.8, h * 0.5, Math.sin(a) * 7.8);
-    pillar.rotation.z = Math.cos(a) * 0.12;
-    pillar.rotation.x = -Math.sin(a) * 0.12;
-    stoneParts.push(pillar);
-  }
-  const dais = BABYLON.MeshBuilder.CreateCylinder('monoDais', { diameterTop: 12.0, diameterBottom: 14.0, height: 1.4, tessellation: 12 }, scene);
-  dais.position.set(0, 0.7, 0);
-  stoneParts.push(dais);
-  mergeGroup(stoneParts, 'nomadMonolithStones', root, pal.limestone, null);
-
-  // Floating rotating Aether Crystal Obelisk
-  const crystal = BABYLON.MeshBuilder.CreatePolyhedron('nomadMonolithCrystal', { type: 1, sizeX: 1.8, sizeY: 5.2, sizeZ: 1.8 }, scene);
-  crystal.parent = root;
-  crystal.position.set(0, 9.5, 0);
-  crystal.material = pal.aetherGlow;
-  crystal.isPickable = false;
-
-  const ring = BABYLON.MeshBuilder.CreateTorus('nomadMonolithRing', { diameter: 6.8, thickness: 0.28, tessellation: 18 }, scene);
-  ring.parent = crystal;
-  ring.rotation.x = 0.45;
-  ring.material = pal.brass;
-  ring.isPickable = false;
-
-  return { root, crystal };
-}
-
-/**
  * Populates a satellite floating island with a distinct, lived-in Interbellum architectural diorama
  * (Watchtower, Aviator Villa, Signal Outpost, Fuel Depot, or Ancient Aqueduct) merged into 3–4 draw calls!
  */
@@ -474,7 +428,7 @@ export function populateSatelliteIslandDiorama(scene, parent, island, kind = 'wa
     put(brassParts, BABYLON.MeshBuilder.CreateCylinder('depMast', { diameterTop: 0.3, diameterBottom: 1.1, height: 13.5, tessellation: 8 }, scene), 8.5, hAt(8.5, -4) + 6.6, -4.0);
     put(glowParts, BABYLON.MeshBuilder.CreateSphere('depLamp', { diameter: 1.2, segments: 8 }, scene), 8.5, hAt(8.5, -4) + 13.6, -4.0);
   } else {
-    // Ancient Triple-Arch Limestone Aqueduct Ruins + glowing Aether Brazier
+    // Masonry from an old aqueduct
     const ay = hAt(0, 0);
     for (let i = -1; i <= 1; i++) {
       const px = i * 6.8;
@@ -482,14 +436,12 @@ export function populateSatelliteIslandDiorama(scene, parent, island, kind = 'wa
     }
     put(stoneParts, BABYLON.MeshBuilder.CreateBox('aqSpan', { width: 17.5, height: 1.8, depth: 2.6 }, scene), 0, ay + 9.4, -1.0);
     put(stoneParts, BABYLON.MeshBuilder.CreateCylinder('aqBrokenCol', { diameter: 1.4, height: 5.2, tessellation: 8 }, scene), 5.5, hAt(5.5, 5.5) + 0.8, 5.5, 1.38, 0.6);
-    put(brassParts, BABYLON.MeshBuilder.CreateCylinder('aqBrazier', { diameterTop: 1.8, diameterBottom: 0.9, height: 2.2, tessellation: 8 }, scene), -4.5, hAt(-4.5, 4.5) + 1.1, 4.5);
-    put(glowParts, BABYLON.MeshBuilder.CreateSphere('aqFlame', { diameter: 1.3, segments: 8 }, scene), -4.5, hAt(-4.5, 4.5) + 2.6, 4.5);
   }
 
-  mergeGroup(stoneParts, `satDiorama_${kind}_stone`, root, pal.limestone, null);
-  mergeGroup(roofParts, `satDiorama_${kind}_roof`, root, pal.terracotta, null);
-  mergeGroup(steelParts, `satDiorama_${kind}_steel`, root, pal.steel, null);
-  mergeGroup(brassParts, `satDiorama_${kind}_brass`, root, pal.brass, null);
+  for (const [parts,suffix,material] of [
+    [stoneParts,'stone',pal.limestone],[roofParts,'roof',pal.terracotta],
+    [steelParts,'steel',pal.steel],[brassParts,'brass',pal.brass],
+  ]) makeSolid(mergeGroup(parts,`satDiorama_${kind}_${suffix}`,root,material));
   mergeGroup(glowParts, `satDiorama_${kind}_glow`, root, pal.warmGlow, null);
   return root;
 }

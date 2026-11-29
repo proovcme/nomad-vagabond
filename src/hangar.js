@@ -1,5 +1,6 @@
 import { buildRockShell } from './rockShell.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
+import { makeSolid } from './collisions.js?v=mission1';
 export const HANGAR_FLEET_BAYS=Object.freeze([
   Object.freeze({variant:'torpedo',x:-2.4,z:20}),Object.freeze({variant:'diver',x:-2.4,z:0}),
   Object.freeze({variant:'cargo',x:-29,z:0}),Object.freeze({variant:'bomber',x:-29,z:20}),
@@ -120,31 +121,54 @@ export function finishRockHangar(scene, base, shadowGenerator, rockMasses) {
       l.parent=base.group; l.diffuse=B.Color3.FromHexString('#ffcf86'); l.intensity=1.6; l.range=18;
     }
   }
-  // A continuous walkable service stair alongside the rock, from apron to courtyard (merged into 2 draw calls!).
+  // Steel treads over a continuous collision ramp, from the apron to the courtyard.
   const stairGlow = new B.StandardMaterial('stairEdgeAmber', scene);
   stairGlow.diffuseColor = B.Color3.FromHexString('#dcb359');
   const count = 56, startX = 10, endX = -18;
-  const stairStepMeshes = [], stairStripeMeshes = [];
+  const stairStepMeshes = [], stairStripeMeshes = [], stairGuards = [];
   for (let i=0;i<count;i++) {
     const x = startX + (endX-startX)*(i+.5)/count;
     const y = 3.38 + rise*(i+1)/count;
     stairStepMeshes.push(box(`hangarServiceStep_${i}`, [.51,.34,3.6], [x,y-.17,-12.4], iron));
     if (i%4===0) stairStripeMeshes.push(box(`hangarStepStripe_${i}`, [.08,.025,3.5], [x+.20,y+.025,-12.4], stairGlow));
   }
-  stairStepMeshes.push(box('hangarStairEntry', [5,.32,4.2], [10,3.22,-12.1], iron));
+  stairGuards.push(box('hangarStairEntry', [5,.32,4.2], [10,3.22,-12.1], iron));
   for (const z of [-14.5,-10.3]) {
     const rail = box(`hangarStairRail_${z}`, [34,.15,.15], [-4,13.55,z], iron);
     rail.rotation.z = -Math.atan2(rise,28);
-    stairStepMeshes.push(rail);
+    stairGuards.push(rail);
   }
   const stairOff = base.group.position.clone(); base.group.position.setAll(0); base.group.computeWorldMatrix(true);
   stairStepMeshes.forEach(m => m.computeWorldMatrix(true));
   stairStripeMeshes.forEach(m => m.computeWorldMatrix(true));
+  stairGuards.forEach(m => m.computeWorldMatrix(true));
+  const guards = B.Mesh.MergeMeshes(stairGuards,true,true);
+  guards.name='hangarStairGuards';guards.parent=base.group;guards.material=iron;guards.receiveShadows=true;
+  makeSolid(guards);
   const mergedSteps = B.Mesh.MergeMeshes(stairStepMeshes, true, true, undefined, false, false);
-  if (mergedSteps) { mergedSteps.name = 'hangarMergedStairs'; mergedSteps.parent = base.group; mergedSteps.material = iron; mergedSteps.receiveShadows = true; }
+  if (mergedSteps) {
+    mergedSteps.name='hangarMergedStairs';mergedSteps.parent=base.group;mergedSteps.material=iron;
+    mergedSteps.receiveShadows=true;mergedSteps.metadata={visualOnly:true};
+  }
   const mergedStripes = B.Mesh.MergeMeshes(stairStripeMeshes, true, true, undefined, false, false);
-  if (mergedStripes) { mergedStripes.name = 'hangarMergedStairStripes'; mergedStripes.parent = base.group; mergedStripes.material = stairGlow; mergedStripes.receiveShadows = false; mergedStripes.isPickable = false; }
+  if (mergedStripes) {
+    mergedStripes.name = 'hangarMergedStairStripes';
+    mergedStripes.parent = base.group;
+    mergedStripes.material = stairGlow;
+    mergedStripes.receiveShadows = false;
+    mergedStripes.isPickable = false;
+    mergedStripes.metadata = {visualOnly:true};
+  }
   base.group.position.copyFrom(stairOff);
+  const ramp=B.MeshBuilder.CreateBox('hangarStairCollisionRamp',{width:28,height:.22,depth:3.60},scene);
+  const points=ramp.getVerticesData(B.VertexBuffer.PositionKind), normals=[];
+  for(let i=0;i<points.length;i+=3)points[i+1]+=3.38-.23+(14-points[i])/28*rise;
+  B.VertexData.ComputeNormals(points,ramp.getIndices(),normals);
+  ramp.setVerticesData(B.VertexBuffer.PositionKind,points);
+  ramp.setVerticesData(B.VertexBuffer.NormalKind,normals);
+  ramp.parent=base.group;ramp.position.set(-4,0,-12.4);
+  ramp.isVisible=false;ramp.isPickable=false;ramp.metadata={collisionProxy:true};
+  makeSolid(ramp);
   // Lateral wall plaque; nothing spans the stair or upper exit.
   const stairSign=sign('hangarStairSign', 'ПАЛУБА ←', [9.5,5.3,-8.55],0,3.2);
   const oldSurface = base.getLocalSurfaceY;
