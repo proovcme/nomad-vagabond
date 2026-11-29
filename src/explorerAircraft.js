@@ -1,4 +1,5 @@
 import { AircraftStores } from './weapons/aircraftStores.js';
+import { applyIllustrativeLighting } from './props/illustrativeLighting.js';
 import { fieldRepairTexture } from './props/repairTexture.js';
 import { finishNavalAircraft } from './props/serviceFinish.js';
 import { fitInterbellumAircraft } from './props/interbellumAircraft.js?v=mission1';
@@ -335,6 +336,7 @@ export function configureImportedAircraftMaterial(material, engine, variant = 'c
   }
   if (material._nomadAviationPaint) material._nomadAviationPaint.setVariant(variant);
   else material._nomadAviationPaint = new NomadAviationPaint(material, variant);
+  if (variant === 'fighter') applyIllustrativeLighting(material,.82);
   // Preserve mip filtering and atlas detail on shallow-angle wings; cap the cost.
   const anisotropy = Math.min(8, engine?.getCaps?.().maxAnisotropy || 4);
   if (material.albedoTexture) material.albedoTexture.anisotropicFilteringLevel = anisotropy;

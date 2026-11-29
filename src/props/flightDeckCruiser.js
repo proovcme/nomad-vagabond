@@ -2,6 +2,7 @@ import { installLiftPropellers } from './liftPropellers.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
 import { fieldRepairTexture } from './repairTexture.js';
+import { applyIllustrativeLighting } from './illustrativeLighting.js';
 /**
  * Authentic 235-Meter 1930s Interbellum Flight-Deck Cruiser (CF) «Бродяга».
  * Modular naval architecture:
@@ -1247,6 +1248,10 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
       new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody);
     }
+    for (const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody]) {
+      applyIllustrativeLighting(material,.88,asteroidBase.group);
+    }
+    applyIllustrativeLighting(mats.white,.38,asteroidBase.group);
   }
   return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat: createFlightDeckPaint(scene, mats.deckSteel), mainTurrets: asteroidBase.mainTurrets };
 }
