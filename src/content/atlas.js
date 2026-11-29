@@ -1,0 +1,131 @@
+import {references} from './references.js';
+import {gamePrototypes} from './gamePrototypes.js';
+
+const params=new URLSearchParams(location.search);
+const workshop=params.has('studio');
+const game='Техника «Бродяги»';
+const air='Классы самолётов';
+const navy='Типы кораблей';
+const history='Техника эпохи';
+const categories=[game,air,navy,'Оборудование','Об эпохе',history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература','Прототипы игры','Все'];
+const shortcuts={fleet:navy,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись',history};
+const records=[...gamePrototypes,...references];
+const get=id=>document.getElementById(id);
+const list=get('list'),article=get('article'),filters=get('filters'),query=get('query');
+const assets=new URL('../../assets/encyclopedia/',location.href);
+let category=Object.entries(shortcuts).find(([key])=>params.has(key))?.[1] || (workshop?history:game);
+let active=records.find(record=>record.title===params.get('card'));
+
+function node(tag,text){
+  const el=document.createElement(tag);
+  if(text)el.textContent=text;
+  return el;
+}
+function link(text,href){
+  const a=node('a',text);
+  a.href=href;
+  a.target='_blank';
+  a.rel='noopener';
+  return a;
+}
+function closeBook(){
+  if(parent!==window)parent.postMessage('nomad:close-atlas',location.origin);
+  else location.href=workshop?'../../workshop/':'../../';
+}
+get('close').onclick=closeBook;
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
+
+function itemsFor(record){
+  return record.gallery || (record.image ? [{file:record.image,caption:record.title+' · '+record.date}] : []);
+}
+function gallery(title,items){
+  if(!items?.length)return;
+  if(title)article.append(node('h3',title));
+  const grid=node('div');
+  grid.className='gallery';
+  items.forEach((item,index)=>{
+    const figure=node('figure'),caption=node('figcaption',item.caption),image=node('img');
+    const href=new URL(item.file,assets);
+    const a=link('',href);
+    a.title='Открыть изображение в полном размере';
+    image.src=href;
+    image.alt=item.caption;
+    image.decoding='async';
+    if(index || title==='Исторические материалы')image.loading='lazy';
+    a.append(image);
+    if(item.source){
+      const byline=node('small');
+      byline.append(link(item.credit||'Источник',item.source));
+      if(item.license)byline.append(' · ',item.licenseUrl?link(item.license,item.licenseUrl):item.license);
+      caption.append(byline);
+    }
+    figure.append(a,caption);
+    grid.append(figure);
+  });
+  article.append(grid);
+}
+function renderArticle(){
+  article.replaceChildren();
+  if(!active){
+    article.append(node('p','Совпадений нет'));
+    return;
+  }
+  const {title,date,source,note,url,rights,article:body,models,plans,modelViews,view}=active;
+  const tag=node('div',active.family||active.category);
+  tag.className='tag';
+  article.append(tag,node('h2',title));
+  const original=itemsFor(active);
+  if(models || modelViews){
+    gallery(null,modelViews||models);
+    article.append(node('p',body));
+    for(const paragraph of active.paragraphs||[])article.append(node('p',paragraph));
+    gallery('Схема игровой модели',plans);
+    const historical=original.filter(item=>!item.file.startsWith('fleet-'));
+    gallery('Исторические материалы',historical);
+  }else{
+    gallery(null,original);
+    article.append(node('p',body));
+    for(const paragraph of active.paragraphs||[])article.append(node('p',paragraph));
+    if(workshop && active.category!=='Прототипы игры')article.append(node('h3','Для «Бродяги»'),node('p',note));
+  }
+  const links=node('p');
+  links.className='links';
+  links.append(link(source+(date?' · '+date:'')+' ↗',url));
+  if(view)links.append(link('Посмотреть в игре ↗','../../?shot='+encodeURIComponent(view)+'&hud=0'));
+  article.append(links);
+  if(rights)article.append(node('small',rights));
+}
+function matches(record,search){
+  const inCategory=category==='Все'||record.category===category||record.family===category||
+    (category===game&&(record.family||record.modelViews))||
+    (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
+  const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,workshop?record.note:null]
+    .filter(Boolean).join(' ').toLocaleLowerCase('ru').replaceAll('ё','е');
+  return inCategory && searchable.includes(search);
+}
+function render(){
+  const search=query.value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
+  const visible=records.filter(record=>matches(record,search));
+  if(!visible.includes(active))active=visible[0];
+  list.replaceChildren();
+  for(const entry of visible){
+    const button=node('button',entry.title);
+    button.setAttribute('aria-pressed',String(entry===active));
+    button.onclick=()=>{
+      active=entry;
+      for(const other of list.children)other.setAttribute('aria-pressed',String(other===button));
+      renderArticle();
+      if(matchMedia('(max-width:660px)').matches)article.scrollIntoView({block:'nearest'});
+    };
+    list.append(button);
+  }
+  for(const button of filters.children)button.setAttribute('aria-pressed',String(button.textContent===category));
+  renderArticle();
+}
+for(const name of categories){
+  const button=node('button',name);
+  button.onclick=()=>{category=name;list.scrollTop=0;render();};
+  filters.append(button);
+}
+query.addEventListener('input',render);
+render();

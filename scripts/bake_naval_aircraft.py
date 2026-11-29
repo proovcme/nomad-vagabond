@@ -13,7 +13,13 @@ def bake(biplane):
     scene = tm.Scene()
     fixed = []
     def finish(mesh, colour, target=None):
-        mesh.visual.face_colors = [int(colour[i:i+2],16) for i in (1,3,5)] + [255]
+        colour_rgb=np.array([int(colour[i:i+2],16) for i in (1,3,5)]) / 255
+        # glTF stores COLOR_0 in linear RGB.
+        colour_rgb=255*np.where(colour_rgb<=.04045,colour_rgb/12.92,((colour_rgb+.055)/1.055)**2.4)
+        x, y, z = mesh.vertices.T
+        shade= .94 + .043*np.sin(x*4.9+z*1.32) + .036*np.sin(z*13.1+y*9.2)
+        rgba=np.column_stack([np.clip(shade[:,None]*colour_rgb,0,255),np.full(len(x),255)])
+        mesh.visual.vertex_colors = rgba.astype(np.uint8)
         (fixed if target is None else target).append(mesh)
         return mesh
     def join(parts, name, origin=(0,0,0)):
@@ -39,12 +45,21 @@ def bake(biplane):
     def egg(x,y,z,w,h,d,c):
         m=tm.creation.icosphere(subdivisions=2);m.apply_scale([w,h,d]);m.apply_translation([x,y,z]);return finish(m,c)
     def wing(span,chord,y,z,c):
-        return loft([[(f*span/2,y+.15*abs(f)+v*chord*k,z+.33*abs(f)+u*chord*k) for u,v in [(-.46,0),(-.35,.074),(-.12,.096),(.25,.047),(.54,0),(.21,-.032),(-.29,-.04)]] for f,k in [(-1,.12),(-.96,.66),(-.86,.88),(-.35,1),(0,1),(.35,1),(.86,.88),(.96,.66),(1,.12)]],c)
+        foil=[(-.47,0),(-.43,.04),(-.34,.08),(-.13,.10),(.21,.059),(.46,.015),(.54,0),(.23,-.039),(-.29,-.042)]
+        if biplane:
+            sections=[(-1,.08),(-.967,.58),(-.89,.86),(-.7,.96),(-.28,1),(0,1),(.28,1),(.7,.96),(.89,.86),(.967,.58),(1,.08)]
+        else:
+            sections=[(-1,.07),(-.976,.42),(-.88,.65),(-.68,.74),(-.42,.89),(-.18,1),(0,1),(.18,1),(.42,.89),(.68,.74),(.88,.65),(.976,.42),(1,.07)]
+        sweep=.28 if biplane else .66
+        return loft([[(f*span/2,y+.14*abs(f)+v*chord*k,z+sweep*abs(f)+u*chord*k) for u,v in foil] for f,k in sections],c)
     body([(-3.55,.61,.59,2),(-3.12,.74,.78,2),(-1.9,.8,.86,2),(-.7,.76,.63,1.95),(1.65,.54,.45,2),(3.8,.23,.25,2.19),(4.8,.065,.12,2.25)],GREEN if biplane else BLUE)
-    body([(-3.74,.53,.53,2),(-3.58,.81,.81,2),(-3.07,.83,.82,2),(-2.94,.70,.72,2)],METAL)
+    body([(-3.74,.53,.53,2),(-3.64,.72,.71,2),(-3.47,.805,.795,2),(-3.12,.835,.815,2),(-2.94,.70,.72,2)],METAL)
+    body([(-3.757,.51,.51,2),(-3.74,.57,.57,2),(-3.718,.53,.53,2)],DARK)
     for i in range(9):
         a=i*math.tau/9
-        egg(.48*math.cos(a),2+.48*math.sin(a),-3.7,.14,.14,.14,DARK)
+        x,y=.48*math.cos(a),2+.48*math.sin(a)
+        rod((x*.64,2+(y-2)*.64,-3.759),(x, y,-3.758),.097,METAL)
+        egg(x,y,-3.765,.127,.127,.065,DARK)
     wing(13.4 if biplane else 12.3,1.97 if biplane else 2.95,1.5,-.85,GREEN)
     if biplane:
         wing(14,2,3.83,-1.24,LINEN)
@@ -55,12 +70,16 @@ def bake(biplane):
                 rod([s*x,1.57,-1.46],[s*(x+.31),3.86,-.55],.023,METAL)
             rod([s,1.62,-1.55],[s*5.11,3.88,-1.92],.022,METAL)
             rod([s*4.8,1.62,-1.55],[s*1.31,3.88,-1.92],.022,METAL)
-        for z in [-.82,.63,1.38]:
-            egg(0,2.49,z,.45,.13,.43,DARK)
-            egg(0,2.56,z+.22,.27,.23,.13,WOOD)
+        for z,y in [(-.82,2.60),(.16,2.56),(1.20,2.51)]:
+            egg(0,y,z,.36,.053,.38,DARK)
+            egg(0,y+.06,z+.21,.22,.19,.115,WOOD)
+            # Continuous leather rim and short forward windscreen around the open positions.
+            points=[(.37*math.cos(a),y+.052,z+.37*math.sin(a)) for a in np.linspace(0,math.tau,23)]
+            for a,b in zip(points,points[1:]):
+                rod(a,b,.029,WOOD)
     else:
-        body([(-1.9,.12,.12,2.55),(-1.45,.59,.50,2.57),(-.75,.61,.61,2.59),(.97,.49,.46,2.46),(1.61,.13,.10,2.42)],"#65868e")
-        for z,w,h in [(-1.43,.59,.51),(-.73,.62,.63),(.12,.57,.57),(.93,.49,.47)]:
+        body([(-2.02,.13,.09,2.52),(-1.50,.57,.41,2.62),(-1.01,.61,.51,2.64),(-.53,.609,.51,2.64),(.10,.57,.46,2.61),(.67,.49,.36,2.57),(1.20,.37,.25,2.52),(1.75,.11,.10,2.46)],"#486373")
+        for z,w,h in [(-1.46,.581,.493),(-.96,.624,.61),(-.49,.623,.61),(.13,.583,.525),(.66,.501,.399),(1.20,.387,.245)]:
             last=None
             for a in np.linspace(0,math.pi,9):
                 p=[w*math.cos(a),2.55+h*math.sin(a),z]

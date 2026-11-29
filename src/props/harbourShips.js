@@ -223,3 +223,77 @@ export function buildHarbourShips(scene,shadowGenerator){
     return root;
   });
 }
+
+/** Steel harbour launch carried at the east mill's loading stage. */
+export function buildGrainTender(scene,materials){
+  const B=BABYLON,root=new B.TransformNode('eastGrainTender',scene);
+  const hull=scene.getMaterialByName('harbourCoasterSlate')||scene.getMaterialByName('cfCruiserHullMat');
+  const deck=scene.getMaterialByName('cfCruiserDeckSteelMat');
+  const oxide=scene.getMaterialByName('cfCruiserCrimsonMat');
+  const stations=[
+    [-7.9,.05,1.55,-.7],[-7.1,.59,1.49,-.99],[-5.7,1.24,1.33,-1.31],
+    [-3.7,1.78,1.16,-1.43],[-.2,1.88,1.06,-1.43],[3.5,1.82,1.06,-1.24],
+    [5.8,1.56,1.11,-.96],[7.05,.87,1.17,-.66],[7.36,.22,1.17,-.60]
+  ].map(([x,w,top,keel])=>({x,halfBeamTop:w,halfBeamMid:.86*w,halfBeamKeel:.24*w,yTop:top,yMid:.04,yKeel:keel}));
+  const skin=createLoftedHull(scene,'tenderHull',stations,{hull,crimson:oxide,white:materials.get('ivory'),deckSteel:deck},root,null,{decorate:false,bowRake:1.2,platedDeck:true});
+  skin.checkCollisions=true;
+  const groups=new Map();
+  const place=(mesh,finish,x,y,z)=>{
+    mesh.position.set(x,y,z);
+    if(!groups.has(finish))groups.set(finish,[]);
+    groups.get(finish).push(mesh);
+    return mesh;
+  };
+  const box=(mat,x,y,z,width,height,depth)=>place(B.MeshBuilder.CreateBox('tenderFitting',{width,height,depth},scene),mat,x,y,z);
+  const rod=(mat,points,r)=>place(B.MeshBuilder.CreateTube('tenderPipe',{path:points.map(p=>B.Vector3.FromArray(p)),radius:r,tessellation:8},scene),mat,0,0,0);
+  const cabin=(mat,shape,y,h,taper)=>{
+    const n=shape.length,positions=[],indices=[],normals=[],uvs=[];
+    for(const [level,s] of [[y,1],[y+h,taper]])for(const [x,z] of shape){positions.push(x*s-2.0,level,z*s);uvs.push(x/3,z/3+level); }
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      indices.push(i,j,i+n,j,j+n,i+n);
+    }
+    for(let i=1;i<n-1;i++)indices.push(n,n+i,n+i+1);
+    B.VertexData.ComputeNormals(positions,indices,normals);
+    const m=new B.Mesh('tenderWheelhouse',scene),data=new B.VertexData();
+    Object.assign(data,{positions,indices,normals,uvs});data.applyToMesh(m);
+    place(m,mat,0,0,0);
+  };
+  const plan=[[-1.44,-.63],[-.97,-1.04],[1.1,-1.04],[1.29,-.86],[1.29,.86],[1.1,1.04],[-.97,1.04],[-1.44,.63]];
+  cabin('ivory',plan,1.07,1.55,.91);
+  cabin('blue',plan.map(([x,z])=>[x*1.06,z*1.1]),2.63,.14,.97);
+  for(const side of [-1,1]){
+    box('glass',-3.32,2.17,side*.32,.065,.49,.53);
+    box('glass',-2.49,2.17,side*.993,.72,.49,.057);
+    box('ochre',-1.37,1.82,side*.995,.55,.99,.054);
+    const rail=stations.slice(1,-1).map(s=>[s.x,s.yTop+.53,side*(s.halfBeamTop-.09)]);
+    rod('alloy',rail,.031);
+    for(const [x,y,z] of rail)rod('alloy',[[x,y-.54,z],[x,y,z]],.026);
+    for(const x of [1,3.3,5.15]){
+      const z=side*(x>4?1.55:1.8);
+      const fender=place(B.MeshBuilder.CreateTorus('tenderRopeFender',{diameter:.48,thickness:.15,tessellation:12},scene),'apron',x,.81,z);
+      fender.rotation.x=Math.PI/2;
+      rod('ochre',[[x,1.18,z],[x,.98,z]],.028);
+    }
+  }
+  for(let i=0;i<8;i++)
+    box(i%2?'ochre':'alloy',3.1,1.15,(i-3.5)*.31,5.25,.08,.283);
+  box('blue',3.33,1.38,0,1.33,.45,.79);
+  rod('alloy',[[.16,1.16,-1.08],[.16,2.02,-1.08],[.43,2.17,-1.08]],.09);
+  rod('blue',[[-4.48,1.31,0],[-4.15,4.55,0]],.048);
+  rod('alloy',[[-4.27,3.48,-.7],[-4.27,3.48,.7]],.026);
+  for(const [mat,parts] of groups){
+    const m=B.Mesh.MergeMeshes(parts,true,true);
+    m.parent=root;m.name='tender_'+mat;m.material=materials.get(mat);m.receiveShadows=true;
+  }
+  mountServiceEnsign(scene,root,new B.Vector3(6.4,2.23,0),1.06,.48);
+  rodOnStern();
+  function rodOnStern(){
+    const pole=B.MeshBuilder.CreateCylinder('tenderFlagstaff',{height:1.17,diameter:.061},scene);
+    pole.parent=root;pole.position.set(6.4,1.65,0);pole.material=materials.get('alloy');
+  }
+  const drive=installLiftPropellers(root,[-3.9,4].map(x=>({x,y:-1.96,offset:1.55,radius:1.15,anchorY:-.42,anchorZ:.78})),{mount:materials.get('alloy'),blade:materials.get('ochre')});
+  drive.power=.35;
+  for(const {mesh} of drive.rotors)mesh.name='tenderLiftPropeller';
+  return root;
+}

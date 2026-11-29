@@ -1,3 +1,4 @@
+import {buildHeavyBattleship} from './props/heavyBattleship.js';
 import { FogPassage } from './levels/fogPassage.js';
 import { DoverConvoyMission } from './levels/doverConvoy.js';
 import { RADIO_CUES, CALLSIGNS } from './levels/passageRadio.js';
@@ -553,6 +554,20 @@ if (shotMode && worldMode === 'sky') {
     const dock=line.quays[Number(east)].root.computeWorldMatrix(true);
     camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-101,26,-43),dock));
     camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-39,4,2),dock));camera.fov=.86;
+  } else if(['arch_carrier','arch_torpedo_boat','arch_colossus','arch_grain_tender'].includes(shotMode)){
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const B=BABYLON,small=shotMode==='arch_torpedo_boat',tender=shotMode==='arch_grain_tender';
+    let vessel=tender?scene.getTransformNodeByName('eastGrainTender'):world.airLine.carrierGroup.ships[Number(small)];
+    if(shotMode==='arch_colossus'){
+      vessel=buildHeavyBattleship(scene);
+      vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(402,27,-206);
+      vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
+    }
+    const offset=tender?[-13,6.5,-17]:small?[-55,31,69]:[-125,68,164];
+    const matrix=vessel.computeWorldMatrix(true);
+    camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
+    camera.setTarget(vessel.getAbsolutePosition().add(new B.Vector3(0,tender?1.2:small?3:10,0)));
+    camera.fov=.80;
   } else if(shotMode==='arch_coaster'||shotMode==='arch_tug'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const tug=shotMode==='arch_tug',line=world.airLine,vessel=line.harbourShips[tug?1:0];

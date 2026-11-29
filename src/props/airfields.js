@@ -1,4 +1,4 @@
-import { installLiftPropellers } from './liftPropellers.js';
+import {buildGrainTender} from './harbourShips.js';
 // Local +Z follows the route between the two terminals.
 export function buildAirfields(scene, islands, materials) {
   const B = BABYLON;
@@ -133,19 +133,10 @@ export function buildAirfields(scene, islands, materials) {
       const block=B.MeshBuilder.CreateSphere('grainHookBlock',{diameter:.31,segments:8},scene);
       block.parent=hook;block.material=materials.get('blue');
       cargoHoist={hook,rope,sack,block};
-      if(!(scene.getEngine() instanceof B.NullEngine)){
-        B.SceneLoader.ImportMeshAsync('','./assets/workshop/','harbor-launch.glb',scene).then(({meshes})=>{
-          if(root.isDisposed()){meshes[0].dispose();return;}
-          const cradle=new B.TransformNode('eastGrainTender',scene);cradle.parent=root;
-          cradle.position.set(29.6,-.88,26);cradle.rotation.y=Math.PI/2;
-          meshes[0].parent=cradle;
-          const drives=[-4,4].map(x=>({x,y:-1.35,offset:1.85,radius:1.3,anchorY:-.4,anchorZ:.82}));
-          const lift=installLiftPropellers(cradle,drives,{mount:materials.get('alloy'),blade:materials.get('ochre')});
-          lift.power=.35;
-          for(const {mesh} of lift.rotors)mesh.name='tenderLiftPropeller';
-          for(const mesh of meshes)if(mesh.getTotalVertices?.()){mesh.checkCollisions=true;mesh.receiveShadows=true;}
-        }).catch(error=>console.warn('Grain tender:',error.message));
-      }
+      const tender=buildGrainTender(scene,materials);
+      tender.parent=root;
+      tender.position.set(29.6,-.88,26);
+      tender.rotation.y=Math.PI/2;
       const chute=counter('ochre',17.25,7.5,28,1,1.15,14);
       chute.rotation.x=-.70;chute.rotation.y=.24;
 

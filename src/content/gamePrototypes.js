@@ -1,6 +1,9 @@
+import {fleetIllustrations} from './atlasPlates.js';
 import { references } from './references.js';
 
 const sources = {
+  spica:{source:'Marina Militare · Torpediniere classe Spica',date:'1930-е',url:'https://www.marina.difesa.it/noi-siamo-la-marina/pilastro-operativo/mezzi/mezzi-storici/Pagine/torpediniere/spica_classe.aspx'},
+  exhibition:{source:'Smithsonian · Imperial Airways Travel in Comfort',date:'1930-е',url:'https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000'},
   dockSilo:{source:'Historic England · Silo D, Royal Victoria Dock',url:'https://historicengland.org.uk/listing/the-list/list-entry/1245030',date:'портовая архитектура'},
   "tug": {"source": "National Historic Ships · Challenge, 1931", "date": "1930-е", "url": "https://www.nationalhistoricships.org.uk/register/13/challenge", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
   "coaster": {"source": "Aberdeen City Archives · Hall Russell, St Clement", "date": "1930-е", "url": "https://archives.aberdeencity.gov.uk/calmview/GetDocument.ashx?db=Catalog&fname=Hall+Russell+Records.pdf", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
@@ -21,20 +24,20 @@ const sources = {
     "date": "1930-е",
     "url": "https://www.museeairespace.fr/aller-plus-haut/collections/caudron-c-635-simoun/"
   },
-  "boeing": {
-    "source": "Smithsonian · Boeing 247-D",
-    "date": "1934",
-    "url": "https://airandspace.si.edu/collection-objects/boeing-247-d/nasm_A19540069000"
+  "junkers": {
+    "source": "Deutsches Museum · Junkers Ju 52",
+    "date": "1930-е",
+    "url": "https://www.deutsches-museum.de/en/museum-island/exhibitions/historic-aviation"
   },
   "hurricane": {
     "source": "RAF Museum · Hawker Hurricane Mk I",
     "date": "1930-е",
     "url": "https://www.rafmuseum.org.uk/london/exhibition-items/hawker-hurricane-mk-i/"
   },
-  "blenheim": {
-    "source": "RAF Museum · Bristol Blenheim IV",
-    "date": "1930-е",
-    "url": "https://www.rafmuseum.org.uk/research/collections/bristol-blenheim-iv"
+  "stirling": {
+    "source": "RAF Museum · Short Stirling, прототип 1939 года",
+    "date": "1939",
+    "url": "https://www.rafmuseum.org.uk/our-collection/supporting-research/archive-exhibitions/pilots-controls-stirling-i/"
   },
   "pinnace": {
     "source": "Royal Museums Greenwich · модель парового катера",
@@ -129,6 +132,11 @@ const sources = {
 };
 
 const objects = [
+  {title:'Выставка техники архипелага',prototype:'exhibition',article:'Выставочный плакат «Бродяги». Крейсер и «Оса» в верхней иллюстрации. Ниже — силуэты техники, снятые с игровых моделей.',files:[],modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}]},
+  {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Длинная полётная палуба, надстройка по правому борту, два авиаподъёмника и открытые бортовые галереи. «Чайка» ходит по патрульному маршруту с миноносцем.',files:['src/props/carrierGroup.js'],view:'arch_carrier'},
+  {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом, одной трубой и палубными торпедными аппаратами. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js'],view:'arch_torpedo_boat'},
+  {title:'Дирижабль снабжения «Альбатрос»',prototype:'ZR-3 Los Angeles · жёсткий дирижабль',article:'Крейсер может пополнить запасы у летучего транспорта. Ремкомплекты прибывают с Западного порта и учитываются в портовой ведомости.',files:['src/skyLife.js']},
+  {title:'Местный пассажирский поезд',prototype:'Duchess of Hamilton · обтекаемый паровоз',article:'Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Его вагон с округлой крышей, остеклением и двумя тележками создан для игры.',files:['src/props/railwayTraffic.js']},
   {title:'Зерновая набережная',prototype:'dockSilo',article:'Мельничный порт принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay'},
   {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
   {"title": "Портовый буксир", "prototype": "tug", "article": "Игра · портовая служба. Короткий широкий корпус, высокая труба, открытая рабочая корма с буксирной дугой и кранцы вдоль борта. Курсирует у промышленного причала.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
@@ -164,8 +172,8 @@ const objects = [
   },
   {
     "title": "Пассажирский экспресс",
-    "prototype": "boeing",
-    "article": "Двухмоторный низкоплан, секции остекления и открытый металл мотогондол. Схема шасси нашей машины упрощена.",
+    "prototype": "junkers",
+    "article": "Фюзеляж с гофрированной обшивкой, три радиальных мотора и открытое неподвижное шасси. Экспресс обслуживает дальнюю гражданскую линию архипелага.",
     "files": [
       "src/props/airLine.js",
       "assets/textures/nomad/airline-express.webp"
@@ -201,8 +209,8 @@ const objects = [
   },
   {
     "title": "Бомбардировщик",
-    "prototype": "blenheim",
-    "article": "Остеклённый нос и рабочие места экипажа задают ориентир для тяжёлой машины. Музейный предмет представляет вариант IV.",
+    "prototype": "stirling",
+    "article": "«Молот» — четырёхмоторный бомбардировщик с двумя мотогондолами под каждым крылом. Исторический ориентир — четырёхмоторный Short Stirling, первый полноразмерный прототип которого поднялся в воздух в 1939 году.",
     "files": [
       "assets/aircraft/scrapyard_bomber.glb"
     ]
@@ -231,6 +239,7 @@ const objects = [
   },
   {
     "title": "Крейсер, палуба и ангар",
+    "view": "arch_poster",
     "prototype": "Ark Royal · ангарная и верхняя палубы",
     "article": "Планы показывают связь ангара с полётной палубой. Основа подвески, устройство подъёма всего корабля и знамя вымышлены.",
     "files": [
@@ -258,6 +267,7 @@ const objects = [
   },
   {
     "title": "Линкор «Колосс»",
+    "view": "arch_colossus",
     "prototype": "Линейные корабли типа Nelson (HMS Nelson / Rodney)",
     "article": "Группа башен перед высокой надстройкой определяет профиль линкора.",
     "files": [
@@ -266,10 +276,12 @@ const objects = [
   },
   {
     "title": "Рейдовый катер",
+    "view": "arch_grain_tender",
     "prototype": "pinnace",
-    "article": "Служебная шлюпка служит ориентиром для масштаба рубки и корпуса. Катер мастерской имеет собственную надстройку.",
+    "article": "Стальной портовый катер обслуживает Мельничную пристань. Остеклённая рубка оставляет кормовую площадку свободной для погрузки, вдоль бортов подвешены кранцы.",
     "files": [
-      "assets/workshop/harbor-launch.glb"
+      "assets/workshop/harbor-launch.glb",
+      "src/props/harbourShips.js"
     ]
   },
   {
@@ -291,6 +303,7 @@ const objects = [
   },
   {
     "title": "Поезд и железнодорожная станция",
+    "view": "arch_train",
     "prototype": "Duchess of Hamilton · обтекаемый паровоз",
     "article": "Контраст окрашенного корпуса, колёсной группы и тонкой линии вдоль борта. Местный паровоз имеет открытый котёл.",
     "files": [
@@ -530,9 +543,9 @@ const objects = [
   }
 ];
 
-export const gamePrototypes = objects.map(({title,prototype,article,files,view})=>{
+export const gamePrototypes = objects.map(({title,prototype,article,files,view,modelViews})=>{
   const record=sources[prototype] || references.find(entry=>entry.title===prototype);
   if(!record) throw new Error('Нет источника для '+title);
-  return {...record, category:'Прототипы игры', title, article, files, view, paragraphs:[],
+  return {...record, ...fleetIllustrations(title), category:'Прототипы игры', title, article, files, view, modelViews, paragraphs:[],
     note:article, source:sources[prototype]?.source || prototype+' · '+record.source};
 });

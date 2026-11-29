@@ -1,44 +1,61 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Атлас интербеллума</title><style>
-*{box-sizing:border-box}body{margin:0;background:#efe2c8;color:#2d322e;font:16px Georgia,serif}header{background:#20343a;color:#f4e4c0;padding:18px 5%;border-bottom:4px solid #b7995e}header h1{font-size:clamp(24px,4vw,38px);margin:0}nav{display:flex;gap:5px;flex-wrap:wrap;padding:14px 5%;border-bottom:1px solid #b5a887}button,input{font:14px system-ui;padding:7px 10px;border:1px solid #998d71;background:#f5eddd;color:#24332e;border-radius:3px}button{cursor:pointer}button[aria-pressed=true]{background:#334841;color:white}main{display:grid;grid-template-columns:minmax(180px,32%) 1fr;gap:26px;margin:20px 5%}aside{display:flex;flex-direction:column;gap:5px}aside button{text-align:left}article{min-width:0}article h2{font-size:clamp(24px,3vw,36px);margin:.25em 0}p{line-height:1.55}small{color:#535951;font:12px system-ui}article img{max-width:100%;max-height:250px;margin:.6em 0;object-fit:contain}a{color:#245758}#close{float:right}input{min-width:140px;flex:1}.tag{font:12px ui-monospace,monospace;text-transform:uppercase;color:#79562f}aside{max-height:62vh;overflow:auto}@media(max-width:580px){main{display:block}aside{max-height:145px;margin-bottom:18px}}
-figure{margin:1rem 0 1.4rem}figure>a{display:block;background:#e3d6ba;border:1px solid #ad9c79;text-align:center;cursor:zoom-in}article figure img{display:block;width:100%;max-height:460px;margin:0;object-fit:contain}figcaption{padding:.5em 0;font:14px/1.45 system-ui;color:#45483c}figcaption small{display:block;margin-top:.25em}
-</style><header><button id="close">Закрыть</button><h1>Атлас интербеллума</h1><p style="margin:.35em 0 0">Европа между двумя мировыми войнами · 1918–1939</p></header><nav id="filters"><input type="search" id="query" placeholder="Поиск по атласу" aria-label="Поиск"></nav><main><aside id="list"></aside><article id="article"></article></main><script type="module">
-import {references as historicalEntries} from './references.js';
-import {gamePrototypes} from './gamePrototypes.js';
-const aviationTitles=new Set(['Палубный торпедоносец «Рыба-меч»','Палубный пикировщик «Поморник»','Истребитель','Штурмовик','Бомбардировщик','Транспорт пилота','Почтовый моноплан','Пассажирский экспресс','Фоторазведчик']);
-const shipTitles=new Set(['Крейсер, палуба и ангар','Эсминец преследования','Линкор «Колосс»','Рейдовый катер','Каботажный сухогруз','Портовый буксир']);
-const references=[...historicalEntries,...gamePrototypes];
-const workshop=new URLSearchParams(location.search).has('studio'),filters=document.querySelector('#filters'),query=document.querySelector('#query'),list=document.querySelector('#list'),article=document.querySelector('#article');
-const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text??'';return n;};let category=new URLSearchParams(location.search).has('fleet')?'Типы кораблей':new URLSearchParams(location.search).has('classes')?'Классы самолётов':new URLSearchParams(location.search).has('prototypes')?'Прототипы игры':new URLSearchParams(location.search).has('painting')?'Живопись':'Техника эпохи',active=0;
-function closeBook(){if(parent!==window)parent.postMessage('nomad:close-atlas',location.origin);else if(workshop)location.href='../../workshop/';else location.href='../../';}
-document.querySelector('#close').onclick=closeBook;window.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
-function displayMedia(record){
-  const items=record.gallery || (record.image ? [{file:record.image,caption:record.title+' · '+record.date}] : []);
-  let figureCount=0;
-  for(const item of items){
-    const figure=el('figure'),link=el('a'),img=el('img'),caption=el('figcaption',item.caption);
-    link.href='../../assets/encyclopedia/'+item.file;
-    link.target='_blank';link.rel='noopener';link.title='Открыть изображение в полном размере';
-    img.src=link.href;img.alt=item.caption;img.decoding='async';
-    if(figureCount++)img.loading='lazy';
-    link.append(img);figure.append(link,caption);
-    if(item.source){
-      const byline=el('small'),credit=el('a',item.credit || 'Источник');
-      credit.href=item.source;credit.target='_blank';credit.rel='noopener';byline.append(credit);
-      if(item.license){
-        byline.append(' · ');
-        if(item.licenseUrl){
-          const license=el('a',item.license);license.href=item.licenseUrl;license.target='_blank';license.rel='noopener';byline.append(license);
-        }else byline.append(item.license);
-      }
-      caption.append(byline);
-    }
-    article.append(figure);
-  }
-}
-
-function render(){const ids=references.map((r,i)=>i).filter(i=>{const r=references[i];return (category==='Все'||category==='Типы кораблей'&&shipTitles.has(r.title)||category==='Классы самолётов'&&aviationTitles.has(r.title)||r.category===category||category==='Техника эпохи'&&['Техника','Авиация','Корабли'].includes(r.category))&&[r.category,r.title,r.date,r.source,r.article,workshop?r.note:''].join(' ').toLocaleLowerCase('ru').includes(query.value.toLocaleLowerCase('ru'));});if(!ids.includes(active))active=ids[0];list.replaceChildren();article.replaceChildren();for(const i of ids){const b=el('button',references[i].title);b.setAttribute('aria-pressed',i===active);b.onclick=()=>{active=i;render()};list.append(b);}for(const b of filters.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===category);if(active===undefined){article.textContent='Совпадений нет';return;}const {category:cat,title,date,source,note,url,rights,article:body,image}=references[active],tag=el('div',cat+' · '+date);tag.className='tag';article.append(tag,el('h2',title));displayMedia(references[active]);article.append(el('p',body));for(const paragraph of references[active].paragraphs||[])article.append(el('p',paragraph));if(workshop && cat!=='Прототипы игры')article.append(el('h3','Для «Бродяги»'),el('p',note));const a=el('a',source+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';article.append(el('p'));article.lastChild.append(a);if(references[active].view){
-  const preview=el('a','Посмотреть в игре');preview.href='../../?shot='+references[active].view+'&hud=0';preview.target='_blank';preview.rel='noopener';
-  article.append(el('p'));article.lastChild.append(preview);
-}if(rights)article.append(el('small',rights));}
-for(const cat of ['Техника эпохи','Прототипы игры','Об эпохе','Авиация','Классы самолётов','Корабли','Типы кораблей','Техника','Архитектура','Живопись','Литература','Все']){const b=el('button',cat);b.onclick=()=>{category=cat;render()};filters.append(b);}query.oninput=render;render();
-</script></html>
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас интербеллума</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light;--ink:#20363c;--red:#923f2d;--paper:#f0e6cc;--line:#b1a07b;--ivory:#fff2d4}
+  body{margin:0;background:var(--paper);color:#2d322e;font:17px/1.55 Georgia,serif}
+  header{background:#19353d;color:var(--ivory);padding:21px max(5%,calc((100% - 1320px)/2));border-bottom:4px double #cfaa65}
+  header h1{font-size:clamp(26px,4vw,44px);line-height:1.12;margin:0}
+  header p{margin:.3em 0 0;color:#dfc89f;font:14px/1.45 system-ui}
+  section.controls,main{width:min(90%,1320px);margin-inline:auto}
+  .controls{padding:14px 0 12px;border-bottom:1px solid var(--line)}
+  .bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .bar a{font:600 14px system-ui}
+  nav{display:flex;gap:6px;flex-wrap:wrap}
+  button,input{font:14px system-ui;padding:8px 11px;border:1px solid #a89a7c;background:#f9f1de;color:var(--ink);border-radius:2px}
+  button{cursor:pointer}
+  button:hover{border-color:var(--red)}
+  button[aria-pressed=true]{background:var(--ink);color:var(--ivory)}
+  a{color:#24565a;text-underline-offset:3px}
+  :focus-visible{outline:3px solid #9b4e2f;outline-offset:2px}
+  #close{float:right}
+  input{min-width:10rem;flex:1}
+  main{display:grid;grid-template-columns:minmax(188px,28%) 1fr;gap:clamp(18px,4vw,52px);margin-block:21px 38px}
+  aside{display:flex;flex-direction:column;gap:5px;max-height:72vh;overflow:auto;padding:2px}
+  aside button{text-align:left}
+  article{min-width:0}
+  article h2{font-size:clamp(26px,3.5vw,44px);line-height:1.12;margin:.12em 0 .55em;color:var(--ink)}
+  article h3{color:var(--ink);font-size:22px;margin:1.4em 0 .55em;border-bottom:1px solid var(--line)}
+  article p{max-width:76ch;margin:.85em 0}
+  .tag{font:600 12px/1.3 system-ui;letter-spacing:.11em;text-transform:uppercase;color:var(--red)}
+  .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+  figure{margin:0;min-width:0}
+  figure>a{display:block;background:#e0d7bf;border:1px solid var(--line);text-align:center;cursor:zoom-in}
+  figure img{display:block;width:100%;max-height:440px;object-fit:contain}
+  figcaption{padding:.44em .05em .8em;font:14px/1.45 system-ui;color:#45483c}
+  figcaption small{display:block;margin-top:.3em}
+  small{color:#535951;font:12px system-ui}
+  .links{display:flex;flex-wrap:wrap;gap:.5em 1.2em}
+  @media(max-width:660px){main{display:block}aside{max-height:164px;margin-bottom:22px}header{padding-block:16px}}
+</style>
+<header>
+  <button type="button" id="close">Закрыть</button>
+  <h1>Атлас интербеллума</h1>
+  <p>Европа 1918–1939 и техника «Бродяги»</p>
+</header>
+<section class="controls" aria-label="Поиск и фильтры атласа">
+  <div class="bar">
+    <input type="search" id="query" placeholder="Поиск по атласу" aria-label="Поиск по атласу">
+    <a href="../../assets/encyclopedia/brodyaga-interbellum-poster.webp" target="_blank" rel="noopener">Выставочный плакат ↗</a>
+  </div>
+  <nav id="filters" aria-label="Разделы"></nav>
+</section>
+<main>
+  <aside id="list" aria-label="Статьи"></aside>
+  <article id="article"></article>
+</main>
+<script type="module" src="atlas.js"></script>
+</html>

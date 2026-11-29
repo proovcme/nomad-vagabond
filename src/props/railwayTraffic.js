@@ -13,14 +13,13 @@ export function buildRailService(scene,origin,heading,scale,steam){
   line.position.copyFrom(origin);line.rotation.y=heading;line.scaling.setAll(scale);
   const vehicle=new B.TransformNode(steam?'valleyTankEngine':'ridgeRailcar',scene);
   vehicle.parent=line;vehicle.position.y=1.02; // bridge rail head above valley datum
-  const metal='#343d40',steel='#a4a5a1',cream='#ffdea1',glass='#37586d',gold='#d1aa58';
-  const material=scene.getMaterialByName('railwayEnamel')||new B.StandardMaterial('railwayEnamel',scene);
-  material.emissiveColor.set(.37,.34,.30);
-  material.specularColor=B.Color3.FromHexString('#34322e');
+  const metal='#293331',steel='#9a9e93',cream='#e5d0a8',glass='#28434b',gold='#c39a5c';
+  const material=scene.getMaterialByName('railwayEnamel')||new B.PBRMaterial('railwayEnamel',scene);
+  material.roughness=.84;material.metallic=.14;
   let parts=[];
   const tints=new Map();
   function tint(m,hex,x,y,z) {
-    if(!tints.has(hex)) tints.set(hex,B.Color3.FromHexString(hex));
+    if(!tints.has(hex)) tints.set(hex,B.Color3.FromHexString(hex).toLinearSpace());
     const c=tints.get(hex),colors=new Float32Array(m.getTotalVertices()*4);
     for(let i=0;i<colors.length;i+=4){colors[i]=c.r;colors[i+1]=c.g;colors[i+2]=c.b;colors[i+3]=1;}
     m.setVerticesData('color',colors);m.position.set(x,y,z);parts.push(m);return m;
@@ -49,48 +48,106 @@ export function buildRailService(scene,origin,heading,scale,steam){
     box('#354f55',stop,4.92,-4.25,16,.25,2.45).rotation.x=.08;
   }
   batch('branchLineApproaches',line);
-  const axle=(x,r=.66)=>{
+  function axle(x,r=.66){
     for(const side of [-1,1]){
-      const z=side;
-      drum(metal,x,r,z,2*r,2*r,.25,'z');
-      drum('#923f32',x,r,z+side*.16,1.6*r,1.6*r,.10,'z');
-      drum(steel,x,r,z+side*.22,.36*r,.36*r,.10,'z');
+      drum(metal,x,r,side,2*r,2*r,.24,'z');
+      drum('#713e32',x,r,side*1.14,1.69*r,1.69*r,.088,'z');
+      drum(steel,x,r,side*1.21,.37*r,.37*r,.11,'z');
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4;
+        const rib=box(metal,x+.45*r*Math.cos(a),r+.45*r*Math.sin(a),side*1.192,.74*r,.065,.047);
+        rib.rotation.z=a;
+      }
     }
-  };
+  }
+  function carSkin(x,length,paint,driving){
+    const rows=[-1,-.95,-.86,.86,.95,1];
+    const section=[[.98,1.28],[1.36,1.42],[1.89,1.5],[2.45,1.5],[3.35,1.42],[3.55,1.32],
+      [3.75,1.12],[3.92,.72],[3.98,0],[3.92,-.72],[3.75,-1.12],[3.55,-1.32],
+      [3.35,-1.42],[2.45,-1.5],[1.89,-1.5],[1.36,-1.42],[.98,-1.28]];
+    const positions=[],indices=[],colors=[],uvs=[];
+    for(let i=0;i<rows.length;i++){
+      const f=rows[i],end=i===0||i===rows.length-1;
+      for(let j=0;j<section.length;j++){
+        const [y,z]=section[j],nose=driving&&end;
+        positions.push(x+f*length/2,y-(nose&&y>3.35?.29:0),z*(end?.71:i===1||i===4?.91:1));
+        uvs.push((f+1)/2,j/(section.length-1));
+        const rgb=B.Color3.FromHexString(y>=3.55?'#474f54':y>2.47?cream:paint).toLinearSpace();
+        const shade= (j%3===0?.86:1.04)*(end?.91:1);
+        colors.push(rgb.r*shade,rgb.g*shade,rgb.b*shade,1);
+      }
+    }
+    const n=section.length;
+    for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
+      const a=i*n+j,b=i*n+(j+1)%n;
+      indices.push(a,b,a+n,b,b+n,a+n);
+    }
+    const end=(rows.length-1)*n;
+    for(let j=1;j<n-1;j++){
+      indices.push(0,j+1,j,end,end+j,end+j+1);
+    }
+    const normals=[];
+    B.VertexData.ComputeNormals(positions,indices,normals);
+    if(normals[3*(2*n+8)+1]<0){
+      for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+      B.VertexData.ComputeNormals(positions,indices,normals);
+    }
+    const mesh=new B.Mesh('railwayFormedCarbody',scene),vd=new B.VertexData();
+    Object.assign(vd,{positions,indices,normals,colors,uvs});vd.applyToMesh(mesh);parts.push(mesh);
+  }
   function carriage(x,paint,length,driving=false){
-    const w=3.02;
-    box(metal,x,1.07,0,length+.25,.46,w);
-    box(paint,x,1.91,0,length,1.3,w);
-    box(cream,x,2.98,0,length,1.24,w);
-    const roof=drum('#525c5e',x,3.62,0,3.19,3.19,length+.36,'x');
-    roof.scaling.x=.30;
+    carSkin(x,length,paint,driving);
     for(const side of [-1,1]){
-      for(let j=0;j<7;j++)box(glass,x+(j-3)*length/8.7,3,side*(w/2+.025),length/11,.77,.07);
-      box(gold,x,2.31,side*(w/2+.035),length,.10,.08);
+      for(let j=0;j<6;j++){
+        const at=x+(j-2.5)*length/8.4;
+        box(gold,at,2.96,side*1.462,length/10.1,.74,.08);
+        box(glass,at,2.97,side*1.508,length/11,.59,.035);
+      }
+      box(gold,x,2.35,side*1.514,length*.86,.067,.04);
+      for(const sign of [-1,1]){
+        const door=x+sign*length*.399;
+        box(paint,door,2.31,side*1.456,.62,2.0,.06);
+        box(gold,door+.12,2.05,side*1.49,.048,.16,.05);
+        box(metal,door,1.12,side*1.40,.99,.12,.66);
+      }
     }
     for(const sign of [-1,1]){
-      axle(x+sign*length*.33,.60);
+      const bogie=x+sign*length*.325;
+      box(metal,bogie,.80,0,1.94,.33,2.44);
+      axle(bogie-.68,.56);axle(bogie+.68,.56);
       if(driving){
-        for(const z of [-.65,.65])box(glass,x+sign*(length*.5+.04),2.98,z,.10,.76,.98);
-        drum(cream,x+sign*(length*.5+.13),2.13,0,.40,.40,.20,'x');
+        for(const z of [-.49,.49])box(glass,x+sign*(length*.5+.027),2.99,z,.065,.56,.66);
+        drum(cream,x+sign*(length*.5+.14),2.00,0,.32,.48,.24,'x');
       }
     }
   }
   if(steam){
-    box('#a44832',0,1.29,0,8.9,.50,2.9);
-    drum('#216655',.72,2.60,0,2.06,2.06,5.65,'x');
+    box('#753f31',0,1.29,0,8.9,.44,2.9);
+    drum('#356352',.72,2.60,0,2.06,2.06,5.65,'x');
     for(const x of [-1.8,.35,2.46,3.28])drum(gold,x,2.6,0,2.10,2.10,.085,'x');
     drum(metal,3.58,2.60,0,2.14,2.14,.44,'x');
-    for(const z of [-1.05,1.05])box('#357964',-.2,2.32,z,4.1,1.04,.69);
-    box('#28614f',-2.93,2.81,0,2.30,2.85,2.89);
+    for(const z of [-1.05,1.05])box('#3a6756',-.2,2.32,z,4.1,1.04,.69);
+    box('#2f5147',-2.93,2.81,0,2.30,2.85,2.89);
     for(const z of [-1.46,1.46])box(glass,-2.93,3.45,z,1.57,.95,.09);
-    box(metal,-2.99,4.36,0,2.85,.23,3.25);
+    const roof=drum(metal,-2.99,4.19,0,3.25,3.25,2.91,'x');
+    roof.scaling.x=.28;
+    for(const side of [-1,1]){
+      const end=side*1.43;
+      box(gold,-2.91,3.92,end,1.62,.051,.08);
+      box(metal,-2.41,1.23,side*1.37,.55,.22,.62);
+      box(metal,-2.41,.95,side*1.43,.55,.10,.50);
+      box(steel,1.38,2.93,side*1.26,4.47,.058,.078);
+      for(let j=0;j<8;j++)drum(metal,-1.37+j*.42,2.23,side*1.40,.075,.075,.08,'z');
+    }
+    drum('#646363',3.84,2.60,0,1.77,1.77,.20,'x');
+    drum(metal,3.98,2.60,0,1.41,1.41,.125,'x');
+    for(const z of [-.92,.92])drum(metal,4.52,1.28,z,.49,.57,.21,'x');
     drum(metal,2.68,3.94,0,.49,.62,1.28);drum(metal,2.68,4.59,0,.82,.55,.28);
     drum(gold,.28,3.72,0,.53,.76,.58);
     drum(cream,3.87,3.32,0,.38,.38,.24,'x');
     for(const x of [-2.48,-.45,1.58])axle(x,.79);
     axle(3.25,.48);
-    carriage(-9.8,'#ac4933',9.9);
+    carriage(-9.8,'#804139',9.9);
     box(metal,-4.75,1.17,0,1.3,.25,.41);
     box(metal,-15.05,1.17,0,1.2,.25,.41);
     box(metal,-19.1,1.10,0,7.2,.44,2.9);
@@ -101,7 +158,7 @@ export function buildRailService(scene,origin,heading,scale,steam){
     }
     for(const x of [-21.35,-16.85])axle(x,.57);
   }else{
-    carriage(0,'#bb4635',10.8,true);carriage(-11.65,'#bb4635',10.8,true);
+    carriage(0,'#8f4136',10.8,true);carriage(-11.65,'#8f4136',10.8,true);
     box(metal,-5.8,1.13,0,1.15,.23,.45);
   }
   batch('railwayRollingStock',vehicle);

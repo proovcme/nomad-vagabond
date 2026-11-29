@@ -17,6 +17,13 @@ try{
    for(const plate of plates)if(!plate.caption||!plate.credit||!plate.license||!plate.source?.startsWith('https://')||
      !fs.existsSync(path.join(root,'assets/encyclopedia',plate.file)))throw Error('Проверьте иллюстрацию: '+entry.title);
  }
+ for(const entry of gamePrototypes){
+   if(entry.family && !entry.models?.length)throw Error('Нет игрового вида: '+entry.title);
+   for(const plate of [...(entry.models||[]),...(entry.plans||[]),...(entry.modelViews||[])]){
+     if(!plate.caption || !fs.existsSync(path.join(root,'assets/encyclopedia',plate.file)))
+       throw Error('Проверьте игровые изображения: '+entry.title+' / '+plate.file);
+   }
+ }
  const linked=new Set(gamePrototypes.flatMap(entry=>entry.files));
  for(const file of linked)if(!fs.existsSync(path.join(root,file)))throw Error('Устаревшая привязка прототипа: '+file);
  for(const name of fs.readdirSync(path.join(root,'assets/benchmark/models'),{recursive:true})){

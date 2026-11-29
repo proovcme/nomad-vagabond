@@ -5,14 +5,22 @@ import { installLiftPropellers } from './liftPropellers.js';
  * Queen Anne's Mansion citadel bridge, single raked funnel aft, and working AA wing mounts).
  * Built with lofted hull, flat-shaded beveled deckhouses, batched materials, and destructible subsystems.
  */
-import { createLoftedHull } from './flightDeckCruiser.js';
+import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.js';
 
 export function buildHeavyBattleship(scene) {
   const B = BABYLON;
   const root = new B.TransformNode('colossusBattleship', scene);
   const mat = name => scene.getMaterialByName('cfCruiser' + name + 'Mat');
+  let armor=scene.getMaterialByName('colossusArmor');
+  if(!armor){
+    armor=new B.PBRMaterial('colossusArmor',scene);
+    armor.albedoColor=B.Color3.FromHexString('#727a70').toLinearSpace();
+    armor.albedoTexture=mat('HullDark')?.albedoTexture;
+    armor.bumpTexture=mat('HullDark')?.bumpTexture;
+    armor.metallic=.17;armor.roughness=.84;
+  }
   const mats = {
-    hull: mat('Hull'),
+    hull: armor || mat('Hull'),
     crimson: mat('Crimson') || mat('HullDark'),
     white: mat('White'),
     deckSteel: mat('DeckSteel') || mat('HullDark'),
@@ -21,6 +29,7 @@ export function buildHeavyBattleship(scene) {
   // 215-meter heavy battleship hull (bow faces -X, broad armored beam 32m, deep keel)
   const stations = [
     [-108,  0.4, 10.2,  -1.5],
+    [-104,  2.0,  9.90, -4.4],
     [ -98,  5.6,  9.4,  -6.8],
     [ -80, 11.4,  8.8, -10.4],
     [ -52, 15.6,  8.4, -12.6],
@@ -29,7 +38,8 @@ export function buildHeavyBattleship(scene) {
     [  62, 14.4,  8.0, -11.6],
     [  86, 10.4,  7.8,  -8.8],
     [ 102,  5.8,  7.6,  -5.6],
-    [ 107,  3.2,  7.5,  -3.6],
+    [ 106,  3.2,  7.5,  -3.6],
+    [ 108,   .7,  7.5,  -2.9],
   ].map(([x, w, y, k]) => ({
     x,
     halfBeamTop: w,
@@ -39,7 +49,7 @@ export function buildHeavyBattleship(scene) {
     yMid: 0.8,
     yKeel: k,
   }));
-  createLoftedHull(scene, 'colossusHull', stations, mats, root, null, { decorate: false, bowRake: 3.4 });
+  createLoftedHull(scene, 'colossusHull', stations, mats, root, null, { decorate: false, bowRake: 3.4, platedDeck:true });
 
   const groups = new Map();
   const add = (finish, mesh, x, y, z) => {
@@ -121,13 +131,37 @@ export function buildHeavyBattleship(scene) {
     for (const wx of [22, 28, 34]) {
       spar('AmberGlow', [wx - 0.8, 26.8, side * 7.25], [wx + 0.8, 26.8, side * 7.25], 0.28);
     }
-    // Diagonal white-crimson bow insignia band on the dreadnought prow
-    const bandW = B.MeshBuilder.CreateBox('colBandW', { width: 6.2, height: 11.5, depth: 0.45 }, scene);
-    bandW.rotation.set(side * 0.14, side * 0.28, 0.24);
-    add('White', bandW, -86, 3.8, side * 9.6);
-    const bandC = B.MeshBuilder.CreateBox('colBandC', { width: 3.8, height: 11.8, depth: 0.56 }, scene);
-    bandC.rotation.set(side * 0.14, side * 0.28, 0.24);
-    add('Crimson', bandC, -86, 3.8, side * 9.72);
+    // Guardrails follow the actual sheer. Rails and deck fittings expose the hull's scale.
+    for(let i=1;i<stations.length-2;i++){
+      const a=stations[i],b=stations[i+1],steps=Math.ceil((b.x-a.x)/4.1);
+      const point=(t,h)=>[a.x+(b.x-a.x)*t,a.yTop+(b.yTop-a.yTop)*t+h,
+        side*(a.halfBeamTop+(b.halfBeamTop-a.halfBeamTop)*t-.43)];
+      for(let j=0;j<steps;j++)spar('DarkSteel',point(j/steps,.03),point(j/steps,1.11),.075);
+      for(const h of [.51,1.08])spar('DarkSteel',point(0,h),point(1,h),.061);
+    }
+    // Platforms on the citadel have their own rims, glazing and diagonal braces.
+    for(const y of [16.3,24.15,30.25]){
+      const z=y===16.3?9.15:y===24.15?7.65:5.82;
+      for(let i=0;i<7;i++){
+        const x=23+i*2.65;
+        spar('DarkSteel',[x-.68,y,side*z],[x+.68,y,side*z],.24);
+      }
+      spar('Brass',[21,y-.61,side*z],[42,y-.61,side*z],.064);
+    }
+    // Open cradles with a curved boat shell and slender davits aft of the bridge.
+    const z=side*10.45;
+    const launch=drum('HullDark',45,12.21,z,6.6,1.38,1.16,.92,18);
+    launch.rotation.x=.02;
+    drum('Brass',45,12.82,z,5.72,1.12,.11,1,16);
+    for(const x of [40.2,50.6]){
+      spar('DarkSteel',[x,8.2,side*11.6],[x,13.8,side*12.4],.22,.13);
+      spar('DarkSteel',[x,13.8,side*12.4],[x,14.12,side*10.52],.155,.08);
+      spar('DarkSteel',[x,14.1,side*10.52],[x,12.85,z],.07);
+    }
+    // Anchor lead runs flush along the foredeck.
+    spar('DarkSteel',[-103,10.12,side*1.20],[-93,9.78,side*3.30],.145);
+    drum('DarkSteel',-92,9.68,side*3.35,1.0,.92,.48);
+
   }
 
   // Crimson battle ensign streaming from the aft mast
@@ -145,7 +179,8 @@ export function buildHeavyBattleship(scene) {
     const batch = B.Mesh.MergeMeshes(meshes, true, true);
     if (!batch) continue;
     batch.name = 'colossus' + finish;
-    batch.material = mat(finish) || mats.hull;
+    batch.material = finish==='Hull' ? mats.hull : (mat(finish)||mats.hull);
+    if(finish==='DeckSteel')applyCruiserDeckMaterial(batch,batch.material);
     batch.parent = root;
     batch.isPickable = false;
     batch.receiveShadows = true;

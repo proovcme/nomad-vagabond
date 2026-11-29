@@ -62,7 +62,7 @@ export class DoverConvoyMission {
     this.completed = false;
 
     this._createHudMarkers();
-    this._radio('intro', 'МОСТИК «БРОДЯГИ»', 'На горизонте у скал Дувра — тяжёлый линкор «Колосс» с эскортом Tribal! Прикрываем тебя главным калибром. Бей по узлам линкора торпедами (T) и пушками!');
+    this._radio('intro', 'МОСТИК «БРОДЯГИ»', 'На горизонте у скал Дувра — линкор «Колосс» с эскортом Tribal! Прикрываем тебя главным калибром. Бей по узлам линкора торпедами (T) и пушками!');
     scene.onDisposeObservable.addOnce(() => this.dispose());
   }
 
