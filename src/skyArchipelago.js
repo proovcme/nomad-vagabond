@@ -139,9 +139,8 @@ function registerSkyShaders() {
         float sunDot = max(0.0001, dot(d, sunSkyDir));
 
         // Painted panorama with cool blues and ivory sunlit clouds.
-        // Keep an open band of sky above the horizon banks.
-        vec2 artUv=vec2(fract(atan(d.z,d.x)/6.2831853+.543+uTime*.00005),
-                        clamp(.70-asin(clamp(h,-1.,1.))*.68,.015,.985));
+        vec2 artUv=vec2(fract(atan(d.z,d.x)/6.2831853+.5+uTime*.00005),
+                        clamp(.84-asin(clamp(h,-1.,1.))*.62,.015,.985));
         vec3 printed;
         float seam = artUv.x < .5 ? artUv.x : artUv.x-1.;
         const float overlap = .034;
@@ -154,14 +153,14 @@ function registerSkyShaders() {
         }
         // Deep cyan in openings between clouds; keep the cream paper in sunlit cloud banks.
         float blueInk=smoothstep(.035,.23,min(printed.g,printed.b)-printed.r);
-        vec3 skyArt=mix(printed,printed*vec3(.51,.87,.99),blueInk*(1.-nightMask));
+        vec3 skyArt=mix(printed,printed*vec3(.46,.76,.89),blueInk*(1.-nightMask));
         // Oblique sunlight washes the cloud bank in ivory and leaves teal openings.
         float artValue=dot(printed,vec3(.30,.55,.15));
         float cloudPaper=smoothstep(.38,.81,artValue)*(1.-blueInk);
         float cloudShade=smoothstep(.02,.15,printed.b-printed.r)*(1.-blueInk)
           * (1.-smoothstep(.60,.81,artValue));
         skyArt-=vec3(.069,.055,.035)*cloudShade*(1.-nightMask);
-        skyArt=mix(skyArt,vec3(.91,.81,.68),cloudPaper*(.27+.07*sunDot)*(1.-nightMask));
+        skyArt=mix(skyArt,vec3(1.,.94,.83),cloudPaper*(.12+.12*sunDot)*(1.-nightMask));
         float artWeight=smoothstep(-.28,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -294,8 +293,8 @@ function registerSkyShaders() {
           vec3(0.012, 0.024, 0.068),
           nightMask
         );
-        vec3 litCol = mix(vec3(.965, .907, .80), vec3(0.10, 0.17, 0.32), nightMask);
-        vec3 warmRim = mix(vec3(.96, .883, .73), vec3(0.28, 0.44, 0.72), nightMask);
+        vec3 litCol = mix(vec3(1.00, 0.95, 0.84), vec3(0.10, 0.17, 0.32), nightMask);
+        vec3 warmRim = mix(vec3(.95, .89, .76), vec3(0.28, 0.44, 0.72), nightMask);
         float paintedLight = .60*smoothstep(.19,.56,lit) + .40*smoothstep(.53,.82,lit);
         vec3 col = mix(shadowCol, litCol, mix(paintedLight,smoothstep(.08,.95,lit),nightMask));
         col = mix(col, warmRim, smoothstep(0.38, 0.92, lit) * 0.35 + sunGlint * 0.42);

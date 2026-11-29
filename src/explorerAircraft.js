@@ -113,9 +113,6 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         float oxideHint = smoothstep(0.06, 0.22, surfaceAlbedo.r - surfaceAlbedo.b);
         vec2 uv = vAlbedoUV;
         float vBand = fract(uv.y);
-        bool pursuit = aircraftLiveryParams.x>.5 && aircraftLiveryParams.x<1.5;
-        vec3 p = aviationPoint;
-        vec3 n = normalize(aviationNormal);
 
         vec3 bodyTone;
         vec3 trimTone;
@@ -127,9 +124,9 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           cowlingTone = vec3(0.24, 0.27, 0.26);
         } else if (aircraftLiveryParams.x < 1.5) {
           // FIGHTER ('fighter' — Porco Rosso Savoia/Curtiss: weathered Adriatic crimson-terracotta, warm cream band, charcoal nose)
-          bodyTone = vec3(0.805, 0.203, 0.079);
-          trimTone = vec3(0.82, 0.71, 0.51);
-          cowlingTone = vec3(0.29, 0.30, 0.29);
+          bodyTone = vec3(0.93, 0.27, 0.13);
+          trimTone = vec3(0.84, 0.78, 0.64);
+          cowlingTone = vec3(0.21, 0.24, 0.26);
         } else if (aircraftLiveryParams.x < 2.5) {
           // ATTACKER ('attacker' — Project Nomads gunship: utilitarian olive-drab, tactical ochre band, gunmetal armor)
           bodyTone = vec3(0.31, 0.46, 0.29);
@@ -145,7 +142,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         vec3 targetLinear;
         if (vBand < 0.25) {
           float stripe = smoothstep(0.095, 0.105, vBand) * (1.0 - smoothstep(0.130, 0.140, vBand));
-          vec3 baseCol = mix(bodyTone, trimTone, stripe*(pursuit?.20:1.0));
+          vec3 baseCol = mix(bodyTone, trimTone, stripe);
           baseCol = mix(baseCol, vec3(0.26, 0.22, 0.19), oxideHint * 0.42);
           targetLinear = toLinearSpace(baseCol) * panelDetail;
         } else if (vBand < 0.50) {
@@ -162,10 +159,12 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         // UV-bound flaking of aged enamel. The bright atlas flecks drive localized wear.
         float brightFleck = smoothstep(0.31, 0.73, rawLum);
         float wearZone = 0.5 + 0.5 * sin(uv.x * 67.0 + cos(uv.y * 53.0) * 3.0);
-        aviationWear = brightFleck * smoothstep(0.31, 0.85, wearZone) * (1.0 - step(0.5, vBand)) * (pursuit?.56:1.0);
+        aviationWear = brightFleck * smoothstep(0.31, 0.85, wearZone) * (1.0 - step(0.5, vBand));
         aviationRelief = clamp(rawLum, 0.04, 0.58);
         surfaceAlbedo = clamp(mix(targetLinear, toLinearSpace(vec3(0.55, 0.58, 0.57)), aviationWear * 0.75), 0.0, 1.0);
 
+        vec3 p = aviationPoint;
+        vec3 n = normalize(aviationNormal);
         // Sheet laps wrap around the fuselage. Wing bays run outboard along the spars.
         vec2 barrel = vec2(p.z * .67, atan(p.y-1.82, p.x) * .477465);
         vec2 skinUV = abs(p.x)>1.42 ? p.xz*vec2(.56,.64) : barrel;
@@ -179,7 +178,6 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         vec3 fabricPaint = mix(bodyTone, trimTone, .075);
         float chordFade = smoothstep(-2.8,.55,p.z);
         vec3 canvasTone = toLinearSpace(fabricPaint) * (.79+.35*sheet.b+.16*ribs+.12*chordFade);
-        if (pursuit) canvasTone = toLinearSpace(bodyTone)*(.86+.20*sheet.b+.08*ribs+.09*chordFade);
         surfaceAlbedo = mix(surfaceAlbedo,canvasTone,upperWing*.89);
         float chip = sheet.g * skin * (1.-linen);
         // Paint fades towards the upper panels while the lower return keeps a deeper pigment.
@@ -198,13 +196,6 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         surfaceAlbedo = mix(surfaceAlbedo,vec3(.31,.33,.32),chip*.63);
         aviationWear = max(aviationWear,chip);
         aviationRelief += skin*((sheet.r-.5)*1.15 + linen*ribs*.49);
-        if(pursuit){
-          // A narrow metal collar at the engine and painted sheet around the cabin.
-          float fuselage=smoothstep(.35,.80,abs(n.x))*(1.-smoothstep(1.06,1.22,abs(p.x)))
-            *smoothstep(1.14,1.54,p.y)*smoothstep(-3.07,-2.72,p.z);
-          vec3 lacquer=toLinearSpace(bodyTone)*clamp(finish,.66,1.08);
-          surfaceAlbedo=mix(surfaceAlbedo,lacquer,fuselage*.88);
-        }
         // Four fuselage-side paint zones in the original glTF model coordinates.
         vec4 panel = vec4(1.64, 2.08, 1.66, 1.22);
         float maxWidth = 1.22;
@@ -230,6 +221,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         // Fictional squadron roundel, sized in metres on both wings.
         float roundel = length(vec2(abs(p.x) - wingMark, p.z + 0.88));
         float wing = smoothstep(0.60, 0.84, abs(n.y)) * step(0.7, p.y);
+        bool pursuit = aircraftLiveryParams.x>.5 && aircraftLiveryParams.x<1.5;
         if(pursuit)roundel*=1.68;
         float mark = (1.0 - smoothstep(0.54, 0.58, roundel)) * wing;
         vec3 ring = mix(vec3(0.10, 0.19, 0.24), vec3(0.79, 0.71, 0.51), 1.0 - smoothstep(0.42, 0.45, roundel));
@@ -290,14 +282,6 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         metallicRoughness.g = mix(clamp(atlasRough * 0.32 + 0.60 + (0.23 - aviationRelief) * 0.25, 0.54, 0.91),
                                   clamp(atlasRough * 0.57 + 0.22, 0.29, 0.70), hardware);
         metallicRoughness=mix(metallicRoughness,vec2(mix(.48,.0,patchCloth),mix(.61,.96,patchCloth)),fieldRepair);
-        if (aircraftLiveryParams.x>.5 && aircraftLiveryParams.x<1.5) {
-          vec3 p=aviationPoint;
-          float collar=(1.-smoothstep(-3.19,-2.82,p.z))*smoothstep(-3.96,-3.77,p.z)
-            *(1.-smoothstep(.94,1.21,abs(p.x)))*smoothstep(1.08,1.34,p.y);
-          float finishSheet=(1.-hardware)*(1.-fieldRepair);
-          metallicRoughness=mix(metallicRoughness,vec2(.04,.86),finishSheet*.85);
-          metallicRoughness=mix(metallicRoughness,vec2(.57,.47),collar*.68);
-        }
         #endif
       `,
     };
@@ -329,8 +313,8 @@ export function configureImportedAircraftMaterial(material, engine, variant = 'c
   material.albedoColor.set(1.0, 1.0, 1.0);
   material.metallic = 1;
   material.roughness = 1;
-  material.environmentIntensity = variant === 'fighter' ? .59 : .82;
-  material.specularIntensity = variant === 'fighter' ? .36 : .58;
+  material.environmentIntensity = .82;
+  material.specularIntensity = .58;
   if (material.clearCoat) {
     material.clearCoat.isEnabled = false;
   }

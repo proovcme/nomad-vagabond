@@ -407,54 +407,39 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
 // and runoff, blue separates fresh repair panels from sun-bleached paint.
 class CruiserServiceWear extends BABYLON.MaterialPluginBase {
   constructor(material,texture,warmPaint=false) {
-    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false,CF_VERMILION_BELT:false},true);
+    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false},true);
     this.texture=texture;
     this.warmPaint=warmPaint;
-    this.vermilionBelt=material.name==='cfCruiserUnderbodyVermilion';
     this._enable(true);
   }
   prepareDefines(defines,scene,mesh) {
     defines.CF_SERVICE_WEAR=!!mesh?.name.startsWith('cf') && !mesh.name.startsWith('cfTurret');
     defines.CF_WARM_PAINT=defines.CF_SERVICE_WEAR&&this.warmPaint;
-    defines.CF_VERMILION_BELT=defines.CF_SERVICE_WEAR&&this.vermilionBelt;
   }
   getSamplers(list) {list.push('cfWearAtlas');}
   bindForSubMesh(buffer) {buffer.setTexture('cfWearAtlas',this.texture);}
   getCustomCode(type) {
     if(type==='vertex') return {
-      CUSTOM_VERTEX_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint,cfShipNormal;\n#endif',
-      CUSTOM_VERTEX_MAIN_BEGIN:`
-        #ifdef CF_SERVICE_WEAR
-        cfShipPoint=position;
-        #ifdef NORMAL
-        cfShipNormal=normal;
-        #else
-        cfShipNormal=vec3(0.,0.,1.);
-        #endif
-        #endif`,
+      CUSTOM_VERTEX_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint;\n#endif',
+      CUSTOM_VERTEX_MAIN_BEGIN:'#ifdef CF_SERVICE_WEAR\ncfShipPoint=position;\n#endif',
     };
     if(type!=='fragment')return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint,cfShipNormal; uniform sampler2D cfWearAtlas; vec3 cfWear;\n#endif',
+      CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint; uniform sampler2D cfWearAtlas; vec3 cfWear;\n#endif',
       CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
         #ifdef CF_SERVICE_WEAR
         vec2 wearUV=vec2((cfShipPoint.x+154.)/240.,1.-clamp((40.-cfShipPoint.y)/56.,.001,.999)*.5-step(0.,cfShipPoint.z)*.5);
         cfWear=texture2D(cfWearAtlas,wearUV).rgb;
-        float oxidation=smoothstep(.23,.78,cfWear.r);
-        vec3 rust=toLinearSpace(mix(vec3(.25,.16,.12),vec3(.49,.29,.18),cfWear.r));
-        #ifdef CF_VERMILION_BELT
-        // Exposed turn of bilge carries richer paint. The keel retains a cool shadow.
-        float turnOfBilge=1.-smoothstep(.31,.90,abs(normalize(cfShipNormal).y));
-        surfaceAlbedo*=mix(vec3(1.08,.96,.87),vec3(1.59,1.24,.87),turnOfBilge);
-        #endif
+        float oxidation=smoothstep(.14,.84,cfWear.r);
+        vec3 rust=toLinearSpace(mix(vec3(.35,.17,.09),vec3(.70,.39,.18),cfWear.r));
         #ifdef CF_WARM_PAINT
-        surfaceAlbedo*=mix(.91,1.12,cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.41);
-        surfaceAlbedo*=1.-.45*cfWear.g;
+        surfaceAlbedo=mix(surfaceAlbedo*.88,surfaceAlbedo*1.20+vec3(.015,.014,.011),cfWear.b);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.76);
+        surfaceAlbedo*=1.-.62*cfWear.g;
         #else
-        surfaceAlbedo*=mix(.79,1.16,cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.42);
-        surfaceAlbedo*=1.-.64*cfWear.g;
+        surfaceAlbedo=mix(surfaceAlbedo*.72,surfaceAlbedo*1.32+vec3(.015,.014,.011),cfWear.b);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.89);
+        surfaceAlbedo*=1.-.80*cfWear.g;
         #endif
         #endif`,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:`
@@ -471,13 +456,13 @@ export function createCruiserMaterials(scene) {
   const isNull = scene.getEngine() instanceof B.NullEngine;
 
   const hull = new B.PBRMaterial('cfCruiserHullMat', scene);
-  hull.albedoColor = c3('#526c81').toLinearSpace();
+  hull.albedoColor = c3('#4c769b').toLinearSpace();
   hull.metallic = 0.12;
   hull.roughness = 0.83;
   hull.environmentIntensity = 1.02;
 
   const hullDark = new B.PBRMaterial('cfCruiserHullDarkMat', scene);
-  hullDark.albedoColor = c3('#3a5065').toLinearSpace();
+  hullDark.albedoColor = c3('#365677').toLinearSpace();
   hullDark.metallic = 0.15;
   hullDark.roughness = 0.82;
   hullDark.environmentIntensity = 0.75;
@@ -504,7 +489,7 @@ export function createCruiserMaterials(scene) {
     return material;
   };
   const crimson=redPaint('cfCruiserCrimsonMat','#f35037');
-  const underbody=redPaint('cfCruiserUnderbodyVermilion','#fd683d');
+  const underbody=redPaint('cfCruiserUnderbodyVermilion','#ed593e');
   if (!isNull) {
     const applyPlates = (material, maps, metallic = 1) => {
       material.albedoTexture = maps.albedo;
@@ -527,7 +512,7 @@ export function createCruiserMaterials(scene) {
   }
 
   const white = new B.PBRMaterial('cfCruiserWhiteMat', scene);
-  white.albedoColor = c3('#ead5af').toLinearSpace();
+  white.albedoColor = c3('#f2e7ce').toLinearSpace();
   white.metallic = 0.06;
   white.roughness = 0.82;
 
@@ -546,8 +531,8 @@ export function createCruiserMaterials(scene) {
     material.metadata={armorUV:true};
     return material;
   };
-  const upperArmor=upperFinish('cfCruiserPressedBlue','#596f85');
-  const upperDark=upperFinish('cfCruiserPressedDark','#465a70');
+  const upperArmor=upperFinish('cfCruiserPressedBlue','#6387a5');
+  const upperDark=upperFinish('cfCruiserPressedDark','#486585');
 
   const brass = new B.PBRMaterial('cfCruiserBrassMat', scene);
   brass.albedoColor = c3('#cfa24c');
@@ -661,9 +646,8 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     }
     const donor=new B.PBRMaterial('cfSalvagedPlate',scene);
     donor.albedoTexture=fieldRepairTexture(scene);donor.useAlphaFromAlbedoTexture=true;
-    donor.albedoColor=c3('#9faab5').toLinearSpace();
     donor.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHATEST;donor.backFaceCulling=false;
-    donor.roughness=.88;donor.metallic=.20;donor.specularIntensity=.35;
+    donor.roughness=.76;donor.metallic=.30;
     mergeKit(patchParts,'cfHullRepairs',parent,donor);
     const lettering = new B.DynamicTexture('cfBowLettering',{width:768,height:128},scene,true);
     const ctx = lettering.getContext();

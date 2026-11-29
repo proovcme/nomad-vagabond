@@ -31,12 +31,9 @@ for index, spots in enumerate(profiles):
     mottling = noise(170, 108)
     rust = .025 + .12 * coarse
     for cx, cy, sx, sy, value in spots:
-        # Oxidation collects at open seams and runs down the plates.
-        seam = cloud(cx, cy-sy*.45, sx*.73, sy*.26)
-        drops = np.exp(-np.maximum(0, cy-y)/3.0) * (y<cy)
-        run = drops * np.exp(-((x-cx)/(sx*.60))**2)
-        rust = np.maximum(rust, value*(seam*(.22+.62*mottling)+run*coarse**3*.48))
-    rust = np.maximum(rust, cloud(-31, -7, 84, 1.3)*(.08+.37*coarse))
+        hit = cloud(cx, cy, sx, sy) * value
+        rust = np.maximum(rust, hit*(.48+.89*coarse)+hit**2*mottling*.21)
+    rust = np.maximum(rust, cloud(-31, -7, 84, 2.4)*(.08+.41*coarse))
 
     runoff = Image.new('L', (width, half))
     draw = ImageDraw.Draw(runoff)
