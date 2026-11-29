@@ -6,6 +6,7 @@ const views = [
   {shot:'arch_runway', limit:.015},
   {shot:'arch_channel', shore:'chalk', limit:.01},
   {shot:'arch_airport', limit:.01},
+  {shot:'arch_industrial', limit:.01},
 ];
 
 async function checkSurfaceViews(base) {
@@ -20,13 +21,15 @@ async function checkSurfaceViews(base) {
       for (const [key,value] of Object.entries({shot,hud:'0',quality:'medium'})) url.searchParams.set(key,value);
       if (shore) url.searchParams.set('shore',shore);
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(() => {
+      await page.waitForFunction(shot => {
         const scene = globalThis.BABYLON?.EngineStore?.LastCreatedScene;
         const sky = scene?.getMaterialByName('archSkyShader');
+        const industrial = scene?.getTransformNodeByName('industrialIslandGroup');
+        const lighthouseReady = shot!=='arch_industrial' || industrial?.getChildMeshes().some(mesh => mesh.name==='lhBeam_1');
         return sky?.getActiveTextures().some(tex => tex.isReady() && tex.name.includes('airmail-cloud'))
           && scene.getMeshByName('vagCarrierRunway')?.metadata?.bakedIrradiance
-          && scene.getMeshByName('passengerRunway0')?.material?.isReady();
-      }, null, {timeout:60_000});
+          && scene.getMeshByName('passengerRunway0')?.isReady(true) && lighthouseReady;
+      }, shot, {timeout:60_000});
 
       const result = await page.evaluate(async shot => {
         const scene = BABYLON.EngineStore.LastCreatedScene;
@@ -75,12 +78,17 @@ async function checkSurfaceViews(base) {
           // Sample the central deck, where shadow acne previously drew long bands.
           result.deckShadow = difference(steady,lifted,[.4,.15,.84,.51]);
         }
+        if (shot==='arch_industrial') {
+          const meshes = scene.getTransformNodeByName('industrialIslandGroup').getChildMeshes();
+          result.daylightBeams = meshes.filter(mesh => mesh.name.startsWith('lhBeam_') && mesh.isEnabled()).length;
+        }
         return result;
       }, shot);
       console.log(shot,JSON.stringify(result));
       assert(result.repeat<.003,`${shot}: frame changed at a fixed pose`);
       assert(result.depth<limit,`${shot}: changing only the near plane changed too much of the image`);
       if (shot==='arch_runway') assert(result.deckShadow<.025,'Flight deck shows unstable self-shadowing');
+      if (shot==='arch_industrial') assert.equal(result.daylightBeams,0,'Industrial lighthouse beams are visible in daylight');
     }
     assert.deepEqual(errors,[]);
   } finally {

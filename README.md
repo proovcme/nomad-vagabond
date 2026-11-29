@@ -120,7 +120,7 @@ Pre-release artifact gate: `node scripts/validate_artifacts.mjs`. Packaging runs
 
 Run `node scripts/validate_surfaces.mjs --with-glb` to diagnose overlapping surfaces. The report lists the mesh names, plane, overlap area and gap, including faces within a merged mesh and faces at an angle. It also checks wide surfaces separated by up to 7.5 cm, the gap range that previously hid the duplicate flight deck. The report is saved to `artifacts/deploy-20261114/surface-validation.json`. Run the checks with `--self-test` to verify the detector on synthetic geometry.
 
-With Chromium installed for Playwright, run `node scripts/check_surface_views.cjs <game-url>` to check rendered frames of the deck, chalk coast and airfield for depth instability and repeating self-shadow on the deck. The static geometry check runs during packaging. This browser command can run against a local build or the deployed game.
+With Chromium installed for Playwright, run `node scripts/check_surface_views.cjs <game-url>` to check rendered frames of the deck, chalk coast, airfield and industrial harbour. The browser test checks depth instability, deck self-shadow and the daytime state of the lighthouse. The static geometry check runs during packaging. This browser command can run against a local build or the deployed game.
 
 
 ### Babylon 8 and static lighting

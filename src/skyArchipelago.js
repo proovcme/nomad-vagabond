@@ -1855,7 +1855,7 @@ export class ForestIsland {
  * - Rusty overhead pipelines, grated catwalks, ore hoppers underneath, and real CC0 props
  */
 export class IndustrialIsland {
-  constructor(scene, position, seedNum = 309, shadowGen = null) {
+  constructor(scene, position, seedNum = 309, shadowGen = null, night = false) {
     this.scene = scene;
     this.id = 'island_industrial';
     this.name = channelPorts[0].city;
@@ -1872,7 +1872,7 @@ export class IndustrialIsland {
 
     this._buildRockAndDecks(shadowGen);
     this._buildFactoryAndCranes(shadowGen);
-    this._loadIndustrialProps(shadowGen);
+    this._loadIndustrialProps(shadowGen, night);
     for (const mesh of this.group.getChildMeshes()) if (!/Smoke|Light|Lamp|Flame|Rotor/i.test(mesh.name)) makeSolid(mesh);
   }
 
@@ -2147,7 +2147,7 @@ export class IndustrialIsland {
     }
   }
 
-  async _loadIndustrialProps(shadowGen) {
+  async _loadIndustrialProps(shadowGen, night) {
     if (this.scene.getEngine().constructor.name === 'NullEngine' || !BABYLON.SceneLoader) return;
     const props = [
       { dir: './assets/benchmark/models/Barrel_01/', file: 'Barrel_01_1k.gltf', pos: new BABYLON.Vector3(8, 2.35, 8), scale: 1.4, rot: 0.2 },
@@ -2161,7 +2161,7 @@ export class IndustrialIsland {
       if (node) this.detailNodes.push(node);
     }
     // Iconic 28m Striped Sky-Lighthouse & Airship Mooring Mast on the Industrial headland
-    this.lighthouseLandmark = buildSkyLighthouseLandmark(this.scene, this.group, new BABYLON.Vector3(34, 2.2, -16), shadowGen);
+    this.lighthouseLandmark = buildSkyLighthouseLandmark(this.scene, this.group, new BABYLON.Vector3(34, 2.2, -16), shadowGen, night);
   }
 
   update(dt) {
@@ -2518,7 +2518,7 @@ export class SkyArchipelagoWorld {
     const placements = [
       [-218,-31,413,570,193], [352,-56,300,438,157],
       [484,26,535,480,202], [-495,42,562,490,202], [172,39,738,480,230],
-      [386,-55,-358,610,211], [-360,-55,-365,555,197],
+      [386,-55,-358,610,211], [-360,-123,-365,555,197],
       [-120,-78,180,265,106], [178,-82,-165,295,112],
     ];
     for (const [index, [x,y,z,width,height]] of placements.entries()) {
@@ -2547,7 +2547,7 @@ export class SkyArchipelagoWorld {
     const forestPos = this.levelConfig?.archipelago?.forestPos || lay.forest;
     const indPos = this.levelConfig?.archipelago?.industrialPos || lay.ind;
     this.forestIsland = new ForestIsland(this.scene, new BABYLON.Vector3(...forestPos), seedValue, this.shadowGenerator);
-    this.industrialIsland = new IndustrialIsland(this.scene, new BABYLON.Vector3(...indPos), seedValue + 201, this.shadowGenerator);
+    this.industrialIsland = new IndustrialIsland(this.scene, new BABYLON.Vector3(...indPos), seedValue + 201, this.shadowGenerator, this.theme === 'night');
     this.islands.push(this.forestIsland, this.industrialIsland);
     this.landmarks = new ArchipelagoLandmarks(this.scene, this, this.shadowGenerator);
     this._buildShatteredWorldField(seedValue);
@@ -2631,10 +2631,9 @@ export class SkyArchipelagoWorld {
       }
       if(spec.lighthouse){
         const lightX=radiusX*.43,lightZ=-radiusZ*.26;
-        const light=buildSkyLighthouseLandmark(this.scene,group,new B.Vector3(lightX,generated.getHeight(lightX,lightZ),lightZ));
+        const light=buildSkyLighthouseLandmark(this.scene,group,new B.Vector3(lightX,generated.getHeight(lightX,lightZ),lightZ),null,this.theme==='night');
         light.root.name=group.name+'Lighthouse';
         light.root.scaling.setAll(.72);
-        for(const beam of light.lanternHub.getChildMeshes())if(beam.name.startsWith('lhBeam'))beam.setEnabled(this.theme==='night');
         island.update=time=>{light.lanternHub.rotation.y=time*.62;};
       }
       this.islands.push(island);

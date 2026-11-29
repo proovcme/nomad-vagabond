@@ -293,7 +293,7 @@ export function buildAncientWindmillLandmark(scene, parent, pos, shadowGen = nul
  * Iconic Sky-Lighthouse & Airship Mooring Mast (Industrial Island landmark, 28m tall!).
  * Returns { root, lanternHub } so update loop can rotate the warm beacon.
  */
-export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null) {
+export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null, night = false) {
   const pal = getNomadPalette(scene);
   const root = new BABYLON.TransformNode('nomadLighthouseLandmark', scene);
   root.parent = parent;
@@ -340,10 +340,10 @@ export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null)
     const m = new BABYLON.StandardMaterial('nomadLighthouseBeamMat', scene);
     m.emissiveColor = c3('#ffd582');
     m.disableLighting = true;
-    m.alpha = 0.22;
+    m.alpha = 0.08;
     m.alphaMode = BABYLON.Engine.ALPHA_ADD;
     m.backFaceCulling = false;
-    m.depthWrite = false;
+    m.disableDepthWrite = true;
     return m;
   });
   for (const s of [-1, 1]) {
@@ -353,6 +353,7 @@ export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null)
     beam.position.x = s * 28.0;
     beam.material = beamMat;
     beam.isPickable = false;
+    beam.setEnabled(night);
   }
 
   return { root, lanternHub };
