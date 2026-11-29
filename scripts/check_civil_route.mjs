@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { updateShuttle } from '../src/props/airfields.js';
 const require=createRequire(import.meta.url);
-const {Vector3}=require('../vendor/babylon.js');
+globalThis.BABYLON=require('../vendor/babylon.js');
+const {Vector3}=BABYLON;
+const {updateShuttle}=await import('../src/props/airfields.js');
 const node=()=>({position:Vector3.Zero(),rotation:Vector3.Zero()});
 const services=[-1,1].map(sign=>({cart:node(),workers:[node()],sign}));
 const root=node(),calls=[];
@@ -41,7 +42,6 @@ ledger.loadAirship();assert(ledger.issueKit() && ledger.issueKit() && !ledger.is
 console.log('PASS production, freight exchange and finite player supplies');
 
 const {updateFreightQuays}=await import('../src/props/freightQuays.js');
-globalThis.BABYLON={Vector3};
 const quay=z=>({berth:new Vector3(0,3,z),trolley:node(),cable:{...node(),scaling:Vector3.One()},sling:{...node(),setEnabled(enabled){this.enabled=enabled;}}});
 const freighter={ledger:new PortLedger(),fields:line.fields,harbourShips:[node()],quays:[quay(0),quay(600)]};
 for(let t=0;t<=189;t++){
