@@ -4,6 +4,7 @@ import {makeSolid} from '../collisions.js?v=mission1';
 
 const SERVICES = [
   {name:'chalkCoastRail', stations:['Бичи-Хед','Дандженесс'], freight:false, phase:38},
+  {name:'normandyRail', stations:['Этрета','Дьеп'], freight:true, phase:14},
   {name:'cotentinRail', stations:['Мыс Ла-Аг','Барфлёр'], freight:true, phase:26},
 ];
 

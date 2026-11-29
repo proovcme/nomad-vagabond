@@ -89,8 +89,8 @@ function createPosterFinish(scene, camera, finish) {
       // Work on value and ink separately so sunlit enamel stays red and
       // limestone keeps its half-tones as the highlights approach white.
       float printValue = value + .74*(smoothstep(.018,.96,value)-value) + .066*sunlight;
-      printValue -= .081*highlightShoulder + .056*halfTone;
-      printValue += .026*vermilion - .101*blue*smoothstep(.27,.68,value);
+      printValue -= .081*highlightShoulder + .031*halfTone;
+      printValue += .026*vermilion - .076*blue*smoothstep(.27,.68,value);
       printValue = clamp(printValue,0.0,1.0);
       vec3 ink = rgb - vec3(value);
       ink += vec3(-.024,.004,.029)*shade*(1.0-vermilion);

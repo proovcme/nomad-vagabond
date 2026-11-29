@@ -767,6 +767,13 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(view.target);
     }
     camera.fov=.79;
+  } else if (shotMode === 'arch_island_post') {
+    const island=world.channel.headlands.find(site=>site.name===(urlParams.has('dieppe')?'Дьеп':'Остров Уайт'));
+    const field=island.group.computeWorldMatrix(true),B=BABYLON;
+    const coast=island.shore===0?1:-1;
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(-107,88,coast*118),field));
+    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(16,2,coast*15),field));camera.fov=.97;
   } else if (shotMode === 'arch_channel_rail') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,service=world.channel.railways[Number(urlParams.get('rail')==='freight')];
@@ -1540,15 +1547,26 @@ document.getElementById('start-btn').addEventListener('click', () => {
   hideCombatOverlays();
   startRun(seedInput.value);
 });
-async function startFreeFlight(seed){
+function takeCarrierHelm(){
+  player.boardShip();
+  ship.keys={};
+  player.keys={};
+  ship.camInited=false;
+  controlMode='asteroid';
+  ui.setMode('asteroid');
+}
+
+async function startFreeFlight(seed,{atHelm=false}={}){
   hideCombatOverlays();
   const generation=runGeneration+1;await startRun(seed,{skipPrologue:true});if(generation!==runGeneration)return;
   demoState.freeFlight=true;demoState.powerOn=true;demoState.stage='free_flight';prologue?.hide();document.body.classList.remove('in-prologue');
   construction.stage=null;construction.addSalvage(40);for(const [i,type]of ['generator','turret','radar'].entries())construction.build(type,i);
   world.fleet.parkActive(ship);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-18,3.38,10));controlMode='foot';ui.setMode('foot');ui.showHUD(true);
+  if(atHelm){takeCarrierHelm();return;}
   ui.showRadio('dispatcher','Шесть бортов готовы. Морская пара у ворот ангара. Подойди к машине и нажми E. Для фоторазведки выбери «Осу» и нажми Shift+E.',7500);
 }
 document.getElementById('hangar-start-btn').addEventListener('click',()=>startFreeFlight(seedInput.value));
+document.getElementById('helm-start-btn').addEventListener('click',()=>startFreeFlight(seedInput.value,{atHelm:true}));
 async function startDoverConvoy(seed) {
   hideCombatOverlays();
   const generation = runGeneration + 1;
@@ -1701,6 +1719,10 @@ const MENU_PREVIEW_INFO = Object.fromEntries(
     role: lvl.menuRole,
   }])
 );
+MENU_PREVIEW_INFO['helm-start-btn']={
+  theme:'sunset',tag:'Свободный полёт',title:'Штурвал «Бродяги»',
+  desc:'Ведите крейсер между островами. Из ангара можно вылететь на самолёте.',role:'Крейсер',
+};
 function updateMenuPreview(btnId) {
   const info = MENU_PREVIEW_INFO[btnId];
   const card = document.getElementById('mission-preview-card');
@@ -1916,6 +1938,7 @@ window.addEventListener('keydown', (e) => {
       ui.setMode('foot');
       ui.showToast('Вы отошли от штурвала «Бродяги»', 2200);
     } else if (controlMode === 'drive' || controlMode === 'water' || (controlMode === 'aircraft' && ship.dockedAsteroid)) {
+      if(ship.dockedAsteroid?.runway)return;
       player.disembarkFromShip(ship);
       controlMode = 'foot';
       ui.setMode('foot');
@@ -2058,8 +2081,11 @@ function updateInteractions() {
             nearestAction = {
               label: `[E] Сесть на «${isl.name}» (дозаправка и ремонт)`,
               execute: () => {
-                ship.group.position.copyFrom(lzWorld).addInPlace(new BABYLON.Vector3(0, (ship.getGroundClearance?.() || 0.75) + 0.6, 0));
-                if(isl.landingZone.heading){
+                if(isl.runway){
+                  const stand=isl.landingZone.localPos.clone();stand.x=isl.runway.startX;
+                  ship.positionForTakeoff(isl,stand);
+                }else ship.group.position.copyFrom(lzWorld).addInPlace(new BABYLON.Vector3(0, (ship.getGroundClearance?.() || 0.75) + 0.6, 0));
+                if(!isl.runway&&isl.landingZone.heading){
                   const axis=isl.landingZone.heading;
                   const along=BABYLON.Vector3.Dot(ship.velocity,axis)<0?-1:1;
                   ship.group.rotationQuaternion=aircraftHeading(axis.scale(along));
@@ -2380,6 +2406,15 @@ function missionInteraction() {
     return true;
   }
   const onUpper = player.localPos.y > 14;
+  if (['take_helm', 'free_flight'].includes(stage) && near(deckPoint(...asteroidBase.helmLocalPos.asArray()), 4.5)) {
+    return action('[E] Взять штурвал «Бродяги»', () => {
+      takeCarrierHelm();
+      if (stage === 'take_helm') {
+        demoState.stage = 'move_island';
+        ui.showRadio('dispatcher', 'Доведи «Бродягу» в безопасный сектор по компасу и остановись.', 5500);
+      }
+    });
+  }
   const liftPoint = onUpper ? deckPoint(-8, 21.73, 6.5) : deckPoint(-8, 3.38, 6.5);
   if (near(liftPoint, 5)) {
     return action(onUpper ? '[E] Спуститься в ангар' : '[E] Подняться на строительную палубу', () => {
@@ -2436,15 +2471,6 @@ function missionInteraction() {
         ui.showToast('🔧 Борт полностью отремонтирован и заправлен!', 2400);
       });
     }
-  }
-  if (['take_helm', 'free_flight'].includes(stage) && near(deckPoint(...asteroidBase.helmLocalPos.asArray()), 4.5)) {
-    return action('[E] Взять штурвал «Бродяги»', () => {
-      player.boardShip(); controlMode = 'asteroid'; ui.setMode('asteroid');
-      if (stage === 'take_helm') {
-        demoState.stage = 'move_island';
-        ui.showRadio('dispatcher', 'Доведи «Бродягу» в безопасный сектор по компасу и остановись.', 5500);
-      }
-    });
   }
   // Allow player to man any Flak 88 anti-aircraft gun on foot!
   const allFlaks = [
@@ -2897,7 +2923,7 @@ function getQuestState() {
     const lessons = demoState.flightLessons;
     const stages = {
       free_flight: controlMode === 'asteroid'
-        ? ['Крейсер «Бродяга»', 'Задайте курс кораблю. G — вернуться в ангар.']
+        ? ['Крейсер «Бродяга»', 'W — ход · A/D — курс · S — тормоз · Space/C — высота · G — в ангар.']
         : ['Ангар эскадрильи', 'E у самолёта — выбрать борт и задание. E у штурвала в ангаре — вести крейсер.'],
       dover_convoy: ['Глава 2 · Перехват у Дувра', demoState.doverMission?.getObjectiveText?.() || 'Уничтожить линкор «Колосс» и эскорт Tribal.'],
       fog_search: ['Уйти от эсминца · '+(demoState.passage?.fix.name||''), demoState.passage?.fix.hint+' W/S — тяга, A/D — курс, стрелки — высота.'],

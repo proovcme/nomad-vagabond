@@ -33,7 +33,7 @@ export const chalkLaneZ = x => lane.offset+lane.bend*Math.sin(x*lane.frequency)+
 
 // A road painted onto the same triangles as the soil stays flush with the
 // rolling ground, including the broken ends at the cliff.
-function applyChalkLane(material) {
+function applyChalkLane(material, villageLane, stationRoad) {
   class ChalkLane extends BABYLON.MaterialPluginBase {
     constructor() {
       super(material, 'ChalkLane', 180, {CHALK_LANE:false}, true);
@@ -50,8 +50,12 @@ function applyChalkLane(material) {
         CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CHALK_LANE\nvarying vec2 coastGround;\n#endif',
         CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
           #ifdef CHALK_LANE
-          float roadZ=${lane.offset.toFixed(2)}+${lane.bend.toFixed(2)}*sin(coastGround.x*${lane.frequency})+${lane.drift}*coastGround.x;
-          float roadDistance=abs(coastGround.y-roadZ);
+          float roadDistance=2000.;
+          ${villageLane ? `float roadZ=${lane.offset.toFixed(2)}+${lane.bend.toFixed(2)}*sin(coastGround.x*${lane.frequency})+${lane.drift}*coastGround.x;
+          roadDistance=abs(coastGround.y-roadZ);` : ''}
+          ${stationRoad ? `float approach=max(0.,(coastGround.y-${stationRoad.start.toFixed(3)})*${stationRoad.direction.toFixed(1)});
+          float access=abs(coastGround.x-${stationRoad.x.toFixed(3)}-.8*sin(approach*.10));
+          roadDistance=min(roadDistance,length(vec2(access,abs(coastGround.y-${stationRoad.start.toFixed(3)})-approach)));` : ''}
           float antialias=max(.48,fwidth(roadDistance));
           float shoulder=1.-smoothstep(2.6-antialias,2.6+antialias,roadDistance);
           float tread=1.-smoothstep(1.8-antialias,1.8+antialias,roadDistance);
@@ -137,6 +141,12 @@ function islandSurface(options) {
       const shore=smooth(.05,.78,(z/ rz)*options.coastSide);
       const rolling=Math.sin(x*.040+phase)*7.1+Math.cos(z*.105-x*.033)*2.4;
       h+=rolling*(.42+shore*.58)-5.8*shore*smooth(.63,1.01,r);
+    }
+    if (options.airstrip) {
+      const {z:center,length,width} = options.airstrip;
+      const blend = (1-smooth(length*.5+7,length*.5+21,Math.abs(x))) *
+        (1-smooth(width*.5+9,width*.5+21,Math.abs(z-center)));
+      h += (topY+1.25-h)*blend;
     }
     // Crisp cliff rim edge without a saucer lip or rounded dome
     h -= smooth(0.96, 1.025, r) * 0.45;
@@ -466,7 +476,7 @@ export function buildGeneratedIsland(scene, options = {}) {
       texture.anisotropicFilteringLevel=8;topMat.albedoTexture=texture;
     }
     const colours={
-      downs:['#3d703e','#a4bc61','#e1d19b'],
+      downs:['#48764a','#9baa68','#e1d19b'],
       shingle:['#9f8c6c','#cab691','#ded1b2'],
       heath:['#53634a','#9c7850','#b09b87'],
       fields:['#4f7c42','#e9b745','#c9b587'],
@@ -482,7 +492,7 @@ export function buildGeneratedIsland(scene, options = {}) {
       const tone=BABYLON.Color3.Lerp(crown,colours[2],edge);
       colors[j]=tone.r;colors[j+1]=tone.g;colors[j+2]=tone.b;
     }
-    if(options.coastRoad)applyChalkLane(topMat);
+    if(options.coastRoad || options.stationRoad)applyChalkLane(topMat,options.coastRoad,options.stationRoad);
   }
   const rockMat = options.fractured ? cliffMaterial(scene,rock) : createMaterial(scene, `${prefix}_rockMat`, '#f5efe6');
   if (!options.fractured && scene.getEngine().constructor.name !== 'NullEngine') {

@@ -138,7 +138,7 @@ if(process.argv.includes('--hangar')) {
       const moved=collision.move(start,destination);
       assert(B.Vector3.Distance(destination,moved)<.15,`Pier ${index} blocked by ${collision.lastHit} at ${moved.asArray()}`);
     }
-    const fieldsWithLanding=world.serviceLandingSites.filter(site=>site.landingZone.heading);
+    const fieldsWithLanding=world.serviceLandingSites.filter(site=>site.landingZone.heading&&!site.runway);
     assert.equal(fieldsWithLanding.length,2);
     assert(fieldsWithLanding.every(site=>site.group.getChildMeshes().some(mesh=>mesh.checkCollisions&&mesh.name.startsWith('passengerRunway'))));
     return {piers:fields.services.length,runways:fieldsWithLanding.length,samplesPerPier:4};
@@ -219,10 +219,43 @@ if(process.argv.includes('--hangar')) {
     for(const wreck of wrecks.grounded)assert(wreck.parent.name.startsWith('channelHeadland'));
     return {shores:2,headlands:headlands.length,grounded:wrecks.grounded.length,drifting:wrecks.drifting.length};
   });
+  check('Channel headlands have solid berths and two usable runways with scheduled packet service',()=>{
+    const {headlands,packetRoutes}=world.channel;
+    const fields=headlands.filter(island=>island.runway);
+    assert.deepEqual(fields.map(island=>island.name),['Остров Уайт','Дьеп']);
+    for(const island of headlands){
+      assert(island.quay.root.getChildMeshes().some(mesh=>mesh.name==='islandPacketQuay_timber'&&mesh.checkCollisions));
+    }
+    for(const island of fields){
+      assert(world.serviceLandingSites.includes(island));
+      const {startX,endX,centerZ}=island.runway;
+      const ground=island.landingZone.localPos.y;
+      const strip=island.group.getChildMeshes().find(mesh=>mesh.name==='islandGrassRunway_grass');
+      assert(strip?.checkCollisions);
+      for(const x of [startX,0,endX]){
+        const ray=new B.Ray(local(island.group,[x,ground+1,centerZ]),new B.Vector3(0,-1,0),2);
+        assert(scene.pickWithRay(ray,mesh=>mesh===strip).hit,`Gap on ${island.name} runway at ${x}`);
+      }
+    }
+    assert.deepEqual(packetRoutes.map(route=>route.stops.length),[3,4]);
+    const shores=headlands.map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
+    for(const route of packetRoutes){
+      assert(route.boat.liftDrive.rotors.length>0);
+      for(let time=0;time<240;time+=.5){
+        route.update(time);
+        for(const {island,inverse} of shores){
+          const p=B.Vector3.TransformCoordinates(route.boat.position,inverse);
+          if(island.generated.contains(p.x,p.z,.002))assert(p.y>island.generated.getHeight(p.x,p.z)+4,`${route.boat.name} crosses ${island.name} at ${time}s`);
+        }
+      }
+      route.update(0);
+    }
+    return {berths:headlands.length,fields:fields.length,packetRoutes:packetRoutes.length};
+  });
   check('Channel trains stop at both stations and run on clear solid track',()=>{
     const {headlands,railways}=world.channel;
     const shores=headlands.map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
-    assert.equal(railways.length,2);
+    assert.equal(railways.length,3);
     return railways.map(({line,vehicle,update,length,grade,from,to,phase,run})=>{
       assert(Math.abs(grade)<=.0481);
       for(const [time,x] of [[1,from],[4,from],[run+6,to],[run+9,to]]){

@@ -97,6 +97,18 @@ export function drawAirChart(canvas,world,ship,base){
     c.setLineDash([2,1.5]);stroke(ends,railwayInk,1.9);c.setLineDash([]);
     for(const [x,y] of ends){c.fillStyle=railwayInk;c.fillRect(x-1.9,y-1.9,3.8,3.8);}
   }
+  const packets=world.channel?.packetRoutes||[];
+  for(const route of packets){
+    const ports=route.stops.map(p=>point(p.x,p.z));
+    c.setLineDash([3,3]);stroke(ports,'#376975',1.1,true);c.setLineDash([]);
+    for(const [x,y] of ports){c.fillStyle='#376975';c.fillRect(x-2.4,y-2.4,4.8,4.8);}
+  }
+  for(const island of islands){
+    if(!island.quay || !island.landingZone)continue;
+    const runway=BABYLON.Vector3.TransformCoordinates(island.landingZone.localPos,island.group.computeWorldMatrix(true));
+    const [x,y]=point(runway.x,runway.z);
+    stroke([[x-5,y+2],[x+5,y-2]],red,2.2);
+  }
   if(world.airLine){
     const ports=world.airLine.fields.ports.map(p=>point(p.x,p.z));
     c.setLineDash([7,4]);stroke(ports,red,1.7);c.setLineDash([]);
@@ -144,6 +156,10 @@ export function drawAirChart(canvas,world,ship,base){
   if(railways.length){
     c.setLineDash([2,1.5]);stroke([[w-169,h-41],[w-142,h-41]],railwayInk,1.9);c.setLineDash([]);
     c.fillStyle=ink;c.fillText('Железная дорога',w-136,h-37);
+  }
+  if(packets.length){
+    c.setLineDash([3,3]);stroke([[w-169,h-57],[w-142,h-57]],'#376975',1.1);c.setLineDash([]);
+    c.fillStyle=ink;c.fillText('Почтовые катера',w-136,h-53);
   }
   c.setTransform(1,0,0,1,0,0);
 }

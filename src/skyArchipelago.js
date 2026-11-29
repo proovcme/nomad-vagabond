@@ -32,6 +32,7 @@ import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
 import { channelHeadlands, channelPorts, projectChannel } from './content/channelGeography.js';
 import { placeChannelWrecks } from './props/channelWrecks.js';
 import { buildChannelRailways } from './props/channelRailway.js';
+import { buildIslandStations, buildIslandPacketRoutes } from './props/islandStations.js';
 
 function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
@@ -2250,8 +2251,8 @@ export class SkyArchipelagoWorld {
 
   _applyExposureAndContrast(theme) {
     const ipc = this.scene.imageProcessingConfiguration;
-    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.17 : 1.22;
-    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.205;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.20 : 1.26;
+    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.18;
     ipc.vignetteEnabled=theme==='night'||theme==='storm';
     this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .95;
     const [haze, density] = SKY_HAZE[theme] || SKY_HAZE.sunset;
@@ -2272,9 +2273,9 @@ export class SkyArchipelagoWorld {
       this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     }
     if (this.hemiLight) {
-      this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 0.42;
+      this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 0.66;
       this.hemiLight.diffuse = c3(isNight ? '#2c4670' : isStorm ? '#707e96' : isDawn ? '#c8e4fa' : '#99c6fa');
-      this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#455b7a');
+      this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#617692');
     }
     this.scene.environmentIntensity = isNight ? 0.18 : isStorm ? 0.56 : 0.78;
     if (this._sunFlareMesh) this._sunFlareMesh.isVisible = !isNight;
@@ -2301,14 +2302,14 @@ export class SkyArchipelagoWorld {
     this._baseSunIntensity = this.sunDirLight.intensity;
 
     this.rimFillLight = new BABYLON.DirectionalLight('archRimFillLight', new BABYLON.Vector3(0.62, -0.52, 0.58).normalize(), this.scene);
-    this.rimFillLight.intensity = isNight ? 0.24 : isStorm ? 0.34 : 0.42;
+    this.rimFillLight.intensity = isNight ? 0.24 : isStorm ? 0.34 : 0.66;
     this.rimFillLight.diffuse = c3(isNight ? '#4d78b8' : isStorm ? '#d47c58' : '#d9cdba');
     this.rimFillLight.specular = c3(isNight ? '#7aa6e0' : '#ffe0b2');
 
     this.hemiLight = new BABYLON.HemisphericLight('archHemiLight', new BABYLON.Vector3(0, 1, 0), this.scene);
-    this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 0.42;
+    this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 0.66;
     this.hemiLight.diffuse = c3(isNight ? '#2c4670' : isStorm ? '#707e96' : isDawn ? '#c8e4fa' : '#99c6fa');
-    this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#455b7a');
+    this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#617692');
     this.scene.environmentIntensity = 1.25;
 
     if (this.scene.getEngine().constructor.name !== 'NullEngine') {
@@ -2331,7 +2332,7 @@ export class SkyArchipelagoWorld {
     ipc.vignetteColor = new BABYLON.Color4(0.04, 0.06, 0.12, 0);
     // Keep room for the poster pass to separate its inks after tone mapping.
     const curves = new BABYLON.ColorCurves();
-    curves.globalSaturation = isNight ? 4 : isStorm ? -6 : 13;
+    curves.globalSaturation = isNight ? 4 : isStorm ? -6 : 19;
     curves.highlightsHue = 38;
     curves.highlightsDensity = isNight ? 10 : 8;
     curves.highlightsSaturation = isNight ? 16 : 9;
@@ -2635,12 +2636,15 @@ export class SkyArchipelagoWorld {
       const group=new B.TransformNode('channelHeadland'+this.channel.headlands.length,this.scene);
       group.position.set(x,spec.height,z);
       group.rotation.y=Math.atan2(z-nextZ,nextX-x);
+      const quaySide=spec.shore===0?1:-1;
+      const stationRoad={x:radiusX*.20,direction:quaySide,start:spec.airstrip?spec.airstrip.z+quaySide*(spec.airstrip.width*.5+2):0};
       const generated=buildGeneratedIsland(this.scene,{seed:spec.name,radiusX,radiusZ,depth:spec.depth,
-        coast:spec.surface,coastSide:spec.shore===0?-1:1,coastRoad:spec.hamlet,fractured:true,
+        coast:spec.surface,airstrip:spec.airstrip,stationRoad,coastSide:-quaySide,coastRoad:spec.hamlet,fractured:true,
         granite:spec.rock==='granite',chalk:spec.rock==='chalk',parent:group});
       makeSolid(generated.terrain);
       makeSolid(generated.rock);
       const island={group,generated,name:spec.name,biomeLabel:labels[spec.surface],shore:spec.shore,radius:radiusX};
+      buildIslandStations(this.scene,island,spec);
       if (spec.hamlet) {
         const houses=new B.TransformNode('chalkCliffHamlet',this.scene);
         houses.parent=group;
@@ -2665,6 +2669,7 @@ export class SkyArchipelagoWorld {
         for(let i=0;i<trees;i++){
           const treeX=radiusX*(-.65+i*.135),treeZ=radiusZ*(i<5?-.25:.28)+Math.sin(i*1.6)*4;
           if(!generated.contains(treeX,treeZ,.08))continue;
+          if(spec.airstrip && Math.abs(treeX)<spec.airstrip.length*.5+12 && Math.abs(treeZ-spec.airstrip.z)<spec.airstrip.width*.5+14)continue;
           const scale=(spec.surface==='downs'?.49:.79)+(i%3)*.20;
           instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',file,grove,
             new B.Vector3(treeX,generated.getHeight(treeX,treeZ)-.12,treeZ),scale,i*1.78);
@@ -2923,6 +2928,7 @@ export class SkyArchipelagoWorld {
       this.flightRoutes=new ArchipelagoFlightRoutes(this);
       this.airLine.setNavigation(this.flightRoutes);
     }
+    if(this.channel)this.channel.packetRoutes=buildIslandPacketRoutes(this.scene,this.channel.headlands);
   }
 
   _setupVagabondSearchlights() {
@@ -3083,6 +3089,7 @@ export class SkyArchipelagoWorld {
     // The menu preview builds only the horizon scenery.
     if (this.channel) {
       for (const train of this.channel.railways || []) train.update(this.simTime);
+      for (const route of this.channel.packetRoutes || []) route.update(this.simTime);
     }
     this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime);

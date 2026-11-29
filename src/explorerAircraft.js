@@ -1794,7 +1794,7 @@ export class ExplorerAircraft {
   /** Start a real +X runway roll. The local start is a deck point, not an aircraft pivot. */
   positionForTakeoff(asteroid, localStart = {x:10,y:3.38,z:0}) {
     this.dockOnAsteroid(asteroid,{localPad:localStart});
-    this.stores.reload();
+    if(!asteroid.runway)this.stores.reload();
     this.specialCooldown=0;
     this._specialHeld=false;
     this._runwayState={base:asteroid,local:this._dockLocal.clone(),yaw:0,pitch:0,requestTakeoff:false,ignition:"off",startElapsed:0};
@@ -1814,6 +1814,8 @@ export class ExplorerAircraft {
   _updateRunwayRoll(dt, isPiloted, toastCb) {
     const state=this._runwayState,base=this.dockedAsteroid,profile=this.groundProfile;
     if(!state||!base)return false;
+    const runway=base.runway;
+    const clearX=runway?runway.startX+8:profile.noseClearX;
     if(isPiloted){
       if (this.fuel <= .05) state.ignition = 'off';
       else if (this.keys.KeyW && state.ignition === 'off') {
@@ -1835,12 +1837,13 @@ export class ExplorerAircraft {
       state.yaw=clamp(state.yaw+steering*.24*dt,-.12,.12);
       if(!steering)state.yaw*=Math.exp(-dt*3);
       // Inside the portal keep the centreline; turning/rolling a wing into the wall is never a takeoff lesson.
-      if(state.local.x<profile.noseClearX)state.yaw=0;
-      state.local.x=Math.min(52,state.local.x+Math.cos(state.yaw)*this.driveSpeed*dt);
-      const lane=Math.max(.45,9.2-profile.wingspan*.5);
-      state.local.z=clamp(state.local.z-Math.sin(state.yaw)*this.driveSpeed*dt,-lane,lane);
-      const canRotate=state.local.x>=profile.noseClearX&&this.driveSpeed>=profile.rotationSpeed;
-      const rotate=canRotate&&(this.keys.ArrowUp||this.keys.Space||state.requestTakeoff||state.local.x>=profile.autoRotateX);
+      if(state.local.x<clearX)state.yaw=0;
+      state.local.x=Math.min(runway?.endX??52,state.local.x+Math.cos(state.yaw)*this.driveSpeed*dt);
+      const lane=Math.max(.45,(runway?.halfWidth??9.2)-profile.wingspan*.5),center=runway?.centerZ??0;
+      state.local.z=center+clamp(state.local.z-center-Math.sin(state.yaw)*this.driveSpeed*dt,-lane,lane);
+      const canRotate=state.local.x>=clearX&&this.driveSpeed>=profile.rotationSpeed;
+      const autoRotateX=runway?runway.endX-16:profile.autoRotateX;
+      const rotate=canRotate&&(this.keys.ArrowUp||this.keys.Space||state.requestTakeoff||state.local.x>=autoRotateX);
       state.pitch+=( (rotate ? .12 : 0)-state.pitch)*Math.min(1,dt*3.5);
       for(const wheel of this.wheels)wheel.rotation.x-=this.driveSpeed*dt*2.5;
       this.audio?.setAircraftEngine?.(this.engineSpeedRatio,this.driveSpeed,false,state.ignition==='off',this.engineSpeedRatio);
@@ -1851,7 +1854,7 @@ export class ExplorerAircraft {
     const forward=BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,-1),matrix).normalize();
     this.velocity.copyFrom(base.velocity).addInPlace(forward.scale(this.driveSpeed));
     this.airspeed=this.driveSpeed;this.atmoDensity=1;
-    if(state.local.x>=profile.noseClearX&&this.driveSpeed>=profile.liftoffSpeed&&state.pitch>=.055){
+    if(state.local.x>=clearX&&this.driveSpeed>=profile.liftoffSpeed&&state.pitch>=.055){
       this.lastTakeoff={variant:this.variant,localX:state.local.x,speed:this.driveSpeed,pitch:state.pitch,gearBottom:profile.gearBottom};
       this.dockedAsteroid=null;this._runwayState=null;this.throttle=Math.max(.65,this.throttle);
       this._takeoffPitchGrace=1.4;
