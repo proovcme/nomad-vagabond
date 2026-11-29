@@ -72,6 +72,7 @@ python3 scripts/repair_building_surfaces.py --report artifacts/first-pass/models
 Скрипт `python3 scripts/bake_workshop_surfaces.py` собирает карты обшивки самолётов, кирпича портовой фабрики и рельефа ангара. Зависимости указаны в `requirements.txt`. В карте обшивки красный канал хранит высоту стыков и заклёпок, зелёный — участки обнажённого металла, синий — вариацию покрытия.
 
 Для деревянного настила «Чайки» и «Колосса» используйте `python3 scripts/bake_fleet_deck.py`. Сечения корпуса, авиационные галереи и надстройки заданы в [модели авианосца](src/props/carrierGroup.js) и [модели линкора](src/props/heavyBattleship.js). Силуэты и палубное оборудование можно рассмотреть с камер `?shot=arch_carrier&hud=0` и `?shot=arch_colossus&hud=0`.
+Фактуру литой и катаной брони линкора пересобирает `python3 scripts/bake_colossus_armor.py`.
 
 Палубные установки собраны в [модуле корабельного вооружения](src/props/navalFittings.js). Зенитные трассеры эсминца и линкора начинаются у стволов, которые поворачиваются к игроку. Торпеды в походном положении видны на [«Стриже»](https://locia.work/nomad/?shot=arch_torpedo_boat&hud=0) и [эсминце преследования](https://locia.work/nomad/?shot=arch_destroyer&hud=0).
 

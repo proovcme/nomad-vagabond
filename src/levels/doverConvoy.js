@@ -29,7 +29,7 @@ export class DoverConvoyMission {
     this.origin = origin.clone();
 
     // Flagship Battleship «Колосс» cruising broadside 720m off Vagabond's port bow
-    this.battleship = buildHeavyBattleship(scene);
+    this.battleship = buildHeavyBattleship(scene,world.shadowGenerator);
     this.battleship.position.copyFrom(origin).addInPlaceFromFloats(-420, 68, -640);
     this.battleship.rotation.y = 0.25;
     this.funnelWake=mountBattleshipExhaust(this.battleship,smokeTexture);

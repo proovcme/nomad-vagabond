@@ -561,7 +561,7 @@ if (shotMode && worldMode === 'sky') {
     const battleship=shotMode==='arch_colossus',destroyer=shotMode==='arch_destroyer';
     let vessel=tender?scene.getTransformNodeByName('eastGrainTender'):world.airLine.carrierGroup.ships[Number(small)];
     if(battleship){
-      vessel=buildHeavyBattleship(scene);
+      vessel=buildHeavyBattleship(scene,world.shadowGenerator);
       vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(402,27,-206);
       vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
       mountBattleshipExhaust(vessel,explosionEffects?.smokeTexture);
@@ -573,9 +573,9 @@ if (shotMode && worldMode === 'sky') {
     const offset=tender?[-13,6.5,-17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-142,11,128]:[-125,68,164];
     const matrix=vessel.computeWorldMatrix(true);
     camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
-    if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-26,7.5,0),matrix));
+    if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-47,7.5,0),matrix));
     else camera.setTarget(vessel.getAbsolutePosition().add(new B.Vector3(0,tender?1.2:small?3:10,0)));
-    camera.fov=battleship?.89:.80;
+    camera.fov=battleship?.92:.80;
   } else if(shotMode==='arch_coaster'||shotMode==='arch_tug'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const tug=shotMode==='arch_tug',line=world.airLine,vessel=line.harbourShips[tug?1:0];

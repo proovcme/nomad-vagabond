@@ -8,19 +8,36 @@ import { installLiftPropellers } from './liftPropellers.js';
  */
 import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.js';
 
-export function buildHeavyBattleship(scene) {
+export function buildHeavyBattleship(scene,shadowGenerator=null) {
   const B = BABYLON;
   const root = new B.TransformNode('colossusBattleship', scene);
   const mat = name => scene.getMaterialByName('cfCruiser' + name + 'Mat');
   let armor=scene.getMaterialByName('colossusArmor');
   if(!armor){
     armor=new B.PBRMaterial('colossusArmor',scene);
-    armor.albedoColor=B.Color3.FromHexString('#64757e').toLinearSpace();
+    armor.albedoColor=B.Color3.FromHexString('#526773').toLinearSpace();
     armor.albedoTexture=mat('HullDark')?.albedoTexture;
     armor.bumpTexture=mat('HullDark')?.bumpTexture;
     armor.metallic=.17;armor.roughness=.84;
   }
-  const timber=fleetDeckMaterial(scene);
+  const armorTexture=scene.getTextureByName('colossusArmorSurface')??new B.Texture('./assets/textures/nomad/colossus-armor.webp',scene);
+  armorTexture.name='colossusArmorSurface';
+  function paint(name,hex,roughness,metallic){
+    const existing=scene.getMaterialByName(name);
+    if(existing)return existing;
+    const material=new B.PBRMaterial(name,scene);
+    material.albedoColor=B.Color3.FromHexString(hex).toLinearSpace();
+    material.roughness=roughness;
+    material.metallic=metallic;
+    material.albedoTexture=armorTexture;
+    return material;
+  }
+  const timber=paint('colossusWeatheredTimber','#b6b1a4',.91,.04);
+  timber.albedoTexture=fleetDeckMaterial(scene).albedoTexture;
+  const keel=paint('colossusOxide','#a13c30',.93,.09);
+  const shoulder=paint('colossusRolledArmor','#627986',.87,.21);
+  const castArmor=paint('colossusCastArmor','#75848c',.83,.26);
+  const shadowSteel=paint('colossusShadowSteel','#414e58',.87,.23);
   let fittings=scene.getMaterialByName('colossusSteelTrim');
   if(!fittings){
     fittings=new B.PBRMaterial('colossusSteelTrim',scene);
@@ -28,29 +45,22 @@ export function buildHeavyBattleship(scene) {
     fittings.roughness=.80;fittings.metallic=.22;
   }
   const mats = {
-    hull: armor || mat('Hull'),
-    crimson: mat('Crimson') || mat('HullDark'),
+    hull: armor,
+    crimson: keel,
     white: mat('White'),
     deckSteel: timber,
   };
-  let castArmor=scene.getMaterialByName('colossusCastArmor');
-  if(!castArmor){
-    castArmor=new B.PBRMaterial('colossusCastArmor',scene);
-    castArmor.albedoColor=B.Color3.FromHexString('#535f69').toLinearSpace();
-    castArmor.roughness=.83;
-    castArmor.metallic=.28;
-  }
 
-  // A finer forebody and a rounded, compact stern separate the Nelson profile from the carrier.
+  // Raked stem, high flared forecastle and a visibly stepped-down quarterdeck.
   const stations = [
-    [-123,.13,15.0,-1.4],[-119,2.48,14.4,-5.2],[-110,5.71,13.2,-9.5],
-    [-99,9.68,11.8,-13.1],[-84,14.4,10.2,-17.1],[-68,17.8,9.1,-18.6],
-    [-50,19.32,8.54,-19.4],[-23,20.4,8.21,-19.8],[10,20.6,8.22,-19.81],
-    [32,20.46,8.21,-19.3],[52,19.86,8.22,-18.1],[72,17.17,8.35,-15.4],
-    [84,13.44,8.43,-12.6],[92,9.55,8.48,-8.18],[98,6.16,8.54,-6.12],
-    [101,2.77,8.55,-4.25],[102,.32,8.55,-3.81],
+    [-133,.16,18.1,-1.2],[-127,2.72,17.32,-5.8],[-116,6.28,15.82,-11.4],
+    [-104,10.6,13.18,-15.1],[-90,14.75,11.1,-18.2],[-72,17.9,9.53,-20.0],
+    [-51,20.42,8.73,-21.4],[-25,21.4,8.22,-21.75],[8,21.7,8.22,-21.79],
+    [31,21.53,8.22,-21.0],[52,20.7,8.21,-19.1],[67,19.09,8.2,-17.74],
+    [72,17.88,6.37,-16.3],[84,14.43,6.39,-12.95],[92,10.65,6.58,-9.02],
+    [99,6.09,6.76,-6.89],[102,2.82,6.88,-4.43],[104,.48,6.96,-3.4],
   ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.91,halfBeamKeel:w*.37,yTop:y,yMid:-1.32,yKeel:k}));
-  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,bowRake:10.7,platedDeck:true});
+  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,bowRake:20.7,platedDeck:true});
 
   const groups = new Map();
   const add = (finish, mesh, x, y, z) => {
@@ -98,15 +108,29 @@ export function buildHeavyBattleship(scene) {
     return add(finish, mesh, 0, 0, 0);
   }
 
-  // Beveled armor strakes slightly proud of the main shell.
-  for(const side of [-1,1]){
+  function halfBreadth(station,y){
+    const {halfBeamTop:deck,halfBeamMid:water,halfBeamKeel:keel,yTop,yMid,yKeel}=station;
+    const upper=water+(deck-water)*.43;
+    const shoulder=water*.84+keel*.16;
+    const bilge=water*.48+keel*.52;
+    const sections=[
+      [yTop,deck],[yMid+(yTop-yMid)*.57,upper],[yMid,water],
+      [yMid+(yKeel-yMid)*.41,shoulder],[yMid+(yKeel-yMid)*.74,bilge],[yKeel+.75,keel*.69],[yKeel,0]
+    ];
+    const next=sections.findIndex(([level])=>y>=level);
+    const [high,outer]=sections[Math.max(0,next-1)], [low,inner]=sections[Math.max(0,next)];
+    return high===low?outer:outer+(inner-outer)*(high-y)/(high-low);
+  }
+
+  function sidePlates(finish,side,profile){
     const armorRows=stations.slice(3,-3);
     const positions=[],indices=[],uvs=[],normals=[];
-    for(const [i,{x,yTop,halfBeamTop}] of armorRows.entries()){
-      const projection=i===0||i===armorRows.length-1?.08:.92;
-      for(const [drop,width,edge] of [[.76,.994,.02],[1.42,.991,projection],[5.51,.969,projection],[6.42,.949,.02]]){
-        positions.push(x,yTop-drop,side*(halfBeamTop*width+edge));
-        uvs.push(x/30,drop/8);
+    for(const [i,station] of armorRows.entries()){
+      const end=i===0||i===armorRows.length-1;
+      const projection=end?.024:Math.min(1,(i+1)*.39,(armorRows.length-i)*.39);
+      for(const [y,offset] of profile(station)){
+        positions.push(station.x,y,side*(halfBreadth(station,y)+offset*projection));
+        uvs.push(station.x/38,y/12);
       }
       if(i===0)continue;
       for(let row=0;row<3;row++){
@@ -120,68 +144,68 @@ export function buildHeavyBattleship(scene) {
     Object.assign(data,{positions,indices,uvs,normals});
     data.applyToMesh(belt);
     belt.convertToFlatShadedMesh();
-    add('Hull',belt,0,0,0);
+    add(finish,belt,0,0,0);
+  }
+  for(const side of [-1,1]){
+    sidePlates('Shoulder',side,({yTop})=>[[yTop-.73,.09],[yTop-1.32,1.01],[yTop-4.80,1.49],[yTop-6.08,.08]]);
+    sidePlates('ShadowSteel',side,({yMid})=>[[yMid+.27,.06],[yMid-1.65,1.49],[yMid-4.4,1.32],[yMid-6.47,.06]]);
   }
 
-  // Broad lower deckhouses define the silhouette before it rises into the citadel.
-  house('Hull',7,50,12.4,8.12,12.7,5.3,.95);
-  house('HullDark',12,56,10.7,12.62,15.3,4.1,.965);
-  house('DeckSteel',11.6,56.4,11.32,15.34,15.67,4.1);
-  house('Hull',17.2,41.4,7.27,15.62,21.25,2.94,.82);
-  house('HullDark',16.3,42.1,8.03,21.24,22.08,2.52,.96);
-  house('ArmorTrim',18.5,39.7,6.5,22.02,25.21,2.94,.90);
-  house('DarkSteel',17.96,40.3,6.99,25.25,25.58,2.92);
-  house('Casting',21.1,32,5.76,25.51,30.10,2.1,.67);
-  drum('HullDark',24.4,31.31,0,2.85,2.3,2.54,.74,16);
-  spar('ArmorTrim',[24.1,32.17,-4.47],[24.1,32.17,4.47],.51,.46);
+  // The projecting armored conning tower and the bridge share a single sloped base.
+  house('Hull',-4,55,13.4,8.12,13.34,7.6,.97);
+  house('ShadowSteel',1,51.4,12.8,13.31,16.34,6.4,.94);
+  house('Shoulder',9,46,8.82,16.30,24.48,5.5,.89);
+  drum('Shoulder',8.1,19.38,0,6.44,7.36,8.2,.79,18,-.08);
+  drum('Casting',7.83,23.62,0,5.20,6.12,.98,.94,18,-.08);
+  house('ShadowSteel',11.2,41.3,8.31,24.43,26.14,3.4);
+  house('Shoulder',10.6,42.4,8.69,26.10,26.59,3.8,.97);
+  house('Casting',15.4,31.2,5.58,26.49,31.66,3.1,.78);
+  drum('HullDark',20.91,32.67,0,2.93,2.21,2.25,.74,16);
+  spar('ArmorTrim',[20.59,33.25,-5.1],[20.59,33.25,5.1],.51,.46);
   for(const side of [-1,1]){
-    const optic=drum('Casting',24.1,32.17,side*4.28,.87,.64,1.29,.88,12);
+    const optic=drum('Casting',20.59,33.25,side*5.01,.87,.64,1.29,.88,12);
     optic.rotation.x=Math.PI/2;
-    house('HullDark',9,28.3,2.84,8.16,11.67,3.3,.89,side*14.7);
-    house('Casting',12.5,26.1,2.20,11.47,12.41,2.24,.79,side*14.7);
+    house('ShadowSteel',7,32.8,3.45,8.11,11.90,5.6,.91,side*14.7);
+    house('Casting',12.5,29.1,2.86,11.61,12.41,3.14,.88,side*14.7);
     spar('ArmorTrim',[14.4,12.45,side*15.73],[24.43,12.45,side*15.73],.082);
   }
-  // Slim tripod and rigging keep the mass low against the silhouette.
-  for(const side of [-1,1])spar('DarkSteel',[39,20.9,side*4.6],[45,38.9,0],.28,.081);
-  spar('DarkSteel',[45,24.6,0],[46.03,46.1,0],.38,.115);
-  spar('DarkSteel',[45.40,40.1,-6.6],[45.40,40.1,6.6],.14,.12);
+  // Tripod mast seated on the bridge shoulders. The lookout has a small enclosed cab.
+  for(const side of [-1,1])spar('ShadowSteel',[33.6,24.9,side*6.1],[40.66,40.1,0],.53,.20);
+  spar('DarkSteel',[41,23.6,0],[40.82,50.1,0],.51,.12);
+  drum('ShadowSteel',40.64,39.30,0,1.79,1.96,2.14,.81,12);
+  drum('Casting',40.64,40.56,0,1.77,1.96,.42,.94,12);
+  spar('DarkSteel',[40.72,43.2,-8.2],[40.72,43.2,8.2],.18,.13);
   for(const side of [-1,1]){
-    spar('DarkSteel',[45.39,40.27,side*6.3],[46,45.82,0],.036);
-    spar('DarkSteel',[45.39,40.27,side*6.3],[72,12.1,side*3.5],.038);
+    spar('DarkSteel',[40.72,43.25,side*7.92],[40.83,49.82,0],.045);
+    spar('DarkSteel',[40.72,43.25,side*7.92],[77,11.1,side*3.5],.042);
   }
   // A single dark-rimmed funnel rises aft of the bridge.
   house('HullDark',47.5,66,6.87,8.1,13.2,2.7,.89);
-  drum('Hull',55.71,18.94,0,3.45,2.77,11.96,.87,22,-.14);
-  drum('DarkSteel',56.42,24.99,0,3.2,2.65,1.21,.94,22,-.14);
-  const soot=drum('Casting',56.42,25.66,0,2.60,2.16,.10,.96,22,-.14);
-  soot.rotation.z=-.14;
+  drum('Hull',55.71,18.94,0,4.0,3.27,11.96,.88,22,-.14);
+  drum('Shoulder',56.18,22.73,0,3.72,3.04,.41,.98,22,-.14);
+  drum('DarkSteel',56.42,24.99,0,3.86,3.14,1.21,.94,22,-.14);
+  drum('ShadowSteel',56.42,25.66,0,2.99,2.42,.10,.96,22,-.14);
   spar('ArmorTrim',[52.71,13.3,0],[53.63,24.38,0],.23,.19);
 
   // 3. Aft secondary 6-inch twin turrets flanking the funnel & quarterdeck
   for (const side of [-1, 1]) {
     for (const sx of [61, 75]) {
-      drum('HullDark', sx, 9.4, side * 9.8, 2.6, 2.4, 2.2);
-      house('Hull', sx - 2.6, sx + 2.8, 2.3, 10.4, 12.6, 1.1, 0.85,side * 9.8);
+      const deck=sx===61?8.21:6.37;
+      drum('HullDark', sx, deck+1.1, side * 9.8, 2.6, 2.4, 2.2);
+      house('Hull', sx - 2.6, sx + 2.8, 2.3, deck+2.13, deck+4.24, 1.1, 0.85,side * 9.8);
       for (const bz of [-0.65, 0.65]) {
-        spar('DarkSteel', [sx + 2.2, 11.6, side * 9.8 + bz], [sx + 8.6, 12.1, side * 9.8 + bz], 0.24, 0.16);
+        spar('DarkSteel', [sx + 2.2, deck+3.46, side * 9.8 + bz], [sx + 8.6, deck+3.78, side * 9.8 + bz], 0.24, 0.16);
       }
     }
-    // The bridge's side glazing follows the taper below the projecting visor.
-    const bridgeGlass = B.MeshBuilder.CreateBox('colBridgeGlass',{width:14.3,height:.94,depth:.12},scene);
-    bridgeGlass.rotation.x=side*.19;
-    add('DarkSteel',bridgeGlass,29.36,24.23,side*6.10);
-    for(const x of [23.8,27.45,33.92]){
-      const pane=B.MeshBuilder.CreateBox('colBridgeLamp',{width:.67,height:.23,depth:.07},scene);
-      pane.rotation.x=side*.19;
-      add('AmberGlow',pane,x,24.08,side*6.19);
+    // Slit glazing sits below the projecting visor.
+    for(const x of [17.1,19.9,22.7,25.5,28.3,31.1,33.9,36.7]){
+      spar('DarkSteel',[x-.85,25.44,side*8.36],[x+.85,25.44,side*8.36],.31,.31);
     }
-    for(let k=0;k<7;k++){
-      const x=22.6+k*2.23;
-      spar('ArmorTrim',[x,23.75,side*6.26],[x,24.72,side*6.07],.054);
+    for(const x of [19.9,25.5,31.1]){
+      spar('AmberGlow',[x-.27,25.36,side*8.66],[x+.27,25.36,side*8.66],.064);
     }
-    const bridgeWalk=[18.55,41.14];
-    spar('DarkSteel',[bridgeWalk[0],22.84,side*7.12],[bridgeWalk[1],22.84,side*7.12],.055);
-    for(let x=19.4;x<41;x+=3.4)spar('ArmorTrim',[x,22.04,side*7.12],[x,22.84,side*7.12],.046);
+    spar('DarkSteel',[15.65,27.34,side*8.33],[40.38,27.34,side*8.33],.055);
+    for(let x=15.65;x<41;x+=3.4)spar('ArmorTrim',[x,26.52,side*8.33],[x,27.34,side*8.33],.046);
     // Guardrails follow the actual sheer. Rails and deck fittings expose the hull's scale.
     for(let i=1;i<stations.length-2;i++){
       const a=stations[i],b=stations[i+1],steps=Math.ceil((b.x-a.x)/4.1);
@@ -200,7 +224,7 @@ export function buildHeavyBattleship(scene) {
         const endIndex=stations.findIndex(station=>station.x>=x);
         const a=stations[endIndex-1],b=stations[endIndex],progress=(x-a.x)/(b.x-a.x);
         const beam=a.halfBeamTop+(b.halfBeamTop-a.halfBeamTop)*progress;
-        const z=side*(beam*.986+.38);
+        const z=side*(beam*.977+.86);
         const y=a.yTop+(b.yTop-a.yTop)*progress-2.9;
         const frame=drum('ArmorTrim',x,y,z,.27,.27,.15,1,10);
         frame.rotation.x=Math.PI/2;
@@ -218,32 +242,66 @@ export function buildHeavyBattleship(scene) {
       spar('DarkSteel',[x,13.8,side*12.4],[x,14.12,side*10.52],.155,.08);
       spar('DarkSteel',[x,14.1,side*10.52],[x,12.85,z],.07);
     }
-    // Anchor lead runs flush along the foredeck.
+    // Plated hawse cover and a stowed anchor along the forward flare.
+    const hawse=drum('ShadowSteel',-116.8,13.49,side*5.75,.94,.58,.65,1,12);
+    hawse.rotation.set(Math.PI/2,side*.32,0);
+    spar('Casting',[-116.79,13.14,side*5.71],[-112.33,11.61,side*7.37],.22,.17);
+    spar('Casting',[-114.81,11.29,side*6.75],[-112.58,11.61,side*7.41],.24,.16);
+    spar('Casting',[-112.58,11.61,side*7.41],[-111.37,12.87,side*7.78],.24,.16);
+    // Anchor chain follows the steep sheer of the forecastle.
     for(let i=0;i<9;i++){
-      const x=-108+i*1.54,y=13.09-i*.19,z=side*(1.25+i*.25);
+      const x=-114.9+i*1.65,y=15.58-i*.335,z=side*(1.7+i*.25);
       const link=drum('DarkSteel',x,y,z,.74,.19,.18,1,10);
       link.rotation.y=-side*.17;
     }
-    drum('DarkSteel',-94.9,11.45,side*3.35,1.9,1.08,.45);
+    drum('DarkSteel',-99.8,12.81,side*3.95,1.9,1.08,.62);
+  }
 
+  const liftStations=[
+    {x:-62,y:-22.4,offset:18.4,radius:12,anchorY:-10,anchorZ:8.5},
+    {x:0,y:-23.7,offset:20.7,radius:14,anchorY:-11,anchorZ:9.6},
+    {x:65,y:-19.9,offset:16.7,radius:12,anchorY:-9,anchorZ:8.2}
+  ];
+  for(const {x,y,offset,anchorY,anchorZ} of liftStations){
+    for(const side of [-1,1]){
+      const profile=[[1.10,-.15],[2.42,.32],[3.20,1.66],[3.52,2.58],[3.46,4.52],[2.56,5.84],[1.23,7.04],[0,7.04]];
+      const pod=B.MeshBuilder.CreateLathe('colArmoredGearcase',{
+        shape:profile.map(([r,h])=>new B.Vector3(r,h,0)),tessellation:18
+      },scene);
+      pod.scaling.x=1.72;
+      add('ShadowSteel',pod,x,y+.65,side*offset);
+      const support=B.MeshBuilder.CreateTube('colPropulsionSupport',{
+        path:[[x+1,anchorY+3,side*anchorZ],[x+.5,y+9.0,side*(anchorZ+2.8)],[x,y+6.4,side*offset]]
+          .map(v=>B.Vector3.FromArray(v)),
+        radiusFunction:i=>[2.4,2.18,1.22][i],tessellation:10,cap:B.Mesh.CAP_ALL
+      },scene);
+      add('Hull',support,0,0,0);
+      for(const shift of [-3.8,3.8]){
+        spar('ArmorTrim',[x+shift*.8,anchorY+1.9,side*anchorZ],[x+shift,y+5.1,side*offset],.36,.26);
+      }
+      for(const height of [3.15,3.51,3.87,4.23]){
+        spar('Casting',[x-1.49,y+height,side*(offset+3.47)],[x+1.49,y+height,side*(offset+3.47)],.104);
+      }
+    }
   }
 
   // Crimson battle ensign streaming from the aft mast
   const flag = B.MeshBuilder.CreateRibbon('colossusEnsign', {
     pathArray: [
-      [[46.03,45.8,0],[49.01,45.55,.3],[52.5,45.8,-.32]],
-      [[46.03,43.6,0],[49.01,44.02,.3],[52.1,44.59,-.32]],
+      [[40.82,49.9,0],[44.8,49.48,.47],[49.2,49.88,-.39]],
+      [[40.82,46.85,0],[44.8,47.39,.47],[48.7,48.03,-.39]],
     ].map(row => row.map(p => B.Vector3.FromArray(p))),
     sideOrientation: B.Mesh.DOUBLESIDE,
   }, scene);
   add('Crimson', flag, 0, 0, 0);
 
   // Merge static batches by material
+  const finishes={Hull:mats.hull,ArmorTrim:fittings,Casting:castArmor,ShadowSteel:shadowSteel,Shoulder:shoulder};
   for (const [finish, meshes] of groups) {
     const batch = B.Mesh.MergeMeshes(meshes, true, true);
     if (!batch) continue;
     batch.name = 'colossus' + finish;
-    batch.material = finish==='Hull' ? mats.hull : finish==='ArmorTrim' ? fittings : finish==='Casting' ? castArmor : (mat(finish)||mats.hull);
+    batch.material=finishes[finish]??mat(finish)??mats.hull;
     if(finish==='DeckSteel')applyCruiserDeckMaterial(batch,batch.material);
     batch.parent = root;
     batch.isPickable = false;
@@ -266,25 +324,29 @@ export function buildHeavyBattleship(scene) {
     yawPivot.parent = root;
     yawPivot.position.set(t.x, t.y, 0);
 
-    // One folded turret shell with a sloped face, roof and tapered rear quarter.
-    const lower=[[-7.1,-3.78],[-5.48,-5.37],[4.88,-5.21],[6.0,-3.62],[6.0,3.62],[4.88,5.21],[-5.48,5.37],[-7.1,3.78]];
-    const roof=[[-5.68,-3.02],[-4.2,-4.12],[4.42,-4.02],[5.22,-3.1],[5.22,3.1],[4.42,4.02],[-4.2,4.12],[-5.68,3.02]];
+    // The armored faces rise out of a narrow turret ring, then fold into a raked roof.
+    const lower=[[-6.68,-3.62],[-5.02,-5.04],[4.48,-4.83],[5.76,-3.32],[5.76,3.32],[4.48,4.83],[-5.02,5.04],[-6.68,3.62]];
+    const shoulder=[[-7.42,-4.04],[-5.89,-5.60],[5.07,-5.19],[6.5,-3.54],[6.5,3.54],[5.07,5.19],[-5.89,5.60],[-7.42,4.04]];
+    const upper=[[-6.17,-3.68],[-4.83,-5.08],[4.75,-4.87],[6.20,-3.4],[6.20,3.4],[4.75,4.87],[-4.83,5.08],[-6.17,3.68]];
+    const roof=[[-4.95,-2.88],[-3.75,-4.43],[4.52,-4.06],[5.78,-2.83],[5.78,2.83],[4.52,4.06],[-3.75,4.43],[-4.95,2.88]];
     const positions=[],indices=[],uvs=[],normals=[];
-    for(const [plan,y] of [[lower,.10],[roof,5.37]])for(const [x,z] of plan){
+    for(const [plan,y] of [[lower,.16],[shoulder,1.04],[upper,4.38],[roof,5.53]])for(const [x,z] of plan){
       positions.push(x*1.25,y,z*1.50);uvs.push(x*.033,z*.06+y*.09);
     }
-    for(let i=0;i<8;i++){
-      const j=(i+1)%8;indices.push(i,j,i+8,j,j+8,i+8);
+    for(let row=0;row<3;row++)for(let i=0;i<8;i++){
+      const a=row*8+i,b=row*8+(i+1)%8;
+      indices.push(a,b,a+8,b,b+8,a+8);
     }
-    for(let i=1;i<7;i++)indices.push(8,8+i,9+i);
+    for(let i=1;i<7;i++)indices.push(24,24+i,25+i);
     B.VertexData.ComputeNormals(positions,indices,normals);
     const shell=new B.Mesh('colTurretBody_'+t.id,scene),vd=new B.VertexData();
     const colors=Array.from({length:positions.length/3},(_,i)=>{
-      const shade=(i<lower.length?.88:.94)+(i%3)*.025;
+      const shade=(i<8?.76:i<16?.87:.93)+(i%3)*.025;
       return [shade,shade,shade+.01,1];
     }).flat();
     Object.assign(vd,{positions,indices,uvs,normals,colors});vd.applyToMesh(shell);
-    shell.convertToFlatShadedMesh();shell.parent=yawPivot;shell.material=castArmor;shell.isPickable=false;
+    shell.convertToFlatShadedMesh();shell.parent=yawPivot;shell.material=castArmor;
+    shell.isPickable=false;shell.receiveShadows=true;
 
     const pitchPivot = new B.TransformNode(`colTurretPitch_${t.id}`, scene);
     pitchPivot.parent = yawPivot;
@@ -304,10 +366,10 @@ export function buildHeavyBattleship(scene) {
       barrel.position.z=bz;barrel.rotation.z=Math.PI*.5;bParts.push(barrel);
     }
     const hatch=B.MeshBuilder.CreateCylinder('colRoofHatch',{diameter:1.23,height:.23,tessellation:10},scene);
-    hatch.position.set(3.18,5.47,2.02);faces.push(hatch);
+    hatch.position.set(3.18,5.63,2.02);faces.push(hatch);
     const hood=B.MeshBuilder.CreateBox('colTurretRangefinder',{width:1.56,height:.64,depth:1.91},scene);
     hood.rotation.z=.23;
-    hood.position.set(1.87,5.60,-2.9);faces.push(hood);
+    hood.position.set(1.87,5.78,-2.9);faces.push(hood);
     const mantlets=B.Mesh.MergeMeshes(faces,true,true);
     mantlets.name='colTurretMantlets_'+t.id;mantlets.parent=yawPivot;
     mantlets.material=mat('HullDark');mantlets.isPickable=false;
@@ -336,11 +398,11 @@ export function buildHeavyBattleship(scene) {
   root.maxHp = 900;
   root.alive = true;
 
-  root.liftDrive=installLiftPropellers(root,[
-    {x:-60,y:-20,offset:17,radius:12,anchorY:-9,anchorZ:9},
-    {x:0,y:-22,offset:20,radius:14,anchorY:-9,anchorZ:9},
-    {x:66,y:-17,offset:16,radius:12,anchorY:-8,anchorZ:7}
-  ],{mount:mat('HullDark'),blade:mat('White')},{cowled:true});
+  root.liftDrive=installLiftPropellers(root,liftStations,{mount:shadowSteel,blade:mat('White')});
+  if(shadowGenerator)for(const mesh of root.getChildMeshes()){
+    mesh.receiveShadows=true;
+    shadowGenerator.addShadowCaster(mesh,false);
+  }
   return root;
 }
 
