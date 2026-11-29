@@ -180,7 +180,7 @@ export function buildHarbourShips(scene,shadowGenerator){
       tube(metal,[[-4.2,2.05,0],[-3.7,7.6,0],[-3.47,8.65,0]],.09);
       tube(edge,[[-3.65,7.18,-1.25],[-3.65,7.18,1.25]],.043);
     }else{
-      // Cover battens and cleats are scaled to the deck crew. The middle hold is open under the quay crane.
+      // Cover battens and cleats are scaled to the deck crew.
       for(const x of [-11.2,7.6]){
         plateHouse(hatch,x,1.84,clipped(5.54,6.1,.15),.37);
         for(let i=-3;i<=3;i++)box(metal,x+i*.78,2.245,0,.061,.095,5.42);
@@ -188,11 +188,22 @@ export function buildHarbourShips(scene,shadowGenerator){
           box(edge,x+dx,2.07,sign*2.73,.19,.16,.13);
       }
       const {min,max,halfWidth}=COASTER_HATCH;
+      root.hatchLeaves=[];
       for(const sign of [-1,1]){
         box(edge,0,2.02,sign*(halfWidth+.13),max-min+.54,.59,.26);
         box(edge,0,.76,sign*halfWidth,max-min,1.90,.13);
-        for(const x of [min-.13,max+.13])box(edge,x,2.02,0,.26,.59,2*halfWidth);
+        const hinge=new B.TransformNode('coasterHatchHinge'+sign,scene);
+        hinge.parent=root;hinge.position.set(0,2.43,sign*(halfWidth+.035));
+        const cover=B.MeshBuilder.CreateBox('coasterHatchLeaf'+sign,{width:max-min+.15,height:.20,depth:halfWidth+.012},scene);
+        cover.parent=hinge;cover.position.z=-sign*(halfWidth+.033)*.5;
+        cover.material=hatch;cover.receiveShadows=true;
+        applyCruiserDeckMaterial(cover,hatch);
+        root.hatchLeaves.push({hinge,sign});
       }
+      for(const x of [min-.13,max+.13])box(edge,x,2.02,0,.26,.59,2*halfWidth);
+      const seal=B.MeshBuilder.CreateBox('coasterSeal',{width:.48,height:.028,depth:.58},scene);
+      seal.parent=root;seal.position.set(-2.85,2.552,0);seal.material=oxide;seal.isPickable=false;
+      root.hatchSeal=seal;
       for(const x of [min-.08,max+.08])box(edge,x,.78,0,.15,1.85,2*halfWidth);
       box(edge,0,-.27,0,max-min,.14,2*halfWidth);
       for(const mastX of [-16.38,10.85]){

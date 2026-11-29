@@ -2,29 +2,34 @@ import { makeSolid } from '../collisions.js?v=mission1';
 import { installLiftPropellers } from './liftPropellers.js';
 
 // A continuous rim joins the turf to stepped, fissured rock. Both pieces go into the horizon batches.
-export function cliffMaterial(scene,granite=false){
-  const B=BABYLON,name=granite?'jointedRoseGranite':'horizonSunlitSandstone',existing=scene.getMaterialByName(name);
+export function cliffMaterial(scene,rock=false){
+  const B=BABYLON,granite=rock===true,chalk=rock==='chalk';
+  const name=chalk?'channelChalk':granite?'jointedRoseGranite':'horizonSunlitSandstone';
+  const existing=scene.getMaterialByName(name);
   if(existing)return existing;
   const mat=new B.PBRMaterial(name,scene);
-  mat.albedoTexture=new B.Texture('./assets/textures/nomad/'+(granite?'rose-granite.webp':'viaduct-rock.webp'),
+  mat.albedoTexture=new B.Texture('./assets/textures/nomad/'+(chalk?'channel-chalk.webp':granite?'rose-granite.webp':'viaduct-rock.webp'),
     scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
   mat.albedoTexture.anisotropicFilteringLevel=8;
-  mat.albedoColor=B.Color3.FromHexString(granite?'#f1e7e4':'#fff1da').toLinearSpace();
+  mat.albedoColor=B.Color3.FromHexString(chalk?'#ffffff':granite?'#f1e7e4':'#fff1da').toLinearSpace();
   mat.roughness=.98;mat.metallic=0;mat.specularIntensity=.25;return mat;
 }
 
-export function fractureGeometry(seed, radius, depth, edge, granite=false){
+export function fractureGeometry(seed, radius, depth, edge, rock=false){
+  const granite=rock===true,chalk=rock==='chalk';
   const B=BABYLON,count=edge.length,phase=seed%817*.47;
   const points=[],colors=[],uvs=[],indices=[],normals=[];
   // Use a few persistent joint sets down the entire face. Intersecting faults
   // leave long fins below the rim, deep slots and a broad off-centre foot.
-  const rings=granite ? [[1,0],[1,.045],[.96,.32],[.84,.34],[.87,.60],[.78,.84],[.58,1]] : [[1,0],[1,.045],[.99,.30],[.96,.35],[.98,.52],[.83,.80],[.65,1]];
+  const rings=chalk ? [[1,0],[1,.055],[.99,.33],[.985,.50],[.96,.64],[.89,.83],[.68,1]]
+    : granite ? [[1,0],[1,.045],[.96,.32],[.84,.34],[.87,.60],[.78,.84],[.58,1]] : [[1,0],[1,.045],[.99,.30],[.96,.35],[.98,.52],[.83,.80],[.65,1]];
   const sandstone=['#d6ae69','#ffe7af','#b47756','#ffcc77','#bc7c65','#815968'];
   const graniteTint=['#c0c2bf','#f5e6dd','#a49da9','#f0bdab','#ad8388','#777fa0'];
+  const chalkTint=['#fff5db','#fffbef','#e7e1d1','#fff6e2','#cdcccc','#9aabb1'];
   const ink=hex=>B.Color3.FromHexString(hex).toLinearSpace();
-  const pigments=(granite?graniteTint:sandstone).map(ink);
-  const jointInk=ink(granite?'#575d77':'#694f62');
-  const baseInk=ink(granite?'#676c8c':'#765167');
+  const pigments=(chalk?chalkTint:granite?graniteTint:sandstone).map(ink);
+  const jointInk=ink(chalk?'#7f8d96':granite?'#575d77':'#694f62');
+  const baseInk=ink(chalk?'#778d9c':granite?'#676c8c':'#765167');
   const section=(j,scale,t)=>{
     const [x,y,z]=edge[j%count],a=j%count*2*Math.PI/count;
     const fault=Math.abs(Math.sin(3*a+phase))+.46*Math.abs(Math.sin(7*a-phase));
@@ -33,7 +38,7 @@ export function fractureGeometry(seed, radius, depth, edge, granite=false){
     const fin=.53*Math.max(0,spur)+.36*Math.max(0,Math.cos(2*a+phase*.4));
     const brokenFoot=.11*Math.abs(Math.sin(3*a+phase))*(1-Math.max(0,spur));
     const split=Math.min(1,t*3.8);
-    const width=scale+split*(.09*fin-.31*slot)-t*.10*Math.max(0,Math.cos(a+phase));
+    const width=scale+split*(.09*fin-(chalk?.15:.31)*slot)-t*.10*Math.max(0,Math.cos(a+phase));
     const bedDip=.19*x-.12*z;
     const height=y*(1-split)+split*bedDip-depth*t*(.81+.45*fin+.06*fault-.23*slot-brokenFoot);
     return [x*width-.16*radius*t,height,z*width+.09*radius*t];
@@ -56,8 +61,15 @@ export function fractureGeometry(seed, radius, depth, edge, granite=false){
   const bottom=points.length/3,last=bottom-count-1;
   points.push(-radius*.18,-depth*.87,0);colors.push(baseInk.r,baseInk.g,baseInk.b,1);uvs.push(.5,2);
   for(let j=0;j<count;j++)indices.push(bottom,last+j,last+j+1);
+  let signedVolume=0;
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+    signedVolume+=points[a]*(points[b+1]*points[c+2]-points[b+2]*points[c+1])
+      +points[a+1]*(points[b+2]*points[c]-points[b]*points[c+2])
+      +points[a+2]*(points[b]*points[c+1]-points[b+1]*points[c]);
+  }
+  if(signedVolume>0)indices.reverse();
   B.VertexData.ComputeNormals(points,indices,normals);
-  if(normals[0]<0){indices.reverse();B.VertexData.ComputeNormals(points,indices,normals);}
   return {positions:points,indices,normals,colors,uvs};
 }
 

@@ -18,7 +18,7 @@ export class AsteroidBase {
     this.seedNum = seedNum;
     this.id = 'asteroid_base';
     this.name = 'Бродяга';
-    this.biomeLabel = 'Летучий астероид-база';
+    this.biomeLabel = 'Воздушный крейсер';
     this.radius = 15;
     this.heat = 0;
     this.integrity = 100;

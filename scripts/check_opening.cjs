@@ -8,7 +8,9 @@ async function checkOpening(page, url, screenshot) {
   await page.locator('#atlas-menu:enabled').waitFor({ timeout: 120000 });
   const start = Date.now();
   await page.locator('#start-btn').click();
+  await page.locator('#prologue-subtitle').filter({hasText:'резервный транспорт'}).waitFor({ timeout: 30000 });
   await page.locator('#prologue-title').filter({hasText:'ПЕРЕХВАТ · ЭСМИНЕЦ'}).waitFor({ timeout: 30000 });
+  await page.locator('#prologue-subtitle').filter({hasText:'вас нет в ведомости'}).waitFor({ timeout: 6000 });
   const seconds = (Date.now() - start) / 1000;
   const visible = await page.evaluate(() => {
     const scene = BABYLON.EngineStore.LastCreatedScene;
@@ -24,7 +26,7 @@ async function checkOpening(page, url, screenshot) {
   await fs.writeFile(screenshot, Buffer.from(frame.data,'base64'));
   await client.detach();
   await page.waitForFunction(() => document.getElementById('prologue').hidden && !document.body.classList.contains('in-prologue'));
-  console.log(`Intercept after ${seconds.toFixed(1)} s; control passed to pilot`);
+  console.log(`Reserve report and roster intercept after ${seconds.toFixed(1)} s; control passed to pilot`);
 }
 module.exports = { checkOpening };
 if (require.main === module) (async () => {

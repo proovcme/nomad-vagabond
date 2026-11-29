@@ -90,12 +90,13 @@ export function generateIslandGeometry(options = {}) {
       }
       h=bed*(1-blend)+Math.max(lake.level+.85,h)*blend;
     }
+    if(options.coast==='shingle')h=topY+(h-topY)*.34;
     // Crisp cliff rim edge without a saucer lip or rounded dome
     h -= smooth(0.96, 1.025, r) * 0.45;
     return r <= 1.025 ? h : topY - depth;
   };
   const contains = (x, z, margin = 0) => radial(x, z) <= 1 - margin;
-  const segments = 112, rings = 30;
+  const segments = options.coast ? 64 : 112, rings = options.coast ? 17 : 30;
   const top = { positions: [0, getHeight(0, 0), 0], indices: [], uvs: [0.5, 0.5], colors: [] };
   for (let ring = 1; ring <= rings; ring++) {
     const fraction = ring / rings;
@@ -328,10 +329,11 @@ async function bakeTerrainTexture(scene, geometry, material, millFields) {
 /** Two watertight joined surfaces, painted autumn meadow + ochre cliff. */
 export function buildGeneratedIsland(scene, options = {}) {
   const geometry = generateIslandGeometry(options);
+  const rock=options.chalk?'chalk':Boolean(options.granite);
   if(options.fractured){
     const edge=[],top=geometry.top.positions;
     for(let i=top.length-3*geometry.segments;i<top.length;i+=3)edge.push(top.slice(i,i+3));
-    geometry.rock=fractureGeometry(geometry.seed,geometry.radiusX,geometry.depth*1.37,edge,options.granite);
+    geometry.rock=fractureGeometry(geometry.seed,geometry.radiusX,geometry.depth*1.37,edge,rock);
     const vertices=geometry.rock.positions;
     for(let i=0;i<vertices.length;i++){
       const axis=i%3;
@@ -339,7 +341,7 @@ export function buildGeneratedIsland(scene, options = {}) {
       geometry.bounds.max[axis]=Math.max(geometry.bounds.max[axis],vertices[i]);
     }
   }
-  const prefix = `generatedIsland_${geometry.style}_${geometry.seed}`;
+  const prefix = options.coast ? `channelIsland_${geometry.seed}` : `generatedIsland_${geometry.style}_${geometry.seed}`;
   const topMat = createMaterial(scene, `${prefix}_terrainMat`, '#ffffff');
   if (!options.millFields && !options.lake && !(scene.getEngine() instanceof BABYLON.NullEngine)) {
     const paint = geometry.style === 'forest' ? '#707c4e' : '#746658';
@@ -352,7 +354,25 @@ export function buildGeneratedIsland(scene, options = {}) {
     paintMillFields(ctx,256,geometry);
     preview.update(false);topMat.albedoTexture=preview;
   }
-  const rockMat = options.fractured ? cliffMaterial(scene,options.granite) : createMaterial(scene, `${prefix}_rockMat`, '#f5efe6');
+  if(options.coast){
+    topMat.albedoColor.set(1,1,1);
+    const colours={
+      downs:['#678343','#a1a964','#e3d4b0'],
+      shingle:['#9f8c6c','#cab691','#ded1b2'],
+      heath:['#596146','#8b784f','#ad9c8b'],
+      fields:['#627642','#d4a555','#c7b77e'],
+    }[options.coast].map(hex=>BABYLON.Color3.FromHexString(hex).toLinearSpace());
+    const {positions,colors}=geometry.top;
+    for(let i=0,j=0;i<positions.length;i+=3,j+=4){
+      const [x,z]=[positions[i],positions[i+2]];
+      const rolling=.50+.29*Math.sin(x*.081+z*.030)+.19*Math.cos(z*.12-x*.024);
+      const crown=BABYLON.Color3.Lerp(colours[0],colours[1],rolling);
+      const edge=smooth(.80,1,Math.hypot(x/geometry.radiusX,z/geometry.radiusZ))*.84;
+      const tone=BABYLON.Color3.Lerp(crown,colours[2],edge);
+      colors[j]=tone.r;colors[j+1]=tone.g;colors[j+2]=tone.b;
+    }
+  }
+  const rockMat = options.fractured ? cliffMaterial(scene,rock) : createMaterial(scene, `${prefix}_rockMat`, '#f5efe6');
   if (!options.fractured && scene.getEngine().constructor.name !== 'NullEngine') {
     const texture = new BABYLON.Texture('./assets/benchmark/textures/aerial_rocks_02/Diffuse.jpg', scene);
     texture.anisotropicFilteringLevel = 8;
@@ -374,7 +394,7 @@ export function buildGeneratedIsland(scene, options = {}) {
     topMat.albedoTexture=new BABYLON.Texture('./assets/textures/nomad/woodland-floor.webp',scene);
     topMat.albedoTexture.uScale=topMat.albedoTexture.vScale=2.6;
   }
-  const readyPromise = options.lake ? Promise.resolve() : bakeTerrainTexture(scene, geometry, topMat, options.millFields).catch(error => console.warn('Terrain texture bake unavailable; keeping vertex-painted PBR terrain.', error));
+  const readyPromise = options.lake || options.coast ? Promise.resolve() : bakeTerrainTexture(scene, geometry, topMat, options.millFields).catch(error => console.warn('Terrain texture bake unavailable; keeping vertex-painted PBR terrain.', error));
   return {terrain:meshes[0], rock:meshes[1], getHeight:geometry.getHeight, contains:geometry.contains, bounds:geometry.bounds,
     readyPromise, seed:geometry.seed, geometry,
     diagnostics:{meshes:2, triangles:(geometry.top.indices.length+geometry.rock.indices.length)/3, vertices:(geometry.top.positions.length+geometry.rock.positions.length)/3, textureSources:3},

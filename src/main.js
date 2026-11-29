@@ -3,6 +3,7 @@ import {buildPursuitDestroyer} from './props/pursuitDestroyer.js';
 import { FogPassage } from './levels/fogPassage.js';
 import { DoverConvoyMission } from './levels/doverConvoy.js';
 import { RADIO_CUES, CALLSIGNS } from './levels/passageRadio.js';
+import { PORT_RADIO } from './content/fairway.js';
 import { BakedLighting } from './bakedLighting.js?v=mission1';
 import { HangarFleet } from './hangarFleet.js?v=mission1';
 import { AircraftJobs } from './aircraftJobs.js?v=mission1';
@@ -377,7 +378,7 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
       ship.velocity.copyFrom(fwd.scale(30));
       controlMode = 'aircraft';
       ui.setMode('aircraft');
-      prologue = new Prologue(camera, ship, asteroidBase, demoState.passage);
+      prologue = new Prologue(camera, ship, asteroidBase, demoState.passage, passageRadio);
     }
   }
 
@@ -591,13 +592,28 @@ if (shotMode && worldMode === 'sky') {
     ship.group.rotationQuaternion=BABYLON.Quaternion.RotationYawPitchRoll(-.35,.04,.13);
     camera.position.copyFrom(ship.group.position).addInPlaceFromFloats(16,7,-7);
     camera.setTarget(ship.group.position.add(new BABYLON.Vector3(0,1.1,0)));camera.fov=.85;
-  } else if(shotMode==='arch_east_quay'||shotMode==='arch_west_quay'){
+  } else if(shotMode==='arch_channel'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    const east=shotMode==='arch_east_quay',line=world.airLine;
-    world.simTime=east?104:14;line.update(world.simTime);
+    const style=urlParams.get('shore');
+    const view=style==='chalk'?[[.235,50.51],150,[.235,50.737],75]:
+      style==='normandy'?[[.17,49.94],164,[.205,49.706],80]:[[-2.60,50.05],690,[-.15,50.34],55];
+    const [x,z]=world.channel.toWorld(view[0]),[tx,tz]=world.channel.toWorld(view[2]);
+    camera.position.set(x,view[1],z);camera.setTarget(new BABYLON.Vector3(tx,view[3],tz));camera.fov=style?.86:1.10;
+    if(!style)world.distanceHaze=scene.fogDensity=.00020;
+  } else if(shotMode==='arch_wrecks'){
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const hull=world.channel.wrecks[urlParams.has('drift')?'drifting':'grounded'][0];
+    const matrix=hull.computeWorldMatrix(true);
+    camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(40,19,-29),matrix));
+    camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-1,.3,0),matrix));camera.fov=.86;
+  } else if(['arch_east_quay','arch_west_quay','arch_port_inspection'].includes(shotMode)){
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const inspect=shotMode==='arch_port_inspection',east=shotMode!=='arch_west_quay',line=world.airLine;
+    world.simTime=inspect?92:east?122:14;line.update(world.simTime);
     const dock=line.quays[Number(east)].root.computeWorldMatrix(true);
-    camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-101,26,-43),dock));
-    camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-39,4,2),dock));camera.fov=.86;
+    const cameraLocal=inspect?[-76,13,-25]:[-101,26,-43];
+    camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(BABYLON.Vector3.FromArray(cameraLocal),dock));
+    camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(inspect?-47:-39,inspect?6:4,inspect?-5:2),dock));camera.fov=.86;
   } else if(['arch_carrier','arch_torpedo_boat','arch_colossus','arch_destroyer','arch_grain_tender'].includes(shotMode)){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,small=shotMode==='arch_torpedo_boat',tender=shotMode==='arch_grain_tender';
@@ -1155,6 +1171,8 @@ if (shotMode && urlParams.get('hud') === '0') {
 async function startRun(seedStr, { skipPrologue = false, fastStream = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
   const generation = ++runGeneration;
   audio.init();
+  audio.preloadPassageClips(skipPrologue?[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]:
+    [RADIO_CUES.reserve.clip,RADIO_CUES.chase.clip,RADIO_CUES.escape.clip]);
   initWorld(seedStr,{fogMission:!skipPrologue,levelId});
   menuOverlay.style.display = 'none';
   defeatModal.style.display = 'none';
@@ -1179,7 +1197,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, lev
   ship.keys = {};
   gameState = 'playing';
   ui.showHUD(!prologue || skipPrologue);
-  if (prologue && !skipPrologue) {prologue.frame(0);if(demoState.passage)passageRadio('chase');}
+  if (prologue && !skipPrologue) prologue.frame(0);
 }
 
 function finishPrologue() {
@@ -1231,7 +1249,7 @@ function openDeviceModal(tabName = 'map', returnState = 'playing') {
   modalReturnState = returnState;
   gameState = 'map';
   ui.showHUD(false);
-  if (world && ship) ui.renderChart(world, ship, asteroidBase);
+  if (world && ship) ui.renderChart(world, ship, asteroidBase, demoState?.freeFlight ? null : demoState?.passage);
   switchDeviceTab(tabName);
   mapModal.style.display = 'flex';
 }
@@ -2504,7 +2522,7 @@ function passageRadio(id) {
 function updateFogMission(dt) {
   const mission=demoState.passage,stage=demoState.stage;
   if(stage==='intro_cutscene')return;
-  if(!['fog_salvo','mission_complete'].includes(stage)){
+  if(!mission.entryCleared && !['fog_salvo','mission_complete'].includes(stage)){
     mission.pursue(dt,ship,asteroidBase,controlMode==='aircraft',spawnDemoExplosion,()=>{
       ship.hull=Math.max(0,ship.hull-12);ship.recoilShake=.45;audio.playExplosion(.65);
       ui.showToast('Осколки у крыла! Увеличьте тягу и смените курс.',2700);checkWinLose();
@@ -2936,11 +2954,12 @@ engine.runRenderLoop(() => {
     };
     if (world.airLine && !world.airLine.onRadio) {
       world.airLine.onRadio = (speaker, callsign, text, clip) => {
-        const quietPassage = demoState?.passage && ['fog_search', 'approach'].includes(demoState.stage);
+        const quietPassage = demoState?.passage && ['fog_search', 'approach'].includes(demoState.stage) &&
+          world.airLine.fields.ports.some(port=>BABYLON.Vector3.DistanceSquared(port,ship.group.position)<850*850);
         if (freezeCameraForShot || !(demoState?.freeFlight || quietPassage || demoState?.stage === 'mission_complete')) return;
         if (document.getElementById('radio-dialogue-box')?.style.display === 'flex') return;
         ui.showRadio(speaker, text, 4600, callsign);
-        audio.playPassageRadio(clip);
+        if(clip)audio.playPassageRadio(clip);
       };
     }
     world.update(

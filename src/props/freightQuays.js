@@ -1,8 +1,10 @@
 import { makeSolid } from '../collisions.js?v=mission1';
+import { coasterVisit, coasterVisitAt, FAIRWAY, PORT_RADIO } from '../content/fairway.js';
 
 // Negative local X points out across the apron; local Z runs along the berth.
-const BERTH_X=-56, QUAY_X=-39, LEG=90, DWELL=22;
+const BERTH_X=-56, QUAY_X=-39, DWELL=22;
 const smooth=t=>t*t*(3-2*t);
+const clamp01=t=>Math.max(0,Math.min(1,t));
 
 export function paintTerminalConcrete(scene) {
   const B=BABYLON, side=512;
@@ -55,6 +57,13 @@ export function buildFreightQuays(scene,fields,materials){
   masonry.albedoTexture.uScale=2;masonry.albedoTexture.vScale=2;
   masonry.roughness=.93;masonry.metallic=.03;
   dockMaterials.set('dockBrick',masonry);
+  const lenses=['#428b70','#d85538'].map((hex,i)=>{
+    const lamp=new B.StandardMaterial('quaySignalLens'+i,scene);
+    lamp.diffuseColor=B.Color3.Black();
+    lamp.emissiveColor=B.Color3.FromHexString(hex);
+    lamp.disableLighting=true;
+    return lamp;
+  });
   return fields.ports.map((port,index)=>{
     const root=new B.TransformNode(index?'eastFlourQuay':'westEngineeringQuay',scene);
     root.position.copyFrom(port);root.rotation.y=Math.atan2(fields.axis.x,fields.axis.z);
@@ -142,6 +151,8 @@ export function buildFreightQuays(scene,fields,materials){
     for(const x of [-57,-50,-44,-35])beam('blue',[x,11,-2.2],[x,11,2.2],.34);
     box('ivory',-43,10,-3.45,2.8,2.4,2.15);
     box('glass',-44.44,10.35,-3.45,.16,1.2,1.75);
+    drum('blue',-47,3.6,-7.5,.24,.37,7.2);
+    drum('ochre',-47,7.0,-7.5,.8,1,.42);
     for(const [ink,parts] of batches){
       const mesh=B.Mesh.MergeMeshes(parts,true,true);mesh.name=root.name+'_'+ink;mesh.material=dockMaterials.get(ink);
       mesh.parent=root;mesh.receiveShadows=true;mesh.isPickable=false;
@@ -151,42 +162,73 @@ export function buildFreightQuays(scene,fields,materials){
     const trolley=moving('craneTrolley',B.MeshBuilder.CreateBox('trolley',{width:2.1,height:.75,depth:4.65},scene),'red');
     const cable=moving('hoistCable',B.MeshBuilder.CreateCylinder('wire',{diameter:.14,height:1,tessellation:6},scene),'blue');
     const sling=moving('freightSling',B.MeshBuilder.CreateBox('crate',{width:2.6,height:1.8,depth:2.2},scene),'ochre');
+    const signal=new B.TransformNode('quaySignalArm'+index,scene);
+    signal.parent=root;signal.position.set(-47,6.35,-7.5);
+    const arm=moving('semaphoreArm',B.MeshBuilder.CreateBox('signalBoard',{width:.30,height:.78,depth:2.65},scene),'red');
+    arm.parent=signal;arm.position.z=1.35;
+    const lamp=moving('semaphoreLamp',B.MeshBuilder.CreateSphere('signalLens',{diameter:.58,segments:8},scene),'ochre');
+    lamp.parent=signal;lamp.position.z=2.45;lamp.material=lenses[0];
     const berth=port.add(fields.side.scale(BERTH_X));berth.y-=1.65;
-    return {root,berth,trolley,cable,sling};
+    return {root,berth,trolley,cable,sling,signal,lamp,lenses};
   });
 }
 
 export function updateFreightQuays(line,time){
-  const {quays,ledger}=line,leg=Math.floor(time/LEG),local=time-leg*LEG,origin=leg%2;
+  const {quays,ledger}=line;
+  const visit=coasterVisitAt(time),origin=visit.port;
+  const local=time-visit.start,work=local-visit.inspection;
+  const inspecting=work<0,alongside=time<visit.departure;
+  const mode=inspecting?'inspection':alongside?'handling':'enroute';
+  const status=line.freightStatus??={};
+  Object.assign(status,{port:origin,mode,remaining:Math.max(0,Math.ceil(visit.inspection-local))});
   const previous=line.freightClock??-1;
-  for(let n=Math.max(0,Math.floor(previous/LEG));n<=leg;n++){
-    const east=Boolean(n%2);
-    if(previous<n*LEG && n*LEG<=time)line.arrivalLots=ledger.shipCargo.lots;
-    if(previous<n*LEG+8 && n*LEG+8<=time)ledger.unload(east,'shipCargo');
-    if(previous<n*LEG+11 && n*LEG+11<=time)ledger.load(east,'shipCargo');
+  const crossed=at=>previous<at && at<=time;
+  const announce=(at,cue)=>{
+    if(crossed(at) && time-at<5)line.onRadio?.('dispatcher',FAIRWAY.ports[1],cue.text,cue.clip);
+  };
+  for(let n=coasterVisitAt(Math.max(0,previous)).index;n<=visit.index;n++){
+    const scheduled=coasterVisit(n),east=Boolean(scheduled.port);
+    const workStart=scheduled.start+scheduled.inspection;
+    if(crossed(scheduled.start))line.arrivalLots=ledger.shipCargo.lots;
+    if(scheduled.inspection){
+      announce(scheduled.start,PORT_RADIO.hold);
+      announce(workStart,PORT_RADIO.release);
+    }
+    if(crossed(workStart+8))ledger.unload(east,'shipCargo');
+    if(crossed(workStart+11))ledger.load(east,'shipCargo');
   }
   line.freightClock=time;
-  const u=Math.max(0,(local-DWELL)/(LEG-DWELL)),s=smooth(u);
+  const u=Math.max(0,(time-visit.departure)/(visit.next-visit.departure)),s=smooth(u);
   const vessel=line.harbourShips[0],side=line.fields.side;
+  const opening=smooth(clamp01(work/1.6))*(1-smooth(clamp01((work-20)/2)));
+  for(const {hinge,sign} of vessel.hatchLeaves||[])hinge.rotation.x=sign*opening*1.36;
+  if(vessel.hatchSeal && vessel.hatchSeal.isEnabled()!==inspecting)vessel.hatchSeal.setEnabled(inspecting);
   BABYLON.Vector3.LerpToRef(quays[origin].berth,quays[1-origin].berth,s,vessel.position);
   // Turn outboard in the approach basin, then ease sideways against the quay.
   vessel.position.addInPlace(side.scale(-32*Math.sin(Math.PI*s)**2));
   const yaw=Math.atan2(line.fields.axis.z,-line.fields.axis.x);
-  vessel.rotation.y=yaw+Math.PI*(leg+smooth(Math.max(0,Math.min(1,(s-.35)/.30))));
+  vessel.rotation.y=yaw+Math.PI*(visit.index+smooth(Math.max(0,Math.min(1,(s-.35)/.30))));
   for(const [i,q] of quays.entries()){
-    const servicing=i===origin&&local<DWELL,unloading=local<10;
-    const progress=unloading?Math.min(1,local/8):Math.min(1,Math.max(0,(local-11)/9));
+    const held=i===origin&&inspecting;
+    if(q.signal){
+      q.signal.rotation.x+=( (held?0:-1.13)-q.signal.rotation.x)*.08;
+      const lens=q.lenses[Number(held)];
+      if(q.lamp.material!==lens)q.lamp.material=lens;
+    }
+    const servicing=i===origin&&alongside&&!held,unloading=work<10;
+    const progress=unloading?clamp01((work-1.6)/6.4):clamp01((work-11)/9);
     const from=unloading?BERTH_X:QUAY_X,to=unloading?QUAY_X:BERTH_X;
-    const waitingAtBerth=i!==origin && local>LEG-8;
-    let x=QUAY_X;
+    const approach=1-(visit.next-time)/8;
+    const waitingAtBerth=i!==origin && approach>0;
+    let x=held?BERTH_X:QUAY_X;
     if(servicing)x=from+(to-from)*smooth(progress);
-    if(servicing && local>20)x=BERTH_X+(QUAY_X-BERTH_X)*smooth((local-20)/2);
-    if(waitingAtBerth)x=QUAY_X+(BERTH_X-QUAY_X)*smooth((local-LEG+8)/8);
+    if(servicing && work>DWELL-2)x=BERTH_X+(QUAY_X-BERTH_X)*smooth((work-DWELL+2)/2);
+    if(waitingAtBerth)x=QUAY_X+(BERTH_X-QUAY_X)*smooth(approach);
     const aboveDeck=2.7,travel=servicing?Math.sin(Math.PI*progress):0;
-    let bottom=8;
+    let bottom=held?aboveDeck:8;
     if(servicing)bottom=aboveDeck+6*travel;
-    if(servicing && local>20)bottom=aboveDeck+(8-aboveDeck)*smooth((local-20)/2);
-    if(waitingAtBerth)bottom=8-(8-aboveDeck)*smooth((local-LEG+8)/8);
+    if(servicing && work>DWELL-2)bottom=aboveDeck+(8-aboveDeck)*smooth((work-DWELL+2)/2);
+    if(waitingAtBerth)bottom=8-(8-aboveDeck)*smooth(approach);
     q.trolley.position.set(x,11.65,0);
     q.cable.position.set(x,(11.3+bottom)/2,0);q.cable.scaling.y=11.3-bottom;
     q.sling.position.set(x,bottom-.8,0);

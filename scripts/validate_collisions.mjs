@@ -204,6 +204,21 @@ if(process.argv.includes('--hangar')) {
     }
     return {galleries:2,stationaryColliders:2};
   });
+  check('The two Channel shores and their shipwrecks have continuous solid geometry',()=>{
+    const {headlands,wrecks,coasts,toWorld}=world.channel;
+    assert.deepEqual(headlands.reduce((count,island)=>(count[island.shore]++,count),[0,0]),[3,4]);
+    assert(coasts.every(coast=>coast.length>30));
+    const [x,z]=toWorld([1.313,51.125]),dock=world.industrialIsland.group.position;
+    assert(Math.hypot(dock.x-x,dock.z-z)<.05);
+    for(const island of headlands)assert(island.generated.terrain.checkCollisions&&island.generated.rock.checkCollisions);
+    for(const wreck of [...wrecks.grounded,...wrecks.drifting]){
+      assert(wreck.getChildMeshes().some(mesh=>mesh.name.endsWith('Hull')&&mesh.checkCollisions));
+      assert(wreck.getChildMeshes().some(mesh=>mesh.name.endsWith('ExposedFrames')&&mesh.checkCollisions));
+    }
+    for(const wreck of wrecks.drifting)assert(world.flightRoutes.terrain.some(obstacle=>obstacle.name===wreck.name));
+    for(const wreck of wrecks.grounded)assert(wreck.parent.name.startsWith('channelHeadland'));
+    return {shores:2,headlands:headlands.length,grounded:wrecks.grounded.length,drifting:wrecks.drifting.length};
+  });
   check('Airborne hull, propellers and headland colliders exist in the actual world',()=>{
     const carrierShips=world.airLine.carrierGroup.ships;
     const civilShips=world.airLine.harbourShips;

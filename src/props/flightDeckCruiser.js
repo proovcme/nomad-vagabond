@@ -137,7 +137,7 @@ function createNavalHullTextures(scene, deck = false) {
   return { albedo, normal, surface };
 }
 
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false } = {}) {
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
@@ -159,11 +159,12 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
       [s.yKeel + .75, s.halfBeamKeel * .69],
     ];
     const section = [...side, [s.yKeel, 0], ...side.slice().reverse().map(([y,z]) => [y,-z])];
-    const pts = section.map(([y,z]) => {
+    const pts = section.map(([y,z],j) => {
       const depth = (s.yTop - y) / (s.yTop - s.yKeel);
       const rake = i === 0 ? bowRake * depth : 0;
       const stern = decorate && i === stations.length - 1 ? 6.4 * depth : 0;
-      return [s.x + rake - stern, y, z];
+      const tear=brokenStern&&i===stations.length-1 ? 1.35*Math.sin(j*2.41)+.56*Math.cos(j*1.7) : 0;
+      return [s.x + rake - stern + tear, y, z];
     });
     for (let j = 0; j < ringPts; j++) {
       positions.push(pts[j][0], pts[j][1], pts[j][2]);
@@ -217,6 +218,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
 
   // End seals share the skin's section edges and carry the same lower belt.
   for (const end of [0, stations.length - 1]) {
+    if(brokenStern&&end===stations.length-1)continue;
     const station = stations[end];
     const row = end * ringPts;
     const center = positions.length / 3;

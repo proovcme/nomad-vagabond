@@ -6,6 +6,10 @@ globalThis.BABYLON=require('../vendor/babylon.js');
 const {Vector3}=BABYLON;
 const {updateShuttle}=await import('../src/props/airfields.js');
 const {baggageTransfer}=await import('../src/props/airfieldBaggage.js');
+const {FAIRWAY,listedForPassage,coasterVisit,coasterVisitAt,PORT_RADIO}=await import('../src/content/fairway.js');
+assert(listedForPassage(FAIRWAY.service.callsign));
+assert(!listedForPassage(FAIRWAY.reserve.callsign));
+assert(listedForPassage(FAIRWAY.reserve.callsign,true));
 const node=()=>({position:Vector3.Zero(),rotation:Vector3.Zero()});
 const person=duty=>({
   root:node(),torso:node(),neck:node(),duty,legs:[],phase:0,seated:duty==='driver',
@@ -47,8 +51,16 @@ for(const outbound of [false,true])for(let t=0;t<15.9;t+=.025){
   assert(Vector3.Distance(Vector3.FromArray(a.case),Vector3.FromArray(b.case))<.07,'the same case travels continuously');
 }
 assert.equal(calls.length,8);
-assert.deepEqual(calls.filter(c=>c.clip==='civil-cleared').map(c=>c.who),['Восточный аэродром','Западный аэродром']);
+assert.deepEqual(calls.filter(c=>c.clip==='civil-cleared').map(c=>c.who),['Аэродром Булони','Дуврский аэродром']);
 for(const {clip} of calls)assert.ok(readFileSync(new URL('../assets/audio/fog-passage/'+clip+'.mp3',import.meta.url)).length>1500);
+line.shuttleGrounded=true;
+updateShuttle(line,137);
+const parkedPosition=root.position.clone();
+updateShuttle(line,205);
+assert(root.position.equals(parkedPosition));
+assert.equal(line.planes[1].hubs[0].rotation.z,0);
+assert.equal(calls.length,8,'the cancelled flight neither moves nor requests clearance');
+line.shuttleGrounded=false;
 console.log('PASS outbound and return landing, ground handling, continuous positions and eight radio cues');
 const {PortLedger}=await import('../src/portLedger.js');
 const ledger=new PortLedger();
@@ -65,18 +77,45 @@ ledger.loadAirship();assert(ledger.issueKit() && ledger.issueKit() && !ledger.is
 console.log('PASS production, freight exchange and finite player supplies');
 
 const {updateFreightQuays}=await import('../src/props/freightQuays.js');
-const quay=z=>({berth:new Vector3(0,3,z),trolley:node(),cable:{...node(),scaling:Vector3.One()},sling:{...node(),setEnabled(enabled){this.enabled=enabled;}}});
-const freighter={ledger:new PortLedger(),fields:line.fields,harbourShips:[node()],quays:[quay(0),quay(600)]};
-for(let t=0;t<=189;t++){
+const quay=z=>({berth:new Vector3(0,3,z),trolley:node(),cable:{...node(),scaling:Vector3.One()},
+  sling:{...node(),setEnabled(enabled){this.enabled=enabled;}}, signal:node(), lamp:{}, lenses:['open','inspect']});
+const portCalls=[];
+const freighter={ledger:new PortLedger(),fields:line.fields,harbourShips:[node()],quays:[quay(0),quay(600)],
+  onRadio:(_speaker,who,text,clip)=>portCalls.push({who,text,clip})};
+const coaster=freighter.harbourShips[0];
+coaster.hatchLeaves=[{hinge:node(),sign:-1},{hinge:node(),sign:1}];
+coaster.hatchSeal={active:false,isEnabled(){return this.active;},setEnabled(value){this.active=value;}};
+const east=coasterVisit(1),west=coasterVisit(2);
+for(let t=0;t<=west.start+9;t++){
   updateFreightQuays(freighter,t);
-  if(t===14||t===104){
-    const i=Number(t===104);
+  if(t===14||t===east.start+east.inspection+14){
+    const i=Number(t>14);
     assert(freighter.harbourShips[0].position.equals(freighter.quays[i].berth));
     assert(freighter.quays[i].sling.enabled);
   }
-  if(t===99)assert.equal(freighter.ledger.millParts,7);
+  if(t>=east.start && t<east.start+east.inspection){
+    assert(freighter.harbourShips[0].position.equals(freighter.quays[1].berth),'hold the vessel alongside through inspection');
+    assert.equal(freighter.freightStatus.mode,'inspection');
+    assert.equal(freighter.quays[1].lamp.material,'inspect');
+    assert(coaster.hatchSeal.active);
+    assert(coaster.hatchLeaves.every(({hinge})=>hinge.rotation.x===0));
+    assert(!freighter.quays[1].sling.enabled,'crew leaves the sling idle while the cargo is sealed');
+    assert.equal(freighter.ledger.shipCargo.kind,'spares');
+    assert.equal(freighter.ledger.millParts,4,'cargo has not been released to the mill');
+  }
+  if(t===east.start+east.inspection+9){
+    assert.equal(freighter.ledger.millParts,7);
+    assert.equal(freighter.quays[1].lamp.material,'open');
+    assert(!coaster.hatchSeal.active);
+    assert(coaster.hatchLeaves.every(({hinge,sign})=>hinge.rotation.x*sign>1));
+    assert.equal(freighter.freightStatus.mode,'handling');
+  }
 }
 assert.equal(freighter.ledger.portFlour,3);
-updateFreightQuays(freighter,189);
+updateFreightQuays(freighter,west.start+9);
 assert.equal(freighter.ledger.portFlour,3,'no duplicate unload');
-console.log('PASS coaster docks, exchanges physical consignments at both quays and leaves the airway cargo intact');
+assert.deepEqual(portCalls.map(({clip})=>clip),[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]);
+for(const {clip} of portCalls)assert.ok(readFileSync(new URL('../assets/audio/fog-passage/'+clip+'.mp3',import.meta.url)).length>1500);
+assert.equal(coasterVisitAt(east.departure).index,1);
+assert.equal(coasterVisitAt(west.start).index,2);
+console.log('PASS inspection holds cargo and crane, changes berth signal, and delays delivery without affecting the air service');

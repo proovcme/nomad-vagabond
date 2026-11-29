@@ -1,6 +1,7 @@
 import { buildPursuitDestroyer } from '../props/pursuitDestroyer.js';
 import { aimShipFlak } from '../props/navalFittings.js';
 import production from '../content/passage.js';
+import { FAIRWAY, listedForPassage } from '../content/fairway.js';
 const effects=Object.fromEntries(production.effects.map(effect=>[effect.id,effect.scale]));
 
 export class FogPassage {
@@ -9,12 +10,14 @@ export class FogPassage {
     this.fixes=production.route.map(({position,name,hint,cue})=>({position:origin.add(B.Vector3.FromArray(position)),name,hint,cue}));
     this.start=origin.add(new B.Vector3(3590,108,-165));
     this.index=0;
+    this.entryCleared=listedForPassage(FAIRWAY.reserve.callsign);
+    if(world.airLine)world.airLine.shuttleGrounded=true;
     base.missionBatteryControlled=true;
     this.restY=origin.y;
     this.liftTime=0;
     scene.fogMode=B.Scene.FOGMODE_EXP2;
     scene.fogColor=B.Color3.FromHexString('#d6cfc0');
-    scene.fogDensity=.00095;
+    world.distanceHaze=scene.fogDensity=.00095;
     // Hide ultra-far horizon silhouettes inside Fog Passage so they never appear as flat grey paper cutouts against the sky
     for (const m of scene.meshes) {
       if (/^horizonEurope/i.test(m.name)) m.setEnabled(false);

@@ -1,5 +1,6 @@
 import { drawAirChart } from './airChart.js';
 import { UPGRADE_CATALOG } from './world.js?v=mission1';
+import { FAIRWAY, listedForPassage } from './content/fairway.js';
 
 /** Physical inputs only: no fabricated RPM or instrument-only simulation. */
 export function aircraftInstrumentValues(speedMetresPerSecond, altitudeMetres, throttle) {
@@ -282,7 +283,11 @@ export class GameUI {
         fwdX = f.x;
         fwdZ = f.z;
       }
-      const yawDeg = (((Math.round((Math.atan2(fwdX, fwdZ) * 180) / Math.PI) % 360) + 360) % 360);
+      const bearing=(x,z)=>{
+        if(world.channel)[x,z]=world.channel.toChart(x,z);
+        return (Math.atan2(x,z)*180/Math.PI+360)%360;
+      };
+      const yawDeg=Math.round(bearing(fwdX,fwdZ))%360;
       const dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
       const card = (d) => {
         const w = ((Math.round(d) % 360) + 360) % 360;
@@ -320,7 +325,7 @@ export class GameUI {
       }
       if (this.navTargetMarker && tgtPos) {
         const toT = tgtPos.subtract(refPos);
-        const tgtDeg = ((Math.atan2(toT.x, toT.z) * 180) / Math.PI + 360) % 360;
+        const tgtDeg = bearing(toT.x,toT.z);
         let rel = tgtDeg - yawDeg;
         if (rel > 180) rel -= 360;
         if (rel < -180) rel += 360;
@@ -413,7 +418,7 @@ export class GameUI {
     }
   }
 
-  renderChart(world, ship, asteroidBase = null) {
+  renderChart(world, ship, asteroidBase = null, passage = null) {
     this.mapStarInfo.textContent = `${world.starType?.name || 'Небесный архипелаг'} • ${world.seedStr}`;
 
     if(!world.isSkyWorld){this.chartCanvas.width=560;this.chartCanvas.height=390;}
@@ -438,15 +443,30 @@ export class GameUI {
 
     if (world.isSkyWorld) {
       drawAirChart(this.chartCanvas,world,ship,asteroidBase);
-      this.mapStarInfo.textContent='НЕБЕСНЫЙ АРХИПЕЛАГ · '+world.seedStr;
+      this.mapStarInfo.textContent=world.channel?'ЛА-МАНШ · ДУВР — БУЛОНЬ':'НЕБЕСНЫЙ АРХИПЕЛАГ · '+world.seedStr;
       this.systemLog.replaceChildren();
       if(world.airLine){
-        const {ledger}=world.airLine;
+        const {ledger,freightStatus}=world.airLine;
+        const {service,reserve}=FAIRWAY;
+        const roster=document.createElement('details');roster.open=true;roster.className='log-entry';
+        const rosterTitle=document.createElement('summary');rosterTitle.textContent='Ведомость фарватера';roster.append(rosterTitle);
+        const permit=listedForPassage(service.callsign)?'допуск по расписанию':'ожидает допуска';
+        const rosterRows=[
+          `Рейс № ${service.number} · «${service.callsign}» · ${permit}${world.airLine.shuttleGrounded?' · вылет задержан':''}`,
+          FAIRWAY.rules,
+        ];
+        if(passage)rosterRows.splice(1,0,`Ваш борт · «${reserve.callsign}» · ${passage.entryCleared?'допущен':'нет допуска'}`);
+        for(const text of rosterRows){const row=document.createElement('div');row.textContent=text;roster.append(row);}
+        this.systemLog.append(roster);
         const freight=document.createElement('details');freight.open=true;freight.className='log-entry';
         const title=document.createElement('summary');title.textContent='Портовая ведомость';freight.append(title);
+        const port=FAIRWAY.ports[freightStatus.port];
+        const berthText=freightStatus.mode==='inspection'?`${port} · досмотр · ещё ${freightStatus.remaining} с`:
+          freightStatus.mode==='handling'?`${port} · грузовые работы`:`Сухогруз на переходе · следующий порт — ${FAIRWAY.ports[1-freightStatus.port]}`;
         for(const text of [
+          berthText,
           'Мельница · зерно '+ledger.grain+' · мука '+ledger.flour+' · запчасти '+ledger.millParts,
-          'Западный порт · мука '+ledger.portFlour+' · запчасти '+ledger.spares+' · ремкомплекты '+ledger.kits,
+          FAIRWAY.ports[0]+' · мука '+ledger.portFlour+' · запчасти '+ledger.spares+' · ремкомплекты '+ledger.kits,
           '«Ласточка» · '+ledger.manifest,
           'Каботажный сухогруз · '+ledger.describeHold(ledger.shipCargo),
           '«Альбатрос» · ремкомплекты на борту '+ledger.airshipKits,

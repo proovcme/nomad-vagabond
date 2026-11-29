@@ -148,7 +148,7 @@ const reference=B.MeshBuilder.CreateBox('nativeReference',{},scene);assert.equal
 reference.flipFaces(false);assert(orientation(reference).wrong>0,'synthetic inversion caught');reference.dispose();
 for(const mesh of targets.filter(m=>/^generatedIsland_|vagabondUnifiedRockShell/.test(m.name))){assert.equal(mesh.sideOrientation,reference.sideOrientation,'native front-face state');const result=orientation(mesh);assert(result.wrongAreaFraction<.005,JSON.stringify(result));winding.push(result);}
 for(const island of [...world.islands.map(i=>i.generated).filter(Boolean),...world.landmarks.halves]){
- const a=orientation(island.terrain),b=orientation(island.rock);assert(a.signedVolume+b.signedVolume<0,'closed island has native Babylon clockwise volume');
+ const a=orientation(island.terrain),b=orientation(island.rock);assert(a.signedVolume+b.signedVolume<0,island.rock.name+' closed island has native Babylon clockwise volume');
  const normals=island.terrain.getVerticesData('normal');assert(normals[1]>0,'top physical normal points upward');
 }
 // Empty hemisphere and a physically closed box differentiate genuine traced occlusion.

@@ -1,3 +1,5 @@
+import { FAIRWAY } from './fairway.js';
+
 export default {
   "version": 1,
   "story": [
@@ -30,11 +32,18 @@ export default {
   ],
   "radio": [
     {
+      "id": "reserve",
+      "speaker": "pilot",
+      "text": `Дозор, резервный транспорт. «${FAIRWAY.service.callsign}» осталась на земле.`,
+      "clip": "reserve",
+      "recordedText": "Дозор, резервный транспорт. «Ласточка» осталась на земле."
+    },
+    {
       "id": "chase",
       "speaker": "enemy",
-      "text": "Транспорт, заглушите двигатель. Последнее предупреждение.",
-      "clip": "chase",
-      "recordedText": "Транспорт, заглушите двигатель. Последнее предупреждение."
+      "text": `${FAIRWAY.reserve.callsign}, вас нет в ведомости. Садитесь для проверки.`,
+      "clip": "intercept-roster",
+      "recordedText": "Резервный, вас нет в ведомости. Садитесь для проверки."
     },
     {
       "id": "escape",
@@ -111,7 +120,7 @@ export default {
     {
       "id": "transport",
       "target": "plane",
-      "seconds": 3.5,
+      "seconds": 3.25,
       "fromPos": [
         30,
         18,
@@ -135,7 +144,7 @@ export default {
     {
       "id": "cockpit",
       "target": "plane",
-      "seconds": 3.5,
+      "seconds": 3.75,
       "fromPos": [
         -4,
         15,
@@ -153,8 +162,9 @@ export default {
       ],
       "fov": 0.82,
       "endFov": 0.82,
-      "title": "142.8 · КАПИТАН",
-      "subtitle": "Эсминец медленнее нас. В тумане можно оторваться."
+      "title": "142.8 · РЕЗЕРВНЫЙ БОРТ",
+      "subtitle": "",
+      "radio": "reserve"
     },
     {
       "id": "intercept",
@@ -178,7 +188,8 @@ export default {
       "fov": 0.86,
       "endFov": 0.86,
       "title": "ПЕРЕХВАТ · ЭСМИНЕЦ",
-      "subtitle": "Транспорт, заглушите двигатель. Последнее предупреждение."
+      "subtitle": "",
+      "radio": "chase"
     },
     {
       "id": "takeover",

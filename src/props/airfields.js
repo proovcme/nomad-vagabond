@@ -5,6 +5,8 @@ import {easeCrew} from './crewMotion.js';
 import {buildFuelTruck,buildTowTractor,setWheelTravel} from './groundVehicles.js';
 import {paintTerminalConcrete,layPavingUV} from './freightQuays.js';
 import {makeSolid} from '../collisions.js?v=mission1';
+import { FAIRWAY } from '../content/fairway.js';
+import { channelPorts } from '../content/channelGeography.js';
 
 function buildIslandAccessPier(scene, island, port, side, axis, index, material) {
   const B=BABYLON,origin=island.group.position;
@@ -245,15 +247,16 @@ export function buildAirfields(scene, islands, materials) {
 }
 
 const calls = [
-  [36,'pilot','Ласточка','Вижу полосу. Пассажирский тридцать шестой, разрешите посадку.','civil-approach'],
-  [42,'dispatcher',null,'Ласточка, ветер вдоль полосы. Посадку разрешаю.','civil-cleared'],
-  [61,'pilot','Ласточка','У перрона. Почту и пассажиров можно принимать.','civil-parked'],
   [5,'dispatcher',null,'Ласточка, документы на борту. Счастливого рейса.','civil-depart'],
+  [36,'pilot',FAIRWAY.service.callsign,'Вижу полосу. Пассажирский тридцать шестой, разрешите посадку.','civil-approach'],
+  [42,'dispatcher',null,'Ласточка, ветер вдоль полосы. Посадку разрешаю.','civil-cleared'],
+  [61,'pilot',FAIRWAY.service.callsign,'У перрона. Почту и пассажиров можно принимать.','civil-parked'],
 ];
 
 export function updateShuttle(line, time) {
   const {ports,axis,side} = line.fields;
-  const clock=time+26, leg=Math.floor(clock/68), t=clock%68, origin=leg%2, sign=origin?-1:1;
+  const grounded=Boolean(line.shuttleGrounded);
+  const clock=grounded?0:time+26, leg=Math.floor(clock/68), t=clock%68, origin=leg%2, sign=origin?-1:1;
   const flight=line.planes[1];
   const from=ports[origin], to=ports[1-origin], plane=flight.root;
   const length=Math.hypot(to.x-from.x,to.z-from.z);
@@ -284,13 +287,13 @@ export function updateShuttle(line, time) {
       from.z+axis.z*sign*travel+side.z*lateral);
     plane.rotation.set(pitch,Math.atan2(-sign*axis.x,-sign*axis.z)+yawOffset,0);
   }
-  const parked=t>=58?t-58:t<6?t+10:-1;
+  const parked=grounded?-1:t>=58?t-58:t<6?t+10:-1;
   if(flight.baggageDoor)flight.baggageDoor.rotation.z=1.63*easeCrew(parked/1.5)*(1-easeCrew((parked-11.25)/1.7));
-  for(const hub of flight.hubs)hub.rotation.z=time*(parked>=0?7:32);
+  for(const hub of flight.hubs)hub.rotation.z=grounded?0:time*(parked>=0?7:32);
   // The ramp team comes out only after the aircraft has turned and stopped.
   for(const [index,service] of line.fields.services.entries()){
     const {cart,cartWheels,workers,tractor,driver,hands,cargoHoist,sign:station}=service;
-    const dwell=index===1-origin && t>=58?t-58:index===origin && t<6?t+10:-1;
+    const dwell=grounded?-1:index===1-origin && t>=58?t-58:index===origin && t<6?t+10:-1;
     if(cargoHoist){
       const {hook,rope,sack,block}=cargoHoist;
       const phase=(time%20)/20,cross=(1-Math.cos(phase*2*Math.PI))*.5;
@@ -321,12 +324,15 @@ export function updateShuttle(line, time) {
     if(service.cases)updateBaggageTeam(service,dwell,time);
   }
   const since=line.lastClock??clock;
-  for(const [at,who,call,text,clip] of calls){
-    if(since<leg*68+at && clock>=leg*68+at){
-      const field=(at===5?origin:1-origin)?'Восточный аэродром':'Западный аэродром';
-      if(at===61)line.ledger?.unload(1-origin);
-      if(at===5)line.ledger?.load(origin);
-      line.onRadio?.(who,call||field,text,clip);
+  for(let cycle=Math.floor(since/68);cycle<=leg;cycle++){
+    const departure=cycle%2;
+    for(const [at,who,call,text,clip] of calls){
+      const eventTime=cycle*68+at;
+      if(since>=eventTime || clock<eventTime)continue;
+      const field=channelPorts[at===5?departure:1-departure].airfield;
+      if(at===61)line.ledger?.unload(1-departure);
+      if(at===5)line.ledger?.load(departure);
+      if(clock-eventTime<5)line.onRadio?.(who,call||field,text,clip);
     }
   }
   line.lastClock=clock;

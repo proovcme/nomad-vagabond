@@ -29,6 +29,8 @@ import { dressCottageRow, buildDoverCliffVillage, buildContinentalSkyCity, build
 import { AssetManager } from './engine/assetManager.js?v=mission1';
 import { getLevel } from './levels/levelRegistry.js?v=mission1';
 import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
+import { channelHeadlands, channelPorts, projectChannel } from './content/channelGeography.js';
+import { placeChannelWrecks } from './props/channelWrecks.js';
 
 function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
@@ -1539,7 +1541,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
 }
 
 /**
- * Island #2: Large Forest / Natural Floating Island ("Изумрудный Утёс")
+ * Island #2: The farmland around Boulogne.
  * - Sculpted playable upper plateau with hills, landing clearing, mountain lake, and river
  * - Cliff rim & craggy overhanging basalt underside with deep spires & arches
  * - Animated waterfall plunging into the cloud sea below
@@ -1550,7 +1552,7 @@ export class ForestIsland {
   constructor(scene, position, seedNum = 108, shadowGen = null) {
     this.scene = scene;
     this.id = 'island_forest';
-    this.name = 'Изумрудный Утёс';
+    this.name = channelPorts[1].city;
     this.type = 'forest';
     this.biomeLabel = 'Сельское предгорье · дубравы и ржаные поля';
     this.seedNum = seedNum;
@@ -1897,7 +1899,7 @@ export class ForestIsland {
 }
 
 /**
- * Island #3: Industrial Floating Island ("Ржавый Док Кран-4")
+ * Island #3: The industrial harbour of Dover.
  * - Terraced rock & concrete industrial foundation with craggy + mechanical underside
  * - Refinery/factory hall, 3 smokestacks, open-frame hangar/landing apron, 2 tall lattice cargo cranes
  * - Rusty overhead pipelines, grated catwalks, ore hoppers underneath, and real CC0 props
@@ -1906,7 +1908,7 @@ export class IndustrialIsland {
   constructor(scene, position, seedNum = 309, shadowGen = null) {
     this.scene = scene;
     this.id = 'island_industrial';
-    this.name = 'Ржавый Док «Кран-4»';
+    this.name = channelPorts[0].city;
     this.type = 'industrial';
     this.biomeLabel = 'Промышленный комплекс';
     this.seedNum = seedNum;
@@ -2285,7 +2287,7 @@ export class SkyArchipelagoWorld {
     this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .95;
     const [haze, density] = SKY_HAZE[theme] || SKY_HAZE.sunset;
     this.scene.fogColor = c3(haze);
-    this.scene.fogDensity = density;
+    this.distanceHaze = this.scene.fogDensity = density;
   }
 
   /** Instant zero-cost atmosphere mood preview (used when hovering missions in Main Menu). */
@@ -2596,6 +2598,8 @@ export class SkyArchipelagoWorld {
     this.islands.push(this.forestIsland, this.industrialIsland);
     this.landmarks = new ArchipelagoLandmarks(this.scene, this, this.shadowGenerator);
     this._buildShatteredWorldField(seedValue);
+    this._buildChannelShores();
+    this.channel.wrecks=placeChannelWrecks(this);
     this.biomeIslands = [];
     for (const [bIdx, bSpec] of (this.levelConfig?.archipelago?.extraIslands || []).entries()) {
       const bi = buildBiomeIsland(this.scene, {
@@ -2632,6 +2636,45 @@ export class SkyArchipelagoWorld {
           makeSolid(mesh);
         }
       }
+    }
+  }
+
+  _buildChannelShores() {
+    const B=BABYLON;
+    const geography=projectChannel(this.industrialIsland.group.position,this.forestIsland.group.position);
+    const labels={downs:'Меловые обрывы и пастбища',shingle:'Галечный мыс',heath:'Гранитные обрывы и вереск',fields:'Меловые обрывы и пашни'};
+    this.channel={...geography,headlands:[]};
+    for(const spec of channelHeadlands){
+      const [x,z]=geography.toWorld(spec.point),[nextX,nextZ]=geography.toWorld(spec.bearing);
+      const [radiusX,radiusZ]=spec.size;
+      const group=new B.TransformNode('channelHeadland'+this.channel.headlands.length,this.scene);
+      group.position.set(x,spec.height,z);
+      group.rotation.y=Math.atan2(z-nextZ,nextX-x);
+      const generated=buildGeneratedIsland(this.scene,{seed:spec.name,radiusX,radiusZ,depth:spec.depth,
+        coast:spec.surface,fractured:true,granite:spec.rock==='granite',chalk:spec.rock==='chalk',parent:group});
+      makeSolid(generated.terrain);
+      makeSolid(generated.rock);
+      const island={group,generated,name:spec.name,biomeLabel:labels[spec.surface],shore:spec.shore,radius:radiusX};
+      if(spec.surface==='heath'||spec.surface==='fields'){
+        const grove=new B.TransformNode(group.name+'Hedgerows',this.scene);
+        grove.parent=group;island.detailNodes=[grove];
+        for(let i=0;i<10;i++){
+          const treeX=radiusX*(-.65+i*.135),treeZ=radiusZ*(i<5?-.25:.28)+Math.sin(i*1.6)*4;
+          if(!generated.contains(treeX,treeZ,.08))continue;
+          instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',spec.surface==='heath'?'coastal_alder.glb':'field_oak.glb',grove,
+            new B.Vector3(treeX,generated.getHeight(treeX,treeZ)-.12,treeZ),.79+(i%3)*.20,i*1.78);
+        }
+      }
+      if(spec.lighthouse){
+        const lightX=radiusX*.43,lightZ=-radiusZ*.26;
+        const light=buildSkyLighthouseLandmark(this.scene,group,new B.Vector3(lightX,generated.getHeight(lightX,lightZ),lightZ));
+        light.root.name=group.name+'Lighthouse';
+        light.root.scaling.setAll(.72);
+        for(const beam of light.lanternHub.getChildMeshes())if(beam.name.startsWith('lhBeam'))beam.setEnabled(this.theme==='night');
+        island.update=time=>{light.lanternHub.rotation.y=time*.62;};
+      }
+      this.islands.push(island);
+      this.channel.headlands.push(island);
     }
   }
 
@@ -2712,8 +2755,8 @@ export class SkyArchipelagoWorld {
     }
 
     for(const site of [
-      {id:'CedarLake',habitat:'wetland',pos:[350,62,116],rx:67,rz:51,water:[-7,4,26,14,.7],granite:false},
-      {id:'AmberLake',habitat:'upland',pos:[1095,80,-310],rx:61,rz:54,water:[5,-2,16,23,2.8],granite:true},
+      {id:'CedarLake',name:'Озеро Ардр',habitat:'wetland',pos:[350,62,116],rx:67,rz:51,water:[-7,4,26,14,.7],granite:false},
+      {id:'AmberLake',name:'Юэльгоа',habitat:'upland',pos:[1095,80,-310],rx:61,rz:54,water:[5,-2,16,23,2.8],granite:true},
     ]){
       const root=new BABYLON.TransformNode(site.id,this.scene);
       root.parent=this.shatteredFieldRoot;root.position.set(...site.pos);
@@ -2731,7 +2774,7 @@ export class SkyArchipelagoWorld {
         instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',tree.file,parent,
           new BABYLON.Vector3(tree.x,island.getHeight(tree.x,tree.z)-.12,tree.z),tree.scale,tree.rotation);
       }
-      this.woodlandIslands.push({root,island,lake,water,trees,undergrowth});
+      this.woodlandIslands.push({root,island,lake,water,trees,undergrowth,name:site.name});
     }
 
     addDriftingCrags(this.scene,this.shatteredFieldRoot,this.floatingOrbiters);
@@ -2838,7 +2881,7 @@ export class SkyArchipelagoWorld {
       this.serviceLandingSites=[
         ...this.islands.filter(island=>island.landingZone),
         ...this.airLine.fields.services.map(({root},index)=>({
-          group:root,name:index?'Восточный аэродром':'Западный аэродром',
+          group:root,name:channelPorts[index].airfield,
           landingZone:{localPos:new BABYLON.Vector3(0,.02,index?-14:14),radius:14,heading:this.airLine.fields.axis},
         })),
       ];
@@ -2935,8 +2978,7 @@ export class SkyArchipelagoWorld {
     const low=this.scene.metadata?.graphicsQuality==='low';
     const woodlandDistance=low?510:700;
     const detailDistance=low?880:1100;
-    const [,haze]=SKY_HAZE[this.theme]||SKY_HAZE.sunset;
-    const targetHaze=haze*(low?1.28:1);
+    const targetHaze=this.distanceHaze*(low?1.28:1);
     this.scene.fogDensity+=(targetHaze-this.scene.fogDensity)*.045;
     for(const {root,undergrowth} of this.woodlandIslands){
       const near=BABYLON.Vector3.DistanceSquared(cameraPos,root.getAbsolutePosition())<woodlandDistance**2;
@@ -3055,6 +3097,7 @@ export class SkyArchipelagoWorld {
     for (const bi of this.biomeIslands || []) {
       bi.update?.(this.simTime);
     }
+    for(const shore of this.channel?.headlands||[])shore.update?.(this.simTime);
     // Distance-cull Vagabond interior PointLights when camera is far (flight/menu) so Vagabond shades against 3 lights instead of 8+!
     if (this.vagabondBase && cameraPos) {
       const dVag = BABYLON.Vector3.Distance(cameraPos, this.vagabondBase.group.position);

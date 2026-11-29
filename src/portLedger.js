@@ -1,3 +1,5 @@
+import { FAIRWAY } from './content/fairway.js';
+
 // Quantities are standard freight lots. All clocks use simulation seconds.
 export class PortLedger {
   constructor(){
@@ -6,7 +8,7 @@ export class PortLedger {
     this.cargo={kind:'spares',lots:2}; // First service is already inbound from the west.
     this.shipCargo={kind:null,lots:0};
     this.nextHarvest=34;this.nextMilling=18;this.nextShift=55;
-    this.lastDelivery='Западный порт отправил запчасти на мельницу.';
+    this.lastDelivery=FAIRWAY.ports[0]+' · партия запчастей отправлена на мельницу.';
   }
   update(time){
     while(Math.min(this.nextHarvest,this.nextMilling,this.nextShift)<=time){
