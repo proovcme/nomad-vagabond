@@ -103,23 +103,28 @@ export function mountTorpedoRack(ship,[x,y,z],{count,scale=1,yaw=0}){
   const rack=place(ship,new B.TransformNode(name,scene),x,y,z);
   rack.rotation.y=yaw;
   rack.scaling.setAll(scale);
-  const cans=[],bodies=[],tips=[],clamps=[];
+  const cans=[], stores=[];
   for(let i=0;i<count;i++){
     const z=(i-(count-1)/2)*1.12;
-    const alongDeck=(mesh,offset)=>{
+    const store=place(rack,new B.TransformNode(name+'Round'+i,scene),0,1.02,z);
+    const alongDeck=(mesh,x=0)=>{
       mesh.rotation.z=Math.PI/2;
-      mesh.position.set(offset,1.02,z);
+      mesh.position.x=x;
       return mesh;
     };
-    // Open cradle and a strapped torpedo model, readable in an overhead pass.
-    cans.push(alongDeck(casting(scene,[[0,-2.6],[.52,-2.6],[.52,-1.9],[.56,-1.75],[.56,-1.51],
-      [.46,-1.51],[.46,-1.74],[0,-1.74]]),0));
-    bodies.push(alongDeck(casting(scene,[[0,-1.90],[.42,-1.9],[.43,-1.68],[.43,1.91],
-      [.39,2.12],[0,2.12]],16),0));
-    tips.push(alongDeck(casting(scene,[[.39,2.08],[.38,2.18],[.31,2.42],[.18,2.59],[0,2.69]],16),0));
-    for(const offset of [-.95,1.17]){
-      clamps.push(alongDeck(casting(scene,[[.43,-.13],[.48,-.13],[.49,-.075],[.49,.075],[.48,.13],[.43,.13]],12),offset));
-    }
+    const guide=alongDeck(casting(scene,[[0,-2.6],[.52,-2.6],[.52,-1.9],[.56,-1.75],[.56,-1.51],
+      [.46,-1.51],[.46,-1.74],[0,-1.74]]));
+    guide.position.set(0,1.02,z);
+    cans.push(guide);
+    const body=alongDeck(casting(scene,[[0,-1.90],[.42,-1.9],[.43,-1.68],[.43,1.91],
+      [.39,2.12],[0,2.12]],16));
+    const nose=alongDeck(casting(scene,[[.39,2.08],[.38,2.18],[.31,2.42],[.18,2.59],[0,2.69]],16));
+    finish(store,store.name+'Bodies',[body],materials.body);
+    finish(store,store.name+'Noses',[nose],materials.brass);
+    const clamps=[-.95,1.17].map(x=>alongDeck(casting(scene,[[.43,-.13],[.48,-.13],[.49,-.075],
+      [.49,.075],[.48,.13],[.43,.13]],12),x));
+    for(const clamp of clamps){clamp.position.y=1.02;clamp.position.z=z;cans.push(clamp);}
+    stores.push(store);
   }
   cans.push(casting(scene,[[0,-.05],[1.29,-.05],[1.29,.15],[.98,.22],[.86,.49],[1.21,.56],[1.21,.65],[0,.65]]));
   for(const x of [-1.08,1.08]){
@@ -128,8 +133,23 @@ export function mountTorpedoRack(ship,[x,y,z],{count,scale=1,yaw=0}){
     cans.push(beam);
   }
   finish(rack,name+'Frame',cans,materials.paint);
-  finish(rack,name+'Bodies',bodies,materials.body);
-  finish(rack,name+'Noses',tips,materials.brass);
-  finish(rack,name+'Bands',clamps,materials.metal);
-  (ship.torpedoRacks??=[]).push({rack,count});
+  (ship.torpedoRacks??=[]).push({rack,count,stores});
+}
+
+export function releaseShipTorpedo(ship, target, dt) {
+  const armament = ship.torpedoRacks?.find(entry=>entry.stores.length);
+  if (!armament) return null;
+  const B = BABYLON;
+  const {rack,stores} = armament;
+  const world = ship.computeWorldMatrix(true);
+  const aim = B.Vector3.TransformCoordinates(target,B.Matrix.Invert(world)).subtract(rack.position);
+  const bearing = Math.atan2(aim.z,-aim.x);
+  const turn = Math.atan2(Math.sin(bearing-rack.rotation.y),Math.cos(bearing-rack.rotation.y));
+  rack.rotation.y += Math.max(-.68*dt,Math.min(.68*dt,turn));
+  if (Math.abs(turn) > .055) return null;
+  rack.computeWorldMatrix(true);
+  const round=stores.shift();
+  round.computeWorldMatrix(true);
+  round.setParent(null);
+  return round;
 }

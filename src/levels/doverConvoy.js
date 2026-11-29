@@ -8,7 +8,7 @@
  */
 import { buildHeavyBattleship, mountBattleshipExhaust } from '../props/heavyBattleship.js';
 import { buildPursuitDestroyer } from '../props/pursuitDestroyer.js';
-import { aimShipFlak } from '../props/navalFittings.js';
+import { aimShipFlak, releaseShipTorpedo } from '../props/navalFittings.js';
 
 export class DoverConvoyMission {
   constructor(scene, world, base, { ui = null, audio = null, explode = null, construction = null, smokeTexture = null } = {}) {
@@ -61,6 +61,8 @@ export class DoverConvoyMission {
     this.projectiles = [];
     this.vagSalvoCd = 4.5;
     this.enemyFlakCd = 3.8;
+    this.escortTorpedoAt = 11;
+    this.escortTorpedoes = [];
     this.completed = false;
 
     this._createHudMarkers();
@@ -227,6 +229,7 @@ export class DoverConvoyMission {
       this.escort.position.y -= dt * 18;
       this.escort.rotation.z -= dt * 0.14;
     }
+    this._updateEscortTorpedoes(dt);
 
     // 3. LIVE MAIN-BATTERY 152mm TRIPLE-TURRET FIRE SUPPORT FROM «БРОДЯГА»!
     const primaryTarget = this.priorityTarget;
@@ -314,6 +317,54 @@ export class DoverConvoyMission {
     }
   }
 
+  _updateEscortTorpedoes(dt) {
+    const B = BABYLON;
+    const target = this.base.group.getAbsolutePosition().add(new B.Vector3(0,5,0));
+    if (!this.completed && this.escort.alive && this.time >= this.escortTorpedoAt &&
+        B.Vector3.DistanceSquared(this.escort.position,target) < 680**2) {
+      const round = releaseShipTorpedo(this.escort,target,dt);
+      if (round) {
+        this.escortTorpedoAt = this.time + 17;
+        const exhaust = B.MeshBuilder.CreateSphere('escortTorpedoExhaust',{diameter:.23,segments:5},this.scene);
+        exhaust.parent = round;
+        exhaust.position.x = 2.25;
+        exhaust.material = this.enemyTracerMat;
+        exhaust.isPickable = false;
+        let trail = null;
+        if (B.TrailMesh) {
+          exhaust.computeWorldMatrix(true);
+          trail = new B.TrailMesh('escortTorpedoWake',exhaust,this.scene,.16,30,true);
+          trail.material = this.enemyTracerMat;
+          trail.isPickable = false;
+        }
+        const velocity = target.subtract(round.position).normalize().scale(83);
+        this.escortTorpedoes.push({round,trail,velocity,life:10});
+        this._radio('escort_torpedo','МОСТИК «БРОДЯГИ»','Tribal выпустил торпеду по крейсеру!');
+      }
+    }
+    for (let i=this.escortTorpedoes.length-1;i>=0;i--) {
+      const shot = this.escortTorpedoes[i];
+      shot.life -= dt;
+      const move = shot.velocity.scale(dt);
+      const length = move.length();
+      const hit = length > .001 && this.scene.pickWithRay(new B.Ray(shot.round.position,move.scale(1/length),length),mesh=>
+        mesh.isEnabled() && mesh.checkCollisions && mesh.isVisible && !mesh.isDescendantOf(this.escort));
+      shot.round.position.addInPlace(move);
+      if (hit?.hit) {
+        this.explode?.(hit.pickedPoint,2.1);
+        if (hit.pickedMesh.isDescendantOf(this.base.group)) {
+          this.base.integrity = Math.max(0,this.base.integrity-12);
+          this.audio?.playExplosion?.(.86);
+        }
+      }
+      if (hit?.hit || shot.life <= 0) {
+        shot.trail?.dispose();
+        shot.round.dispose();
+        this.escortTorpedoes.splice(i,1);
+      }
+    }
+  }
+
   _updateMarkers(camera, playerPos) {
     if (!this.markerLayer || !camera) return;
     const eng = this.scene.getEngine();
@@ -347,6 +398,11 @@ export class DoverConvoyMission {
     this.disposed = true;
     for (const p of this.projectiles) p.tracer?.dispose();
     this.projectiles = [];
+    for (const shot of this.escortTorpedoes) {
+      shot.trail?.dispose();
+      shot.round.dispose();
+    }
+    this.escortTorpedoes = [];
     this.markerLayer?.remove();
     this.battleship?.dispose();
     this.escort?.dispose();

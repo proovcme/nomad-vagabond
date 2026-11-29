@@ -19,6 +19,7 @@ export class GameUI {
     this.flightDial = document.getElementById('flight-dial');
     this.aviationInstruments=document.getElementById('aviation-instruments');
     this.throttleVal=document.getElementById('dial-throttle');
+    this.storeCount = document.getElementById('aircraft-store-count');
     this.motorSwitch=document.getElementById('motor-switch');
     this.currentMode='foot';
     this.hudVisible=false;
@@ -191,6 +192,17 @@ export class GameUI {
         instrumentAltitude=altM;
         this.dialAlt.textContent = `${altM} м`;
         this.dialVspd.textContent = `${vSpd >= 0 ? '▲' : '▼'} ${Math.abs(vSpd)} м/с`;
+      }
+    }
+
+    if (this.storeCount) {
+      const stores = ship.stores;
+      this.storeCount.hidden = mode !== 'aircraft' || !stores?.slots.length;
+      if (!this.storeCount.hidden) {
+        const labels = {rocket:'РАКЕТЫ',bomb:'БОМБЫ',torpedo:'ТОРПЕДА'};
+        const loadout = Object.keys(labels).filter(kind => stores.slots.some(slot => slot.kind === kind))
+          .map(kind => `${labels[kind]} · ${stores.count(kind)}`).join('  /  ');
+        if (this.storeCount.textContent !== loadout) this.storeCount.textContent = loadout;
       }
     }
 

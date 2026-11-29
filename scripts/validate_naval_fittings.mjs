@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 globalThis.BABYLON=createRequire(import.meta.url)('../vendor/babylon.js');
 const [{buildCarrierGroup},{buildGrainTender,buildHarbourShips},
-  {buildHeavyBattleship},{buildPursuitDestroyer},{aimShipFlak}]=await Promise.all([
+  {buildHeavyBattleship},{buildPursuitDestroyer},{aimShipFlak,releaseShipTorpedo}]=await Promise.all([
     import('../src/props/carrierGroup.js'),import('../src/props/harbourShips.js'),
     import('../src/props/heavyBattleship.js'),import('../src/props/pursuitDestroyer.js'),
     import('../src/props/navalFittings.js')
@@ -50,6 +50,15 @@ try{
       assert(B.Vector3.Dot(forward,target.subtract(muzzle).normalize())>.999,ship.name);
     }
   }
+  const bank=destroyer.torpedoRacks[0],expected=bank.stores[0];
+  const oldMatrix=expected.computeWorldMatrix(true).clone();
+  const aim=B.Vector3.TransformCoordinates(new B.Vector3(-100,0,0),bank.rack.computeWorldMatrix(true));
+  const round=releaseShipTorpedo(destroyer,aim,1/60);
+  assert.equal(round,expected);
+  assert.equal(round.parent,null);
+  assert.equal(bank.stores.length,3);
+  assert(oldMatrix.asArray().every((entry,i)=>Math.abs(round.computeWorldMatrix(true).asArray()[i]-entry)<1e-4));
+  assert(bank.rack.getChildMeshes().some(mesh=>mesh.name.endsWith('Frame')));
   console.log('Checked seven ship fits and both sides of the moving destroyer and battleship');
 }finally{
   engine.dispose();

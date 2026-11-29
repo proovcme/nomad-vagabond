@@ -17,7 +17,7 @@ import { SolarWorld } from './world.js?v=mission1';
 import { AsteroidBase } from './asteroidBase.js?v=mission1';
 import { MaterialKit } from './materialKit.js?v=mission1';
 import { PracticalLights } from './practicalLights.js?v=mission1';
-import { leadPoint, bombImpactPoint } from './combatAim.js?v=mission1';
+import { BOMB_EJECT_SPEED, gunLeadPoint, bombImpactPoint } from './combatAim.js?v=mission1';
 import { SmokeTrail } from './smoke.js?v=mission1';
 import { CollisionWorld, traceSolid } from './collisions.js?v=mission1';
 import { traverseFlak } from './flak88.js?v=mission1';
@@ -1349,85 +1349,56 @@ function launchIslandSamSalvo(count = 2) {
   ui.showToast(`🚀 Залп ЗРК ПВО «Бродяги» (${count} ракет)! Перезарядка ${cdLimit} с`, 2400);
 }
 
-/** Heavy Dieselpunk Aerial Sky-Torpedo against capital targets (Dreadnoughts, Convoys & Enemy Fortress Islands) */
+/** Fictional aerial torpedo. The carried article drops clear before its drive starts. */
 function launchSkyTorpedo() {
-  if (!demoState) return;
-  if ((demoState.torpedoCd || 0) > 0) {
-    ui.showToast(`🧨 Воздушная торпеда перезаряжается (${demoState.torpedoCd.toFixed(1)} с)`, 1400);
+  if (!demoState || controlMode !== 'aircraft' || ship.dockedAsteroid) return;
+  if (!ship.stores.count('torpedo')) {
+    ui.showToast('На борту нет воздушной торпеды',1600);
     return;
   }
-  const capitalTargets = [];
-  const rangeTarget=world.jobs?.torpedoTarget;
-  if(rangeTarget && controlMode==='aircraft' && ship.variant==='torpedo' && !ship.dockedAsteroid)
-    capitalTargets.push({kind:'training',obj:rangeTarget,label:'учебному эсминцу'});
-  if (demoState.enemyIsland?.alive) capitalTargets.push({ kind: 'island', obj: demoState.enemyIsland, label: 'вражескому острову «Монолит»' });
-  if (demoState.dreadnought?.alive) capitalTargets.push({ kind: 'dreadnought', obj: demoState.dreadnought, label: demoState.dreadnought.isConvoy ? 'дирижаблю конвоя' : 'Дредноуту' });
-  const convoy = demoState.doverMission;
-  if (convoy?.priorityTarget) {
-    const target = convoy.priorityTarget;
-    capitalTargets.push({kind:'dover', obj:target, label:target === convoy.escort ? 'эсминцу Tribal' : 'линкору «Колосс»'});
-  }
-  const bomber = (demoState.enemies || []).find((e) => e.alive && e.variant === 'bomber');
-  if (bomber) capitalTargets.push({ kind: 'bomber', obj: bomber, label: 'бомбардировщику' });
-
-  if (!capitalTargets.length) {
-    ui.showToast('🧨 Торпеда: нет крупных целей (дредноут / остров / бомбардировщик)', 2000);
-    return;
-  }
-  const chosen = capitalTargets[0];
-  let carried = null;
+  const training = world.jobs?.torpedoTarget;
+  const convoy = demoState.doverMission?.priorityTarget;
+  const bomber = demoState.enemies?.find(item => item.alive && item.variant === 'bomber');
+  const targets = [
+    { kind:'training', target:training },
+    { kind:'dover', target:convoy },
+    { kind:'island', target:demoState.enemyIsland },
+    { kind:'dreadnought', target:demoState.dreadnought },
+    { kind:'bomber', target:bomber },
+  ];
+  const selected = targets.find(item => item.target?.alive);
+  const carried = ship.stores.release('torpedo');
+  const direction = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,-1), ship.group.computeWorldMatrix(true)).normalize();
+  const velocity = ship.velocity.add(new BABYLON.Vector3(0,-2.6,0));
   demoState.skyTorpedoes ||= [];
+  demoState.skyTorpedoes.push({
+    mesh:carried, vel:velocity, direction, target:selected?.target,
+    kind:selected?.kind, ignitionDelay:.32, life:13, trail:null,
+  });
+  ui.showToast('Воздушная торпеда сброшена',1600);
+}
 
-  let startPos, initDir;
-  if (controlMode === 'aircraft' && ship?.group && !ship.dockedAsteroid) {
-    ship.group.computeWorldMatrix(true);
-    const wm = ship.group.getWorldMatrix();
-    carried = ship.stores.release('torpedo');
-    if (!carried) return;
-    startPos = carried.position.clone();
-    initDir = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0, 0, -1), wm).normalize();
-  } else if (asteroidBase?.group) {
-    asteroidBase.group.computeWorldMatrix(true);
-    const wm = asteroidBase.group.getWorldMatrix();
-    startPos = BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(56, 3.8, 0), wm);
-    initDir = (chosen.obj.root || chosen.obj).position.subtract(startPos).normalize();
-  } else {
-    return;
+function igniteSkyTorpedo(projectile) {
+  if (!demoState._torpMat) {
+    const mat = new BABYLON.StandardMaterial('skyTorpedoGlowMat',scene);
+    mat.emissiveColor = BABYLON.Color3.FromHexString('#ffc377');
+    mat.disableLighting = true;
+    demoState._torpMat = mat;
   }
-
-  if (!demoState._torpMat || demoState._torpMat.isDisposed) {
-    demoState._torpMat = new BABYLON.StandardMaterial('skyTorpedoGlowMat', scene);
-    demoState._torpMat.emissiveColor = BABYLON.Color3.FromHexString('#ff7828');
-    demoState._torpMat.disableLighting = true;
+  if (!demoState._torpTrailMat) {
+    const mat = new BABYLON.StandardMaterial('skyTorpedoTrailMat',scene);
+    mat.emissiveColor = BABYLON.Color3.FromHexString('#e0d4b8');
+    mat.disableLighting = true;
+    mat.backFaceCulling = false;
+    mat.depthWrite = false;
+    mat.alpha = .52;
+    if (ship.trailMat?.opacityTexture) mat.opacityTexture = ship.trailMat.opacityTexture;
+    demoState._torpTrailMat = mat;
   }
-  if (!demoState._torpTrailMat || demoState._torpTrailMat.isDisposed) {
-    demoState._torpTrailMat = new BABYLON.StandardMaterial('skyTorpedoTrailMat', scene);
-    demoState._torpTrailMat.emissiveColor = BABYLON.Color3.FromHexString('#f0e4cc');
-    demoState._torpTrailMat.disableLighting = true;
-    demoState._torpTrailMat.backFaceCulling = false;
-    demoState._torpTrailMat.depthWrite = false;
-    demoState._torpTrailMat.alpha = 0.68;
-    if (ship?.trailMat?.opacityTexture) demoState._torpTrailMat.opacityTexture = ship.trailMat.opacityTexture;
-  }
-  demoState.torpedoCd = 9;
-  const tMesh = carried || createDetailedMissile('skyTorpedo', 1.85, '#3b4349', '#cc3e22', demoState._torpMat);
-  tMesh._trailAnchor.material = demoState._torpMat;
-  tMesh._trailAnchor.setEnabled(true);
-  tMesh.position.copyFrom(startPos);
-  tMesh.lookAt(startPos.add(initDir));
-  tMesh.rotate(BABYLON.Axis.X, Math.PI * 0.5, BABYLON.Space.LOCAL);
-  tMesh.computeWorldMatrix(true);
-  tMesh._trailAnchor.computeWorldMatrix(true);
-  let trail = null;
-  if (typeof BABYLON.TrailMesh === 'function') {
-    trail = new BABYLON.TrailMesh(`torpTrail_${Date.now()}`, tMesh._trailAnchor, scene, 0.78, 48, true);
-    trail.material = demoState._torpTrailMat;
-    trail.isPickable = false;
-  }
-  demoState.skyTorpedoes.push({ mesh: tMesh, trail, vel: initDir.scale(68), target: chosen.obj, kind: chosen.kind, life: 11.0 });
-  atmosphereFX?.spawnMuzzleFlash(startPos, initDir);
+  projectile.mesh._trailAnchor.material = demoState._torpMat;
+  projectile.mesh._trailAnchor.setEnabled(true);
+  projectile.trail = attachSafeTrail(scene,'skyTorpedoWake',projectile.mesh,.28,40,demoState._torpTrailMat);
   audio?.playHeavyLaunch?.();
-  ui.showToast(`🧨 Воздушная торпеда пошла по ${chosen.label}!`, 2600);
 }
 
 function launchAntiIslandMissile(firstPerson = false) {
@@ -1528,6 +1499,7 @@ async function startDoverConvoy(seed) {
   asteroidBase.missionBatteryControlled = true;
   // Launch player immediately on the Interbellum attacker airborne off Vagabond's beam!
   ship.setVariant?.('attacker');
+  ship.stores.mount('torpedo',0,1.07,-.45,.86);
   ship.showSmokeKeyEnabled = false;
   player.boardShip();
   ship.undockFromAsteroid({ force: true });
@@ -1837,7 +1809,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit2' && (controlMode === 'aircraft' || controlMode === 'turret' || controlMode === 'asteroid')) {
     launchIslandSamSalvo(4);
   }
-  if (e.code === 'KeyT' && (controlMode === 'aircraft' || controlMode === 'turret' || controlMode === 'asteroid')) {
+  if (e.code === 'KeyT' && !e.repeat && controlMode === 'aircraft') {
     launchSkyTorpedo();
   }
   if (controlMode === 'turret' || controlMode === 'missile_cam') {
@@ -2786,37 +2758,26 @@ function updateMission(dt) {
   ship.aimAssistTarget = enemy ? { position: enemy.root.position, velocity: enemy.velocity || BABYLON.Vector3.Zero() } : null;
   const leadMarker = hudEls.combatLead;
   if (leadMarker) {
-    if (controlMode === 'aircraft' && ship.variant === 'bomber' && world.jobs?.snapshot.active && world.jobs.target) {
-      const point = bombImpactPoint(ship.group.position, ship.velocity.add(new BABYLON.Vector3(0, -4.5, 0)), world.jobs.target.position.y);
-      if (point) {
-        const viewport = camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
-        const p = BABYLON.Vector3.Project(point, BABYLON.Matrix.IdentityReadOnly, scene.getTransformMatrix(), viewport);
-        leadMarker.hidden = p.z < 0 || p.z > 1;
-        leadMarker.style.left = `${Math.max(5, Math.min(95, p.x / engine.getRenderWidth() * 100))}%`;
-        leadMarker.style.top = `${Math.max(14, Math.min(82, p.y / engine.getRenderHeight() * 100))}%`;
-        leadMarker.textContent = '⊕ СБРОС · F';
-      } else {
-        leadMarker.hidden = true;
-      }
-    } else if (enemy && controlMode === 'aircraft' && (ship.lockProgress || 0) > 0.12) {
-      const point = leadPoint(ship.group.position, ship.velocity, enemy.root.position, enemy.velocity || BABYLON.Vector3.Zero(), ship.spec.gunSpeed);
-      const viewport = camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
-      const projected = BABYLON.Vector3.Project(point, BABYLON.Matrix.IdentityReadOnly, scene.getTransformMatrix(), viewport);
-      const facing = BABYLON.Vector3.Dot(point.subtract(camera.position), camera.getForwardRay().direction) > 0;
-      leadMarker.hidden = !facing || projected.z < 0 || projected.z > 1;
-      leadMarker.style.left = `${Math.max(5, Math.min(95, projected.x / engine.getRenderWidth() * 100))}%`;
-      leadMarker.style.top = `${Math.max(14, Math.min(84, projected.y / engine.getRenderHeight() * 100))}%`;
-      const lockP = ship.lockProgress || 0;
-      const distM = Math.round(BABYLON.Vector3.Distance(ship.group.position, enemy.root.position));
-      if (lockP >= 0.95) {
-        leadMarker.textContent = `◈ ЗАХВАТ [F] · ${distM} м`;
-        leadMarker.style.color = '#ff5a36';
-      } else {
-        leadMarker.textContent = `◎ ЗАХВАТ ${Math.round(lockP * 100)}% · ${distM} м`;
-        leadMarker.style.color = '#ffd152';
-      }
-    } else {
-      leadMarker.hidden = true;
+    const bomb = ship.stores.next('bomb');
+    const jobTarget = world.jobs?.snapshot.active && world.jobs.target;
+    let marker = null;
+    if (controlMode === 'aircraft' && !ship.dockedAsteroid && bomb && jobTarget) {
+      bomb.computeWorldMatrix(true);
+      const velocity = ship.velocity.add(new BABYLON.Vector3(0,-BOMB_EJECT_SPEED,0));
+      const point = bombImpactPoint(bomb.getAbsolutePosition(),velocity,jobTarget.position.y);
+      if (point) marker = {point,label:'⊕ СБРОС · F'};
+    } else if (controlMode === 'aircraft' && !ship.dockedAsteroid && enemy) {
+      const point = gunLeadPoint(ship.group.position,ship.velocity,enemy.root.position,enemy.velocity,ship.spec.gunSpeed);
+      marker = {point,label:'⊕ УПРЕЖДЕНИЕ'};
+    }
+    leadMarker.hidden = true;
+    if (marker) {
+      const viewport = camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight());
+      const screen = BABYLON.Vector3.Project(marker.point,BABYLON.Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport);
+      leadMarker.hidden = screen.z < 0 || screen.z > 1 || screen.x < 0 || screen.x > engine.getRenderWidth() || screen.y < 0 || screen.y > engine.getRenderHeight();
+      leadMarker.style.left = `${screen.x / engine.getRenderWidth() * 100}%`;
+      leadMarker.style.top = `${screen.y / engine.getRenderHeight() * 100}%`;
+      leadMarker.textContent = marker.label;
     }
   }
   let target = null, name = '';
@@ -2878,7 +2839,7 @@ function getQuestState() {
       build_generator: ['5 · Сердце острова', 'Лифт в ангаре → E. Наверху B: генератор за 30 лома даёт 4 энергии.'],
       build_defense: ['6 · Прикрыть остров', 'B: постройте зенитку за 35 лома. Она потребляет 2 энергии и стреляет по врагам.'],
       board_fighter: ['7 · Эскадрилья острова', 'В ангаре четыре самолёта. E у машины — выбрать роль. «Оса» продолжит перехват; остальные получат свои задания.'],
-      combat: [`8 · Воздушный бой · ${demoState.kills}/${demoState.totalEnemies}`, 'Space/ЛКМ — пушки · F/ПКМ — ракеты. Сначала разведчик, затем пара сопровождения.'],
+      combat: [`8 · Воздушный бой · ${demoState.kills}/${demoState.totalEnemies}`, 'Space/ЛКМ — пулемёты. Сначала разведчик, затем пара сопровождения.'],
       return_to_base: ['9 · Вернуться домой', 'Сядьте на ВПП: S — торможение, E — посадочная помощь.'],
       build_radar: ['10 · Найти безопасный путь', 'Лом с обломков получен. Лифт → B: радар за 25 лома, расход 1 энергии.'],
       take_helm: ['11 · Свой остров', 'Спуститесь в ангар. E у штурвала — принять управление островом.'],
@@ -4061,70 +4022,60 @@ engine.runRenderLoop(() => {
         ship.recoilShake = Math.max(ship.recoilShake || 0, 0.85);
         if (ship.hull <= 0) checkWinLose();
       });
-      // Update Heavy Aerial Sky-Torpedoes (anti-Dreadnought / anti-Fortress-Island / Dover Colossus)
-      demoState.torpedoCd = Math.max(0, (demoState.torpedoCd || 0) - dt);
-      if (!demoState.torpedoCd) ship.stores.reload('torpedo');
-      demoState.skyTorpedoes ||= [];
-      for (let i = demoState.skyTorpedoes.length - 1; i >= 0; i--) {
+      for (let i = (demoState.skyTorpedoes?.length || 0) - 1; i >= 0; i--) {
         const tp = demoState.skyTorpedoes[i];
         tp.life -= dt;
-        let hit = false;
-        const curSpd = tp.vel.length();
-        const curDir = tp.vel.scale(1 / Math.max(1, curSpd));
+        const dropping = tp.ignitionDelay > 0;
+        const previous = tp.mesh.position.clone();
+        if (dropping) {
+          tp.ignitionDelay -= dt;
+          tp.vel.y -= 14 * dt;
+          if (tp.ignitionDelay <= 0) igniteSkyTorpedo(tp);
+        } else {
+          const target = tp.target?.root || tp.target;
+          if (tp.target?.alive && !target.isDisposed?.()) {
+            const desired = target.getAbsolutePosition().subtract(previous).normalize();
+            BABYLON.Vector3.LerpToRef(tp.direction,desired,1-Math.exp(-.85*dt),tp.direction);
+            tp.direction.normalize();
+          }
+          const speed = Math.min(86, tp.vel.length() + 28*dt);
+          const course = BABYLON.Vector3.Lerp(tp.vel.normalizeToNew(),tp.direction,1-Math.exp(-4*dt)).normalize();
+          tp.vel.copyFrom(course.scale(speed));
+        }
+        const travel = tp.vel.scale(dt);
+        tp.mesh.position.addInPlace(travel);
+        const length = travel.length();
+        const hit = length > .001 && scene.pickWithRay(new BABYLON.Ray(previous,travel.scale(1/length),length),mesh =>
+          mesh.isEnabled() && mesh.isVisible &&
+          (mesh.metadata?.trainingTorpedoTarget?.alive || mesh.metadata?.convoyTarget?.alive ||
+            (mesh.checkCollisions && !mesh.isDescendantOf(asteroidBase.group))));
         const targetNode = tp.target?.root || tp.target;
-        if (tp.target?.alive && targetNode?.position && !targetNode.isDisposed?.()) {
-          const toTgt = targetNode.position.subtract(tp.mesh.position);
-          const dist = toTgt.length();
-          if (dist > 1) {
-            const desDir = toTgt.scale(1 / dist);
-            BABYLON.Vector3.LerpToRef(curDir, desDir, 1 - Math.exp(-2.6 * dt), curDir);
-            curDir.normalize();
-            tp.vel.copyFrom(curDir.scale(Math.min(82, curSpd + 14 * dt)));
+        const legacyRadius = { island:42, dreadnought:28, bomber:10 }[tp.kind];
+        const legacyHit = legacyRadius && tp.target?.alive &&
+          BABYLON.Vector3.Distance(targetNode.getAbsolutePosition(), tp.mesh.position) < legacyRadius;
+        if (hit?.hit || legacyHit) {
+          const point = hit?.pickedPoint || tp.mesh.position.clone();
+          const trainingTarget = hit?.pickedMesh?.metadata?.trainingTorpedoTarget;
+          const convoyTarget = hit?.pickedMesh?.metadata?.convoyTarget;
+          if (trainingTarget) world.jobs?.markTrainingHit(trainingTarget);
+          if (convoyTarget) demoState.doverMission?.onPlayerHit?.(point,280,convoyTarget);
+          if (legacyHit && tp.kind === 'bomber') {
+            tp.target.hp = 0;
+            missionEnemyDown(tp.target);
+          } else if (legacyHit && tp.target.applyDamage?.(360,point,spawnDemoExplosion,audio)) {
+            demoState.kills++;
+            construction.addSalvage(tp.kind==='island' ? 150 : 120);
+            checkMissionClear();
           }
-          const hitRad = tp.kind === 'island' ? 42 : tp.kind === 'dreadnought' ? 28 : 10;
-          if (tp.kind !== 'dover' && dist < hitRad) {
-            hit = true;
-            spawnDemoExplosion(tp.mesh.position.clone(), 2.4);
-            audio?.playExplosion?.(1.0);
-            if(tp.kind==='training')world.jobs?.markTrainingHit(tp.target);
-            if (tp.kind === 'island' && tp.target.applyDamage) {
-              const downed = tp.target.applyDamage(360, tp.mesh.position.clone(), spawnDemoExplosion, audio);
-              if (downed) {
-                demoState.kills++;
-                construction.addSalvage(150);
-                ui.showToast('💥 ТОРПЕДА РАЗОРВАЛА «МОНОЛИТ»! +150 лома', 5500);
-                checkMissionClear();
-              } else {
-                ui.showToast(`🧨 Попадание торпеды по острову! Осталось ${Math.round((tp.target.hp / tp.target.maxHp) * 100)}%`, 2600);
-              }
-            } else if (tp.kind === 'dreadnought' && tp.target.applyDamage) {
-              const downed = tp.target.applyDamage(360, tp.mesh.position.clone(), spawnDemoExplosion, audio);
-              if (downed) {
-                demoState.kills++;
-                construction.addSalvage(120);
-                ui.showToast('💥 ВОЗДУШНАЯ ТОРПЕДА ПОТОПИЛА ДРЕДНОУТ! +120 лома', 5500);
-                checkMissionClear();
-              } else {
-                ui.showToast(`🧨 Торпеда пробила борт Дредноута! Осталось ${Math.round((tp.target.hp / tp.target.maxHp) * 100)}%`, 2600);
-              }
-            } else if (tp.kind === 'bomber') {
-              tp.target.hp = 0;
-              missionEnemyDown(tp.target);
-            }
-          }
+          spawnDemoExplosion(point,2.4);
+          audio?.playExplosion?.(1);
         }
-        tp.mesh.position.addInPlace(tp.vel.scale(dt));
-        if (!hit && demoState.doverMission?.onPlayerHit?.(tp.mesh.position, 280)) {
-          hit = true;
-          spawnDemoExplosion(tp.mesh.position.clone(), 2.8);
-          audio?.playExplosion?.(1.1);
-        }
-        tp.mesh.lookAt(tp.mesh.position.add(curDir));
-        tp.mesh.rotate(BABYLON.Axis.X, Math.PI * 0.5, BABYLON.Space.LOCAL);
-        if (hit || tp.life <= 0) {
-          tp.trail?.dispose?.();
-          tp.mesh.dispose(false, false);
-          demoState.skyTorpedoes.splice(i, 1);
+        tp.mesh.lookAt(tp.mesh.position.add(tp.vel));
+        tp.mesh.rotate(BABYLON.Axis.X, Math.PI*.5, BABYLON.Space.LOCAL);
+        if (hit?.hit || legacyHit || tp.life <= 0) {
+          tp.trail?.dispose();
+          tp.mesh.dispose(false,false);
+          demoState.skyTorpedoes.splice(i,1);
         }
       }
 
@@ -4183,8 +4134,7 @@ engine.runRenderLoop(() => {
           // Gun lead pipper within cannon envelope (< 320m)
           if (leadEl && bestD < 320) {
             const gunSpd = ship.spec?.gunSpeed || 240;
-            const tFlight = bestD / gunSpd;
-            const leadWorld = bestEn.root.position.add((bestEn.velocity || BABYLON.Vector3.Zero()).scale(tFlight));
+            const leadWorld = gunLeadPoint(hudShooterPos,ship.velocity,bestEn.root.position,bestEn.velocity,gunSpd);
             const leadProj = BABYLON.Vector3.Project(leadWorld, BABYLON.Matrix.IdentityReadOnly, transformMat, vp);
             if (leadProj.z >= 0 && leadProj.z <= 1 && leadProj.x >= 10 && leadProj.x <= cw - 10 && leadProj.y >= 10 && leadProj.y <= ch - 10) {
               leadEl.style.display = 'block';

@@ -31,9 +31,9 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   }
 
   const armorMat = new B.PBRMaterial(`${name}_armorMat`, scene);
-  armorMat.albedoColor = c3('#8c9288');
-  armorMat.metallic = 0.54;
-  armorMat.roughness = 0.46;
+  armorMat.albedoColor = c3(deckMount?'#83959a':'#8c9288');
+  armorMat.metallic = deckMount?.28:.54;
+  armorMat.roughness = deckMount?.68:.46;
   armorMat.environmentIntensity = 0.72;
   if (ironTex) armorMat.albedoTexture = ironTex;
 
@@ -43,7 +43,7 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   barrelMat.roughness = 0.34;
 
   const brassMat = new B.PBRMaterial(`${name}_brassMat`, scene);
-  brassMat.albedoColor = c3('#caa050');
+  brassMat.albedoColor = c3(deckMount?'#a48751':'#caa050');
   brassMat.metallic = 0.86;
   brassMat.roughness = 0.28;
 
@@ -51,6 +51,8 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   copperMat.albedoColor = c3('#ba6838');
   copperMat.metallic = 0.84;
   copperMat.roughness = 0.32;
+
+  const mechanismMat = deckMount ? barrelMat : copperMat;
 
   const gaugeMat = new B.StandardMaterial(`${name}_gaugeMat`, scene);
   gaugeMat.emissiveColor = c3('#ffbe55');
@@ -112,7 +114,7 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   yawNode.parent = root;
   yawNode.position.y = 0.54;
 
-  const ring = reg(B.MeshBuilder.CreateTorus(`${name}_ring`, { diameter: 1.98, thickness: 0.22, tessellation: 20 }, scene), brassMat);
+  const ring = reg(B.MeshBuilder.CreateTorus(`${name}_ring`, { diameter: 1.98, thickness: 0.22, tessellation: 20 }, scene), deckMount?barrelMat:brassMat);
   ring.parent = yawNode;
   ring.position.y = 0.08;
 
@@ -132,6 +134,15 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
       radius: 0.14, tessellation: 8, cap: B.Mesh.CAP_ALL,
     }, scene), armorMat);
     yoke.parent = yawNode;
+    if (deckMount) {
+      const bearing = reg(B.MeshBuilder.CreateCylinder(name+'_bearing',{diameter:.47,height:.31,tessellation:12},scene),barrelMat,false);
+      bearing.parent=yawNode;bearing.position.set(sx,1.8,0);bearing.rotation.z=Math.PI/2;
+      const brace = reg(B.MeshBuilder.CreateTube(name+'_pedestalBrace',{
+        path:[new B.Vector3(sx*1.55,.14,.52),new B.Vector3(sx*1.14,.43,.35),new B.Vector3(sx*1.02,.85,.22)],
+        radius:.11,tessellation:6,cap:B.Mesh.CAP_ALL,
+      },scene),armorMat,false);
+      brace.parent=yawNode;
+    }
   }
 
   // Curved Cast-Armor Side Shields with WIDE 1.16m open-top slot (NO top brow -> barrel NEVER clips!)
@@ -171,7 +182,7 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
     const wheel = reg(B.MeshBuilder.CreateTorus(`${name}_wheel_${wx}`, { diameter: 0.44, thickness: 0.055, tessellation: 14 }, scene), brassMat, false);
     wheel.parent = yawNode; wheel.position.set(wx, wy, wz); wheel.rotation.z = Math.PI * 0.5;
   }
-  const hydroTank = reg(B.MeshBuilder.CreateCylinder(`${name}_hydroTank`, { diameter: 0.44, height: 1.05, tessellation: 12 }, scene), copperMat, false);
+  const hydroTank = reg(B.MeshBuilder.CreateCylinder(`${name}_hydroTank`, { diameter: 0.44, height: 1.05, tessellation: 12 }, scene), mechanismMat, false);
   hydroTank.parent = yawNode; hydroTank.position.set(-0.86, 1.05, 0.64); hydroTank.rotation.x = Math.PI * 0.5;
 
   const exhaust = reg(B.MeshBuilder.CreateTube(`${name}_exhaust`, {
@@ -195,10 +206,10 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
 
   // Twin copper/blued hydraulic recuperator cylinders + brass rotary ammo drum
   for (const cy of [0.38, -0.32]) {
-    const cyl = reg(B.MeshBuilder.CreateCylinder(`${name}_recup_${cy}`, { diameter: 0.24, height: 2.35, tessellation: 12 }, scene), cy > 0 ? copperMat : barrelMat);
+    const cyl = reg(B.MeshBuilder.CreateCylinder(`${name}_recup_${cy}`, { diameter: 0.24, height: 2.35, tessellation: 12 }, scene), cy > 0 ? mechanismMat : barrelMat);
     cyl.parent = pitchNode; cyl.rotation.x = Math.PI * 0.5; cyl.position.set(0, cy, -0.58);
   }
-  const ammoDrum = reg(B.MeshBuilder.CreateCylinder(`${name}_ammoDrum`, { diameter: 0.64, height: 0.36, tessellation: 14 }, scene), brassMat, false);
+  const ammoDrum = reg(B.MeshBuilder.CreateCylinder(`${name}_ammoDrum`, { diameter: 0.64, height: 0.36, tessellation: 14 }, scene), deckMount?armorMat:brassMat, false);
   ammoDrum.parent = pitchNode; ammoDrum.rotation.z = Math.PI * 0.5; ammoDrum.position.set(-0.56, 0.16, 0.36);
 
   // 4. Recoiling Barrel Assembly (slides cleanly along +Z on fire)
@@ -208,21 +219,37 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   // Rounded cylindrical breech block (no ugly square box!)
   const breech = reg(B.MeshBuilder.CreateCylinder(`${name}_breech`, { diameter: 0.58, height: 0.92, tessellation: 12 }, scene), barrelMat);
   breech.parent = recoilNode; breech.rotation.x = Math.PI * 0.5; breech.position.set(0, 0.02, 0.88);
-  const breechCap = reg(B.MeshBuilder.CreateSphere(`${name}_breechCap`, { diameter: 0.58, segments: 10 }, scene), brassMat, false);
+  const breechCap = reg(B.MeshBuilder.CreateSphere(`${name}_breechCap`, { diameter: 0.58, segments: 10 }, scene), deckMount?barrelMat:brassMat, false);
   breechCap.parent = recoilNode; breechCap.position.set(0, 0.02, 1.32);
+
+  if (deckMount) {
+    const slide = reg(B.MeshBuilder.CreateBox(name+'_BreechSlide',{width:.74,height:.22,depth:.93},scene),armorMat,false);
+    slide.parent=recoilNode;slide.position.set(0,.12,.86);
+    const block = reg(B.MeshBuilder.CreateBox(name+'_BreechBlock',{width:.46,height:.62,depth:.34},scene),barrelMat,false);
+    block.parent=recoilNode;block.position.set(.035,.03,1.31);
+    const hinge = reg(B.MeshBuilder.CreateCylinder(name+'_LoadingHinge',{diameter:.20,height:.55,tessellation:8},scene),brassMat,false);
+    hinge.parent=recoilNode;hinge.position.set(.33,.07,1.43);
+    const sightBar = reg(B.MeshBuilder.CreateTube(name+'_SightSupport',{
+      path:[new B.Vector3(-.47,.30,.40),new B.Vector3(-.56,.68,.23),new B.Vector3(-.56,.79,-.11)],
+      radius:.036,tessellation:6,cap:B.Mesh.CAP_ALL,
+    },scene),barrelMat,false);
+    sightBar.parent=pitchNode;
+    const sight = reg(B.MeshBuilder.CreateTorus(name+'_RingSight',{diameter:.35,thickness:.027,tessellation:16},scene),barrelMat,false);
+    sight.parent=pitchNode;sight.position.set(-.56,.92,-.11);sight.rotation.x=Math.PI/2;
+  }
 
   // Multi-stage tapered rifled barrel with copper cooling fins & sculpted Lathe muzzle brake
   const barrelRear = reg(B.MeshBuilder.CreateCylinder(`${name}_barrelRear`, { diameterTop: 0.28, diameterBottom: 0.40, height: 2.15, tessellation: 14 }, scene), barrelMat);
   barrelRear.parent = recoilNode; barrelRear.rotation.x = -Math.PI * 0.5; barrelRear.position.set(0, 0.02, -1.35);
   for (const fz of [-1.05, -1.45, -1.85]) {
-    const fin = reg(B.MeshBuilder.CreateTorus(`${name}_coolFin_${fz}`, { diameter: 0.42, thickness: 0.07, tessellation: 14 }, scene), copperMat, false);
+    const fin = reg(B.MeshBuilder.CreateTorus(`${name}_coolFin_${fz}`, { diameter: 0.42, thickness: 0.07, tessellation: 14 }, scene), mechanismMat, false);
     fin.parent = recoilNode; fin.rotation.x = Math.PI * 0.5; fin.position.set(0, 0.02, fz);
   }
 
   const barrelFront = reg(B.MeshBuilder.CreateCylinder(`${name}_barrelFront`, { diameterTop: 0.19, diameterBottom: 0.28, height: 3.35, tessellation: 14 }, scene), barrelMat);
   barrelFront.parent = recoilNode; barrelFront.rotation.x = -Math.PI * 0.5; barrelFront.position.set(0, 0.02, -4.05);
 
-  const collar = reg(B.MeshBuilder.CreateTorus(`${name}_collar`, { diameter: 0.34, thickness: 0.08, tessellation: 14 }, scene), brassMat, false);
+  const collar = reg(B.MeshBuilder.CreateTorus(`${name}_collar`, { diameter: 0.34, thickness: 0.08, tessellation: 14 }, scene), deckMount?armorMat:brassMat, false);
   collar.parent = recoilNode; collar.rotation.x = Math.PI * 0.5; collar.position.set(0, 0.02, -2.42);
 
   const muzzleBrake = reg(B.MeshBuilder.CreateLathe(`${name}_muzzleBrake`, {
@@ -234,7 +261,7 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
       new B.Vector3(0.17, 0.48, 0),
     ],
     tessellation: 14,
-  }, scene), brassMat, false);
+  }, scene), deckMount?barrelMat:brassMat, false);
   muzzleBrake.parent = recoilNode; muzzleBrake.rotation.x = -Math.PI * 0.5; muzzleBrake.position.set(0, 0.02, -5.65);
 
   const muzzleNode = new B.TransformNode(`${name}_muzzle`, scene);

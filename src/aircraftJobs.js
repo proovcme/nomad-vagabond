@@ -5,11 +5,11 @@ import {buildPursuitDestroyer} from './props/pursuitDestroyer.js';
 
 const JOBS=Object.freeze({
   recon:{title:'Фоторазведчик · картографическая съёмка',stage:'survey',detail:'Пройдите над отмеченным островом на высоте 20–100 м над точкой и нажмите P для экспозиции.',total:2},
-  torpedo:{title:'Торпедоносец · корабль-мишень',stage:'torpedo',detail:'Найдите учебный корабль и сбросьте воздушную торпеду клавишей T.',total:1},
-  diver:{title:'Пикировщик · учебный склад',stage:'bomb',detail:'Воздушный тормоз — S. Сброс бомбы — F.',total:2},
+  torpedo:{title:'Торпедоносец · корабль-мишень',stage:'torpedo',detail:'Направьте самолёт на учебный корабль и сбросьте торпеду клавишей T. Новая торпеда — на базе.',total:1},
+  diver:{title:'Пикировщик · учебный склад',stage:'bomb',detail:'Воздушный тормоз — S. Сброс — F. Один склад за вылет. Пополнение бомб в ангаре.',total:2},
   cargo:{title:'Грузовой: лесной конвой',stage:'collect',detail:'Снизьтесь к ближайшему ящику (скорость < 18 м/с, высота до 22 м) и удерживайте F — лебёдка.',total:3},
   fighter:{title:'Истребитель: перехват',stage:'intercept',detail:'Перехватите два разведчика над лесным островом. Пулемёт — ЛКМ / Space.',total:2},
-  attacker:{title:'Штурмовик: подавление батареи',stage:'strike',detail:'Уничтожьте две зенитные позиции на промышленном острове. Ракетный залп — F.',total:2},
+  attacker:{title:'Штурмовик: подавление батареи',stage:'strike',detail:'Уничтожьте две зенитные позиции. F — неуправляемый залп, пробел — пушки.',total:2},
   bomber:{title:'Бомбардировщик: топливные склады',stage:'bomb',detail:'Поразите два топливных склада бомбами. Пройдите над целью и сбросьте бомбу клавишей F.',total:2},
 });
 function distanceToSegment(point,a,b){
@@ -43,7 +43,9 @@ export class AircraftJobs {
       const root=buildPursuitDestroyer(this.scene);
       root.name='trainingTargetShip';root.position.copyFrom(this.base.group.getAbsolutePosition());
       root.position.x+=220;root.position.y+=40;root.position.z-=160;root.scaling.setAll(.6);
-      this.entities.push({id:0,kind:'targetShip',root,alive:true,loaded:true});
+      const target = {id:0,kind:'targetShip',root,alive:true,loaded:true};
+      for (const mesh of root.getChildMeshes()) mesh.metadata = {...mesh.metadata,trainingTorpedoTarget:target};
+      this.entities.push(target);
     }
     if(variant==='cargo')for(const [i,p]of[[-28,17],[-22,22],[-16,17]].entries()){
       const e=this._ground('supply',forest,p[0],p[1],1.9,0,i);e.pickupProgress=0;e.radius=3;

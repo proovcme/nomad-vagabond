@@ -97,6 +97,58 @@ check('Class special weapons: rockets only on attacker, bombs on bomber, none on
  {const{scene,world,aircraft:a}=fixture('bomber');a.dockedAsteroid=null;a.group.position.set(900,300,900);a.velocity.set(0,0,-20);a.keys={KeyF:true};a.specialInputEnabled=true;a.update(1/60,world,'aircraft');assert(a.projectiles.some(pr=>pr.kind==='bomb'));scene.dispose();}
  return {attackerRockets:true,bomberBombs:true,noRocketsOnCargoOrFighter:true};
 });
+// These checks isolate the flight controller, so they do not need the streamed world.
+function ordnanceFixture(variant){
+ const engine=new B.NullEngine({renderWidth:400,renderHeight:240});
+ engines.push(engine);
+ const scene=new B.Scene(engine);
+ scene.useRightHandedSystem=true;
+ const camera=new B.FreeCamera('camera',new B.Vector3(80,90,80),scene);
+ const aircraft=new ExplorerAircraft(scene,camera,audio,variant,{loadVisual:false});
+ const base={group:new B.TransformNode('testDeck',scene),velocity:B.Vector3.Zero()};
+ return {scene,world:{isSkyWorld:true,planets:[]},base,aircraft};
+}
+check('Bomber drops the mounted stores and can rearm only for another sortie',()=>{
+ const {scene,world,base,aircraft:a}=ordnanceFixture('bomber');
+ a.dockedAsteroid=null;a.group.position.set(900,500,900);a.velocity.set(0,0,-34);a.throttle=.65;
+ const bombs=a.stores.slots.map(slot=>slot.store);
+ assert.equal(bombs.length,2);
+ for(const bomb of bombs){
+   a._fireSpecialWeapon();
+   assert.equal(a.projectiles.at(-1).mesh,bomb);
+   assert(!bomb.parent);
+ }
+ for(let i=0;i<150;i++)a.update(1/60,world,'aircraft');
+ assert.equal(a.stores.count('bomb'),0);
+ a.positionForTakeoff(base);
+ assert.equal(a.stores.count('bomb'),2);
+ scene.dispose();
+});
+check('Rocket motor burns out regardless of target input, then the rockets fall',()=>{
+ const {scene,world,aircraft:a}=ordnanceFixture('attacker');
+ a.dockedAsteroid=null;a.group.position.set(900,500,900);a.group.rotationQuaternion=B.Quaternion.Identity();a.velocity.set(0,0,-34);
+ a.aimAssistTarget={position:new B.Vector3(1020,510,740),velocity:B.Vector3.Zero()};
+ a._fireSpecialWeapon();
+ const rockets=a.projectiles.slice();
+ for(let i=0;i<66;i++)a._updateProjectiles(1/60,world);
+ assert.equal(rockets.length,2);
+ assert(rockets.every(pr=>pr.burn<=0 && !pr.mesh._trailAnchor.isEnabled() && pr.vel.y < 0 && Math.abs(pr.vel.x)<1e-5));
+ assert.equal(a.stores.count('rocket'),0);
+ scene.dispose();
+});
+check('Biplane still carries lift at a speed that stalls the bomber',()=>{
+ const result={};
+ for(const variant of ['torpedo','bomber']){
+   const {scene,world,aircraft:a}=ordnanceFixture(variant);
+   a.dockedAsteroid=null;a.group.position.set(900,400,900);a.group.rotationQuaternion=B.Quaternion.Identity();a.velocity.set(0,0,-15);
+   a.update(1/60,world,'aircraft');
+   result[variant]={stall:a.isStalling,lift:a.liftRatio};
+   scene.dispose();
+ }
+ assert(!result.torpedo.stall && result.bomber.stall);
+ assert(result.torpedo.lift>result.bomber.lift);
+ return result;
+});
 check('World-hit and near-ground expired-bomb hooks fire before projectile disposal',()=>{
  const{scene,world,base,aircraft:a}=fixture('bomber');const events=[];
  a.onProjectileImpact=event=>events.push({...event,aliveAtHook:!a.projectiles[0].mesh.isDisposed()});

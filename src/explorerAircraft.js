@@ -2,7 +2,7 @@ import { AircraftStores } from './weapons/aircraftStores.js';
 import { fieldRepairTexture } from './props/repairTexture.js';
 import { finishNavalAircraft } from './props/serviceFinish.js';
 import { fitInterbellumAircraft } from './props/interbellumAircraft.js?v=mission1';
-import { leadPoint } from './combatAim.js?v=mission1';
+import { BOMB_EJECT_SPEED, BOMB_GRAVITY, BULLET_GRAVITY, gunLeadPoint } from './combatAim.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
 import { resolveCameraCollision, createContactShadowTexture } from './graphics.js?v=mission1';
 
@@ -394,6 +394,16 @@ const propellerProfiles={
   fighter:{ratedRpm:2350,pitchMetres:2.85,response:.42},
   bomber:{ratedRpm:1680,pitchMetres:2.35,response:1.05},
   attacker:{ratedRpm:2100,pitchMetres:2.5,response:.64}
+};
+
+// Arcade flight profiles in game units. Clean-wing speeds are below rotation speed.
+const wingProfiles = {
+  torpedo:  { stall:12.0, criticalAoA:.31, drag:.15, recovery:.63 },
+  diver:    { stall:15.2, criticalAoA:.25, drag:.12, recovery:.96 },
+  cargo:    { stall:15.0, criticalAoA:.29, drag:.14, recovery:.68 },
+  fighter:  { stall:14.5, criticalAoA:.24, drag:.10, recovery:1.02 },
+  bomber:   { stall:18.2, criticalAoA:.23, drag:.15, recovery:.77 },
+  attacker: { stall:16.2, criticalAoA:.26, drag:.13, recovery:.86 },
 };
 
 export const AIRCRAFT_SPECS = {
@@ -874,7 +884,6 @@ export class ExplorerAircraft {
    */
   _setupGlbWeaponAndTrailSockets(glbRoot, variant, glbProps = []) {
     this.gunMuzzleNodes = [];
-    this.specialMuzzleNodes = [];
     this.muzzleFlashes = [];
     this.glbExhaustFlames = [];
     this.dorsalTurretYaw = null;
@@ -906,16 +915,6 @@ export class ExplorerAircraft {
       addMuzzleSocket('acAttackerChinMuzzleL', -0.34, 1.12, -4.75);
       addMuzzleSocket('acAttackerChinMuzzleR',  0.34, 1.12, -4.75);
     }
-
-    const specX = variant === 'bomber' ? 0.52 : (variant === 'cargo' ? 2.48 : 2.35);
-    const specY = variant === 'bomber' ? 0.58 : (variant === 'cargo' ? 1.98 : 1.30);
-    const specZ = variant === 'bomber' ? -0.65 : -2.25;
-    [-1, 1].forEach((side, idx) => {
-      const spNode = new BABYLON.TransformNode(`acOrdMuzzle_${variant}_${idx}`, this.scene);
-      spNode.parent = glbRoot;
-      spNode.position.set(side * specX, specY, specZ);
-      this.specialMuzzleNodes.push(spNode);
-    });
 
     // Keep nozzle anchors for damaged engine smoke (smoke.js) and ONLY TWO wingtip nodes for soft vapor contrails (no middle trail, no cloth ribbons!)
     if (this.engineTrails) {
@@ -1793,6 +1792,9 @@ export class ExplorerAircraft {
   /** Start a real +X runway roll. The local start is a deck point, not an aircraft pivot. */
   positionForTakeoff(asteroid, localStart = {x:10,y:3.38,z:0}) {
     this.dockOnAsteroid(asteroid,{localPad:localStart});
+    this.stores.reload();
+    this.specialCooldown=0;
+    this._specialHeld=false;
     this._runwayState={base:asteroid,local:this._dockLocal.clone(),yaw:0,pitch:0,requestTakeoff:false,ignition:"off",startElapsed:0};
     this.lastTakeoff=null;this.keys={};this.camInited=false;
     return this.groundProfile;
@@ -2125,6 +2127,9 @@ export class ExplorerAircraft {
       }
     }
 
+    // Queued ordnance keeps moving even if its aircraft has landed.
+    this._updateProjectiles(dt, world);
+
     // 1. Parked on AsteroidBase: move in lockstep with asteroid without jitter
     if (this.dockedAsteroid) {
       if(this._runwayState){this._updateRunwayRoll(dt,isPiloted,toastCb);return;}
@@ -2407,22 +2412,6 @@ export class ExplorerAircraft {
       netForce.addInPlace(forward.scale(-spec.brake * (isHighG ? 0.45 : 0.65)));
     }
 
-    // Guided Missile Seeker Lock-On (exclusively for Attacker class with homing rockets)
-    this.lockProgress = this.lockProgress || 0;
-    if (isPiloted && world.isSkyWorld && this.aimAssistTarget?.position && spec.special === 'rocket_salvo') {
-      const toLock = this.aimAssistTarget.position.subtract(this.group.position);
-      const lockDist = toLock.length();
-      const inCone = lockDist > 12 && lockDist < 460 && BABYLON.Vector3.Dot(forward, toLock.scale(1 / lockDist)) > 0.84;
-      if (inCone) {
-        this.lockProgress = clamp(this.lockProgress + dt / 0.85, 0, 1);
-        this.audio?.playLockTone?.(this.lockProgress >= 0.98);
-      } else {
-        this.lockProgress = Math.max(0, this.lockProgress - dt * 1.8);
-      }
-    } else {
-      this.lockProgress = 0;
-    }
-
     // Countermeasure Flares ([H] key): pops 4 blazing IR decoy flares to spoof incoming homing missiles
     this.flareCooldown = Math.max(0, (this.flareCooldown || 0) - dt);
     if (isPiloted && this._requestFlares) {
@@ -2435,18 +2424,17 @@ export class ExplorerAircraft {
     }
     this._updateFlares(dt);
 
-    // Weapons: Space / LMB = primary cannon projectiles; F / RMB = homing rockets or bombs
+    // Space / LMB fires guns. Each F / RMB press releases a store or a salvo.
     this.gunCooldown = Math.max(0, (this.gunCooldown || 0) - dt);
     this.specialCooldown = Math.max(0, (this.specialCooldown || 0) - dt);
     if (isPiloted && (this.keys['Space'] || this.keys['MouseLeft']) && this.gunCooldown <= 0) {
       this._firePrimaryGuns(forward, right, up);
     }
-    if(this.specialCooldown===0 && this.variant==='diver')this.stores.reload('bomb');
-    if (this.specialCooldown === 0 && spec.special === 'rocket_salvo') this.stores.reload('rocket');
-    if (isPiloted && this.specialInputEnabled !== false && (this.keys['KeyF'] || this.keys['MouseRight']) && this.specialCooldown <= 0) {
-      this._fireSpecialWeapon(forward, right, up);
+    const specialPressed = isPiloted && this.specialInputEnabled !== false && Boolean(this.keys.KeyF || this.keys.MouseRight);
+    if (specialPressed && !this._specialHeld && this.specialCooldown <= 0) {
+      this._fireSpecialWeapon(toastCb);
     }
-    this._updateProjectiles(dt, world);
+    this._specialHeld = specialPressed;
 
     // Dynamic afterburner & High-G FOV punch
     if (this.camera && controlMode === 'aircraft') {
@@ -2456,14 +2444,21 @@ export class ExplorerAircraft {
 
     // Atmospheric Aerodynamics (lift, bank-coupling, stall, drag, dive/climb energy) scaled by dens
     if (world.isSkyWorld) {
-      // Bank-coupled lift, real dive overspeed energy, steep climb speed bleed, airbrake drag & low-speed stall/sink
-      this.liftRatio = clamp((this.airspeed - 5.0) / 13.0, 0, 1);
-      this.isStalling = this.airspeed < 13.5;
-      const airbrakeDrag = (isPiloted && this.keys['KeyS'] && this.airspeed > 16) ? (this.variant==='diver' ? .67 : .34) : 0.12;
-      netForce.addInPlace(refVel.scale(-airbrakeDrag));
-      if (isPiloted && this.airspeed > 6 && this.airspeed < 16.5 && this._takeoffPitchGrace <= 0) {
-        // Tactile stall buffet warning before nose drops
-        this.recoilShake = Math.max(this.recoilShake || 0, 0.04 * (1 - (this.airspeed - 6) / 10.5));
+      const wing = wingProfiles[this.variant] || wingProfiles.cargo;
+      const banking = 1 - clamp(up.y, 0, 1);
+      const forwardFlow = Math.max(0, BABYLON.Vector3.Dot(forward, refVel));
+      const aoa = Math.atan2(-BABYLON.Vector3.Dot(up, refVel), Math.max(2, forwardFlow));
+      const load = this.stores.loadFactor;
+      const stallSpeed = wing.stall * (1 + load + .28 * banking) * (1 - .13 * flapTarget);
+      const overAngle = clamp((Math.abs(aoa) - wing.criticalAoA) / .30, 0, 1);
+      const lift = clamp((forwardFlow / stallSpeed) ** 2 * .80, 0, 1);
+      const stall = Math.max(0, 1 - forwardFlow / stallSpeed, overAngle);
+      this.liftRatio = lift * (1 - .64 * overAngle);
+      this.isStalling = stall > .02 && this._takeoffPitchGrace <= 0;
+      const brakes = isBrake && this.airspeed > 16 ? (this.variant === 'diver' ? .54 : .22) : 0;
+      netForce.addInPlace(refVel.scale(-(wing.drag + brakes + .32 * load + .09 * banking + (this.isStalling ? .18 * stall : 0))));
+      if (isPiloted && this.isStalling && this.airspeed > 6) {
+        this.recoilShake = Math.max(this.recoilShake || 0, .085 * stall);
       }
       if (isPiloted && world.theme === 'storm' && this._takeoffPitchGrace <= 0) {
         const gt = performance.now() * 0.001;
@@ -2484,9 +2479,9 @@ export class ExplorerAircraft {
         if (effectiveLift < 1.0) {
           netForce.y -= (1.0 - effectiveLift) * 16.5;
         }
-        if (this.isStalling && forward.y > -0.36) {
-          const stallNoseDrop = (1.0 - clamp(this.airspeed / 13.5, 0, 1)) * 0.82 * dt;
-          this._rotateLocal(new BABYLON.Vector3(1, 0, 0), -stallNoseDrop);
+        if (this.isStalling && forward.y > -.36 && aoa > -wing.criticalAoA) {
+          const recovery = Math.max(0, 1 - forwardFlow / stallSpeed, (overAngle-.13)/.87);
+          this._rotateLocal(BABYLON.Axis.X, -recovery * wing.recovery * dt);
         }
       }
       if (isPiloted && Math.abs(yawIn) + Math.abs(pitchIn) > 1.2 && this.airspeed > 32) {
@@ -2872,7 +2867,7 @@ export class ExplorerAircraft {
       const spreadY = (Math.random() - 0.5) * spec.gunSpread;
       let aim = forward;
       if (this.aimAssistTarget) {
-        const lead = leadPoint(spawnPos,this.velocity,this.aimAssistTarget.position,this.aimAssistTarget.velocity,spec.gunSpeed);
+        const lead = gunLeadPoint(spawnPos,this.velocity,this.aimAssistTarget.position,this.aimAssistTarget.velocity,spec.gunSpeed);
         const corrected = lead.subtract(spawnPos).normalize();
         const minDot = (this.variant === 'cargo' || this.variant === 'bomber') ? 0.92 : 0.985;
         if (BABYLON.Vector3.Dot(forward,corrected) > minDot) aim = corrected;
@@ -2880,7 +2875,7 @@ export class ExplorerAircraft {
       const dir = aim.add(right.scale(spreadX)).add(up.scale(spreadY)).normalize();
       const vel = this.velocity.add(dir.scale(spec.gunSpeed));
 
-      const bullet = BABYLON.MeshBuilder.CreateCylinder('acProjBullet', { diameter: spec.gunSize, height: 2.6, tessellation: 6 }, this.scene);
+      const bullet = BABYLON.MeshBuilder.CreateCylinder('acProjBullet', { diameter: spec.gunSize*.47, height: 2.2, tessellation: 6 }, this.scene);
       bullet.position.copyFrom(spawnPos);
       bullet.lookAt(spawnPos.add(dir));
       bullet.rotate(BABYLON.Axis.X, Math.PI * 0.5, BABYLON.Space.LOCAL);
@@ -2891,88 +2886,51 @@ export class ExplorerAircraft {
     }
   }
 
-  _fireSpecialWeapon(forward, right, up) {
+  _fireSpecialWeapon(toastCb) {
     const spec = this.spec || AIRCRAFT_SPECS.cargo;
-    // Only Attacker carries rockets; only Bomber carries bombs; Fighter & Cargo have no rockets
     if (spec.special !== 'bomb' && spec.special !== 'rocket_salvo') return;
+    const kind = spec.special === 'bomb' ? 'bomb' : 'rocket';
+    const count = Math.min(this.stores.count(kind), kind === 'bomb' ? 1 : 2);
+    if (!count) {
+      toastCb?.('Подвески пусты · перевооружение перед следующим вылетом',2400);
+      return;
+    }
     this.specialCooldown = spec.specialCd;
-    this.recoilShake = Math.min(0.55, (this.recoilShake || 0) + 0.30);
-    const isBomb = spec.special === 'bomb';
-    this.audio?.playSpecialWeapon?.(isBomb ? 'bomb' : 'rocket');
-    const count = spec.special === 'rocket_salvo' ? 2 : 1;
-    const lockedTarget = (!isBomb && (this.lockProgress || 0) >= 0.65 && this.aimAssistTarget?.position)
-      ? this.aimAssistTarget
-      : null;
+    this.recoilShake = Math.min(.24, (this.recoilShake || 0) + (kind === 'rocket' ? .12 : .035));
+    this.audio?.playSpecialWeapon?.(kind);
 
-    if (!isBomb && !this._rocketTrailMat) {
-      const rtm = new BABYLON.StandardMaterial('acRocketSmokeTrailMat', this.scene);
-      rtm.emissiveColor = c3('#f4ece0');
-      rtm.diffuseColor = new BABYLON.Color3(0, 0, 0);
-      rtm.disableLighting = true;
-      rtm.backFaceCulling = false;
-      rtm.depthWrite = false;
-      rtm.alpha = 0.58;
-      if (this.trailMat?.opacityTexture) rtm.opacityTexture = this.trailMat.opacityTexture;
-      this._rocketTrailMat = rtm;
+    if (kind === 'rocket' && !this._rocketTrailMat) {
+      const smoke = new BABYLON.StandardMaterial('acRocketSmokeTrailMat', this.scene);
+      smoke.emissiveColor = c3('#d7cbbb');
+      smoke.disableLighting = true;
+      smoke.backFaceCulling = false;
+      smoke.depthWrite = false;
+      smoke.alpha = .54;
+      if (this.trailMat?.opacityTexture) smoke.opacityTexture = this.trailMat.opacityTexture;
+      this._rocketTrailMat = smoke;
     }
 
     for (let i = 0; i < count; i++) {
-      const slotIdx = count === 2 ? i : ((this.gunBarrelToggle || 0) % 2);
-      const side = slotIdx === 0 ? -1 : 1;
-      let spawnPos;
-      const ordMuzzle = this.specialMuzzleNodes?.[slotIdx];
-      if (ordMuzzle) {
-        ordMuzzle.computeWorldMatrix(true);
-        spawnPos = ordMuzzle.getAbsolutePosition().clone();
-      } else {
-        spawnPos = this.group.position
-          .add(forward.scale(isBomb ? 0.8 : 2.8))
-          .add(right.scale(isBomb ? side * 0.6 : side * 2.4))
-          .add(up.scale(isBomb ? -0.35 : 0.35));
-      }
-
-      const launchDir = (!isBomb && count === 2)
-        ? forward.add(right.scale(side * 0.08)).add(up.scale(-0.04)).normalize()
-        : forward;
-
-      const vel = isBomb
-        ? this.velocity.add(up.scale(-4.5))
-        : this.velocity.add(launchDir.scale(115));
-
-      const mountedBomb=isBomb && this.variant==='diver';
-      const ord = mountedBomb ? this.stores.release('bomb') : isBomb ? BABYLON.MeshBuilder.CreateCylinder('acProjBomb',
-        { diameterTop:.38, diameterBottom:.52, height:1.5, tessellation:8 }, this.scene)
-        : this.stores.release('rocket');
-      if (!ord) continue;
-      if (isBomb && !mountedBomb) {
-        ord.position.copyFrom(spawnPos);
-        ord.lookAt(spawnPos.add(launchDir));
-        ord.rotate(BABYLON.Axis.X, Math.PI * .5, BABYLON.Space.LOCAL);
-        ord.isPickable = false;
-        ord.material = this._getSharedProjectileMaterial('bomb', '#ff6b35');
-      }
-
+      const ord = this.stores.release(kind);
+      const direction = BABYLON.Vector3.TransformNormal(BABYLON.Axis.Y, ord.computeWorldMatrix(true)).normalize();
+      const vel = kind === 'bomb'
+        ? this.velocity.add(new BABYLON.Vector3(0, -BOMB_EJECT_SPEED, 0))
+        : this.velocity.add(direction.scale(15));
       let trail = null;
-      if (!isBomb) {
-        // Bright fiery motor exhaust plume on the rocket tail
+      if (kind === 'rocket') {
         const plume = ord._trailAnchor;
-        plume.material = this._getSharedProjectileMaterial('rocketPlume', '#fff0a8');
+        plume.material = this._getSharedProjectileMaterial('rocketPlume', '#ffe1a1');
         plume.setEnabled(true);
+        plume.computeWorldMatrix(true);
         if (typeof BABYLON.TrailMesh === 'function') {
-          plume.computeWorldMatrix(true);
-          trail = new BABYLON.TrailMesh(`acRocketTrail_${Date.now()}_${i}`, plume, this.scene, 0.36, 36, true);
+          trail = new BABYLON.TrailMesh(`acRocketTrail_${ord.uniqueId}`, plume, this.scene, .19, 32, true);
           trail.material = this._rocketTrailMat;
           trail.isPickable = false;
         }
       }
-
       this.projectiles.push({
-        mesh: ord,
-        trail,
-        vel,
-        life: isBomb ? 4.5 : 3.8,
-        kind: isBomb ? 'bomb' : 'rocket',
-        target: lockedTarget,
+        mesh:ord, trail, vel, life:kind === 'bomb' ? 9 : 5,
+        burn:kind === 'rocket' ? .87 : 0, direction, kind,
       });
     }
   }
@@ -2981,34 +2939,28 @@ export class ExplorerAircraft {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
       pr.life -= dt;
-      if (pr.kind === 'bomb') {
-        pr.vel.y -= 18.0 * dt;
-      } else if (pr.kind === 'rocket') {
-        const curSpd = Math.max(85, pr.vel.length());
-        let dir = pr.vel.lengthSquared() > 0.1 ? pr.vel.scale(1 / curSpd) : new BABYLON.Vector3(0, 0, -1);
-        // Active proportional-navigation homing toward locked target
-        if (pr.target?.position) {
-          const tgtPos = pr.target.position;
-          const tgtVel = pr.target.velocity || BABYLON.Vector3.Zero();
-          const aimPt = leadPoint(pr.mesh.position, BABYLON.Vector3.Zero(), tgtPos, tgtVel, Math.min(195, curSpd + 35));
-          const toAim = aimPt.subtract(pr.mesh.position);
-          const distToAim = toAim.length();
-          if (distToAim > 1.5) {
-            const desiredDir = toAim.scale(1 / distToAim);
-            if (BABYLON.Vector3.Dot(dir, desiredDir) > 0.25) {
-              const turnBlend = 1 - Math.exp(-4.8 * dt);
-              BABYLON.Vector3.LerpToRef(dir, desiredDir, turnBlend, dir);
-              dir.normalize();
-            }
-          }
-        }
-        const nextSpd = Math.min(195, curSpd + 85.0 * dt);
-        pr.vel.copyFrom(dir.scale(nextSpd));
-        pr.mesh.lookAt(pr.mesh.position.add(dir));
-        pr.mesh.rotate(BABYLON.Axis.X, Math.PI * 0.5, BABYLON.Space.LOCAL);
-      }
       pr.previousPosition = pr.mesh.position.clone();
-      pr.mesh.position.addInPlace(pr.vel.scale(dt));
+      const travel = pr.vel.scale(dt);
+      if (pr.kind === 'rocket' && pr.burn > 0) {
+        const burn = Math.min(pr.burn, dt);
+        const impulse = pr.direction.scale(155 * burn);
+        pr.vel.addInPlace(impulse);
+        travel.addInPlace(impulse.scale(dt - .5 * burn));
+        pr.burn -= burn;
+        if (pr.burn <= 0) {
+          pr.mesh._trailAnchor.setEnabled(false);
+          pr.trail?.dispose();
+          pr.trail = null;
+        }
+      }
+      const gravity = pr.kind === 'bomb' ? BOMB_GRAVITY : pr.kind === 'rocket' ? 7.5 : BULLET_GRAVITY;
+      travel.y -= .5 * gravity * dt * dt;
+      pr.vel.y -= gravity * dt;
+      pr.mesh.position.addInPlace(travel);
+      if (pr.direction) {
+        pr.mesh.lookAt(pr.mesh.position.add(pr.vel));
+        pr.mesh.rotate(BABYLON.Axis.X, Math.PI * .5, BABYLON.Space.LOCAL);
+      }
 
       let hit = false, hitPoint = null, hitMesh = null;
       if (world.isSkyWorld) {
