@@ -198,23 +198,27 @@ export function buildExperimentalAircraft(scene){
   return {autogiro,flyingBoat};
 }
 
-export function updateExperimentalAircraft(flight,fields,time){
+export function updateExperimentalAircraft(flight,fields,time,navigation,routes){
   const B=BABYLON,{autogiro:gyro,flyingBoat:boat}=flight;
   const {ports,side,axis}=fields;
-  const orbit=(craft,center,branch,rx,rz,time,speed,height)=>{
+  const orbit=(craft,center,branch,rx,rz,time,speed,height,route)=>{
     const a=time*speed+branch;
     const tangent=side.scale(-Math.sin(a)*rx).addInPlace(axis.scale(Math.cos(a)*rz));
-    craft.root.position.copyFrom(center).addInPlace(side.scale(Math.cos(a)*rx)).addInPlace(axis.scale(Math.sin(a)*rz));
-    craft.root.position.y+=height+Math.sin(a*2)*5;
-    craft.root.rotation.set(.032*Math.cos(a*2),Math.atan2(-tangent.x,-tangent.z),.13*Math.cos(a));
+    if(route)navigation.pose(route,a/(Math.PI*2),craft.root);
+    else{
+      craft.root.position.copyFrom(center).addInPlace(side.scale(Math.cos(a)*rx)).addInPlace(axis.scale(Math.sin(a)*rz));
+      craft.root.position.y+=height+Math.sin(a*2)*5;
+      craft.root.rotation.set(.032*Math.cos(a*2),Math.atan2(-tangent.x,-tangent.z),0);
+    }
+    craft.root.rotation.z=.13*Math.cos(a);
     return tangent.length()*speed;
   };
-  const gyroSpeed=orbit(gyro,ports[1].add(side.scale(95)),1.1,98,125,time,.112,39);
+  const gyroSpeed=orbit(gyro,ports[1].add(side.scale(95)),1.1,98,125,time,.112,39,routes?.autogiro);
   gyro.prop.rotation.z=time*34;
   const dt=Math.max(0,Math.min(.1,time-(flight.previousTime??time)));
   flight.previousTime=time;
   gyro.rotor.rotation.y+=dt*gyroSpeed*.76;
   gyro.head.rotation.x=.044+gyroSpeed*.0025;
-  orbit(boat,B.Vector3.Center(ports[0],ports[1]).add(side.scale(200)),.8,232,196,time,.069,74);
+  orbit(boat,B.Vector3.Center(ports[0],ports[1]).add(side.scale(200)),.8,232,196,time,.069,74,routes?.flyingBoat);
   boat.props.forEach((prop,i)=>{prop.rotation.z=(i%2===0?1:-1)*time*(20+i*.17)+i*.43;});
 }

@@ -68,3 +68,12 @@ export function makeSolid(mesh, enabled = true) {
   mesh.checkCollisions = enabled;
   mesh.metadata = {...mesh.metadata, solid:enabled};
 }
+
+export function traceSolid(scene,from,to,ignore=[]){
+  const B=BABYLON,direction=to.subtract(from),length=direction.length();
+  if(length<.00001)return null;
+  const ray=new B.Ray(from,direction.scaleInPlace(1/length),length);
+  const hit=scene.pickWithRay(ray,mesh=>mesh.checkCollisions&&mesh.isEnabled()&&
+    !ignore.some(root=>mesh===root||mesh.isDescendantOf(root)));
+  return hit?.hit?hit:null;
+}

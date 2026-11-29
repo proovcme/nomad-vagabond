@@ -18,7 +18,8 @@ import { MaterialKit } from './materialKit.js?v=mission1';
 import { PracticalLights } from './practicalLights.js?v=mission1';
 import { leadPoint, bombImpactPoint } from './combatAim.js?v=mission1';
 import { SmokeTrail } from './smoke.js?v=mission1';
-import { CollisionWorld } from './collisions.js?v=mission1';
+import { CollisionWorld, traceSolid } from './collisions.js?v=mission1';
+import { traverseFlak } from './flak88.js?v=mission1';
 import { IslandConstruction } from './islandConstruction.js?v=mission1';
 import { Prologue, PROLOGUE_DURATION } from './prologue.js?v=mission1';
 import { ExplorerAircraft, aircraftHeading, configureImportedAircraftMaterial } from './explorerAircraft.js?v=mission1';
@@ -36,6 +37,7 @@ import { AtmosphereFX } from './effects/atmosphereFX.js?v=mission1';
 const savedSettings = loadUserSettings();
 const activeMissionTheme = 'sunset';
 let activeFlakRig = null;
+let flakExitLocal = null;
 let atmosphereFX = null;
 let controlledHeavyMissile = null;
 const turretKeys = {};
@@ -428,6 +430,13 @@ if (shotMode && worldMode === 'sky') {
   if (shotMode === 'arch_hero') {
     player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-12,21.73,1));controlMode='foot';ui.setMode('foot');
     camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-12,23.0,-2.4));camera.setTarget(vPos.add(new BABYLON.Vector3(-12,22.7,1)));camera.fov=.7;
+  } else if(shotMode==='arch_cloud'){
+    const B=BABYLON,card=scene.getMeshByName('archCloudBank_4');
+    const angle=(Number(urlParams.get('angle'))||0)*Math.PI/180;
+    const distance=urlParams.has('inside')?82:315;
+    player.boardShip(); controlMode='aircraft'; ui.setMode('aircraft');
+    camera.position.copyFrom(card.position).addInPlace(new B.Vector3(Math.sin(angle)*distance,urlParams.has('inside')?20:115,Math.cos(angle)*distance));
+    camera.setTarget(card.position.add(new B.Vector3(0,11,0)));camera.fov=.88;
   } else if (shotMode === 'arch_sky') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     camera.position.set(1000,120,-300);camera.setTarget(camera.position.add(new BABYLON.Vector3(-900,280,-180)));camera.fov=.95;
@@ -452,6 +461,11 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(vPos.add(new BABYLON.Vector3(parked.x + .6, 5.05, parked.z)));
       camera.fov = parked.variant === 'fighter' ? .99 : .87;
     }
+  } else if(shotMode==='arch_deck_flak'){
+    const side=urlParams.get('side')==='port'?-1:1;
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    camera.position.copyFrom(deckPoint(48.9,8.7,side*7.8));
+    camera.setTarget(deckPoint(41.4,4.96,side*14.34));camera.fov=.78;
   } else if (['arch_hangar','arch_crew','arch_deck_crew'].includes(shotMode)) {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const crew=shotMode==='arch_crew';
@@ -1805,7 +1819,8 @@ window.addEventListener('keydown', (e) => {
       ui.showToast('☄️ Ракета переведена на автонаведение', 1800);
     } else if (controlMode === 'turret') {
       activeFlakRig = null;
-      player.placeOnAsteroid(asteroidBase, new BABYLON.Vector3(-8, 21.73, 6.5));
+      player.placeOnAsteroid(asteroidBase,flakExitLocal);
+      flakExitLocal=null;
       controlMode = 'foot';
       ui.setMode('foot');
       ui.showToast('🧭 Вы вышли из зенитной пушки', 2000);
@@ -1858,7 +1873,7 @@ window.addEventListener('mouseup', (e) => {
 window.addEventListener('mousemove', (e) => {
   if (controlMode === 'turret' && gameState === 'playing' && activeFlakRig?.yawNode && activeFlakRig?.pitchNode) {
     if (document.pointerLockElement === canvas || turretKeys.MouseLeft || e.buttons & 1) {
-      activeFlakRig.yawNode.rotation.y += e.movementX * 0.0042;
+      activeFlakRig.yawNode.rotation.y = traverseFlak(activeFlakRig,activeFlakRig.yawNode.rotation.y+e.movementX*.0042);
       activeFlakRig.pitchNode.rotation.x = Math.max(-0.08, Math.min(1.42, activeFlakRig.pitchNode.rotation.x - e.movementY * 0.0038));
     }
   }
@@ -2351,9 +2366,12 @@ function missionInteraction() {
     ...(construction?.buildings || []).filter(b => b.type === 'turret' && b.flakRig).map(b => b.flakRig),
   ];
   for (const rig of allFlaks) {
-    if (rig?.root && !rig.root.isDisposed?.() && near(rig.root.getAbsolutePosition(), 7.5)) {
+    if(!rig?.root||rig.root.isDisposed?.())continue;
+    const approach=rig.deckAccess?deckPoint(...rig.deckAccess.asArray()):rig.root.getAbsolutePosition();
+    if (near(approach,rig.deckAccess?2.7:7.5)) {
       return action('[E] Встать за зенитную пушку (ЛКМ/Space — огонь, 2 — ЗРК, G — выход)', () => {
         activeFlakRig = rig;
+        flakExitLocal=rig.deckAccess?.clone()||player.localPos.clone();
         player.boardShip();
         controlMode = 'turret';
         ui.setMode('aircraft');
@@ -2558,8 +2576,8 @@ function updateMission(dt) {
     if (flakTarget && rig.yawNode && rig.pitchNode) {
       const gunWorld = baseNode.getAbsolutePosition();
       const delta = flakTarget.root.position.subtract(gunWorld);
-      const targetYaw = Math.atan2(-delta.x, -delta.z) - (asteroidBase.group.rotation.y || 0) - (baseNode.rotation.y || 0);
-      rig.yawNode.rotation.y += wrapAngle(targetYaw - rig.yawNode.rotation.y) * (1 - Math.exp(-4.5 * dt));
+      const targetYaw = traverseFlak(rig,wrapAngle(Math.atan2(-delta.x, -delta.z) - (asteroidBase.group.rotation.y || 0) - (baseNode.rotation.y || 0)));
+      rig.yawNode.rotation.y = traverseFlak(rig,rig.yawNode.rotation.y+wrapAngle(targetYaw-rig.yawNode.rotation.y)*(1-Math.exp(-4.5*dt)));
       const horiz = Math.max(1, Math.hypot(delta.x, delta.z));
       const targetPitch = Math.max(0.08, Math.min(1.32, Math.atan2(delta.y, horiz)));
       rig.pitchNode.rotation.x += (targetPitch - rig.pitchNode.rotation.x) * (1 - Math.exp(-4.5 * dt));
@@ -2569,6 +2587,7 @@ function updateMission(dt) {
   if (flakTarget && autoFlakRigs.length && demoState.turretTimer <= 0) {
     demoState.turretTimer = 1.05;
     demoState.tracers ||= [];
+    let fired=0;
     for (const rig of autoFlakRigs) {
       const baseNode = rig?.root || rig;
       if (!baseNode || baseNode.isDisposed?.()) continue;
@@ -2576,11 +2595,16 @@ function updateMission(dt) {
       if (rig.muzzleNode) {
         rig.muzzleNode.computeWorldMatrix(true);
         from = rig.muzzleNode.getAbsolutePosition().clone();
-        rig.recoil = 1.0;
+        const forward=BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,-1),rig.pitchNode.computeWorldMatrix(true)).normalize();
+        const line=flakTarget.root.position.subtract(from).normalize();
+        if(BABYLON.Vector3.Dot(forward,line)<.97||traceSolid(scene,rig.pitchNode.getAbsolutePosition(),from,[rig.root]))continue;
       } else {
         from = baseNode.getAbsolutePosition().add(new BABYLON.Vector3(0, 3.2, 0));
       }
       const to = flakTarget.root.position.add(new BABYLON.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 6));
+      if(traceSolid(scene,from,to,[baseNode,flakTarget.root]))continue;
+      if(rig.recoilNode)rig.recoil=1;
+      fired++;
       const line = BABYLON.MeshBuilder.CreateLines('defenseFlakTracer', { points: [from, to] }, scene);
       line.color = BABYLON.Color3.FromHexString('#ffda74');
       line.isPickable = false;
@@ -2589,10 +2613,10 @@ function updateMission(dt) {
       atmosphereFX?.spawnFlakBurst(to, 0.95);
       spawnDemoExplosion(to, 0.55);
     }
-    audio?.playGunshot?.('attacker');
+    if(fired)audio?.playGunshot?.('attacker');
     const isStoryEnemy = demoState.enemies.includes(flakTarget);
     const minFloor = isStoryEnemy ? Math.ceil((flakTarget.maxHp || 70) * 0.20) : 0;
-    flakTarget.hp = Math.max(minFloor, flakTarget.hp - 7 * autoFlakRigs.length);
+    if(fired)flakTarget.hp = Math.max(minFloor, flakTarget.hp - 7 * fired);
     if (flakTarget.hp <= 0 && !isStoryEnemy && flakTarget !== demoState.dreadnought) {
       world.jobs?._destroy?.(flakTarget);
     }
@@ -3111,8 +3135,8 @@ engine.runRenderLoop(() => {
         // First-person WWII Flak 88 manual aiming, recoil & 88mm shell firing!
         const yawSpd = 1.45;
         const pitchSpd = 1.15;
-        if (turretKeys['KeyA'] || turretKeys['ArrowLeft']) activeFlakRig.yawNode.rotation.y -= yawSpd * dt;
-        if (turretKeys['KeyD'] || turretKeys['ArrowRight']) activeFlakRig.yawNode.rotation.y += yawSpd * dt;
+        if (turretKeys['KeyA'] || turretKeys['ArrowLeft']) activeFlakRig.yawNode.rotation.y=traverseFlak(activeFlakRig,activeFlakRig.yawNode.rotation.y-yawSpd*dt);
+        if (turretKeys['KeyD'] || turretKeys['ArrowRight']) activeFlakRig.yawNode.rotation.y=traverseFlak(activeFlakRig,activeFlakRig.yawNode.rotation.y+yawSpd*dt);
         if (turretKeys['KeyW'] || turretKeys['ArrowUp']) activeFlakRig.pitchNode.rotation.x = Math.min(1.42, activeFlakRig.pitchNode.rotation.x + pitchSpd * dt);
         if (turretKeys['KeyS'] || turretKeys['ArrowDown']) activeFlakRig.pitchNode.rotation.x = Math.max(-0.08, activeFlakRig.pitchNode.rotation.x - pitchSpd * dt);
         if (activeFlakRig.recoil > 0 && activeFlakRig.recoilNode) {
@@ -3124,14 +3148,15 @@ engine.runRenderLoop(() => {
         const pitchMat = activeFlakRig.pitchNode.getWorldMatrix();
         const aimDir = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0, 0, -1), pitchMat).normalize();
         const camUp = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0, 1, 0), pitchMat).normalize();
-        const eyeOrigin = BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(0.45, 0.78, 1.35), pitchMat);
+        const eyeOrigin = BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(0.28, 1.36, 0.95), pitchMat);
         camera.position.copyFrom(eyeOrigin);
         camera.upVector.set(0, 1, 0);
         camera.setTarget(eyeOrigin.add(aimDir.scale(80)).add(camUp.scale(0.5)));
         camera.fov = 0.88;
 
         turretFireCd = Math.max(0, turretFireCd - dt);
-        if ((turretKeys['Space'] || turretKeys['MouseLeft']) && turretFireCd <= 0) {
+        if ((turretKeys['Space'] || turretKeys['MouseLeft']) && turretFireCd <= 0&&
+            !traceSolid(scene,activeFlakRig.pitchNode.getAbsolutePosition(),activeFlakRig.muzzleNode.getAbsolutePosition(),[activeFlakRig.root])) {
           turretFireCd = 0.34;
           activeFlakRig.recoil = 1.0;
           const mPos = activeFlakRig.muzzleNode.getAbsolutePosition().clone();
@@ -3324,21 +3349,8 @@ engine.runRenderLoop(() => {
             }
           }
 
-          // Terrain & Island Obstacle Avoidance (prevents AI from clipping through cliffs or Vagabond)
-          const avoidPoints = [
-            { pos: vCenter, r: 62 },
-            world?.forestIsland?.group ? { pos: world.forestIsland.group.position, r: 82 } : null,
-            world?.industrialIsland?.group ? { pos: world.industrialIsland.group.position, r: 82 } : null,
-            demoState.enemyIsland?.alive ? { pos: demoState.enemyIsland.root.position, r: 58 } : null,
-          ];
-          for (const ob of avoidPoints) {
-            if (!ob) continue;
-            const awayOb = en.root.position.subtract(ob.pos);
-            const dOb = awayOb.length();
-            if (dOb < ob.r && dOb > 0.1) {
-              desDir.addInPlace(awayOb.scale((1.6 / dOb) * (1 - dOb / ob.r))).addInPlace(new BABYLON.Vector3(0, 0.55, 0)).normalize();
-            }
-          }
+          const routes=world.flightRoutes;
+          if(routes)desDir=routes.steer(en.root.position,desDir,8);
 
           const turnRate = en.aiState === 'evade' ? 2.9 : (en.aiState === 'break' ? 2.4 : 2.1);
           const prevHeading = en.heading.clone();
@@ -3349,7 +3361,8 @@ engine.runRenderLoop(() => {
           const spdMult = en.aiState === 'evade' ? 1.26 : (en.aiState === 'break' ? 1.16 : 1.08);
           const curSpd = en.speed * spdMult;
           en.velocity = en.heading.scale(curSpd);
-          en.root.position.addInPlace(en.velocity.scale(dt));
+          if(routes)en.root.position.copyFrom(routes.moveAircraft(en.root.position,en.heading,curSpd*dt,8));
+          else en.root.position.addInPlace(en.velocity.scale(dt));
 
           // Compute realistic banking roll into the turn
           const turnCross = BABYLON.Vector3.Cross(prevHeading, en.heading);
@@ -3371,10 +3384,14 @@ engine.runRenderLoop(() => {
           const toTgt = tgtPos.subtract(en.root.position);
           const distT = toTgt.length();
           if (distT > 0.5) {
-            const dir = toTgt.scale(1 / distT);
+            const desired=toTgt.scale(1/distT),routes=world.flightRoutes;
+            const radius=en.variant==='bomber'?13:8;
+            const dir=routes?.steer(en.root.position,desired,radius)||desired;
             en.heading.copyFrom(dir);
             en.velocity = dir.scale(en.speed * (en.evadeTimer > 0 ? 1.2 : 1.0));
-            en.root.position.addInPlace(dir.scale(Math.min(distT, en.velocity.length() * dt)));
+            const step=Math.min(distT,en.velocity.length()*dt);
+            if(routes)en.root.position.copyFrom(routes.moveAircraft(en.root.position,dir,step,radius));
+            else en.root.position.addInPlace(dir.scale(step));
             en.root.rotationQuaternion = aircraftHeading(dir);
           }
         }
@@ -3870,8 +3887,10 @@ engine.runRenderLoop(() => {
         sh.life -= dt;
         sh.prev.copyFrom(sh.mesh.position);
         sh.mesh.position.addInPlace(sh.vel.scale(dt));
-        let hit = false;
-        for (const im of demoState.incomingIslandMissiles || []) {
+        const impact=traceSolid(scene,sh.prev,sh.mesh.position,[demoState.dreadnought?.root,demoState.enemyIsland?.root].filter(Boolean));
+        let hit=Boolean(impact);
+        if(impact)spawnDemoExplosion(impact.pickedPoint,.55);
+        if(!hit)for (const im of demoState.incomingIslandMissiles || []) {
           if (!im.alive) continue;
           if (distanceToSegment(im.mesh.position, sh.prev, sh.mesh.position) < 14.5) {
             hit = true;
@@ -4398,6 +4417,12 @@ if (urlParams.get('qa') === '1') {
   checkpoint('QA: заход',()=>{demoState.stage='approach';player.boardShip();ship.undockFromAsteroid({force:true});ship.group.position.copyFrom(deckPoint(105,9,0));ship.group.rotationQuaternion=aircraftHeading(new BABYLON.Vector3(-1,0,0));ship.velocity.set(-20,0,0);ship.throttle=.1;controlMode='aircraft';ui.setMode('aircraft');});
   checkpoint('QA: ангар',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,3.38,-5.5));demoState.stage='find_lever';controlMode='foot';ui.setMode('foot');});
   checkpoint('QA: лестница',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(11,3.38,-12.4));player.yaw=Math.PI/2;demoState.powerOn=true;demoState.stage='build_generator';controlMode='foot';ui.setMode('foot');});
+  checkpoint('QA: бортовая зенитка',()=>{
+    demoState.passage=null;demoState.freeFlight=demoState.powerOn=true;demoState.stage='free_flight';
+    ship.dockOnAsteroid(asteroidBase);
+    player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(41.4,3.38,8.85));
+    player.yaw=Math.PI;controlMode='foot';ui.setMode('foot');
+  });
   checkpoint('QA: бой',()=>{construction.stage=null;construction.addSalvage(80);construction.build('generator',0);construction.build('turret',1);demoState.powerOn=true;ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,3.38,-5.5));demoState.stage='board_fighter';controlMode='foot';ui.setMode('foot');});
   checkpoint('QA: цель',()=>{const e=demoState.enemies.find(e=>e.alive);if(!e)return;player.boardShip();ship.undockFromAsteroid({force:true});ship.group.position.copyFrom(e.root.position).addInPlace(new BABYLON.Vector3(0,0,75));const d=e.root.position.subtract(ship.group.position).normalize();ship.group.rotationQuaternion=aircraftHeading(d);ship.velocity.copyFrom(d.scale(22));ship.throttle=.4;controlMode='aircraft';ui.setMode('aircraft');ship.camInited=false;});
   checkpoint('QA: мостик',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-2.6,3.38,-5.5));demoState.powerOn=true;construction.stage=null;for(const [i,type] of ['generator','turret','radar'].entries()){construction.addSalvage(40);construction.build(type,i);}demoState.kills=3;demoState.stage='take_helm';controlMode='foot';ui.setMode('foot');});

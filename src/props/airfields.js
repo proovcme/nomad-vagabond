@@ -277,9 +277,13 @@ export function updateShuttle(line, time) {
       yawOffset=a;
     }
   }
-  point.set(from.x+axis.x*sign*travel+side.x*lateral,from.y+height+1.83,
-    from.z+axis.z*sign*travel+side.z*lateral);
-  plane.rotation.set(pitch,Math.atan2(-sign*axis.x,-sign*axis.z)+yawOffset,0);
+  if(t>=12&&t<46&&line.routes){
+    line.navigation.pose(line.routes.shuttle[origin],(t-12)/34,plane);
+  }else{
+    point.set(from.x+axis.x*sign*travel+side.x*lateral,from.y+height+1.83,
+      from.z+axis.z*sign*travel+side.z*lateral);
+    plane.rotation.set(pitch,Math.atan2(-sign*axis.x,-sign*axis.z)+yawOffset,0);
+  }
   const parked=t>=58?t-58:t<6?t+10:-1;
   if(flight.baggageDoor)flight.baggageDoor.rotation.z=1.63*easeCrew(parked/1.5)*(1-easeCrew((parked-11.25)/1.7));
   for(const hub of flight.hubs)hub.rotation.z=time*(parked>=0?7:32);

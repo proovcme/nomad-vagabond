@@ -183,8 +183,20 @@ export class AircraftJobs {
   _moveScout(e,dt){
     e.phase+=dt*.25;const center=this.world.forestIsland.group.getAbsolutePosition();
     const desired=center.add(new BABYLON.Vector3(Math.cos(e.phase)*110,54+Math.sin(e.phase*2)*11,Math.sin(e.phase)*90));
-    if(!e.initialized){e.root.position.copyFrom(desired);e.initialized=true;e.velocity=BABYLON.Vector3.Zero();return;}
-    const delta=desired.subtract(e.root.position),length=delta.length();if(length>.01){const direction=delta.scale(1/length);e.velocity=direction.scale(e.speed);e.root.position.addInPlace(direction.scale(Math.min(length,e.speed*dt)));e.root.rotationQuaternion=aircraftHeading(direction);}
+    const routes=this.world.flightRoutes;
+    if(!e.initialized){
+      for(let hit=routes?.blocking(desired,desired,8,6);hit;hit=routes.blocking(desired,desired,8,6))desired.y=hit.top+7;
+      e.root.position.copyFrom(desired);e.initialized=true;e.velocity=BABYLON.Vector3.Zero();return;
+    }
+    const delta=desired.subtract(e.root.position),length=delta.length();
+    if(length>.01){
+      const preferred=delta.scale(1/length),direction=routes?.steer(e.root.position,preferred,8)||preferred;
+      e.velocity=direction.scale(e.speed);
+      const step=Math.min(length,e.speed*dt);
+      if(routes)e.root.position.copyFrom(routes.moveAircraft(e.root.position,direction,step,8));
+      else e.root.position.addInPlace(direction.scale(step));
+      e.root.rotationQuaternion=aircraftHeading(direction);
+    }
     for(const prop of e.propellers){if(prop.rotationQuaternion)prop.rotationQuaternion.multiplyInPlace(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z,dt*25));else prop.rotation.z+=dt*25;}
   }
   _consumeHits(entity,ship){

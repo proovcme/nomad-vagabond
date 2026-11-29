@@ -18,7 +18,7 @@ const element = ()=>({width:256,height:256,style:{},getContext:()=>ctx,addEventL
 globalThis.document = {createElement:element,getElementById:element,addEventListener(){},removeEventListener(){},body:{appendChild(){},append(){}}};
 globalThis.window = {addEventListener(){},removeEventListener(){},devicePixelRatio:1};
 globalThis.OffscreenCanvas = class {constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
-const {CollisionWorld, makeSolid} = await import('../src/collisions.js');
+const {CollisionWorld, makeSolid, traceSolid} = await import('../src/collisions.js');
 const report = {date:new Date().toISOString(), checks:[], stair:null};
 let failures = 0;
 const engines = [];
@@ -71,6 +71,8 @@ if(process.argv.includes('--hangar')) {
   const {AsteroidBase}=await import('../src/asteroidBase.js');
   const {NavigatorPlayer}=await import('../src/player.js');
   const {updateCarrierCrewWork}=await import('../src/props/carrierCrewWork.js');
+  const {updateShuttle}=await import('../src/props/airfields.js');
+  const {traverseFlak}=await import('../src/flak88.js');
   const fixture=sceneFixture(),{scene,camera,collision}=fixture;
   const world=new SkyArchipelagoWorld(scene,'COLLISION-QA-742');
   const base=new AsteroidBase(scene,742);
@@ -159,6 +161,48 @@ if(process.argv.includes('--hangar')) {
       assert(vehicle.getChildMeshes().some(mesh=>mesh.checkCollisions));
     }
     return {railwayRoutes:world.horizonRail.trains.length};
+  });
+  check('Civil flight paths clear the authored islands, including drifting rocks and both runway transitions',()=>{
+    const {shuttle,...loops}=world.airLine.routes;
+    const routes=[...shuttle,...Object.values(loops)],space=world.flightRoutes;
+    for(const route of routes)for(let i=1;i<route.points.length;i++){
+      const blocking=space.blocking(route.points[i-1],route.points[i],route.radius,route.clearance-.04);
+      assert(!blocking,`${route.name}, leg ${i}: ${blocking?.name}`);
+    }
+    const {ports}=world.airLine.fields;
+    for(const [i,route] of shuttle.entries()){
+      assert(Math.abs(route.points[0].y-ports[i].y-1.83)<.04,'departure must meet the runway');
+      assert(Math.abs(route.points.at(-1).y-ports[1-i].y-1.83)<.04,'approach must meet the runway');
+    }
+    // Follow the actual flight update over both takeoffs, landings, and ground turns.
+    const line=world.airLine,plane=line.planes[1].root,held=line.fields.services;
+    const flightOnly={...line,ledger:null,fields:{...line.fields,services:[]}};
+    let prior,maxStep=0;
+    for(let i=0;i<=1360;i++){
+      updateShuttle(flightOnly,i*.10);
+      if(prior)maxStep=Math.max(maxStep,B.Vector3.Distance(prior,plane.position));
+      prior=plane.position.clone();
+    }
+    assert(maxStep<5,`jump during the flight sequence: ${maxStep}`);
+    assert.equal(held.length,2);
+    return {routes:routes.length,segments:routes.reduce((n,r)=>n+r.segments,0),maxStep};
+  });
+  check('Both deck guns have a walk-up platform, fixed collision and a clear outboard muzzle',()=>{
+    for(const [i,rig] of base.flakTurrets.slice(1).entries()){
+      const sign=i===0?-1:1, x=rig.deckAccess.x;
+      const from=local(base.group,[x,3.394,sign*8.82]);
+      const to=local(base.group,[x,3.394,sign*11.65]);
+      assert(B.Vector3.Distance(collision.move(from,to),to)<.05,`the walkway is blocked: ${collision.lastHit}`);
+      const hit=traceSolid(scene,to.add(new B.Vector3(0,.8,0)),local(base.group,[x,4.25,sign*15.4]));
+      assert.equal(hit?.pickedMesh?.name,rig.root.name.replace('_root','_fixedMountCollision'));
+      assert.equal(traverseFlak(rig,8),1.48);
+      assert.equal(traverseFlak(rig,-8),-1.48);
+      const bore=rig.pitchNode.computeWorldMatrix(true).getTranslation();
+      const muzzle=rig.muzzleNode.computeWorldMatrix(true).getTranslation();
+      const obstruction=traceSolid(scene,bore,muzzle,[rig.root]);
+      assert(!obstruction,`outboard muzzle ${rig.root.name} crosses ${obstruction?.pickedMesh?.name} at ${obstruction?.pickedPoint}`);
+    }
+    return {galleries:2,stationaryColliders:2};
   });
   check('Airborne hull, propellers and headland colliders exist in the actual world',()=>{
     const carrierShips=world.airLine.carrierGroup.ships;

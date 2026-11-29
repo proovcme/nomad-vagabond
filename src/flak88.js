@@ -1,3 +1,5 @@
+import {makeSolid} from './collisions.js?v=mission1';
+
 /**
  * Sculpted Interbellum / Dieselpunk Anti-Aircraft Gun ("Зенитная пушка"):
  * - Zero boxy cubes: fluted CreateLathe pedestal, tubular outriggers, curved cast-armor wings,
@@ -9,7 +11,7 @@ function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
 }
 
-export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3(0, 0, 0), rotY = 0, shadowGen = null) {
+export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3(0, 0, 0), rotY = 0, shadowGen = null, deckMount = false) {
   const B = BABYLON;
   const root = new B.TransformNode(`${name}_root`, scene);
   if (parent) root.parent = parent;
@@ -59,6 +61,7 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
     mesh.receiveShadows = true;
     mesh.isPickable = false;
     mesh.checkCollisions = false;
+    if(deckMount)mesh.metadata={visualOnly:true};
     if (castShadow && shadowGen) shadowGen.addShadowCaster(mesh, false);
     return mesh;
   };
@@ -72,7 +75,19 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   const centerHub = reg(B.MeshBuilder.CreateLathe(`${name}_hub`, { shape: hubProf, tessellation: 16 }, scene), armorMat);
   centerHub.parent = root;
 
-  for (let i = 0; i < 4; i++) {
+  if(deckMount){
+    const flange=reg(B.MeshBuilder.CreateCylinder(name+'_deckFlange',{height:.17,diameter:2.91,tessellation:24},scene),armorMat);
+    flange.parent=root;flange.position.y=.085;
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      const bolt=reg(B.MeshBuilder.CreateCylinder(name+'_anchorBolt',{height:.10,diameter:.14,tessellation:6},scene),barrelMat,false);
+      bolt.parent=root;bolt.position.set(Math.cos(a)*1.31,.22,Math.sin(a)*1.31);
+    }
+    const pedestalCollision=B.MeshBuilder.CreateCylinder(name+'_fixedMountCollision',{height:2.3,diameter:2.48,tessellation:16},scene);
+    pedestalCollision.parent=root;pedestalCollision.position.y=1.15;pedestalCollision.isVisible=false;pedestalCollision.isPickable=false;
+    pedestalCollision.metadata={collisionProxy:true};makeSolid(pedestalCollision);
+  }
+  for (let i = 0; !deckMount && i < 4; i++) {
     const ang = (i * Math.PI) / 2 + Math.PI / 4;
     const legNode = new B.TransformNode(`${name}_legNode_${i}`, scene);
     legNode.parent = root;
@@ -232,6 +247,12 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
     pitchNode,
     recoilNode,
     muzzleNode,
+    traverseLimit:deckMount?1.48:Infinity,
     recoil: 0,
   };
+}
+
+export function traverseFlak(rig,yaw){
+  const span=rig.traverseLimit;
+  return Math.max(-span,Math.min(span,yaw));
 }

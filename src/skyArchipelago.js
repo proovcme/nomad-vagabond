@@ -4,6 +4,8 @@ import { animateLiftPropellers } from './props/liftPropellers.js';
 import { dressMillFields, millCultivated, portCottages } from './props/millFields.js';
 import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
 import { AirLine } from './props/airLine.js';
+import { ArchipelagoFlightRoutes } from './flightRoutes.js';
+import {addCloudVolume,updateNearClouds} from './nearClouds.js';
 import { buildGroundCrew,poseGroundCrew } from './props/groundCrew.js';
 import {buildCarrierCrewWork,updateCarrierCrewWork} from './props/carrierCrewWork.js';
 import { buildFuelTruck,buildTowTractor,setWheelTravel } from './props/groundVehicles.js';
@@ -1217,15 +1219,31 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   const turretRim = BABYLON.MeshBuilder.CreateTorus('vagTurretPadRim', { diameter: 5.9, thickness: 0.18, tessellation: 20 }, scene);
   turretRim.parent = turretPlat; turretRim.position.y = 0.30; turretRim.material = copperMat; turretRim.isPickable = false;
   // Authentic WWII 8.8cm FlaK 36/37 anti-aircraft battery mounted cleanly on aft-starboard superstructure (flight deck 100% clear!)
-  const mainFlak = buildFlak88Turret(scene, 'vagFlak88Main', turretPlat, new BABYLON.Vector3(0, 0.45, 0), 0.35, shadowGen);
+  const mainFlak = buildFlak88Turret(scene, 'vagFlak88Main', turretPlat, new BABYLON.Vector3(0, 0.44, 0), Math.PI, shadowGen, true);
+  mainFlak.deckAccess=new BABYLON.Vector3(-2,21.50,14.92);
   asteroidBase.flakTurrets = [mainFlak];
+  const waistDecks=[];
+  const waistX=41.4;
   for(const side of [-1,1]){
     const deck=BABYLON.MeshBuilder.CreateCylinder('vagWaistGallery'+side,{diameterTop:6.9,diameterBottom:4.6,height:1.6,tessellation:16},scene);
-    deck.parent=asteroidBase.group;deck.position.set(20,2.68,side*15.4);
+    deck.parent=asteroidBase.group;deck.position.set(waistX,2.68,side*15.4);
     deck.material=hullMat;deck.receiveShadows=true;
+    const walkway=BABYLON.MeshBuilder.CreateBox('vagWaistWalkway'+side,{width:4.7,height:.55,depth:2.8},scene);
+    walkway.parent=asteroidBase.group;walkway.position.set(waistX,3.105,side*11.4);
+    walkway.material=grateMat;
+    walkway.receiveShadows=true;
+    for(const edge of [-1,1]){
+      const rail=BABYLON.MeshBuilder.CreateTube('vagWaistHandrail'+side+'_'+edge,{path:[
+        new BABYLON.Vector3(waistX+edge*2.26,3.40,side*10.05),new BABYLON.Vector3(waistX+edge*2.26,4.43,side*10.05),
+        new BABYLON.Vector3(waistX+edge*2.26,4.43,side*12.62),new BABYLON.Vector3(waistX+edge*2.26,3.40,side*12.62),
+      ],radius:.066,tessellation:8},scene);
+      rail.parent=asteroidBase.group;rail.material=copperMat;rail.isPickable=false;
+    }
     const gun=buildFlak88Turret(scene,'vagWaistFlak'+side,asteroidBase.group,
-      new BABYLON.Vector3(20,3.48,side*15.4),side*1.56,null);
+      new BABYLON.Vector3(waistX,3.48,side*15.4),side===1?Math.PI:0,null,true);
+    gun.deckAccess=new BABYLON.Vector3(waistX,3.38,side*11.65);
     asteroidBase.flakTurrets.push(gun);
+    waistDecks.push({side});
   }
 
   // Dual Port & Starboard Sculpted Interbellum Quad-Tube SAM Batteries (ЗРК ПВО)
@@ -1486,6 +1504,10 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   instantiateGLBInto(scene, './assets/benchmark/models/old_military_crate/', 'old_military_crate_1k.gltf', asteroidBase.group, new BABYLON.Vector3(1.8, 3.38, 5.8), 1.2, 0.8, shadowGen);
   decorateVagabondCarrier(asteroidBase, scene, shadowGen);
   finishRockHangar(scene, asteroidBase, shadowGen, rockMasses);
+  const hangarSurface=asteroidBase.getLocalSurfaceY,hangarClamp=asteroidBase.clampWalkPos;
+  const galleryAt=(x,z)=>waistDecks.find(({side})=>Math.abs(x-waistX)<=2.12&&z*side>=8.7&&z*side<=12.7||Math.hypot(x-waistX,z-side*15.4)<=3.12);
+  asteroidBase.getLocalSurfaceY=(x,z,y)=>y<12&&galleryAt(x,z)?(Math.abs(z)>12.36?3.48:3.38):hangarSurface(x,z,y);
+  asteroidBase.clampWalkPos=p=>{if(!(p.y<12&&galleryAt(p.x,p.z)))hangarClamp(p);};
   const floor = scene.getMeshByName('hangarInnerFloor');
   if (floor && hullKit?.deckMat) applyCruiserDeckMaterial(floor, hullKit.deckMat);
   if (hullKit?.deckMat) applyCruiserDeckMaterial(runway, hullKit.deckMat);
@@ -2515,7 +2537,8 @@ export class SkyArchipelagoWorld {
         wisp.material = mistMat;
         wisp.isPickable = false;
         wisp.checkCollisions = false;
-        this.cloudClusters.push({ node: wisp, speed: mSpd });
+        const volume=addCloudVolume(this.scene,wisp,[mw*.48,Math.min(19,mh*.19),mh*.54],idx+10);
+        this.cloudClusters.push({node:wisp,speed:mSpd,volume,opacity:.57});
       });
     }
   }
@@ -2551,7 +2574,8 @@ export class SkyArchipelagoWorld {
       bank.isPickable = false;
       bank.renderingGroupId = 0;
       if (index % 2 === 1) bank.scaling.x = -1;
-      this.cloudClusters.push({ node:bank, speed:1.1 + (index % 3) * .33 });
+      const volume=addCloudVolume(this.scene,bank,[width*.52,height*.64,width*.30],index);
+      this.cloudClusters.push({node:bank,speed:1.1+(index%3)*.33,volume});
     }
   }
 
@@ -2826,6 +2850,10 @@ export class SkyArchipelagoWorld {
       });
     }
     this.skyLife = new SkyLife(this.scene,asteroidBase,this.forestIsland);
+    if(this.airLine){
+      this.flightRoutes=new ArchipelagoFlightRoutes(this);
+      this.airLine.setNavigation(this.flightRoutes);
+    }
     if (!this.islands.includes(asteroidBase)) {
       this.islands.unshift(asteroidBase);
     }
@@ -2904,14 +2932,20 @@ export class SkyArchipelagoWorld {
 
   updateStreaming(cameraPos) {
     if (!cameraPos) return;
+    const low=this.scene.metadata?.graphicsQuality==='low';
+    const woodlandDistance=low?510:700;
+    const detailDistance=low?880:1100;
+    const [,haze]=SKY_HAZE[this.theme]||SKY_HAZE.sunset;
+    const targetHaze=haze*(low?1.28:1);
+    this.scene.fogDensity+=(targetHaze-this.scene.fogDensity)*.045;
     for(const {root,undergrowth} of this.woodlandIslands){
-      const near=BABYLON.Vector3.DistanceSquared(cameraPos,root.getAbsolutePosition())<700*700;
+      const near=BABYLON.Vector3.DistanceSquared(cameraPos,root.getAbsolutePosition())<woodlandDistance**2;
       if(undergrowth.isEnabled()!==near)undergrowth.setEnabled(near);
     }
     for (const isl of this.islands) {
       if (!isl.detailNodes || !isl.group) continue;
       const dist = BABYLON.Vector3.Distance(cameraPos, isl.group.position);
-      const showDetails = dist < 1100;
+      const showDetails = dist < detailDistance;
       for (const n of isl.detailNodes) {
         if (n && n.setEnabled) n.setEnabled(showDetails);
       }
@@ -2971,6 +3005,7 @@ export class SkyArchipelagoWorld {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
     for(const train of this.horizonRail.trains)train.update(this.simTime);
+    this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime);
     this.forestIsland?.updateFieldTractor(this.simTime);
     this.groundPatrols?.forEach((tank,i)=>{
@@ -3045,6 +3080,7 @@ export class SkyArchipelagoWorld {
       cl.node.position.x += cl.speed * dt;
       if (cl.node.position.x > 1150) cl.node.position.x = -1150;
     }
+    updateNearClouds(this.cloudClusters,cameraPos,this.sunDir,this.timeOfDay,this.simTime,this.scene.metadata?.graphicsQuality);
     if (this.floatingOrbiters) {
       const t = this.simTime;
       for (const orb of this.floatingOrbiters) {

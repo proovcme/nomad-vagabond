@@ -1013,7 +1013,9 @@ function buildWideAftFlightDeck(scene, parent, mats, shadowGen) {
   put(deckParts, B.MeshBuilder.CreateBox('cfWideFlightDeck', { width: 82.0, height: 1.4, depth: 28.0 }, scene), 43.0, 2.62, 0.0);
   // Crisp white carrier deck-edge safety stripes along both flanks of the 28m flight deck
   for (const side of [-1, 1]) {
-    put(whiteParts, B.MeshBuilder.CreateBox(`cfDeckEdgeLine_${side}`, { width: side < 0 ? 70 : 80, height: 0.08, depth: 0.48 }, scene), side < 0 ? 48 : 43, 3.34, side * 12.8);
+    for(const [from,to] of [[side<0?13:3,39.05],[43.75,83]]){
+      put(whiteParts,B.MeshBuilder.CreateBox(`cfDeckEdgeLine_${side}`,{width:to-from,height:.08,depth:.48},scene),(from+to)*.5,3.34,side*12.8);
+    }
     // Outboard recessed catwalk gallery & steel safety coaming along the 28m deck edge (never obstructs wings!)
     put(darkParts, B.MeshBuilder.CreateBox(`cfCatwalkFloor_${side}`, { width: 78.0, height: 0.35, depth: 1.9 }, scene), 43.0, 2.25, side * 14.9);
     put(brassParts, B.MeshBuilder.CreateBox(`cfCatwalkRail_${side}`, { width: 78.0, height: 0.22, depth: 0.16 }, scene), 43.0, 2.95, side * 15.8);

@@ -6,6 +6,7 @@ import { buildAirfields, updateShuttle } from './airfields.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { installThrustPropellers } from './liftPropellers.js';
 import {buildExperimentalAircraft,updateExperimentalAircraft} from './experimentalAircraft.js';
+import {orbitRoute,shuttleRoutes} from '../flightRoutes.js';
 // Civil traffic uses -Z as its nose, matching the playable aircraft.
 export class AirLine {
   constructor(scene, industrial, forest, shadowGenerator) {
@@ -234,13 +235,27 @@ export class AirLine {
     this.experimental=buildExperimentalAircraft(scene);
     this.update(0);
   }
+  setNavigation(space){
+    const B=BABYLON,{ports,side,axis}=this.fields;
+    this.navigation=space;
+    this.routes={
+      express:orbitRoute(space,'Пассажирский экспресс',new B.Vector3(-135,0,-135),B.Axis.X,B.Axis.Z,205,165,70,13),
+      autogiro:orbitRoute(space,'Чибис',ports[1].add(side.scale(95)),side,axis,98,125,39,7),
+      flyingBoat:orbitRoute(space,'Океан',B.Vector3.Center(ports[0],ports[1]).add(side.scale(200)),side,axis,232,196,74,25),
+      shuttle:shuttleRoutes(space,this.fields),
+    };
+    this.update(0);
+  }
   update(time){
     this.moored.rotation.y=.28+.13*Math.sin(time*.066);
     this.moored.rotation.x=.016*Math.sin(time*.17);
     const {root,hubs}=this.planes[0];
     const a=time*.055;
-    root.position.set(-135+Math.cos(a)*205,70+7*Math.sin(a*2),-135+Math.sin(a)*165);
-    root.rotation.y=Math.atan2(205*Math.sin(a),-165*Math.cos(a));
+    if(this.routes)this.navigation.pose(this.routes.express,a/(Math.PI*2),root);
+    else{
+      root.position.set(-135+Math.cos(a)*205,70+7*Math.sin(a*2),-135+Math.sin(a)*165);
+      root.rotation.y=Math.atan2(205*Math.sin(a),-165*Math.cos(a));
+    }
     root.rotation.z=-.10-.035*Math.cos(a);
     for(const hub of hubs)hub.rotation.z=time*38;
     const {ports,axis,side}=this.fields;
@@ -258,6 +273,6 @@ export class AirLine {
     this.ledger.update(time);
     updateFreightQuays(this,time);
     updateShuttle(this,time);
-    updateExperimentalAircraft(this.experimental,this.fields,time);
+    updateExperimentalAircraft(this.experimental,this.fields,time,this.navigation,this.routes);
   }
 }
