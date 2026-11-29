@@ -1,4 +1,5 @@
 import {fleetDeckMaterial} from './fleetFittings.js';
+import {mountShipFlak} from './navalFittings.js';
 import { installLiftPropellers } from './liftPropellers.js';
 /**
  * Interwar Sky-Battleship «Колосс» (inspired by HMS Nelson / Rodney, 1927):
@@ -32,6 +33,13 @@ export function buildHeavyBattleship(scene) {
     white: mat('White'),
     deckSteel: timber,
   };
+  let castArmor=scene.getMaterialByName('colossusCastArmor');
+  if(!castArmor){
+    castArmor=new B.PBRMaterial('colossusCastArmor',scene);
+    castArmor.albedoColor=B.Color3.FromHexString('#535f69').toLinearSpace();
+    castArmor.roughness=.83;
+    castArmor.metallic=.28;
+  }
 
   // A finer forebody and a rounded, compact stern separate the Nelson profile from the carrier.
   const stations = [
@@ -123,9 +131,16 @@ export function buildHeavyBattleship(scene) {
   house('HullDark',16.3,42.1,8.03,21.24,22.08,2.52,.96);
   house('ArmorTrim',18.5,39.7,6.5,22.02,25.21,2.94,.90);
   house('DarkSteel',17.96,40.3,6.99,25.25,25.58,2.92);
-  house('Hull',22,31.1,4.11,25.60,28.47,1.7,.87);
-  drum('HullDark',26.4,29.0,0,2.08,1.4,1.25,.9,16);
-  spar('ArmorTrim',[26.1,29.82,-3.43],[26.1,29.82,3.43],.63,.53);
+  house('Casting',21.1,32,5.76,25.51,30.10,2.1,.67);
+  drum('HullDark',24.4,31.31,0,2.85,2.3,2.54,.74,16);
+  spar('ArmorTrim',[24.1,32.17,-4.47],[24.1,32.17,4.47],.51,.46);
+  for(const side of [-1,1]){
+    const optic=drum('Casting',24.1,32.17,side*4.28,.87,.64,1.29,.88,12);
+    optic.rotation.x=Math.PI/2;
+    house('HullDark',9,28.3,2.84,8.16,11.67,3.3,.89,side*14.7);
+    house('Casting',12.5,26.1,2.20,11.47,12.41,2.24,.79,side*14.7);
+    spar('ArmorTrim',[14.4,12.45,side*15.73],[24.43,12.45,side*15.73],.082);
+  }
   // Slim tripod and rigging keep the mass low against the silhouette.
   for(const side of [-1,1])spar('DarkSteel',[39,20.9,side*4.6],[45,38.9,0],.28,.081);
   spar('DarkSteel',[45,24.6,0],[46.03,46.1,0],.38,.115);
@@ -138,6 +153,8 @@ export function buildHeavyBattleship(scene) {
   house('HullDark',47.5,66,6.87,8.1,13.2,2.7,.89);
   drum('Hull',55.71,18.94,0,3.45,2.77,11.96,.87,22,-.14);
   drum('DarkSteel',56.42,24.99,0,3.2,2.65,1.21,.94,22,-.14);
+  const soot=drum('Casting',56.42,25.66,0,2.60,2.16,.10,.96,22,-.14);
+  soot.rotation.z=-.14;
   spar('ArmorTrim',[52.71,13.3,0],[53.63,24.38,0],.23,.19);
 
   // 3. Aft secondary 6-inch twin turrets flanking the funnel & quarterdeck
@@ -153,6 +170,11 @@ export function buildHeavyBattleship(scene) {
     const bridgeGlass = B.MeshBuilder.CreateBox('colBridgeGlass',{width:14.3,height:.94,depth:.12},scene);
     bridgeGlass.rotation.x=side*.19;
     add('DarkSteel',bridgeGlass,29.36,24.23,side*6.10);
+    for(const x of [23.8,27.45,33.92]){
+      const pane=B.MeshBuilder.CreateBox('colBridgeLamp',{width:.67,height:.23,depth:.07},scene);
+      pane.rotation.x=side*.19;
+      add('AmberGlow',pane,x,24.08,side*6.19);
+    }
     for(let k=0;k<7;k++){
       const x=22.6+k*2.23;
       spar('ArmorTrim',[x,23.75,side*6.26],[x,24.72,side*6.07],.054);
@@ -221,7 +243,7 @@ export function buildHeavyBattleship(scene) {
     const batch = B.Mesh.MergeMeshes(meshes, true, true);
     if (!batch) continue;
     batch.name = 'colossus' + finish;
-    batch.material = finish==='Hull' ? mats.hull : finish==='ArmorTrim' ? fittings : (mat(finish)||mats.hull);
+    batch.material = finish==='Hull' ? mats.hull : finish==='ArmorTrim' ? fittings : finish==='Casting' ? castArmor : (mat(finish)||mats.hull);
     if(finish==='DeckSteel')applyCruiserDeckMaterial(batch,batch.material);
     batch.parent = root;
     batch.isPickable = false;
@@ -257,44 +279,51 @@ export function buildHeavyBattleship(scene) {
     for(let i=1;i<7;i++)indices.push(8,8+i,9+i);
     B.VertexData.ComputeNormals(positions,indices,normals);
     const shell=new B.Mesh('colTurretBody_'+t.id,scene),vd=new B.VertexData();
-    Object.assign(vd,{positions,indices,uvs,normals});vd.applyToMesh(shell);
-    shell.convertToFlatShadedMesh();shell.parent=yawPivot;shell.material=mats.hull;shell.isPickable=false;
+    const colors=Array.from({length:positions.length/3},(_,i)=>{
+      const shade=(i<lower.length?.88:.94)+(i%3)*.025;
+      return [shade,shade,shade+.01,1];
+    }).flat();
+    Object.assign(vd,{positions,indices,uvs,normals,colors});vd.applyToMesh(shell);
+    shell.convertToFlatShadedMesh();shell.parent=yawPivot;shell.material=castArmor;shell.isPickable=false;
 
     const pitchPivot = new B.TransformNode(`colTurretPitch_${t.id}`, scene);
     pitchPivot.parent = yawPivot;
     pitchPivot.position.set(-8.4, 3.0, 0);
     pitchPivot.rotation.z = -t.elev;
 
-    const bParts = [];
+    const bParts = [], faces=[];
     for (const bz of [-3.3, 0, 3.3]) {
+      const apron=B.MeshBuilder.CreateBox('colTurretMantlet',{width:.44,height:2.35,depth:2.57},scene);
+      apron.position.set(-8.15,3.12,bz);apron.rotation.z=-.28;faces.push(apron);
       const sleeve = B.MeshBuilder.CreateCylinder('colBarrelSleeve',{diameterTop:1.52,diameterBottom:2.2,height:4.43,tessellation:12},scene);
       sleeve.position.set(-1.68,0,bz);sleeve.rotation.z=Math.PI*.5;bParts.push(sleeve);
-      const barrel = B.MeshBuilder.CreateCylinder(`colTBar_${t.id}_${bz}`, { diameterTop: 0.76, diameterBottom: 1.27, height: 22.3, tessellation: 12 }, scene);
-      barrel.position.set(-11.13, 0, bz); barrel.rotation.z = Math.PI * 0.5; bParts.push(barrel);
+      const barrel = B.MeshBuilder.CreateLathe('colRecessedBarrel',{
+        shape:[[0,0],[.66,0],[.52,5.3],[.41,21.85],[.47,22.34],[.47,22.78],[.25,22.79],
+          [.24,22.12],[0,22.12]].map(([r,y])=>new B.Vector3(r,y,0)),tessellation:14
+      },scene);
+      barrel.position.z=bz;barrel.rotation.z=Math.PI*.5;bParts.push(barrel);
     }
+    const hatch=B.MeshBuilder.CreateCylinder('colRoofHatch',{diameter:1.23,height:.23,tessellation:10},scene);
+    hatch.position.set(3.18,5.47,2.02);faces.push(hatch);
+    const hood=B.MeshBuilder.CreateBox('colTurretRangefinder',{width:1.56,height:.64,depth:1.91},scene);
+    hood.rotation.z=.23;
+    hood.position.set(1.87,5.60,-2.9);faces.push(hood);
+    const mantlets=B.Mesh.MergeMeshes(faces,true,true);
+    mantlets.name='colTurretMantlets_'+t.id;mantlets.parent=yawPivot;
+    mantlets.material=mat('HullDark');mantlets.isPickable=false;
     const barMerged = B.Mesh.MergeMeshes(bParts, true, true);
     if (barMerged) {
       barMerged.name = `colTurretBarrels_${t.id}`;
       barMerged.parent = pitchPivot;
-      barMerged.material = mat('DarkSteel') || mats.deckSteel;
+      barMerged.material = castArmor;
       barMerged.isPickable = false;
     }
     root.mainTurrets.push({ id: t.id, yawPivot, pitchPivot, baseElev: t.elev });
   }
 
-  // 5. Working Anti-Aircraft Wing Mounts on bridge flanks (same interface as pursuitDestroyer.js!)
-  root.antiAircraftMounts = [];
-  for (const side of [-1, 1]) {
-    const swivel = new B.TransformNode(`colAA_${side}`, scene);
-    swivel.parent = root;
-    swivel.position.set(28, 15.67, side * 9.8);
-    const pivot = new B.TransformNode(`colAAPivot_${side}`, scene);
-    pivot.parent = swivel;
-    pivot.position.y = 0.9;
-    const gun = B.MeshBuilder.CreateCylinder(`colAAGun_${side}`, { diameterTop: 0.18, diameterBottom: 0.28, height: 4.2, tessellation: 8 }, scene);
-    gun.parent = pivot; gun.position.set(-1.8, 0, 0); gun.rotation.z = Math.PI * 0.5;
-    gun.material = mat('DarkSteel') || mats.deckSteel; gun.isPickable = false;
-    root.antiAircraftMounts.push({ side, swivel, pivot });
+  for(const side of [-1,1]){
+    mountShipFlak(root,[23,12.40,side*14.7],{scale:1.42,gallery:true});
+    mountShipFlak(root,[54,8.23,side*15.8],{scale:1.31});
   }
 
   // 6. Three Destructible Combat Subsystems (for Dover Convoy mission & torpedo/bomb strikes!)
@@ -313,4 +342,30 @@ export function buildHeavyBattleship(scene) {
     {x:66,y:-17,offset:16,radius:12,anchorY:-8,anchorZ:7}
   ],{mount:mat('HullDark'),blade:mat('White')},{cowled:true});
   return root;
+}
+
+export function mountBattleshipExhaust(ship,texture){
+  if(!texture)return null;
+  const B=BABYLON,scene=ship.getScene();
+  const outlet=new B.TransformNode('colossusFunnelOutlet',scene);
+  outlet.parent=ship;
+  outlet.position.set(56.55,25.71,0);
+  const wake=new B.ParticleSystem('colossusFunnelWake',92,scene);
+  wake.particleTexture=texture;
+  wake.emitter=outlet;
+  wake.minEmitBox.set(-1.6,0,-1.25);
+  wake.maxEmitBox.set(1.6,.35,1.25);
+  wake.direction1.set(8.0,3.6,-1.0);
+  wake.direction2.set(14.4,5.8,1.25);
+  wake.minLifeTime=3.4;wake.maxLifeTime=5.2;wake.emitRate=17;
+  wake.minSize=4.9;wake.maxSize=6.7;
+  wake.minAngularSpeed=-.15;wake.maxAngularSpeed=.22;
+  wake.addSizeGradient(0,.82);wake.addSizeGradient(1,3.75);
+  wake.addColorGradient(0,new B.Color4(.16,.18,.21,.79));
+  wake.addColorGradient(.45,new B.Color4(.26,.28,.30,.47));
+  wake.addColorGradient(1,new B.Color4(.46,.44,.42,0));
+  wake.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;
+  ship.onDisposeObservable.addOnce(()=>wake.dispose(false));
+  wake.start();
+  return wake;
 }

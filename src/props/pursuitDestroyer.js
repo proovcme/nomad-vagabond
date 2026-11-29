@@ -1,4 +1,5 @@
 import { installLiftPropellers } from './liftPropellers.js';
+import { mountShipFlak, mountTorpedoRack } from './navalFittings.js';
 // Local bow faces -X. All fixed fittings are batched by finish on the moving ship.
 import { createLoftedHull } from './flightDeckCruiser.js';
 
@@ -125,7 +126,7 @@ export function buildPursuitDestroyer(scene) {
     house('Hull',x-2.35,x+2.35,1.95,y+.72,y+2.85,1,.82);
     for(const z of [-.54,.54]) spar('DarkSteel',[x+dir*1.7,y+1.94,z],[x+dir*6.9,y+2.17,z],.23,.15);
   }
-  for(const z of [-.87,0,.87]) spar('HullDark',[12,4.8,z-.85],[17,5,z+.85],.43);
+  mountTorpedoRack(root,[14.7,3.37,0],{count:4,scale:1.25,yaw:.49});
   // A small swallowtail gives the masthead a warm moving-ship accent.
   const flag=B.MeshBuilder.CreateRibbon('pursuitPennant',{pathArray:[
     [[-12.1,26.6,0],[-10.8,26.25,.23],[-9.1,26.35,-.12]],
@@ -136,27 +137,7 @@ export function buildPursuitDestroyer(scene) {
     const batch=B.Mesh.MergeMeshes(meshes,true,true);
     batch.name='escort'+finish;batch.material=mat(finish);batch.parent=root;batch.isPickable=false;batch.receiveShadows=true;
   }
-  root.antiAircraftMounts=[];
-  for(const side of [-1,1]){
-    // The wing platforms overhang the forward deckhouse, clear of the bridge.
-    const pedestal=B.MeshBuilder.CreateCylinder('escortAAPlatform',{height:.85,diameterTop:3.6,diameterBottom:2.3,tessellation:14},scene);
-    pedestal.position.set(-26,10.05,side*4.25);pedestal.parent=root;pedestal.material=mat('Hull');
-    const swivel=new B.TransformNode('escortAASwivel',scene);
-    swivel.parent=pedestal;swivel.position.y=.44;
-    const cradle=B.MeshBuilder.CreateCylinder('escortAACradle',{height:1.35,diameterTop:1.4,diameterBottom:2,tessellation:10},scene);
-    cradle.parent=swivel;cradle.position.y=.65;cradle.material=mat('HullDark');
-    const pivot=new B.TransformNode('escortAAElevation',scene);
-    pivot.parent=swivel;pivot.position.y=1.42;pivot.rotation.z=-.3;
-    const pieces=[];
-    for(const z of [-.39,.39]){
-      const breech=B.MeshBuilder.CreateBox('receiver',{width:1.55,height:.62,depth:.48},scene);
-      breech.position.z=z;pieces.push(breech);
-      const barrel=B.MeshBuilder.CreateCylinder('barrel',{height:2.6,diameterBottom:.21,diameterTop:.16,tessellation:8},scene);
-      barrel.rotation.z=Math.PI/2;barrel.position.set(-1.95,.1,z);pieces.push(barrel);
-    }
-    const guns=B.Mesh.MergeMeshes(pieces,true,true);guns.name='escortAATwin';guns.parent=pivot;guns.material=mat('DarkSteel');
-    root.antiAircraftMounts.push({side,swivel,pivot});
-  }
+  for(const side of [-1,1])mountShipFlak(root,[-26,10.47,side*4.25],{scale:1.13,gallery:true});
   root.liftDrive=installLiftPropellers(root,[
     {x:-29,y:-8.6,offset:7.4,radius:6.3,anchorY:-2,anchorZ:3},
     {x:30,y:-8.1,offset:7.2,radius:6.4,anchorY:-2,anchorZ:3}

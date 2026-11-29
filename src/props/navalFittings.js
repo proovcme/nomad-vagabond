@@ -1,0 +1,135 @@
+// Small, readable deck fittings for the game's fictional ships. The bow is local -X.
+function finishes(scene){
+  const paint=(name,hex,metallic)=>{
+    const label='navalFitting'+name;
+    const existing=scene.getMaterialByName(label);
+    if(existing)return existing;
+    const material=new BABYLON.PBRMaterial(label,scene);
+    material.albedoColor=BABYLON.Color3.FromHexString(hex).toLinearSpace();
+    material.metallic=metallic;
+    material.roughness=.81;
+    return material;
+  };
+  return {
+    paint:paint('Paint','#6e8184',.19), iron:paint('Iron','#303c45',.22),
+    brass:paint('Brass','#bc9261',.37), body:paint('Green','#687963',.24),
+    metal:paint('Steel','#a4a89f',.41)
+  };
+}
+
+function casting(scene,profile,segments=14){
+  return BABYLON.MeshBuilder.CreateLathe('deckCasting',{
+    shape:profile.map(([radius,y])=>new BABYLON.Vector3(radius,y,0)),tessellation:segments
+  },scene);
+}
+
+function place(parent,mesh,x,y,z){
+  mesh.parent=parent;
+  mesh.position.set(x,y,z);
+  return mesh;
+}
+
+function finish(parent,name,parts,material){
+  const mesh=BABYLON.Mesh.MergeMeshes(parts,true,true);
+  mesh.name=name;
+  mesh.parent=parent;
+  mesh.material=material;
+  mesh.isPickable=false;
+  mesh.receiveShadows=true;
+  return mesh;
+}
+
+export function mountShipFlak(ship,[x,y,z],{scale=1, twin=true, gallery=false}={}){
+  const B=BABYLON,scene=ship.getScene(),materials=finishes(scene);
+  const mounts=ship.antiAircraftMounts??=[];
+  const name=ship.name+'Flak'+mounts.length;
+  const stand=place(ship,new B.TransformNode(name,scene),x,y,z);
+  stand.scaling.setAll(scale);
+  const pedestal=casting(scene,[[0,-.06],[.80,-.06],[.80,.14],[.54,.24],[.44,.75],[.56,.81],[.56,.92],[0,.92]]);
+  const platform=gallery ? [casting(scene,[[0,-1.45],[1.03,-1.45],[1.64,-.14],[1.64,.015],[0,.015]])] : [];
+  finish(stand,name+'Pedestal',[pedestal,...platform],materials.paint);
+  const swivel=place(stand,new B.TransformNode(name+'Train',scene),0,.89,0);
+  const side=z<0?-1:1;
+  swivel.rotation.y=z===0?.28:side*1.02;
+  const pitch=place(swivel,new B.TransformNode(name+'Elevation',scene),0,.68,0);
+  pitch.rotation.z=-.48;
+  const cheeks=[], receivers=[],metal=[];
+  const positions=twin?[-.39,.39]:[0];
+  const block=(width,height,depth)=>B.MeshBuilder.CreateBox('fittingBlock',{width,height,depth},scene);
+  for(const z of positions){
+    const receiver=block(1.08,.40,.34);
+    receiver.position.set(.22,-.035,z);
+    receivers.push(receiver);
+    const barrel=casting(scene,[[0,-.57],[.19,-.57],[.19,-.24],[.155,-.24],[.13,.63],[.098,2.19],
+      [.135,2.19],[.135,2.35],[.06,2.35],[.06,2.23],[0,2.23]],12);
+    barrel.rotation.z=Math.PI/2;
+    barrel.position.set(-.45,0,z);
+    metal.push(barrel);
+    const box=block(.55,.32,.27);
+    box.position.set(.04,.33,z);
+    cheeks.push(box);
+  }
+  for(const sign of [-1,1]){
+    // Swept cheeks leave the barrels unobstructed when the mount elevates.
+    const shield=block(.90,.63,.085);
+    shield.rotation.set(.22*sign,sign*.23,-.28);
+    shield.position.set(.03,-.08,sign*(twin?.74:.44));
+    cheeks.push(shield);
+  }
+  finish(pitch,name+'Shield',cheeks,materials.paint);
+  finish(pitch,name+'Receivers',receivers,materials.iron);
+  finish(pitch,name+'Barrels',metal,materials.iron);
+  const muzzle=new B.Vector3(-2.80,0,positions.at(-1));
+  mounts.push({side,stand,swivel,pivot:pitch,muzzle});
+}
+
+export function aimShipFlak(ship,target){
+  const B=BABYLON;
+  const inverse=B.Matrix.Invert(ship.computeWorldMatrix(true));
+  const local=B.Vector3.TransformCoordinates(target,inverse);
+  const side=local.z<0?-1:1;
+  const mounts=ship.antiAircraftMounts;
+  const mount=mounts.find(candidate=>candidate.side===side)??mounts[0];
+  const aim=B.Vector3.TransformCoordinates(target,B.Matrix.Invert(mount.stand.computeWorldMatrix(true)));
+  aim.y-=mount.swivel.position.y+mount.pivot.position.y;
+  mount.swivel.rotation.y=Math.atan2(aim.z,-aim.x);
+  mount.pivot.rotation.z=-Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+  return B.Vector3.TransformCoordinates(mount.muzzle,mount.pivot.computeWorldMatrix(true));
+}
+
+export function mountTorpedoRack(ship,[x,y,z],{count,scale=1,yaw=0}){
+  const B=BABYLON,scene=ship.getScene(),materials=finishes(scene);
+  const name=ship.name+'TorpedoRack'+(ship.torpedoRacks?.length??0);
+  const rack=place(ship,new B.TransformNode(name,scene),x,y,z);
+  rack.rotation.y=yaw;
+  rack.scaling.setAll(scale);
+  const cans=[],bodies=[],tips=[],clamps=[];
+  for(let i=0;i<count;i++){
+    const z=(i-(count-1)/2)*1.12;
+    const alongDeck=(mesh,offset)=>{
+      mesh.rotation.z=Math.PI/2;
+      mesh.position.set(offset,1.02,z);
+      return mesh;
+    };
+    // Open cradle and a strapped torpedo model, readable in an overhead pass.
+    cans.push(alongDeck(casting(scene,[[0,-2.6],[.52,-2.6],[.52,-1.9],[.56,-1.75],[.56,-1.51],
+      [.46,-1.51],[.46,-1.74],[0,-1.74]]),0));
+    bodies.push(alongDeck(casting(scene,[[0,-1.90],[.42,-1.9],[.43,-1.68],[.43,1.91],
+      [.39,2.12],[0,2.12]],16),0));
+    tips.push(alongDeck(casting(scene,[[.39,2.08],[.38,2.18],[.31,2.42],[.18,2.59],[0,2.69]],16),0));
+    for(const offset of [-.95,1.17]){
+      clamps.push(alongDeck(casting(scene,[[.43,-.13],[.48,-.13],[.49,-.075],[.49,.075],[.48,.13],[.43,.13]],12),offset));
+    }
+  }
+  cans.push(casting(scene,[[0,-.05],[1.29,-.05],[1.29,.15],[.98,.22],[.86,.49],[1.21,.56],[1.21,.65],[0,.65]]));
+  for(const x of [-1.08,1.08]){
+    const beam=B.MeshBuilder.CreateBox('torpedoCradleBeam',{width:.54,height:.19,depth:count*1.12+.08},scene);
+    beam.position.set(x,.58,0);
+    cans.push(beam);
+  }
+  finish(rack,name+'Frame',cans,materials.paint);
+  finish(rack,name+'Bodies',bodies,materials.body);
+  finish(rack,name+'Noses',tips,materials.brass);
+  finish(rack,name+'Bands',clamps,materials.metal);
+  (ship.torpedoRacks??=[]).push({rack,count});
+}

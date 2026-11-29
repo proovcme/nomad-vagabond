@@ -1,4 +1,5 @@
 import { buildPursuitDestroyer } from '../props/pursuitDestroyer.js';
+import { aimShipFlak } from '../props/navalFittings.js';
 import production from '../content/passage.js';
 const effects=Object.fromEntries(production.effects.map(effect=>[effect.id,effect.scale]));
 
@@ -121,14 +122,7 @@ export class FogPassage {
     if(airborne && range<315 && this.attackClock<=0){
       this.attackClock=5.5;
       const aim=ship.group.position.add(ship.velocity.scale(.85));
-      const local=B.Vector3.TransformCoordinates(aim,B.Matrix.Invert(this.escort.computeWorldMatrix(true)));
-      const mount=this.escort.antiAircraftMounts.find(m=>m.side===(local.z<0?-1:1));
-      const offset=B.Vector3.TransformCoordinates(aim,B.Matrix.Invert(mount.swivel.parent.computeWorldMatrix(true)))
-        .subtract(mount.swivel.position).subtract(new B.Vector3(0,mount.pivot.position.y,0));
-      mount.swivel.rotation.y=Math.atan2(offset.z,-offset.x);
-      mount.pivot.rotation.z=-Math.atan2(offset.y,Math.hypot(offset.x,offset.z));
-      mount.swivel.computeWorldMatrix(true);
-      const start=B.Vector3.TransformCoordinates(new B.Vector3(-3.25,.1,.39),mount.pivot.computeWorldMatrix(true));
+      const start=aimShipFlak(this.escort,aim);
       explode(start,effects.muzzle);
       const tracer=B.MeshBuilder.CreateSphere('escortAATracer',{diameter:.8,segments:5},this.escort.getScene());
       tracer.material=this.flashMaterial;tracer.isPickable=false;tracer.position.copyFrom(start);

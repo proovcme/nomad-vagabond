@@ -2,6 +2,7 @@ import {createLoftedHull,applyCruiserDeckMaterial} from './flightDeckCruiser.js'
 import {installLiftPropellers} from './liftPropellers.js';
 import {fleetDeckMaterial,parkCarrierAircraft} from './fleetFittings.js';
 import {mountServiceEnsign} from './serviceEnsign.js';
+import {mountShipFlak,mountTorpedoRack} from './navalFittings.js';
 
 export function buildCarrierGroup(scene,shadowGenerator){
   const B=BABYLON;
@@ -193,6 +194,10 @@ export function buildCarrierGroup(scene,shadowGenerator){
     }
     if(carrier){
       buildFlightDeck();
+      for(const side of [-1,1]){
+        mountShipFlak(root,[-54,17.75,side*15.3],{scale:1.27,gallery:true});
+        mountShipFlak(root,[65,17.62,side*17.18],{scale:1.24,gallery:true});
+      }
     }else{
       solid(dark,clipped(-13,0,13.4,6.1,1.8),3.9,6.7);
       solid(white,clipped(-13.5,0,8.5,5.45,1.32),6.72,8.22);
@@ -204,10 +209,10 @@ export function buildCarrierGroup(scene,shadowGenerator){
       tube(dark,[[-16.2,8.48,0],[-14.2,15.2,0],[-13.8,17.1,0]],.117);
       tube(dark,[[-14.4,14.3,-2.42],[-14.4,14.3,2.42]],.065);
       mountServiceEnsign(scene,root,new B.Vector3(-14,16.7,0),2.0,.79);
-      for(const x of [8,17]){
-        shell(dark,x,3.06,0,.5,2.0,2.34);
-        for(const z of [-.58,.58])tube(hull,[[x-2.0,3.8,z],[x+2.1,3.8,z]],.30);
-      }
+      mountTorpedoRack(root,[9.2,2.635,0],{count:2,scale:.94,yaw:.46});
+      mountTorpedoRack(root,[18.7,2.65,0],{count:2,scale:.94,yaw:-.46});
+      mountShipFlak(root,[-24,4.26,0],{scale:.91,twin:false});
+      mountShipFlak(root,[28,2.70,0],{scale:.87,twin:false});
       for(const side of [-1,1]){
         const points=stations.slice(1,-1).map(s=>[s.x,s.yTop+.76,side*(s.halfBeamTop-.14)]);
         tube(dark,points,.05);

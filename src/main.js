@@ -1,4 +1,5 @@
-import {buildHeavyBattleship} from './props/heavyBattleship.js';
+import {buildHeavyBattleship,mountBattleshipExhaust} from './props/heavyBattleship.js';
+import {buildPursuitDestroyer} from './props/pursuitDestroyer.js';
 import { FogPassage } from './levels/fogPassage.js';
 import { DoverConvoyMission } from './levels/doverConvoy.js';
 import { RADIO_CUES, CALLSIGNS } from './levels/passageRadio.js';
@@ -554,17 +555,22 @@ if (shotMode && worldMode === 'sky') {
     const dock=line.quays[Number(east)].root.computeWorldMatrix(true);
     camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-101,26,-43),dock));
     camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-39,4,2),dock));camera.fov=.86;
-  } else if(['arch_carrier','arch_torpedo_boat','arch_colossus','arch_grain_tender'].includes(shotMode)){
+  } else if(['arch_carrier','arch_torpedo_boat','arch_colossus','arch_destroyer','arch_grain_tender'].includes(shotMode)){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,small=shotMode==='arch_torpedo_boat',tender=shotMode==='arch_grain_tender';
-    const battleship=shotMode==='arch_colossus';
+    const battleship=shotMode==='arch_colossus',destroyer=shotMode==='arch_destroyer';
     let vessel=tender?scene.getTransformNodeByName('eastGrainTender'):world.airLine.carrierGroup.ships[Number(small)];
     if(battleship){
       vessel=buildHeavyBattleship(scene);
       vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(402,27,-206);
       vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
+      mountBattleshipExhaust(vessel,explosionEffects?.smokeTexture);
+    }else if(destroyer){
+      vessel=buildPursuitDestroyer(scene);
+      vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(148,-28,72);
+      vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
     }
-    const offset=tender?[-13,6.5,-17]:small?[-55,31,69]:battleship?[-118,3.5,157]:[-125,68,164];
+    const offset=tender?[-13,6.5,-17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-142,11,128]:[-125,68,164];
     const matrix=vessel.computeWorldMatrix(true);
     camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
     if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-26,7.5,0),matrix));
@@ -1394,6 +1400,7 @@ async function startDoverConvoy(seed) {
     audio,
     explode: (pos, scale) => spawnDemoExplosion(pos, scale),
     construction,
+    smokeTexture:explosionEffects?.smokeTexture,
   });
   asteroidBase.missionBatteryControlled = true;
   // Launch player immediately on the Interbellum attacker airborne off Vagabond's beam!
@@ -1405,7 +1412,7 @@ async function startDoverConvoy(seed) {
   ship.fuel = 100;
   ship.throttle = 0.72;
   const vPos = asteroidBase.group.position;
-  const startPos = vPos.add(new BABYLON.Vector3(65, 36, -42));
+  const startPos = vPos.add(new BABYLON.Vector3(65, 24, -42));
   ship.group.position.copyFrom(startPos);
   const fwd = demoState.doverMission.battleship.position.subtract(startPos).normalize();
   ship.group.rotationQuaternion = aircraftHeading(fwd);

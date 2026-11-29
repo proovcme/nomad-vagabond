@@ -6,11 +6,12 @@
  *   - Live main-battery 152mm triple-turret fire support from «Бродяга» (scaled by shipyard radars/generators)
  *   - Radio dialogue beats, HUD markers, and multi-stage explosions on subsystem & flagship kills
  */
-import { buildHeavyBattleship } from '../props/heavyBattleship.js';
+import { buildHeavyBattleship, mountBattleshipExhaust } from '../props/heavyBattleship.js';
 import { buildPursuitDestroyer } from '../props/pursuitDestroyer.js';
+import { aimShipFlak } from '../props/navalFittings.js';
 
 export class DoverConvoyMission {
-  constructor(scene, world, base, { ui = null, audio = null, explode = null, construction = null } = {}) {
+  constructor(scene, world, base, { ui = null, audio = null, explode = null, construction = null, smokeTexture = null } = {}) {
     const B = BABYLON;
     this.scene = scene;
     this.world = world;
@@ -31,6 +32,7 @@ export class DoverConvoyMission {
     this.battleship = buildHeavyBattleship(scene);
     this.battleship.position.copyFrom(origin).addInPlaceFromFloats(-420, 68, -640);
     this.battleship.rotation.y = 0.25;
+    this.funnelWake=mountBattleshipExhaust(this.battleship,smokeTexture);
     this._battleAngle = 0;
     this._battleSink = 0;
 
@@ -168,6 +170,7 @@ export class DoverConvoyMission {
   _sinkBattleship() {
     if (!this.battleship.alive) return;
     this.battleship.alive = false;
+    this.funnelWake?.stop();
     this.completed = true;
     const p = this.battleship.position;
     this.explode?.(p.clone().addInPlaceFromFloats(-40, 14, 0), 4.2);
@@ -253,7 +256,8 @@ export class DoverConvoyMission {
       if (shooter && this.enemyFlakCd <= 0) {
         this.enemyFlakCd = 3.2;
         const aim = ship.group.position.add(ship.velocity.scale(0.65));
-        const start = shooter.position.clone().addInPlaceFromFloats(0, 18, 0);
+        const start = aimShipFlak(shooter,aim);
+        this.explode?.(start,.34);
         const tracer = B.MeshBuilder.CreateSphere('doverEnemyFlak', { diameter: 0.9, segments: 5 }, this.scene);
         tracer.material = this.enemyTracerMat;
         tracer.isPickable = false;

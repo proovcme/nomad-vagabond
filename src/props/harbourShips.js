@@ -1,6 +1,7 @@
 import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { mountServiceEnsign } from './serviceEnsign.js';
+import { mountShipFlak } from './navalFittings.js';
 
 const COASTER_HATCH={min:-3.8,max:3.8,halfWidth:2.6};
 const FORMS={
@@ -220,6 +221,8 @@ export function buildHarbourShips(scene,shadowGenerator){
       x,y:tug?-4.1:-5.75,offset:tug?2.35:3.7,radius:tug?1.78:2.7,anchorY:tug?-1.98:-2.85,anchorZ:tug?1.8:2.7
     }));
     installLiftPropellers(root,rotors,{mount:edge,blade:metal});
+    if(tug)mountShipFlak(root,[-6.45,2.43,0],{scale:.54,twin:false});
+    else mountShipFlak(root,[22.3,3.04,0],{scale:.76,twin:false});
     return root;
   });
 }
@@ -295,5 +298,6 @@ export function buildGrainTender(scene,materials){
   const drive=installLiftPropellers(root,[-3.9,4].map(x=>({x,y:-1.96,offset:1.55,radius:1.15,anchorY:-.42,anchorZ:.78})),{mount:materials.get('alloy'),blade:materials.get('ochre')});
   drive.power=.35;
   for(const {mesh} of drive.rotors)mesh.name='tenderLiftPropeller';
+  mountShipFlak(root,[-5.24,1.29,0],{scale:.40,twin:false});
   return root;
 }
