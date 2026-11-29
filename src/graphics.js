@@ -81,12 +81,14 @@ function createPosterFinish(scene, camera, finish) {
       float blue = smoothstep(.05, .27, rgb.b-rgb.r) * smoothstep(.03,.18,rgb.g-rgb.r);
       float vermilion = smoothstep(.14,.41,rgb.r-max(rgb.g,rgb.b)) * smoothstep(.12,.33,value);
       float sunlight = smoothstep(.30,.70,value) * (1.0-smoothstep(.79,1.0,value));
+      float highlightShoulder = smoothstep(.62,.93,value) * (1.0-smoothstep(.95,1.0,value));
       float paper = smoothstep(.46,.88,value) * (1.0-smoothstep(.18,.37,chroma));
       float shade = smoothstep(.02,.15,value) * (1.0-smoothstep(.24,.54,value));
 
       // Work on value and ink separately so sunlit enamel stays red and
       // limestone keeps its half-tones as the highlights approach white.
       float printValue = value + .70*(smoothstep(.018,.96,value)-value) + .052*sunlight;
+      printValue -= .037*highlightShoulder;
       printValue += .026*vermilion - .101*blue*smoothstep(.27,.68,value);
       printValue = clamp(printValue,0.0,1.0);
       vec3 ink = rgb - vec3(value);
