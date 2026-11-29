@@ -1,16 +1,37 @@
 import {createLoftedHull,applyCruiserDeckMaterial} from './flightDeckCruiser.js';
 import {installLiftPropellers} from './liftPropellers.js';
+import {fleetDeckMaterial,parkCarrierAircraft} from './fleetFittings.js';
 import {mountServiceEnsign} from './serviceEnsign.js';
 
 export function buildCarrierGroup(scene,shadowGenerator){
   const B=BABYLON;
   const material=key=>scene.getMaterialByName('cfCruiser'+key+'Mat');
   const hull=material('Hull'),dark=material('HullDark'),steel=material('DeckSteel'),white=material('White');
-  const oxide=material('Crimson'),brass=material('Brass');
+  const oxide=material('Crimson'),brass=material('Brass'),teak=fleetDeckMaterial(scene);
+  let carrierBlue=scene.getMaterialByName('carrierShellBlue');
+  if(!carrierBlue){
+    carrierBlue=new B.PBRMaterial('carrierShellBlue',scene);
+    carrierBlue.albedoColor=B.Color3.FromHexString('#708e9f').toLinearSpace();
+    carrierBlue.albedoTexture=hull.albedoTexture;
+    carrierBlue.bumpTexture=hull.bumpTexture;
+    carrierBlue.metallicTexture=hull.metallicTexture;
+    carrierBlue.useRoughnessFromMetallicTextureAlpha=false;
+    carrierBlue.useRoughnessFromMetallicTextureGreen=true;
+    carrierBlue.useMetallnessFromMetallicTextureBlue=true;
+    carrierBlue.roughness=1;
+    carrierBlue.metallic=.66;
+  }
+  let inset=scene.getMaterialByName('fleetLiftTimber');
+  if(!inset){
+    inset=teak.clone('fleetLiftTimber');
+    inset.albedoColor=B.Color3.FromHexString('#b5b5a6').toLinearSpace();
+  }
   const group=new B.TransformNode('carrierGroup',scene);
   const ships=[['carrier','fleetCarrier',[
-    [-87,.18,10,-5],[-79,5,9.9,-8],[-65,10,9.7,-9.8],[-42,13.2,9.6,-10.7],[-16,14.5,9.6,-11],
-    [30,14.6,9.4,-11],[53,13.9,9.2,-10.2],[72,10.8,9.1,-8.2],[82,6,8.98,-5.4],[86,2.8,8.98,-3.2]
+    [-106,.19,12.06,-4.8],[-102,2.00,12.03,-7.0],[-96,5.1,12.01,-9.7],[-83,8.8,12.0,-11.4],
+    [-66,12.9,12.0,-12.85],[-43,16,12.0,-13.2],[-12,16.47,12.0,-13.35],
+    [29,16.9,12.0,-13.28],[65,15.8,12.0,-12.1],[83,12.7,11.98,-9.45],
+    [92,9.4,11.95,-7.0],[98,5.4,11.9,-4.85],[101,1.1,11.82,-3.5]
   ]],['torpedoBoat','fleetTorpedoBoat',[
     [-36,.11,4.9,-.9],[-31,1.62,4.52,-2.6],[-24,3.18,4.27,-3.24],[-15,4.07,4.14,-3.65],
     [-7,4.27,2.8,-3.7],[13,4.19,2.64,-3.4],[24,3.60,2.67,-3],[32,2.51,2.73,-2.36],[35,1.34,2.76,-1.76]
@@ -18,7 +39,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
     const carrier=id==='carrier',root=new B.TransformNode(name,scene);
     root.parent=group;
     const stations=form.map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.87,halfBeamKeel:w*.29,yTop:y,yMid:.18,yKeel:k}));
-    createLoftedHull(scene,name+'Hull',stations,{hull:carrier?hull:dark,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
+    createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:dark,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
       decorate:false,platedDeck:true,bowRake:carrier?5:2.25
     });
     const batches=new Map();
@@ -49,41 +70,129 @@ export function buildCarrierGroup(scene,shadowGenerator){
       const a=x-length/2,b=x+length/2,c=z-width/2,d=z+width/2;
       return [[a,c+cut],[a+cut,c],[b-cut,c],[b,c+cut],[b,d-cut],[b-cut,d],[a+cut,d],[a,d-cut]];
     };
-    if(carrier){
-      // The starboard island leaves the deck axis completely clear.
-      const plan=[[-78,-9.1],[-70,-15.9],[-57,-17.2],[-21,-18.1],[47,-17.7],
-        [69,-16],[81,-12.6],[84,-9.7],[84,10.0],[79,13.8],[63,16.0],[29,18.2],
-        [-35,17.6],[-64,15.1],[-78,8.8]];
-      solid(steel,plan,13.05,14.18);
-      solid(hull,clipped(8,13.1,29,7.4,2.6),14.13,18.35);
-      solid(white,clipped(1.8,13.1,14.9,6.5,1.5),18.35,20.56);
-      solid(dark,clipped(1.8,13.1,15.6,7.05,1.55),20.64,21.02);
-      for(let i=0;i<4;i++)slab(dark,-5.3,19.65,11.25+i*1.08,.11,.86,.84);
-      for(const side of [-1,1])for(let i=0;i<6;i++)slab(dark,-2.9+i*1.65,19.61,13.1+side*3.295,1.28,.81,.11);
-      shell(hull,16.1,21.15,13,5.9,5.0,6.8,.66,-.14);
-      shell(dark,16.54,24.31,13,1.43,5.13,5.17,.66,-.14);
-      tube(dark,[[2,20.97,13],[4.23,29.3,13],[4.5,33.8,13]],.155);
-      tube(dark,[[4.28,29,9.0],[4.28,29,17]],.091);
-      mountServiceEnsign(scene,root,new B.Vector3(4.49,33.0,13),3.65,1.54);
-      for(let x=-65;x<72;x+=10.5){
-        if(Math.abs(Math.abs(x)-46)>8)slab(white,x,14.205,0,4.8,.05,.4);
-      }
+    function buildFlightDeck(){
+      const deckY=18.55;
+      // Abreast the lifts the hangar joins the hull with a continuous plated shoulder.
+      // Some intervals are recessed galleries, so the side silhouette contains real openings.
+      const rows=[
+        [-104,1.10,1.33],[-94,5.91,6.18],[-83,8.87,10.4],[-66,12.92,13.9],[-55,14.74,15.58],[-43,16.03,17.17],
+        [-38,16.13,17.49],[-27,16.29,17.85],[-21,16.4,18.16],[-10,16.56,18.51],[2,16.69,18.68],
+        [17,16.8,18.72],[30,16.93,18.8],[41,16.6,18.33],[55,16.16,17.7],[66,15.67,17.16],
+        [77,13.91,15.77],[88,10.81,14.32],[94,8.35,12.59],[98,5.4,10.23],[98.25,5.15,7.16]
+      ];
+      const overhang=x=>.32+2*Math.max(0,1-Math.abs(x-9)/26);
+      const port=(x,w)=>w+.35,starboard=(x,w)=>w+overhang(x);
+      const cap=[
+        ...rows.map(([x,,w])=>[x,-port(x,w)]),
+        ...rows.slice().reverse().map(([x,,w])=>[x,starboard(x,w)])
+      ];
+      solid(teak,cap,deckY-.48,deckY);
       for(const side of [-1,1]){
-        for(const [start,end,z] of [[-69,-43,10.2],[42,77,11.45]])tube(white,[[start,14.24,side*z],[end,14.24,side*z]],.087);
-        for(let j=0;j<9;j++)slab(dark,-43+j*10,9.65,side*13.15,6.8,3.0,.4);
-        for(const x of [-67,-49,-26,0,26,50,70]){
-          tube(dark,[[x,8.2,side*11.6],[x,12.93,side*16.1]],.43);
-          tube(hull,[[x-2,8.65,side*11.7],[x+1.5,12.95,side*16.4]],.28);
+        const points=rows.map(([x,,w])=>[x,deckY-.43,side*((side===1?starboard:port)(x,w)-.10)]);
+        tube(dark,points,.24);
+        const lowerEdge=rows.map(([x,w])=>[x,12.12,side*w]);
+        tube(dark,lowerEdge,.105);
+        const edge=rows.slice(2,-3).map(([x,base,w])=>[x,17.64,side*(base+(w-base)*.916+.05)]);
+        tube(carrierBlue,edge,.134);
+        for(let i=0;i<rows.length-1;i++){
+          const [x,a,b]=rows[i], [end,c,d]=rows[i+1];
+          const gallery=[6,8,12,14].includes(i);
+          const band=(lo,hi,setback,mat)=>panel(mat,[
+            [x,lo,side*(a+(b-a)*(lo-11.96)/6.2-setback)],
+            [end,lo,side*(c+(d-c)*(lo-11.96)/6.2-setback)],
+            [end,hi,side*(c+(d-c)*(hi-11.96)/6.2-setback)],
+            [x,hi,side*(a+(b-a)*(hi-11.96)/6.2-setback)]
+          ],side);
+          if(gallery){
+            band(12.02,13.15,0,hull);
+            band(16.91,18.10,0,hull);
+            band(13.11,16.99,2.35,dark);
+            for(const [at,beam,top] of [[x,a,b],[end,c,d]]){
+              const braces=[[at,13.12,side*(beam+.15)],[at,16.96,side*(top-.35)]];
+              tube(steel,braces,.14);
+            }
+            for(const y of [13.48,16.82])tube(dark,[[x,y,side*(a+.64)],[end,y,side*(c+.64)]],.14);
+            for(let j=1;j<5;j++){
+              const t=j/5,z=side*(a+(c-a)*t+.64),xx=x+(end-x)*t;
+              tube(steel,[[xx,13.53,z],[xx,14.57,z]],.07);
+            }
+            tube(steel,[[x,14.59,side*(a+.64)],[end,14.59,side*(c+.64)]],.069);
+          }else band(12.0,18.10,0,hull);
+        }
+        for(const [x,z] of [[-64,13.9],[-39,17.35],[32,18.76],[56,17.75]]){
+          const dx=x<0?3.7:3.9;
+          tube(hull,[[x-dx,12.4,side*(z-1.6)],[x-1.8,14.13,side*(z-.45)],[x+1.47,14.13,side*(z-.45)],[x+dx,15.1,side*(z-.55)]],.16);
+        }
+        for(const x of [-66,-58,19,27,64,71]){
+          const k=rows.findIndex(r=>r[0]>=x),left=rows[k-1],right=rows[k],t=(x-left[0])/(right[0]-left[0]);
+          const width=left[1]+(right[1]-left[1])*t;
+          const top=left[2]+(right[2]-left[2])*t;
+          const z=side*((width+top)/2+.12);
+          const bezel=shell(steel,x,15.16,z,.17,.65,.69);
+          bezel.rotation.x=Math.PI/2;
+          const window=shell(dark,x,15.16,z+side*.10,.15,.47,.47);
+          window.rotation.x=Math.PI/2;
+        }
+        // Conforming deck-edge safety galleries with thin rails and a series of stanchions.
+        for(const [start,end,z] of [[-68,-43,12.78],[33,60,16.72]]){
+          tube(white,[[start,deckY+.037,side*(z-.50)],[end,deckY+.037,side*(z-.50)]],.072);
+        }
+        for(const [start,end,z] of [[-73,-50,14.28],[32,58,17.05],[72,88,12.91]]){
+          tube(dark,[[start,deckY+.99,side*z],[end,deckY+.99,side*z]],.052);
+          for(let x=start;x<=end;x+=3.8)tube(steel,[[x,deckY+.015,side*z],[x,deckY+.99,side*z]],.053);
         }
       }
-      // Lift outlines sit flush on the painted flight deck.
-      for(const x of [-46,46]){
-        const y=14.23,z=5.4;
-        for(const sign of [-1,1]){
-          slab(brass,x+sign*5.3,y,0,.18,.055,z*2);
-          slab(brass,x,y,sign*z,10.4,.055,.17);
+      panel(hull,[[-104,12,-1.10],[-104,12,1.10],[-104,18.1,1.33],[-104,18.1,-1.33]],1);
+      panel(hull,[[98.25,12,5.15],[98.25,12,-5.15],[98.25,18.1,-7.16],[98.25,18.1,7.16]],1);
+      solid(hull,clipped(10,14.8,38.8,8.9,3.25),deckY-.04,21.08);
+      solid(hull,clipped(11,14.6,24,6.8,3),21.08,24.4);
+      solid(white,clipped(2.60,14.5,17.4,7.4,1.68),23.57,26.26);
+      solid(dark,clipped(2.58,14.5,18.2,7.91,1.78),26.19,26.67);
+      for(let i=0;i<5;i++)slab(dark,-6.13,25.13,12.76+i*.85,.13,.79,.65);
+      for(const side of [-1,1]){
+        const z=14.5+side*3.72;
+        for(let i=0;i<7;i++)slab(dark,-3.14+i*1.56,25.13,z,1.17,.79,.096);
+        const railZ=14.8+side*4.30;
+        tube(dark,[[-5.3,22.08,railZ],[24.5,22.08,railZ]],.057);
+        for(let x=-5.3;x<=24.5;x+=3.73)tube(steel,[[x,21.03,railZ],[x,22.08,railZ]],.051);
+      }
+      shell(steel,-3.5,27.14,14.5,1.3,1.64,2.27,1);
+      tube(dark,[[-3.5,27.67,13.29],[-3.5,27.67,15.71]],.066);
+      shell(hull,18.12,25.8,12.96,7.2,5.14,6.46,.70,-.12);
+      shell(dark,18.57,29.78,12.96,1.27,5.2,5.35,.70,-.12);
+      tube(dark,[[3.2,26.27,13.0],[4.63,34.2,13.0],[5.24,39.12,13.0]],.145);
+      tube(dark,[[4.63,34.19,9.4],[4.63,34.19,16.65]],.082);
+      tube(dark,[[11,25.14,16.27],[4.63,34.19,16.65],[-4.0,26.26,15.59]],.047);
+      mountServiceEnsign(scene,root,new B.Vector3(5.23,38.78,13),3.35,1.49);
+      // Painted approaches and lift borders are spaced around each other's footprints.
+      for(let x=-87;x<87;x+=10.3){
+        if(Math.abs(Math.abs(x)-48)>8.1)slab(white,x,deckY+.025,0,5.8,.04,.33);
+      }
+      for(const x of [-48,48]){
+        solid(inset,clipped(x,0,11.12,10.71,1.13),deckY+.007,deckY+.024);
+        for(const s of [-1,1]){
+          slab(brass,x+s*5.7,deckY+.044,0,.15,.033,9.0);
+          slab(brass,x,deckY+.044,s*5.52,9.4,.033,.15);
+          slab(dark,x,deckY+.050,s*5.26,1.56,.034,.10);
         }
       }
+      for(const x of [48,61,73])slab(white,x,deckY+.034,12.6,5.2,.023,.16);
+      for(const a of [-1,1])for(const z of [-6,-3,3,6]){
+        slab(white,a*90,deckY+.035,z,1.7,.027,1.05);
+      }
+      root.deckAircraftReady=parkCarrierAircraft(root);
+    }
+    function panel(mat,points,side){
+      const ix=side===1?[0,2,1,0,3,2]:[0,1,2,0,2,3];
+      const positions=points.flat(),normals=[];
+      B.VertexData.ComputeNormals(positions,ix,normals);
+      const m=new B.Mesh('hangarPlating',scene),vd=new B.VertexData();
+      Object.assign(vd,{positions,indices:ix,normals,uvs:points.flatMap(([x,y])=>[x/11,y/6.1])});
+      vd.applyToMesh(m);
+      add(m,mat);
+    }
+    if(carrier){
+      buildFlightDeck();
     }else{
       solid(dark,clipped(-13,0,13.4,6.1,1.8),3.9,6.7);
       solid(white,clipped(-13.5,0,8.5,5.45,1.32),6.72,8.22);
@@ -108,12 +217,12 @@ export function buildCarrierGroup(scene,shadowGenerator){
     for(const [mat,pieces] of batches){
       const m=B.Mesh.MergeMeshes(pieces,true,true);m.parent=root;m.name=name+'_'+mat.name;
       m.material=mat;m.receiveShadows=true;m.isPickable=false;
-      if(mat===steel)applyCruiserDeckMaterial(m,mat);
+      if(mat===steel||mat===teak||mat===inset)applyCruiserDeckMaterial(m,mat);
       shadowGenerator?.addShadowCaster(m,false);
     }
     const mounts=carrier?[-51,0,54].map(x=>({x,y:-12,offset:12.6,radius:8.4,anchorY:-4.3,anchorZ:8.3})):
       [-17,17].map(x=>({x,y:-4.4,offset:4.1,radius:3.52,anchorY:-1.6,anchorZ:2.42}));
-    installLiftPropellers(root,mounts,{mount:dark,blade:steel});
+    installLiftPropellers(root,mounts,{mount:dark,blade:steel},{cowled:carrier});
     return root;
   });
   ships[1].position.set(-48,-12,77);

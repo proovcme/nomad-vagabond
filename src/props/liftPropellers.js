@@ -1,7 +1,7 @@
 // Each station is a mirrored pair. Dimensions are local to the hull or rock body.
 const drives = new WeakMap();
 
-export function installLiftPropellers(root, stations, material) {
+export function installLiftPropellers(root, stations, material, {cowled=false}={}) {
   const B=BABYLON, scene=root.getScene(), rotors=[], mounts=[];
   for(const {x,y,offset,radius,anchorY,anchorZ} of stations){
     for(const side of [-1,1]){
@@ -12,6 +12,15 @@ export function installLiftPropellers(root, stations, material) {
       }
       const hub=B.MeshBuilder.CreateLathe('liftGearbox',{shape:[[.07,-.12],[.16,-.05],[.19,.16],[.16,.31],[.09,.37]].map(([r,h])=>new B.Vector3(r*radius,h*radius,0)),tessellation:20},scene);
       hub.position.set(x,y,z);mounts.push(hub);
+      if(cowled){
+        const shell=[[0,.20],[.18,.20],[.24,.25],[.25,.41],[.18,.55],[.08,.62],[0,.62]];
+        const nacelle=B.MeshBuilder.CreateLathe('engineCowl',{
+          shape:shell.map(([r,h])=>new B.Vector3(r*radius,h*radius,0)),tessellation:22
+        },scene);
+        nacelle.position.set(x,y,z);
+        nacelle.scaling.x=1.88;
+        mounts.push(nacelle);
+      }
       const axle=B.MeshBuilder.CreateCylinder('propellerBoss',{height:radius*.16,diameterTop:radius*.19,diameterBottom:radius*.13,tessellation:12},scene);
       axle.position.y=-radius*.11;
       axle.setVerticesData('color',Array.from({length:axle.getTotalVertices()},()=>[.86,.55,.21,1]).flat());

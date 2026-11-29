@@ -133,8 +133,8 @@ const sources = {
 
 const objects = [
   {title:'Выставка техники архипелага',prototype:'exhibition',article:'Выставочный плакат «Бродяги». Крейсер и «Оса» в верхней иллюстрации. Ниже — силуэты техники, снятые с игровых моделей.',files:[],modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}]},
-  {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Длинная полётная палуба, надстройка по правому борту, два авиаподъёмника и открытые бортовые галереи. «Чайка» ходит по патрульному маршруту с миноносцем.',files:['src/props/carrierGroup.js'],view:'arch_carrier'},
-  {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом, одной трубой и палубными торпедными аппаратами. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js'],view:'arch_torpedo_boat'},
+  {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Деревянная полётная палуба лежит на бортах встроенного ангара. На правом борту стоят островная надстройка и бипланы, по оси палубы находятся два авиаподъёмника. «Чайка» ходит по патрульному маршруту с миноносцем.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
+  {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом, одной трубой и палубными торпедными аппаратами. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_torpedo_boat'},
   {title:'Дирижабль снабжения «Альбатрос»',prototype:'ZR-3 Los Angeles · жёсткий дирижабль',article:'Крейсер может пополнить запасы у летучего транспорта. Ремкомплекты прибывают с Западного порта и учитываются в портовой ведомости.',files:['src/skyLife.js']},
   {title:'Местный пассажирский поезд',prototype:'Duchess of Hamilton · обтекаемый паровоз',article:'Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Его вагон с округлой крышей, остеклением и двумя тележками создан для игры.',files:['src/props/railwayTraffic.js']},
   {title:'Зерновая набережная',prototype:'dockSilo',article:'Мельничный порт принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay'},
@@ -269,9 +269,10 @@ const objects = [
     "title": "Линкор «Колосс»",
     "view": "arch_colossus",
     "prototype": "Линейные корабли типа Nelson (HMS Nelson / Rodney)",
-    "article": "Группа башен перед высокой надстройкой определяет профиль линкора.",
+    "article": "Три гранёные башни собраны в носу. За ними стоят массивный мостик, треногая мачта и одиночная труба. Тёмный пояс брони отделён от деревянной палубы.",
     "files": [
-      "src/props/heavyBattleship.js"
+      "src/props/heavyBattleship.js",
+      "assets/textures/nomad/fleet-deck-teak.webp"
     ]
   },
   {
