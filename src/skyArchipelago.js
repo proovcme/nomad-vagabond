@@ -38,8 +38,8 @@ function c3(hex) {
 }
 
 const SKY_HAZE = {
-  sunset: ['#8fb3ca', .00036],
-  dawn: ['#bdc7cc', .00026],
+  sunset: ['#6289a6', .00029],
+  dawn: ['#94a9ba', .00024],
   storm: ['#625856', .00048],
   night: ['#162034', .00044],
 };
@@ -117,7 +117,7 @@ function registerSkyShaders() {
         float nightMask = 1.0 - smoothstep(0.02, 0.18, uTimeOfDay);
         vec3 dayZenith = mix(vec3(0.07, 0.17, 0.34), vec3(0.11, 0.24, 0.44), uTimeOfDay);
         vec3 dayMid = mix(vec3(0.24, 0.40, 0.58), vec3(0.32, 0.49, 0.66), uTimeOfDay);
-        vec3 dayHoriz = vec3(0.78, 0.81, 0.80);
+        vec3 dayHoriz = vec3(0.64, 0.74, 0.79);
         vec3 dayAbyss = vec3(0.46, 0.58, 0.73);
 
         vec3 zenithCol = mix(dayZenith, vec3(0.008, 0.016, 0.048), nightMask);
@@ -140,8 +140,9 @@ function registerSkyShaders() {
         float sunDot = max(0.0001, dot(d, sunSkyDir));
 
         // Painted panorama with cool blues and ivory sunlit clouds.
+        // The horizon crosses the gaps between cumulus towers in the artwork.
         vec2 artUv=vec2(fract(atan(d.z,d.x)/6.2831853+.5+uTime*.00005),
-                        clamp(.84-asin(clamp(h,-1.,1.))*.62,.015,.985));
+                        clamp(.635-asin(clamp(h,-1.,1.))*.62,.015,.985));
         vec3 printed;
         float seam = artUv.x < .5 ? artUv.x : artUv.x-1.;
         const float overlap = .034;
@@ -158,11 +159,11 @@ function registerSkyShaders() {
         // Oblique sunlight washes the cloud bank in ivory and leaves teal openings.
         float artValue=dot(printed,vec3(.30,.55,.15));
         float cloudPaper=smoothstep(.38,.81,artValue)*(1.-blueInk);
-        float cloudShade=smoothstep(.02,.15,printed.b-printed.r)*(1.-blueInk)
-          * (1.-smoothstep(.60,.81,artValue));
-        skyArt-=vec3(.069,.055,.035)*cloudShade*(1.-nightMask);
-        skyArt=mix(skyArt,vec3(1.,.94,.83),cloudPaper*(.12+.12*sunDot)*(1.-nightMask));
-        float artWeight=smoothstep(-.28,-.06,h)*(1.-smoothstep(.88,1.,h));
+        float cloudShade=smoothstep(.01,.125,printed.b-printed.r)*(1.-blueInk)
+          * (1.-smoothstep(.66,.86,artValue));
+        skyArt=mix(skyArt,skyArt*vec3(.71,.83,.95),cloudShade*(1.-nightMask));
+        skyArt=mix(skyArt,vec3(.955,.90,.80),cloudPaper*(.06+.07*sunDot)*(1.-nightMask));
+        float artWeight=smoothstep(-.41,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
         // Rich bright twinkling night stars (2 layered starfields: bright hero stars + dense faint star dust)
@@ -203,7 +204,7 @@ function registerSkyShaders() {
         col += mix(dayMie * (1. - .68*uArtworkReady), nightMie, nightMask);
 
         float horizBand = exp(-abs(h - 0.008) * 9.0);
-        col = mix(col, mix(vec3(0.88, 0.78, 0.65), vec3(0.07, 0.11, 0.20), nightMask), horizBand * (0.15 + 0.16 * s2) * mix(1.0, 0.45, nightMask));
+        col = mix(col, mix(vec3(0.78, 0.76, 0.69), vec3(0.07, 0.11, 0.20), nightMask), horizBand * mix(.07 + .09*s2, .45*(.15+.16*s2), nightMask));
 
         float coronaSoft = smoothstep(0.9960, 0.9988, sunDot);
         float solarCore = smoothstep(0.9986, 0.9994, sunDot);
@@ -290,12 +291,12 @@ function registerSkyShaders() {
 
         float nightMask = 1.0 - smoothstep(0.02, 0.18, uTimeOfDay);
         vec3 shadowCol = mix(
-          mix(vec3(0.33, 0.49, 0.66), vec3(0.54, 0.51, 0.62), sunAlign * 0.38),
+          mix(vec3(0.28, 0.43, 0.61), vec3(0.48, 0.48, 0.61), sunAlign * 0.34),
           vec3(0.012, 0.024, 0.068),
           nightMask
         );
-        vec3 litCol = mix(vec3(1.00, 0.95, 0.84), vec3(0.10, 0.17, 0.32), nightMask);
-        vec3 warmRim = mix(vec3(.95, .89, .76), vec3(0.28, 0.44, 0.72), nightMask);
+        vec3 litCol = mix(vec3(.94, .90, .81), vec3(0.10, 0.17, 0.32), nightMask);
+        vec3 warmRim = mix(vec3(.91, .86, .75), vec3(0.28, 0.44, 0.72), nightMask);
         float paintedLight = .60*smoothstep(.19,.56,lit) + .40*smoothstep(.53,.82,lit);
         vec3 col = mix(shadowCol, litCol, mix(paintedLight,smoothstep(.08,.95,lit),nightMask));
         col = mix(col, warmRim, smoothstep(0.38, 0.92, lit) * 0.35 + sunGlint * 0.42);
@@ -328,7 +329,7 @@ function registerSkyShaders() {
             float envelope = smoothstep(0.0,.16,altitude) * (1.0-smoothstep(.59,1.0,altitude));
             float thickness = smoothstep(.42,.75,body) * envelope;
             float extinction = 1.0 - exp(-thickness * stepSize * .051);
-            vec3 silver = mix(vec3(.36,.45,.54), vec3(.99,.89,.72), clamp(altitude * 1.44 + (1.0 - thickness) * .23,0.0,1.0));
+            vec3 silver = mix(vec3(.31,.43,.58), vec3(.94,.88,.76), clamp(altitude * 1.44 + (1.0 - thickness) * .23,0.0,1.0));
             silver = mix(silver, vec3(.12,.19,.35), nightMask);
             scattered += transmission * extinction * silver;
             transmission *= 1.0 - extinction;
@@ -342,7 +343,7 @@ function registerSkyShaders() {
         vec2 bankUV=vWorldPos.xz*.00032+vec2(uTime*.00018,uTime*.00007);
         vec3 billows=texture2D(cloudRelief,bankUV+vec2(n1,n2)*.08).rgb;
         float crest=clamp(.44+dot(billows.gb-.5,sunXZ)*1.12+(billows.r-.55)*1.15,0.,1.);
-        vec3 bank=mix(vec3(.44,.53,.63),vec3(1.,.92,.76),crest);
+        vec3 bank=mix(vec3(.37,.48,.63),vec3(.94,.88,.77),crest);
         float bankWeight=(1.-nightMask)*(.45-.35*horizonBlend);
         col=mix(col,bank,bankWeight);
         // At grazing angles a ground proxy compresses into horizontal stripes.
@@ -2233,7 +2234,7 @@ export class SkyArchipelagoWorld {
 
   _applyExposureAndContrast(theme) {
     const ipc = this.scene.imageProcessingConfiguration;
-    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.25 : 1.36;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.17 : 1.22;
     ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.205;
     ipc.vignetteEnabled=theme==='night'||theme==='storm';
     this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .95;
@@ -2251,7 +2252,7 @@ export class SkyArchipelagoWorld {
     const isDawn = t === 'dawn';
     this.timeOfDay = isNight ? 0.0 : isStorm ? 0.25 : isDawn ? 0.92 : 0.72;
     if (this.sunDirLight) {
-      this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.68 : 3.65;
+      this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.42 : 3.45;
       this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     }
     if (this.hemiLight) {
@@ -2278,7 +2279,7 @@ export class SkyArchipelagoWorld {
     this.sunDir = new BABYLON.Vector3(isDawn ? 0.62 : -0.66, isNight ? 0.36 : 0.28, -0.69).normalize();
     this.sunDirLight = new BABYLON.DirectionalLight('archSunLight', this.sunDir.scale(-1), this.scene);
     this.sunDirLight.position = this.sunDir.scale(220);
-    this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.68 : 3.65;
+    this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.42 : 3.45;
     this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     this.sunDirLight.specular = c3(isNight ? '#9ec0ff' : isStorm ? '#ffb284' : '#ffcb88');
     this._baseSunIntensity = this.sunDirLight.intensity;
@@ -2324,7 +2325,7 @@ export class SkyArchipelagoWorld {
     ipc.colorCurves = curves;
     ipc.colorCurvesEnabled = true;
     if (this.graphics.pipeline) {
-      this.graphics.pipeline.bloomWeight = isNight ? 0.28 : 0.12;
+      this.graphics.pipeline.bloomWeight = isNight ? 0.28 : 0.09;
       this.graphics.pipeline.bloomThreshold = isNight ? 0.82 : 0.96;
     }
 

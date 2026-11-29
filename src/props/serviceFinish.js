@@ -84,6 +84,10 @@ class ServiceFinish extends BABYLON.MaterialPluginBase {
         else plateUV.y = atan(p.y-serviceSkin.z,p.x)*(.24+servicePanels.y*.31);
         vec3 sheet = mix(vec3(.5,0.,.55),texture2D(serviceSheet,plateUV/servicePanels.xy).rgb,serviceMaps.x);
         vec3 original = surfaceAlbedo;
+        if (biplane && fabric) {
+          float linen = smoothstep(.33,.61,dot(original,vec3(.22,.68,.10)));
+          surfaceAlbedo *= mix(vec3(1.),vec3(.73,.76,.80),linen);
+        }
         float seam = smoothstep(.53,.83,abs(sheet.r-.44)+sheet.g*.48);
         float sheen = (.77+.41*sheet.b+.19*smoothstep(-.45,.63,n.y));
         surfaceAlbedo *= mix(1.,sheen*(1.-seam*.24),strength);
@@ -174,7 +178,7 @@ export function paintShipSteel(scene, name, color, profile) {
 export function finishNavalAircraft(material, variant) {
   const linen = variant === 'torpedo';
   material.environmentIntensity = .80;
-  material.specularIntensity = .57;
+  material.specularIntensity = linen ? .40 : .57;
   return applyServiceFinish(material, {
     kind:linen ? 'biplane' : 'dive', panels:[1.83,1.12], center:2, wing:1.32,
     repair:linen ? [-.12,2.11,.43] : [.72,2.03,.37], patchSize:[.98,.49],
