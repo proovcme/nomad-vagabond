@@ -47,6 +47,78 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+function createPosterFinish(scene, camera, finish) {
+  // Display-referred pass after tone mapping and antialiasing. HUD is drawn in HTML.
+  BABYLON.Effect.ShadersStore.nomadPosterFragmentShader = `
+    precision highp float;
+    varying vec2 vUV;
+    uniform sampler2D textureSampler;
+    uniform float strength;
+    uniform float grainAmount;
+    uniform float grainPitch;
+
+    float inkGrain(vec2 p) {
+      vec3 hash = fract(vec3(p.xyx) * .1031);
+      hash += dot(hash, hash.yzx + 33.33);
+      return fract((hash.x + hash.y) * hash.z);
+    }
+
+    float paperTooth(vec2 p) {
+      vec2 cell = floor(p);
+      vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+      return mix(
+        mix(inkGrain(cell), inkGrain(cell + vec2(1.0, 0.0)), blend.x),
+        mix(inkGrain(cell + vec2(0.0, 1.0)), inkGrain(cell + 1.0), blend.x),
+        blend.y
+      );
+    }
+
+    void main() {
+      vec4 source = texture2D(textureSampler, vUV);
+      vec3 rgb = clamp(source.rgb, 0.0, 1.0);
+      float value = dot(rgb, vec3(.229, .674, .097));
+      float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
+      float ink = smoothstep(.025, .94, value);
+      vec3 poster = rgb + (ink - value) * .51;
+      poster += (rgb - vec3(value)) * (.13 + .12 * (1.0 - ink));
+
+      // Ochre paper in the lit values, blue ink in the shadows. Preserve warm paint
+      // in shadow and protect the brightest lamps and clouds from palette clipping.
+      float skyPigment = smoothstep(.015, .27, rgb.b - rgb.r) * smoothstep(.025, .13, chroma);
+      float vermilion = smoothstep(.10, .44, rgb.r - max(rgb.g, rgb.b));
+      float paperLight = smoothstep(.44, .91, value);
+      float blueShadow = (1.0 - smoothstep(.07, .51, value)) * (1.0 - vermilion);
+      poster += vec3(-.053, -.006, .031) * blueShadow;
+      poster += vec3(.024, .012, -.041) * paperLight;
+      poster += vec3(-.061, .018, -.022) * skyPigment * smoothstep(.17, .50, value);
+      poster += vec3(.027, -.022, -.019) * vermilion * (1.0 - smoothstep(.70, .99, rgb.r));
+
+      vec3 finish = mix(rgb, poster, strength);
+      if (grainAmount > 0.0) {
+        // Irregular paper pores and finer pigment specks, held in display space.
+        vec2 paperPoint = gl_FragCoord.xy / grainPitch;
+        vec2 pigmentCell = floor(paperPoint);
+        float pigment = inkGrain(pigmentCell) - inkGrain(pigmentCell + vec2(93.0, 21.0));
+        float tooth = paperTooth(paperPoint / vec2(3.3, 2.7)) - .5;
+        float safeRange = smoothstep(.025, .21, value) * (1.0 - .67*smoothstep(.77, 1.0, value));
+        float textureInk = (pigment*.74 + tooth*.70) * grainAmount * safeRange;
+        finish += textureInk * vec3(1.03, .98, .89);
+      }
+      gl_FragColor = vec4(clamp(finish, 0.0, 1.0), source.a);
+    }
+  `;
+  const pass = new BABYLON.PostProcess(
+    'nomadPosterFinish', 'nomadPoster', ['strength', 'grainAmount', 'grainPitch'], null,
+    1, camera, BABYLON.Texture.BILINEAR_SAMPLINGMODE, scene.getEngine()
+  );
+  pass.onApply = (effect) => {
+    effect.setFloat('strength', finish.posterStrength);
+    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .075);
+    effect.setFloat('grainPitch', finish.quality === 'ultra' ? 1.45 : 1);
+  };
+  return pass;
+}
+
 /**
  * Generates a 6-face procedural twilight/industrial-space RawCubeTexture for PBR IBL.
  * Zero external requests; works reliably in WebGL2 (Chrome & Safari).
@@ -148,6 +220,10 @@ export class GraphicsManager {
     this.quality = 'high';
     this.pipeline = null;
     this.ssao = null;
+    this.posterFinish = null;
+    this.posterEnabled = true;
+    this.posterPaper = true;
+    this.posterStrength = .86;
     this.targetExposure = 1.22;
     this.currentExposure = 1.22;
 
@@ -222,6 +298,10 @@ export class GraphicsManager {
     }
 
     // Selective subtle Bloom + MSAA (no blur/haze)
+    if (this.posterFinish) {
+      this.posterFinish.dispose(this.camera);
+      this.posterFinish = null;
+    }
     if (this.pipeline) {
       this.pipeline.dispose();
       this.pipeline = null;
@@ -267,6 +347,18 @@ export class GraphicsManager {
       } catch (_) {
         this.ssao = null;
       }
+    }
+    this.setPosterEnabled(this.posterEnabled);
+  }
+
+  setPosterEnabled(enabled) {
+    this.posterEnabled = enabled;
+    if (!enabled && this.posterFinish) {
+      this.posterFinish.dispose(this.camera);
+      this.posterFinish = null;
+    }
+    if (enabled && !this.posterFinish && this.pipeline?.imageProcessingEnabled) {
+      this.posterFinish = createPosterFinish(this.scene, this.camera, this);
     }
   }
 
@@ -325,6 +417,7 @@ export class GraphicsManager {
   }
 
   dispose() {
+    if (this.posterFinish) this.posterFinish.dispose(this.camera);
     if (this.ssao) this.ssao.dispose();
     if (this.pipeline) this.pipeline.dispose();
   }

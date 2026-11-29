@@ -7,11 +7,11 @@ export function trainPosition(time, phase) {
   return 27+105*(t<half?distance:1-distance);
 }
 
-export function buildRailService(scene,origin,heading,scale,steam){
+export function buildRailService(scene,origin,heading,scale,steam,inspection=false){
   const B=BABYLON;
-  const line=new B.TransformNode(steam?'valleyGoodsLine':'ridgePassengerLine',scene);
+  const line=new B.TransformNode(inspection?'signalInspectionLine':steam?'valleyGoodsLine':'ridgePassengerLine',scene);
   line.position.copyFrom(origin);line.rotation.y=heading;line.scaling.setAll(scale);
-  const vehicle=new B.TransformNode(steam?'valleyTankEngine':'ridgeRailcar',scene);
+  const vehicle=new B.TransformNode(inspection?'signalInspectorRailcar':steam?'valleyTankEngine':'ridgeRailcar',scene);
   vehicle.parent=line;vehicle.position.y=1.02; // bridge rail head above valley datum
   const metal='#293331',steel='#9a9e93',cream='#e5d0a8',glass='#28434b',gold='#c39a5c';
   const material=scene.getMaterialByName('railwayEnamel')||new B.PBRMaterial('railwayEnamel',scene);
@@ -98,8 +98,9 @@ export function buildRailService(scene,origin,heading,scale,steam){
   function carriage(x,paint,length,driving=false){
     carSkin(x,length,paint,driving);
     for(const side of [-1,1]){
-      for(let j=0;j<6;j++){
-        const at=x+(j-2.5)*length/8.4;
+      const count=inspection?4:6;
+      for(let j=0;j<count;j++){
+        const at=x+(j-(count-1)/2)*length/(count+2.4);
         box(gold,at,2.96,side*1.462,length/10.1,.74,.08);
         box(glass,at,2.97,side*1.508,length/11,.59,.035);
       }
@@ -157,11 +158,17 @@ export function buildRailService(scene,origin,heading,scale,steam){
       for(const z of [-1.39,1.39])drum('#e1c785',-21.8+i*1.32,3.02,z,.99,.99,.12,'z');
     }
     for(const x of [-21.35,-16.85])axle(x,.57);
+  }else if(inspection){
+    carriage(0,'#4f7870',7.8,true);
+    box(metal,-.96,3.99,0,1.44,.18,.88);
+    for(const z of [-.35,.35])box(gold,-.96,4.15,z,1.32,.12,.13);
+    drum(metal,2.13,4.02,0,.43,.52,.27);
+    drum(cream,2.32,4.15,0,.36,.40,.24,'x');
   }else{
     carriage(0,'#8f4136',10.8,true);carriage(-11.65,'#8f4136',10.8,true);
     box(metal,-5.8,1.13,0,1.15,.23,.45);
   }
-  batch('railwayRollingStock',vehicle);
+  batch(inspection?'inspectionRollingStock':'railwayRollingStock',vehicle);
   let rods;
   if(steam){
     for(const z of [-1.32,1.32])box(steel,-.45,.79,z,4.20,.13,.12);
@@ -181,7 +188,7 @@ export function buildRailService(scene,origin,heading,scale,steam){
     plume.colorDead=new B.Color4(.75,.73,.68,0);plume.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;
     plume.start();
   }
-  const phase=steam?19:43;
+  const phase=inspection?32:steam?19:43;
   function update(time){
     const x=trainPosition(time,phase);vehicle.position.x=x;
     if(rods){rods.position.x=.28*Math.sin(x/.79);rods.position.y=.28*Math.cos(x/.79);}

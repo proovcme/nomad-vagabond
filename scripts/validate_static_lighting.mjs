@@ -53,7 +53,9 @@ for(const [vessel,count] of [[new EnemyFortressIsland(scene,B.Vector3.Zero()),4]
  vessel.dispose();
 }
 const {trainPosition}=await import('../src/props/railwayTraffic.js');
-assert.equal(world.horizonRail.trains.length,2);
+assert.deepEqual(world.horizonRail.trains.map(({vehicle})=>vehicle.name),[
+ 'valleyTankEngine','ridgeRailcar','signalInspectorRailcar'
+]);
 for(const train of world.horizonRail.trains){
  const home=train.vehicle.position.x;
  train.update(10);assert.notEqual(train.vehicle.position.x,home);
@@ -63,8 +65,8 @@ assert.equal(trainPosition(0,0),trainPosition(5,0));
 assert.equal(trainPosition(35,0),trainPosition(40,0));
 assert(trainPosition(12,0)<trainPosition(20,0) && trainPosition(47,0)>trainPosition(55,0));
 const lifts=scene.transformNodes.filter(node=>node.name.startsWith('bridgeLift_'));
-assert.equal(lifts.length,3);
-assert.equal(world.horizonRail.rotors.length,4);
+assert.equal(lifts.length,4);
+assert.equal(world.horizonRail.rotors.length,8);
 for(const lift of lifts){
  const stone=lift.getChildMeshes().find(mesh=>mesh.name.endsWith('_stone'));
  const vertices=stone.getVerticesData('position');

@@ -1,4 +1,6 @@
 import {buildGrainTender} from './harbourShips.js';
+import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
+import {buildFuelTruck,buildTowTractor,setWheelTravel} from './groundVehicles.js';
 // Local +Z follows the route between the two terminals.
 export function buildAirfields(scene, islands, materials) {
   const B = BABYLON;
@@ -11,6 +13,13 @@ export function buildAirfields(scene, islands, materials) {
   apron.albedoTexture = new B.Texture('./assets/textures/nomad/aviation-runway-graphite-v1.jpg',scene);
   apron.albedoTexture.uScale=2; apron.albedoTexture.vScale=6;
   apron.albedoColor=B.Color3.FromHexString('#d5c9b1').toLinearSpace();
+  const paving=new B.PBRMaterial('terminalConcrete',scene);
+  paving.albedoTexture=new B.Texture('./assets/benchmark/textures/anti_slip_concrete/Diffuse.jpg',scene);
+  paving.albedoTexture.uScale=2;paving.albedoTexture.vScale=8;
+  paving.albedoTexture.anisotropicFilteringLevel=8;
+  paving.albedoColor=B.Color3.FromHexString('#c9bda7').toLinearSpace();
+  paving.metallic=0;paving.roughness=.94;
+  materials.set('concrete',paving);
   for (const [i, port] of ports.entries()) {
     const root = new B.TransformNode(i ? 'eastAirfield' : 'westAirfield', scene);
     root.position.copyFrom(port); root.rotation.y = yaw;
@@ -39,7 +48,7 @@ export function buildAirfields(scene, islands, materials) {
     for(const z of [-35,35])for(const x of [-6,-3,3,6])slab('ivory',x,.026,z,.58,.048,3);
     const terminal = i ? 1 : -1;
     const counter = (ink,x,y,z,w,h,d) => slab(ink,x*terminal,y,z*terminal,w,h,d);
-    counter('blue',18,-.55,11,12,1.1,54);
+    counter('concrete',18,-.55,11,12,1.1,54);
     counter('ivory',19,2.3,4,8.5,4.6,22);
     counter('glass',19,3.5,4,8.7,1.23,21.6);
     for(let z=-5;z<=13;z+=3)counter('ivory',14.62,3.5,z,.25,1.3,.2);
@@ -152,35 +161,27 @@ export function buildAirfields(scene, islands, materials) {
       return mesh;
     };
     const bed=(ink,x,y,z,w,h,d)=>fitting(B.MeshBuilder.CreateBox('baggage',{width:w,height:h,depth:d},scene),ink,x,y,z);
-    bed('ochre',0,.55,0,2.3,.26,1.25);
-    bed('red',-.5,.94,0,.91,.54,.74);
-    bed('ivory',.51,.95,.04,.96,.6,.82);
-    for (const x of [-.76,.76])for(const z of [-.6,.6]){
-      const wheel=fitting(B.MeshBuilder.CreateCylinder('cartWheel',{diameter:.59,height:.18,tessellation:12},scene),'blue',x,.30,z);
-      wheel.rotation.x=Math.PI/2;
+    bed('ochre',0,.55,0,1.34,.25,2.3);
+    bed('red',-.05,.94,-.47,.91,.54,.74);
+    bed('ivory',.04,.95,.48,.96,.6,.82);
+    bed('blue',0,.42,1.21,.17,.10,.45);
+    const cartWheels=[];
+    for (const x of [-.62,.62])for(const z of [-.76,.76]){
+      const axle=fitting(new B.TransformNode('baggageAxle',scene),'blue',x,.295,z);
+      const wheel=fitting(B.MeshBuilder.CreateCylinder('cartWheel',{diameter:.59,height:.18,tessellation:12},scene),'blue',0,0,0);
+      wheel.parent=axle;wheel.rotation.z=Math.PI/2;
+      const hub=fitting(B.MeshBuilder.CreateCylinder('cartHub',{diameter:.28,height:.21,tessellation:10},scene),'ochre',0,0,0);
+      hub.parent=axle;hub.rotation.z=Math.PI/2;
+      cartWheels.push(axle);
     }
-    const workers=[];
-    for(let n=0;n<3;n++){
-      const person=new B.TransformNode('groundCrew'+i+'_'+n,scene);
-      const body=(y,h,top,base,ink)=>{
-        const mesh=B.MeshBuilder.CreateCylinder('stationUniform',{height:h,diameterTop:top,diameterBottom:base,tessellation:8},scene);
-        mesh.parent=person;mesh.position.y=y;mesh.material=materials.get(ink);
-      };
-      for(const x of [-.11,.11]){
-        const leg=B.MeshBuilder.CreateCylinder('uniformLeg',{height:.77,diameterTop:.18,diameterBottom:.15,tessellation:6},scene);
-        leg.parent=person;leg.position.set(x,.39,0);leg.material=materials.get('blue');
-      }
-      body(.99,.57,.48,.35,n===1?'red':'blue');
-      body(1.41,.29,.23,.24,'ochre');body(1.58,.14,.31,.38,'blue');
-      const parts=person.getChildMeshes();
-      for(const mat of new Set(parts.map(mesh=>mesh.material))){
-        const merged=B.Mesh.MergeMeshes(parts.filter(mesh=>mesh.material===mat),true,true);
-        merged.parent=person;merged.material=mat;merged.isPickable=false;
-      }
-      person.parent=root;
-      workers.push(person);
-    }
-    services.push({cart,workers,hands,cargoHoist,sign:terminal});
+    const tractor=buildTowTractor(root,'serviceTractor'+i,i?'#a16c39':'#637c59');
+    const driver=buildGroundCrew(tractor.root,'tractorDriver'+i,i+1,'driver');
+    driver.root.position.set(0,.29,-.67);
+    const tanker=buildFuelTruck(root,'airfieldTanker'+i,i?'#8c523b':'#4a7277');
+    tanker.root.position.set(13.35*terminal,0,-12.58*terminal);
+    tanker.root.rotation.y=terminal>0?0:Math.PI;
+    const workers=Array.from({length:3},(_,n)=>buildGroundCrew(root,'groundCrew'+i+'_'+n,i+n,n===0?'marshal':'ramp'));
+    services.push({root,cart,cartWheels,workers,tractor,driver,tanker,hands,cargoHoist,sign:terminal});
     const from=islands[i].group.position.add(new B.Vector3(i?-34:0,i?islands[i].getTopHeightLocal(-34,26)+.2:12,26));
     const to=port.add(side.scale(terminal*16)).addInPlace(axis.scale(terminal*14));
     const distance=B.Vector3.Distance(from,to);
@@ -227,7 +228,7 @@ export function updateShuttle(line, time) {
   plane.rotation.set(pitch,Math.atan2(-sign*axis.x,-sign*axis.z)+yawOffset,0);
   for(const hub of line.planes[1].hubs)hub.rotation.z=time*(t>58||t<6?7:32);
   // The ramp team comes out only after the aircraft has turned and stopped.
-  for(const [index,{cart,workers,hands,cargoHoist,sign:station}] of line.fields.services.entries()){
+  for(const [index,{cart,cartWheels,workers,tractor,driver,hands,cargoHoist,sign:station}] of line.fields.services.entries()){
     const dwell=index===1-origin && t>=58?t-58:index===origin && t<6?t+10:-1;
     if(cargoHoist){
       const {hook,rope,sack,block}=cargoHoist;
@@ -242,11 +243,21 @@ export function updateShuttle(line, time) {
       hands[0].rotation.z=-minutes*Math.PI/360;hands[1].rotation.z=-minutes*Math.PI/30;
     }
     const ramp=dwell<0?0:Math.max(0,Math.min(1,dwell/3,(16-dwell)/4));
-    cart.position.set(station*(16-9*ramp),0,station*(17+13*ramp));
+    const z=18+13.2*ramp;
+    tractor.root.position.set(station*14.12,0,station*z);
+    tractor.root.rotation.y=station>0?0:Math.PI;
+    setWheelTravel(tractor,13.2*ramp);
+    poseGroundCrew(driver,time);
+    cart.position.set(station*14.12,0,station*(z-2.65));
+    cart.rotation.y=tractor.root.rotation.y;
+    for(const axle of cartWheels)axle.rotation.x=13.2*ramp/.295;
     workers.forEach((person,n)=>{
       const step=Math.max(0,Math.min(1,(ramp-.08*n)/(1-.08*n)));
-      person.position.set(station*(14.6+n*.7-8*step),0,station*(14+n*1.25+16*step));
-      person.rotation.y=station*(step>.8?1.9:.45);
+      const moving=step>0&&step<1;
+      person.root.position.set(station*(13.35+n*.29-1.45*step),0,station*(15.2+n*1.02+16*step));
+      const walkingYaw=Math.atan2(-1.45*station,16*station)+(dwell>12?Math.PI:0);
+      person.root.rotation.y=moving?walkingYaw:station*Math.PI/2;
+      poseGroundCrew(person,time,moving?1:0);
     });
   }
   const since=line.lastClock??clock;

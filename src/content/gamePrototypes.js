@@ -241,7 +241,11 @@ const objects = [
     "title": "Крейсер, палуба и ангар",
     "view": "arch_poster",
     "prototype": "Ark Royal · ангарная и верхняя палубы",
-    "article": "Планы показывают связь ангара с полётной палубой. Основа подвески, устройство подъёма всего корабля и знамя вымышлены.",
+    "article": "Планы показывают связь ангара с полётной палубой. На старом крейсере швы расходятся вокруг разных по цвету ремонтных листов, под иллюминаторами остались потёки, одну трубу перебрали и стянули чужим кожухом. Скосы надстройки и башни имеют собственную UV-развёртку.",
+    "modelViews": [
+      {"file":"plates/cruiser-flight.webp","caption":"«Бродяга» и самолёт сопровождения в небе."},
+      {"file":"plates/cruiser-repairs.webp","caption":"Борт после полевых ремонтов. Заплаты, сварные швы и сток ржавчины."}
+    ],
     "files": [
       "src/props/flightDeckCruiser.js",
       "src/props/nomadLandmarks.js",
@@ -325,6 +329,52 @@ const objects = [
       "assets/textures/nomad/aviation-runway-graphite-v1.jpg"
     ],
     "view": "arch_airport"
+  },
+  {
+    "title": "Экипаж ангара и аэродрома",
+    "view": "arch_crew",
+    "prototype": "Кройдон · аэровокзал и вышка",
+    "article": "Механик занимается инструментом у верстака, посыльный проходит вдоль стоянок, сигнальщик работает на перроне. По ролям различаются одежда, реквизит и позы.",
+    "files": ["src/props/groundCrew.js"],
+    "modelViews": [
+      {"file":"plates/ground-crew.webp","caption":"Смена в ангаре «Бродяги»."},
+      {"file":"plates/airfield-service.webp","caption":"Аэродромная бригада у пассажирского самолёта."}
+    ]
+  },
+  {
+    "title": "Аэродромный тягач и заправщик",
+    "view": "arch_ramp",
+    "prototype": "Ford Model AA · рабочий грузовик",
+    "article": "Открытый тягач забирает тележку с багажом. Заправщик возит горючее в отдельной цистерне со стальными лентами и наружным рукавом.",
+    "files": ["src/props/groundVehicles.js"],
+    "modelViews": [{"file":"plates/airfield-service.webp","caption":"Тягач с водителем на перроне."}]
+  },
+  {
+    "title": "Трактор у мельницы",
+    "view": "arch_tractor",
+    "prototype": "Fordson · полевой трактор",
+    "article": "Короткая сельская машина с открытым местом тракториста и крупными задними колёсами ходит по дороге вдоль поля. Обороты колёс связаны с пройденным расстоянием.",
+    "files": [],
+    "modelViews": [{"file":"plates/mill-tractor.webp","caption":"Хозяйственная дорога между мельницей и полями."}]
+  },
+  {
+    "title": "Танки береговых гарнизонов",
+    "view": "arch_tanks",
+    "prototype": "Renault FT и лёгкие танки межвоенья",
+    "article": "У западного аэродрома стоит узкая ранняя машина с высокой башней. На восточном перроне дежурит более широкий и низкий танк. Обе машины можно разглядеть при облёте островов.",
+    "files": ["src/props/lightTank.js"],
+    "modelViews": [
+      {"file":"plates/dover-tank.webp","caption":"Лёгкий танк у западного терминала."},
+      {"file":"plates/signal-tank.webp","caption":"Машина гарнизона восточного аэродрома."}
+    ]
+  },
+  {
+    "title": "Служебная автомотриса",
+    "view": "arch_signal_rail",
+    "prototype": "Автомотрисы Renault и Bugatti",
+    "article": "Между соседними обломками ходит короткий инспекционный вагон. Линия нужна сигнальщикам. На больших ветках работают грузовой паровоз и двухвагонный пассажирский состав.",
+    "files": ["src/props/railwayTraffic.js"],
+    "modelViews": [{"file":"plates/inspection-railcar.webp","caption":"Служебная автомотриса на пролёте с винтовыми опорами."}]
   },
   {
     "title": "Портовая фабрика и склады",
@@ -546,9 +596,11 @@ const objects = [
   }
 ];
 
+const historicalAliases={croydon:'Кройдон · аэровокзал и вышка'};
 export const gamePrototypes = objects.map(({title,prototype,article,files,view,modelViews})=>{
-  const record=sources[prototype] || references.find(entry=>entry.title===prototype);
+  const historical=references.find(entry=>entry.title===(historicalAliases[prototype]||prototype));
+  const record=sources[prototype] || historical;
   if(!record) throw new Error('Нет источника для '+title);
-  return {...record, ...fleetIllustrations(title), category:'Прототипы игры', title, article, files, view, modelViews, paragraphs:[],
+  return {...record, ...fleetIllustrations(title), category:'Прототипы игры', title, article, files, view, modelViews, paragraphs:[],historicalPrototype:historical?.title,
     note:article, source:sources[prototype]?.source || prototype+' · '+record.source};
 });

@@ -32,6 +32,10 @@ function createNavalHullTextures(scene, deck = false) {
   const albedo = new BABYLON.DynamicTexture(prefix + 'Albedo', { width: 512, height: 512 }, scene, true);
   const normal = new BABYLON.DynamicTexture(prefix + 'Normal', { width: 512, height: 512 }, scene, true);
   const surface = new BABYLON.DynamicTexture(prefix + 'Surface', { width: 512, height: 512 }, scene, true);
+  for(const texture of [albedo,normal,surface]){
+    texture.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+    texture.anisotropicFilteringLevel=8;
+  }
   normal.gammaSpace = surface.gammaSpace = false;
   const ctx = albedo.getContext();
   const nCtx = normal.getContext();
@@ -269,6 +273,47 @@ export function applyCruiserDeckMaterial(mesh, material) {
   mesh.setVerticesData('uv2', uvs);
 }
 
+// A vertex shared by two charts gets a separate UV corner at the seam.
+// Keep the authored normals so the split only affects the paint.
+function unwrapCruiserArmor(mesh, material) {
+  const {Vector3, Axis} = BABYLON;
+  const indices = mesh.getIndices();
+  const points = mesh.getVerticesData('position');
+  const normals = mesh.getVerticesData('normal');
+  const charts = new Map();
+  const vertices = [], shading = [], uvs = [], triangles = [];
+  const pointAt = index => Vector3.FromArray(points, index * 3);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = pointAt(indices[i]), b = pointAt(indices[i+1]), c = pointAt(indices[i+2]);
+    const normal = Vector3.Cross(b.subtract(a), c.subtract(a));
+    if (normal.lengthSquared() < 1e-12) continue;
+    normal.normalize();
+    const key = normal.asArray().map(n => Math.round(n * 100000)).join(',');
+    if (!charts.has(key)) {
+      const u = Vector3.Cross(Math.abs(normal.y) > .7 ? Axis.Z : Axis.Y, normal).normalize();
+      charts.set(key, {u, v: Vector3.Cross(normal, u), corners: new Map()});
+    }
+    const {u, v, corners} = charts.get(key);
+    for (let corner = 0; corner < 3; corner++) {
+      const old = indices[i + corner];
+      if (!corners.has(old)) {
+        const point = pointAt(old), at = old * 3;
+        corners.set(old, vertices.length / 3);
+        vertices.push(point.x, point.y, point.z);
+        shading.push(normals[at], normals[at + 1], normals[at + 2]);
+        uvs.push(Vector3.Dot(point, u) / 7.8, Vector3.Dot(point, v) / 7.8);
+      }
+      triangles.push(corners.get(old));
+    }
+  }
+  const data = new BABYLON.VertexData();
+  Object.assign(data, {positions: vertices, normals: shading, indices: triangles, uvs});
+  data.applyToMesh(mesh);
+  mesh.releaseSubMeshes();
+  new BABYLON.SubMesh(0, 0, vertices.length / 3, 0, triangles.length, mesh);
+  mesh.material = material;
+}
+
 function mergeKit(meshes, name, parent, material, shadowGen = null) {
   if (!meshes.length) return null;
   for (const m of meshes) m.computeWorldMatrix(true);
@@ -276,7 +321,8 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
   if (!merged) return null;
   merged.name = name;
   merged.parent = parent;
-  if (material.name === 'cfCruiserDeckSteelMat') applyCruiserDeckMaterial(merged, material);
+  if (material.metadata?.armorUV) unwrapCruiserArmor(merged,material);
+  else if (material.name === 'cfCruiserDeckSteelMat') applyCruiserDeckMaterial(merged, material);
   else merged.material = material;
   merged.receiveShadows = true;
   merged.isPickable = false;
@@ -312,8 +358,8 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
         float oxidation=smoothstep(.14,.84,cfWear.r);
         vec3 rust=toLinearSpace(mix(vec3(.35,.17,.09),vec3(.70,.39,.18),cfWear.r));
         surfaceAlbedo=mix(surfaceAlbedo*.72,surfaceAlbedo*1.21+vec3(.015,.014,.011),cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.86);
-        surfaceAlbedo*=1.-.82*cfWear.g;
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.94);
+        surfaceAlbedo*=1.-.86*cfWear.g;
         #endif`,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:`
         #ifdef CF_SERVICE_WEAR
@@ -371,7 +417,7 @@ export function createCruiserMaterials(scene) {
       material.roughness = 1;
     };
     const plates = createNavalHullTextures(scene);
-    plates.normal.level = .47;
+    plates.normal.level = .28;
     for (const material of [hull, hullDark]) applyPlates(material, plates);
     applyPlates(crimson, plates, .16);
     const deckPlates = createNavalHullTextures(scene, true);
@@ -384,6 +430,24 @@ export function createCruiserMaterials(scene) {
   white.metallic = 0.06;
   white.roughness = 0.68;
 
+  const steelGrain=isNull?null:new B.Texture('./assets/textures/nomad/colossus-armor.webp',scene);
+  if(steelGrain){
+    steelGrain.anisotropicFilteringLevel=8;
+  }
+  // The armor parts use metre-scale paint grain in place of shell plate strips.
+  const upperFinish=(name,color)=>{
+    const material=new B.PBRMaterial(name,scene);
+    material.albedoColor=c3(color).toLinearSpace();
+    material.albedoTexture=steelGrain;
+    material.metallic=.14;
+    material.roughness=.85;
+    material.environmentIntensity=.78;
+    material.metadata={armorUV:true};
+    return material;
+  };
+  const upperArmor=upperFinish('cfCruiserPressedBlue','#5d7d94');
+  const upperDark=upperFinish('cfCruiserPressedDark','#47596e');
+
   const brass = new B.PBRMaterial('cfCruiserBrassMat', scene);
   brass.albedoColor = c3('#cfa24c');
   brass.metallic = 0.82;
@@ -394,7 +458,7 @@ export function createCruiserMaterials(scene) {
   amberGlow.diffuseColor = c3('#ffe29c');
   amberGlow.disableLighting = true;
 
-  return { hull, hullDark, darkSteel, deckSteel, boatWood, crimson, white, brass, amberGlow };
+  return { hull, hullDark, darkSteel, deckSteel, boatWood, crimson, white, brass, amberGlow, upperArmor, upperDark };
 }
 
 /**
@@ -446,15 +510,18 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     // Donor sheets sit on the sampled shell, including the bow flare.
     for(const [cx,cy,w,h,side,tile,tilt] of [
       [-110,1.6,7.8,2.7,-1,0,.10],[-103,.2,4.6,2.4,-1,3,-.04],
-      [-55,1.3,6.8,3.6,-1,1,-.09],[23,-2.2,8.1,2.4,-1,3,.06],
-      [-98,1.6,6.7,2.6,1,1,-.06],[-71,3.3,4.1,3.1,1,3,.13],[-5,-1.5,10,2.3,1,0,-.07],
+      [-72,3.4,9.3,2.0,-1,3,-.11],[-57,1.0,9.2,3.8,-1,1,-.09],
+      [-16,-2.7,10.4,3.1,-1,0,.08],[30,-3.0,8.9,2.6,-1,3,.06],
+      [-123,4.4,5.9,2.4,1,0,-.05],[-98,2.1,10.4,3.1,1,1,-.06],
+      [-84,-.8,4.8,2.6,1,3,-.19],[-70,3.3,4.1,3.1,1,3,.13],
+      [-4,-1.1,13.2,2.9,1,0,-.07],[52,-3.6,8.4,3.0,1,1,.14],
     ]) {
       const positions=[],normals=[],uvs=[],indices=[];
       for(let j=0;j<=4;j++)for(let i=0;i<=8;i++) {
         const u=i/8,v=j/4,x=cx+(u-.5)*w,y=cy+(v-.5)*h+(u-.5)*w*tilt;
         const z=hullSide(x,y,side);
         if(z===null)continue;
-        const ridge=tile===1 ? .16*(i%2) : 0;
+        const ridge=tile===1 ? .18*Math.sin(Math.PI*u)*Math.sin(Math.PI*v) : 0;
         positions.push(x,y,z+side*(.14+ridge));
         uvs.push((tile%2+u)*.5,(1-Math.floor(tile/2)+v)*.5);
         if(i&&j){
@@ -475,6 +542,18 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
           if(j%2===0)put(brassParts,B.MeshBuilder.CreateCylinder('cfFieldWasher',{diameter:.24,height:.11,tessellation:6},scene),x,y,z+side*.32,Math.PI/2);
         }
         if(strap.length>1)darkParts.push(B.MeshBuilder.CreateTube('cfFieldFishplate',{path:strap,radius:.20,tessellation:4,cap:B.Mesh.CAP_ALL},scene));
+      }
+      if(tile===1){
+        // Short, uneven beads pick up light beneath the buckled donor plate.
+        for(let j=0;j<7;j++){
+          const x=cx+w*(-.40+.13*j),y=cy-h*.41+(x-cx)*tilt;
+          const a=hullSide(x,y,side),b=hullSide(x+.36,y+.035,side);
+          if(a===null||b===null)continue;
+          darkParts.push(B.MeshBuilder.CreateTube('cfRepairWeld',{
+            path:[new B.Vector3(x,y,a+side*.30),new B.Vector3(x+.36,y+.035,b+side*.30)],
+            radius:.072,tessellation:5,cap:B.Mesh.CAP_ALL
+          },scene));
+        }
       }
       const panel=new B.Mesh('cfRivetedDonorPanel',scene), vd=new B.VertexData();
       Object.assign(vd,{positions,normals,uvs,indices});vd.applyToMesh(panel);patchParts.push(panel);
@@ -660,8 +739,8 @@ function buildMainBatteryTurrets(scene, parent, mats, shadowGen) {
     for (const bz of [-2.4, 0.0, 2.4]) {
       putLocal(armorParts, B.MeshBuilder.CreateSphere(`cfBlastBag_${t.id}_${bz}`, { diameterX: 2.4, diameterY: 1.6, diameterZ: 1.6, segments: 8 }, scene), -6.6, 2.5, bz);
     }
-    mergeKit(houseParts, `cfTurretHouse_${t.id}`, yawPivot, mats.hull, shadowGen);
-    mergeKit(armorParts, `cfTurretArmor_${t.id}`, yawPivot, mats.hullDark, shadowGen);
+    mergeKit(houseParts, `cfTurretHouse_${t.id}`, yawPivot, mats.upperArmor, shadowGen);
+    mergeKit(armorParts, `cfTurretArmor_${t.id}`, yawPivot, mats.upperDark, shadowGen);
     mergeKit(brassParts, `cfTurretBrass_${t.id}`, yawPivot, mats.brass, null);
 
     // 2. Pitch pivot at trunnion axis (-6.6, 2.5, 0) for triple 19m barrels
@@ -678,7 +757,7 @@ function buildMainBatteryTurrets(scene, parent, mats, shadowGen) {
     turretHandles.push({ id: t.id, yawPivot, pitchPivot, baseElev: t.elev });
   }
 
-  mergeKit(staticBarbParts, 'cfMainBarbettesHull', parent, mats.hull, shadowGen);
+  mergeKit(staticBarbParts, 'cfMainBarbettesHull', parent, mats.upperDark, shadowGen);
   mergeKit(staticBrassParts, 'cfMainBarbettesBrass', parent, mats.brass, null);
   return turretHandles;
 }
@@ -726,7 +805,8 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
     { x:-59, halfBeamTop:12, halfBeamMid:15, halfBeamKeel:13, yTop:21.1, yMid:14.5, yKeel:8.8 },
     { x:-49, halfBeamTop:16.4, halfBeamMid:17.5, halfBeamKeel:15, yTop:21.1, yMid:15, yKeel:8.8 },
   ];
-  createLoftedHull(scene, 'cfForecastleShoulders', shoulders, { ...mats, crimson: mats.hullDark }, parent, shadowGen, { decorate: false });
+  const fairing=createLoftedHull(scene,'cfForecastleShoulders',shoulders,{...mats,crimson:mats.hullDark},parent,shadowGen,{decorate:false});
+  unwrapCruiserArmor(fairing,mats.upperArmor);
   put(deckParts, B.MeshBuilder.CreateBox('cfUpperDeckMain', { width: 50, height: 0.65, depth: 33.4 }, scene), -24, 20.78, 0);
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailL', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6, -17.0);
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailR', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6,  17.0);
@@ -841,20 +921,24 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
         fx+1.6+dx,37.30-dx*.18,fz,Math.PI/2);
     }
     put(crimsonParts, B.MeshBuilder.CreateCylinder(`cfFunnelRed_${fx}`, { diameterTop: 4.65, diameterBottom: 4.82, height: 2.2, tessellation: 16 }, scene), fx + 0.7, 32.8, fz, 0, 0, -0.18, 1.28, 1.0, 0.82);
+    if(fx===-41){
+      put(darkParts,B.MeshBuilder.CreateCylinder('cfFunnelSalvagedCollar',{
+        diameterTop:4.97,diameterBottom:5.05,height:1.12,tessellation:16
+      },scene),fx-.52,25.15,fz,0,0,-.18,1.29,1,.835);
+    }
     put(brassParts, B.MeshBuilder.CreateTorus(`cfFunnelRing_${fx}`, { diameter: 4.85, thickness: 0.18, tessellation: 16 }, scene), fx + 0.5, 31.6, fz, 0, 0, -0.18, 1.28, 1.0, 0.82);
     // Vertical brass steam siren pipe along front of each funnel
     put(brassParts, B.MeshBuilder.CreateCylinder(`cfSteamPipe_${fx}`, { diameter: 0.34, height: 13.5, tessellation: 8 }, scene), fx - 2.9, 28.4, fz, 0, 0, -0.18);
   }
 
   const buff=new B.PBRMaterial('cfFunnelOchre',scene);
-  buff.bumpTexture=mats.hull.bumpTexture;
   buff.metallic=.08;
   buff.roughness=.76;
   buff.albedoColor=c3('#f6b74e').toLinearSpace();
   mergeKit(bridgeIvory,'cfIvoryBridgeGalleries',parent,mats.white,shadowGen);
   mergeKit(jackets,'cfFunnelJackets',parent,buff,shadowGen);
-  mergeKit(hullParts, 'cfSuperstructureHull', parent, mats.hull, shadowGen);
-  mergeKit(darkHullParts, 'cfSuperstructureArmor', parent, mats.hullDark, shadowGen);
+  mergeKit(hullParts, 'cfSuperstructureHull', parent, mats.upperArmor, shadowGen);
+  mergeKit(darkHullParts, 'cfSuperstructureArmor', parent, mats.upperDark, shadowGen);
   mergeKit(darkParts, 'cfSuperstructureDark', parent, mats.darkSteel, null);
   mergeKit(crimsonParts, 'cfSuperstructureCrimson', parent, mats.crimson, null);
   mergeKit(brassParts, 'cfSuperstructureBrass', parent, mats.brass, null);
@@ -1069,7 +1153,7 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     wear.gammaSpace=false;
     wear.wrapU=wear.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
     wear.anisotropicFilteringLevel=4;
-    for(const material of [mats.hull,mats.hullDark,mats.crimson,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
+    for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
       new CruiserServiceWear(material,wear);
     }
   }

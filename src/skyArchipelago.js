@@ -5,6 +5,9 @@ import { animateLiftPropellers } from './props/liftPropellers.js';
 import { dressMillFields, millCultivated, portCottages } from './props/millFields.js';
 import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
 import { AirLine } from './props/airLine.js';
+import { buildGroundCrew,poseGroundCrew } from './props/groundCrew.js';
+import { buildFuelTruck,buildTowTractor,setWheelTravel } from './props/groundVehicles.js';
+import { buildDisplayTank } from './props/lightTank.js';
 import { buildPortMachineWorks } from './props/portMachineWorks.js';
 import { configureBuildingMaterial } from './buildingMaterials.js?v=mission1';
 import { SkyCelestials } from './skyCelestials.js?v=mission1';
@@ -1004,27 +1007,33 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
     wire.isPickable = false;
   }
 
-  // Runway Deck Signal Officer (LSO) with glowing marshaling wands on the port apron
-  const lsoRoot = new BABYLON.TransformNode('vagLsoOfficer', scene);
-  lsoRoot.parent = asteroidBase.group;
-  lsoRoot.position.set(12.5, 3.38, -8.5);
-  lsoRoot.rotation.y = 0.35;
-  const lsoBody = BABYLON.MeshBuilder.CreateCylinder('vagLsoBody', { diameterTop: 0.44, diameterBottom: 0.52, height: 1.35, tessellation: 8 }, scene);
-  lsoBody.parent = lsoRoot; lsoBody.position.y = 0.85; lsoBody.material = hazardMat; lsoBody.isPickable = false;
-  const lsoHead = BABYLON.MeshBuilder.CreateSphere('vagLsoHead', { diameter: 0.36, segments: 6 }, scene);
-  lsoHead.parent = lsoRoot; lsoHead.position.y = 1.72; lsoHead.material = hullMat; lsoHead.isPickable = false;
-  const lsoArms = [];
-  for (const side of [-1, 1]) {
-    const armPiv = new BABYLON.TransformNode(`vagLsoArm_${side}`, scene);
-    armPiv.parent = lsoRoot;
-    armPiv.position.set(side * 0.32, 1.38, 0);
-    const arm = BABYLON.MeshBuilder.CreateCylinder(`vagLsoArmMesh_${side}`, { diameter: 0.13, height: 0.65, tessellation: 6 }, scene);
-    arm.parent = armPiv; arm.position.set(side * 0.18, 0.25, 0); arm.rotation.z = side * -0.55; arm.material = hullMat; arm.isPickable = false;
-    const wand = BABYLON.MeshBuilder.CreateCylinder(`vagLsoWand_${side}`, { diameter: 0.08, height: 0.52, tessellation: 6 }, scene);
-    wand.parent = armPiv; wand.position.set(side * 0.42, 0.58, 0); wand.rotation.z = side * -0.35; wand.material = warmGlowMat; wand.isPickable = false;
-    lsoArms.push(armPiv);
+  const deckMarshal=buildGroundCrew(asteroidBase.group,'vagDeckMarshal',2,'marshal');
+  deckMarshal.root.position.set(12.5,3.38,-8.25);
+  deckMarshal.root.rotation.y=.74;
+  const hangarMechanic=buildGroundCrew(asteroidBase.group,'vagHangarMechanic',1,'mechanic');
+  hangarMechanic.root.position.set(-12.2,3.38,8.8);
+  hangarMechanic.root.rotation.y=-1.22;
+  const bench=new BABYLON.TransformNode('vagMechanicBench',scene);
+  bench.parent=asteroidBase.group;
+  bench.position.set(-13.06,3.38,9.06);
+  bench.rotation.y=.35;
+  for (const [name,x,y,z,width,height,depth,mat] of [
+    ['worktop',0,.82,0,.66,.09,1.08,pipeMat],
+    ['cabinet',0,.44,0,.47,.66,.87,pipeMat],
+    ['toolbox',-.04,.96,.22,.31,.19,.38,hazardMat],
+    ['vise',.12,.94,-.30,.24,.14,.18,pipeMat],
+  ]) {
+    const part=BABYLON.MeshBuilder.CreateBox('vagBench_'+name,{width,height,depth},scene);
+    part.parent=bench;part.position.set(x,y,z);part.material=mat;
+    part.isPickable=false;part.receiveShadows=true;
+    part.metadata={visualOnly:true};
   }
-  asteroidBase.lsoArms = lsoArms;
+  const hangarRunner=buildGroundCrew(asteroidBase.group,'vagHangarRunner',3);
+  const deckHand=buildGroundCrew(asteroidBase.group,'vagFuelMechanic',0,'mechanic');
+  deckHand.root.position.set(12.5,3.38,7.07);
+  deckHand.root.rotation.y=1.14;
+  asteroidBase.serviceCrew={deckMarshal,hangarMechanic,hangarRunner,deckHand};
+  for(const person of Object.values(asteroidBase.serviceCrew))person.root.setEnabled(false);
 
   // Yellow-black hazard threshold at the runway bow (x = 55) + aiming chevron ("V") + centerline dashes
   const endHazard = BABYLON.MeshBuilder.CreateBox('vagRunwayThreshold', { width: 2.2, height: 0.14, depth: 19.5 }, scene);
@@ -1404,17 +1413,10 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   beaconRedMat.emissiveColor = c3('#ff3b30');
   beaconRedMat.disableLighting = true;
 
-  // Parked Fuel Tanker Truck on runway apron (strictly inside runway deck z = 7.6)
-  const tanker = new BABYLON.TransformNode('vagFuelTanker', scene);
-  tanker.parent = asteroidBase.group;
-  tanker.position.set(14.0, 3.38, 7.6);
-  tanker.rotation.y = 0.25;
-  const tChassis = BABYLON.MeshBuilder.CreateBox('vagTankerChassis', { width: 4.8, height: 0.7, depth: 1.8 }, scene);
-  tChassis.parent = tanker; tChassis.position.y = 0.65; tChassis.material = steelMat;
-  const tCab = BABYLON.MeshBuilder.CreateBox('vagTankerCab', { width: 1.5, height: 1.5, depth: 1.7 }, scene);
-  tCab.parent = tanker; tCab.position.set(1.6, 1.45, 0); tCab.material = yellowPaintMat;
-  const tTank = BABYLON.MeshBuilder.CreateCylinder('vagTankerDrum', { diameter: 1.45, height: 3.1, tessellation: 12 }, scene);
-  tTank.parent = tanker; tTank.rotation.z = Math.PI / 2; tTank.position.set(-0.7, 1.55, 0); tTank.material = steelMat;
+  const tanker=buildFuelTruck(asteroidBase.group,'vagFuelTanker','#a06a36');
+  tanker.root.position.set(15.1,3.38,8.07);
+  tanker.root.rotation.y=Math.PI/2;
+  shadowGen?.addShadowCaster(scene.getMeshByName('vagFuelTankerGeometry'),false);
 
   // Tall Radio / Aviation Beacon Mast solidly grounded on stern crag peak + runway windsock pole
   const mast = BABYLON.MeshBuilder.CreateCylinder('vagRadioMast', { diameterTop: 0.25, diameterBottom: 0.85, height: 18.0, tessellation: 8 }, scene);
@@ -1739,6 +1741,12 @@ export class ForestIsland {
     const wmX = 22, wmZ = -18;
     const wmY = this.getTopHeightLocal(wmX, wmZ);
     dressMillFields(this.scene,this);
+    this.fieldTractor=buildTowTractor(this.group,'millTractor','#5a7055');
+    this.fieldTractor.root.scaling.setAll(1.1);
+    const ploughman=buildGroundCrew(this.fieldTractor.root,'millPloughman',2,'driver');
+    ploughman.root.position.set(0,.29,-.67);
+    poseGroundCrew(ploughman,0);
+    this.updateFieldTractor(0);
     const street=new BABYLON.TransformNode('millPortStreet',this.scene);
     street.parent=this.group;
     dressCottageRow(this.scene,street,portCottages,(x,z)=>this.getTopHeightLocal(x,z));
@@ -1749,6 +1757,16 @@ export class ForestIsland {
     const castleX = -10, castleZ = 18;
     const castleY = this.getTopHeightLocal(castleX, castleZ);
     this.alpineCastle = buildAlpineCastleDiorama(this.scene, this.group, new BABYLON.Vector3(castleX, castleY - 0.3, castleZ), shadowGen);
+  }
+
+  updateFieldTractor(time) {
+    const x=36+7.6*Math.sin(time*.114),z=-14.35+(x-36)*.12;
+    const vehicle=this.fieldTractor;
+    const front=this.getTopHeightLocal(x+1.05,z+.13);
+    const rear=this.getTopHeightLocal(x-.79,z-.10);
+    vehicle.root.position.set(x,(front*.43+rear*.57)-.035,z);
+    vehicle.root.rotation.set(Math.atan2(rear-front,1.84),Math.atan2(1,.12),0);
+    setWheelTravel(vehicle,x-36);
   }
 
   async _loadForestVegetation(shadowGen) {
@@ -2250,6 +2268,7 @@ export class SkyArchipelagoWorld {
     const ipc = this.scene.imageProcessingConfiguration;
     ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.12 : 1.19;
     ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.18;
+    this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .86;
   }
 
   /** Instant zero-cost atmosphere mood preview (used when hovering missions in Main Menu). */
@@ -2948,6 +2967,12 @@ export class SkyArchipelagoWorld {
     enhanceVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
     if (this.industrialIsland && this.forestIsland) {
       this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland, this.shadowGenerator);
+      this.groundPatrols=this.airLine.fields.services.map(({root},i)=>{
+        const tank=buildDisplayTank(root,i?'easternTank':'westernLightTank',i===0);
+        tank.root.position.set(i?21.1:-21.4,-.008,i?-13.4:-34.0);
+        tank.root.rotation.y=i?Math.PI:.80;
+        return tank;
+      });
     }
     this.skyLife = new SkyLife(this.scene,asteroidBase,this.forestIsland);
     if (!this.islands.includes(asteroidBase)) {
@@ -3097,6 +3122,10 @@ export class SkyArchipelagoWorld {
     for(const train of this.horizonRail.trains)train.update(this.simTime);
     for(const rotor of this.horizonRail.rotors)rotor.rotation.y=this.simTime*8;
     this.airLine?.update(this.simTime);
+    this.forestIsland?.updateFieldTractor(this.simTime);
+    this.groundPatrols?.forEach((tank,i)=>{
+      tank.turret.rotation.y=.24*Math.sin(this.simTime*.38+i);
+    });
     this.skyLife?.update(dt, this._skyLifeCtx || {});
     this.landmarks?.update(dt);
     this.practicalLights?.update(dt);
@@ -3197,11 +3226,19 @@ export class SkyArchipelagoWorld {
       this.monolithLandmark.crystal.rotation.y += dt * 0.65;
       this.monolithLandmark.crystal.position.y = 9.5 + Math.sin(this.simTime * 1.6) * 0.85;
     }
-    // Animate LSO officer marshaling wands & gently scan the 2 bow triple-barrel main cruiser turrets
-    if (this.vagabondBase?.lsoArms?.length) {
-      const w = Math.sin(this.simTime * 5.2);
-      this.vagabondBase.lsoArms[0].rotation.z = 0.35 + w * 0.55;
-      this.vagabondBase.lsoArms[1].rotation.z = -0.35 - w * 0.55;
+    const deckCrew=this.vagabondBase?.serviceCrew;
+    if(deckCrew){
+      const visible=Boolean(this._skyLifeCtx?.deckCrewActive);
+      for(const person of Object.values(deckCrew)){
+        if(person.root.isEnabled()!==visible)person.root.setEnabled(visible);
+        if(visible&&person!==deckCrew.hangarRunner)poseGroundCrew(person,this.simTime);
+      }
+      if(visible){
+        const circuit=this.simTime*.27,work=deckCrew.hangarRunner;
+        work.root.position.set(-18.1+4.5*Math.sin(circuit),3.38,10.7);
+        work.root.rotation.y=Math.cos(circuit)>0?Math.PI/2:-Math.PI/2;
+        poseGroundCrew(work,this.simTime,Math.abs(Math.cos(circuit)));
+      }
     }
     if (this.vagabondBase?.mainTurrets?.length && !this.vagabondBase.missionBatteryControlled) {
       this.vagabondBase.mainTurrets.forEach((t, idx) => {

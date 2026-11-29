@@ -7,14 +7,16 @@ const game='Техника «Бродяги»';
 const air='Классы самолётов';
 const navy='Типы кораблей';
 const history='Техника эпохи';
-const categories=[game,air,navy,'Оборудование','Об эпохе',history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература','Прототипы игры','Все'];
-const shortcuts={fleet:navy,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись',history};
-const records=[...gamePrototypes,...references];
+const era='Об эпохе';
+const categories=[era,history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература',game,air,navy,'Оборудование','Прототипы игры','Все'];
+const shortcuts={era,history,game,fleet:navy,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
+const records=[...references,...gamePrototypes];
 const get=id=>document.getElementById(id);
 const list=get('list'),article=get('article'),filters=get('filters'),query=get('query');
 const assets=new URL('../../assets/encyclopedia/',location.href);
-let category=Object.entries(shortcuts).find(([key])=>params.has(key))?.[1] || (workshop?history:game);
-let active=records.find(record=>record.title===params.get('card'));
+const defaultCard=references.find(record=>record.title==='Что такое интербеллум?');
+let active=records.find(record=>record.title===params.get('card')) || (!location.search?defaultCard:null);
+let category=active?.family||active?.category||Object.entries(shortcuts).find(([key])=>params.has(key))?.[1] || (workshop?history:era);
 
 function node(tag,text){
   const el=document.createElement(tag);
@@ -32,6 +34,27 @@ function closeBook(){
   if(parent!==window)parent.postMessage('nomad:close-atlas',location.origin);
   else location.href=workshop?'../../workshop/':'../../';
 }
+function articleLink(entry){
+  const href=new URL(location.href);
+  href.search='';
+  if(workshop)href.searchParams.set('studio','');
+  href.searchParams.set('card',entry.title);
+  const a=node('a',entry.title);
+  a.href=href;
+  a.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    query.value='';
+    category=entry.family||entry.category;
+    active=entry;
+    list.scrollTop=0;
+    historyAPI.replaceState(null,'',href);
+    render();
+    article.scrollIntoView({block:'start'});
+  });
+  return a;
+}
+const historyAPI=window.history;
 get('close').onclick=closeBook;
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
 
@@ -71,7 +94,7 @@ function renderArticle(){
     return;
   }
   const {title,date,source,note,url,rights,article:body,models,plans,modelViews,view}=active;
-  const tag=node('div',active.family||active.category);
+  const tag=node('div',(active.files?'Игра · ':'История · ')+(active.family||active.category));
   tag.className='tag';
   article.append(tag,node('h2',title));
   const original=itemsFor(active);
@@ -92,6 +115,15 @@ function renderArticle(){
   links.className='links';
   links.append(link(source+(date?' · '+date:'')+' ↗',url));
   if(view)links.append(link('Посмотреть в игре ↗','../../?shot='+encodeURIComponent(view)+'&hud=0'));
+  const related=active.files?references.filter(ref=>ref.title===active.historicalPrototype)
+    :gamePrototypes.filter(entry=>entry.historicalPrototype===title);
+  if(related.length){
+    article.append(node('h3',active.files?'Исторический прототип':'В мире «Бродяги»'));
+    const seeAlso=node('p');
+    seeAlso.className='links';
+    seeAlso.append(...related.map(articleLink));
+    article.append(seeAlso);
+  }
   article.append(links);
   if(rights)article.append(node('small',rights));
 }
@@ -101,7 +133,7 @@ function matches(record,search){
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
   const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,workshop?record.note:null]
     .filter(Boolean).join(' ').toLocaleLowerCase('ru').replaceAll('ё','е');
-  return inCategory && searchable.includes(search);
+  return search ? searchable.includes(search) : inCategory;
 }
 function render(){
   const search=query.value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
@@ -124,7 +156,7 @@ function render(){
 }
 for(const name of categories){
   const button=node('button',name);
-  button.onclick=()=>{category=name;list.scrollTop=0;render();};
+    button.onclick=()=>{category=name;query.value='';list.scrollTop=0;render();};
   filters.append(button);
 }
 query.addEventListener('input',render);

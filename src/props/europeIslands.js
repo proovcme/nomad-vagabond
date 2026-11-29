@@ -787,6 +787,22 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
     }
   });
 
+  // The signal crews work a short ridge branch with a screw-lift span.
+  const branch=new B.Vector3(525,34,440), branchAngle=.35,branchScale=.94;
+  const atBranch=(x,y,z)=>branch.add(new B.Vector3(
+    (x*Math.cos(branchAngle)+z*Math.sin(branchAngle))*branchScale,
+    y*branchScale,
+    (-x*Math.sin(branchAngle)+z*Math.cos(branchAngle))*branchScale
+  ));
+  headland(scene,105,23,37,graniteParts,meadowParts,atBranch(15,0,0),true);
+  headland(scene,106,24,35,graniteParts,meadowParts,atBranch(130,0,0),true);
+  const branchPaint={...liftPaint,red:paint('branchOxide','#764f3f'),metal:paint('branchWroughtIron','#334046')};
+  branchPaint.metal.emissiveColor.scaleInPlace(.42);
+  branchPaint.red.emissiveColor.scaleInPlace(.42);
+  bridgeLift(scene,'rotor',branchScale,branchAngle,atBranch(36,-11,0),branchPaint,rotors);
+  trains.push(buildRailService(scene,branch,branchAngle,branchScale,false,true));
+  railwayViews.push({target:atBranch(72,-4,0),eye:atBranch(100,35,113)});
+
   const canopyBuffer=new Float32Array(groveMatrices.length*16);
   groveMatrices.forEach((matrix,i)=>matrix.copyToArray(canopyBuffer,i*16));
   cypress.thinInstanceSetBuffer('matrix',canopyBuffer,16,true);
