@@ -186,7 +186,7 @@ export class SkyLife {
     // 1. Living Interbellum Supply & Mail Airship «Альбатрос» (painted crimson-and-cream zeppelin with props & resupply!)
     const airshipRoot = new B.TransformNode('skySupplyAirshipAlbatross', scene);
     const creamMat = new B.PBRMaterial('albatrossCreamMat', scene);
-    creamMat.albedoColor = B.Color3.FromHexString('#ddca9f').toLinearSpace();
+    creamMat.albedoColor = B.Color3.White();
     creamMat.metallic = 0.04; creamMat.roughness = 0.93;
     applyServiceFinish(creamMat,{
       kind:'cloth',panels:[7.6,2.9],repair:[-4.6,1.6,3.6],patchSize:[4.35,2.25],tile:2,wear:.59,wing:20,
@@ -204,7 +204,7 @@ export class SkyLife {
       kind:'plane',panels:[3.75,1.82],repair:[4.6,-7.92,1.75],patchSize:[2.15,1.19],tile:3,center:-7.8,
     });
     const winGlowMat = new B.StandardMaterial('albatrossWindowGlowMat', scene);
-    winGlowMat.emissiveColor = B.Color3.FromHexString('#ffd078');
+    winGlowMat.emissiveColor = B.Color3.FromHexString('#342e23');
     winGlowMat.disableLighting = true;
 
     const creamParts = [], crimsonParts = [], brassParts = [], gondolaParts = [], glowParts = [];
@@ -212,25 +212,92 @@ export class SkyLife {
       m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); m.scaling.set(sx, sy, sz);
       m.computeWorldMatrix(true); arr.push(m);
     };
-    // Cigar envelope + crimson aviation bands & tail fins
-    addP(creamParts, B.MeshBuilder.CreateSphere('albHull', { diameter: 15, segments: 14 }, scene), 0, 0, 0, 0, 0, 0, 0.86, 0.80, 3.3);
-    addP(crimsonParts, B.MeshBuilder.CreateTorus('albBandF', { diameter: 11.4, thickness: 1.4, tessellation: 18 }, scene), 0, 0, -11.5, Math.PI * 0.5, 0, 0, 1.0, 1.0, 0.94);
-    addP(crimsonParts, B.MeshBuilder.CreateTorus('albBandR', { diameter: 10.6, thickness: 1.4, tessellation: 18 }, scene), 0, 0, 12.5, Math.PI * 0.5, 0, 0, 1.0, 1.0, 0.94);
-    addP(crimsonParts, B.MeshBuilder.CreateBox('albFinV', { width: 0.45, height: 12.5, depth: 9.5 }, scene), 0, 0, 18.5);
-    addP(crimsonParts, B.MeshBuilder.CreateBox('albFinH', { width: 12.5, height: 0.45, depth: 9.5 }, scene), 0, 0, 18.5);
-    // Brass mooring nose cone + equatorial ribs
-    addP(brassParts, B.MeshBuilder.CreateCylinder('albNose', { diameterTop: 0.3, diameterBottom: 3.4, height: 3.6, tessellation: 10 }, scene), 0, 0, -25.2, -Math.PI * 0.5);
+    // Longer forebody and tapered afterbody, with markings in the fabric itself.
+    const positions=[],normals=[],indices=[],uvs=[],colors=[];
+    const round=64,stride=round+1,profile=[[-28.1,.015],[-27.73,1.12],[-26.65,2.45],[-24.22,4.21],[-20.5,5.73],
+      [-15.7,6.59],[-9,6.91],[-1.2,6.63],[6.3,6.04],[13.3,4.95],[19.4,3.56],[24.2,1.96],[27.7,.41],[28.35,.018]];
+    const linen=B.Color3.FromHexString('#cebd8d').toLinearSpace();
+    const oxblood=B.Color3.FromHexString('#924234').toLinearSpace();
+    const blue=B.Color3.FromHexString('#263f4c').toLinearSpace();
+    for(const [row,[z,radius]] of profile.entries())for(let k=0;k<=round;k++){
+      const a=k*Math.PI*2/round,s=Math.sin(a);
+      const rib=1+.006*Math.cos(a*16);
+      positions.push(Math.cos(a)*radius*rib,s*radius*.91*rib,z);
+      uvs.push((z+28.1)/56.45,k/round);
+      const tone=(1-.025*(row%2))*(.955+.045*Math.cos(a*16));
+      const cloth=s<-.735?blue:s<-.650?oxblood:linen;
+      colors.push(cloth.r*tone,cloth.g*tone,cloth.b*tone,1);
+      if(row&&k<round){
+        const at=row*stride+k,next=at+1;
+        indices.push(at,next,at-stride,next,next-stride,at-stride);
+      }
+    }
+    for(let k=1;k<round-1;k++){
+      const tail=(profile.length-1)*stride;
+      indices.push(0,k,k+1,tail,tail+k+1,tail+k);
+    }
+    B.VertexData.ComputeNormals(positions,indices,normals);
+    if(normals[3*(stride*6+16)+1]<0){
+      for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+      B.VertexData.ComputeNormals(positions,indices,normals);
+    }
+    const envelope=new B.Mesh('albFrameSkin',scene),skin=new B.VertexData();
+    Object.assign(skin,{positions,indices,normals,uvs,colors});skin.applyToMesh(envelope);
+    creamParts.push(envelope);
+    if(!(scene.getEngine() instanceof B.NullEngine)){
+      const lettering=new B.DynamicTexture('albatrossFabricLettering',{width:1024,height:512},scene,true);
+      const ctx=lettering.getContext();
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,1024,512);
+      ctx.fillStyle='#354349';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='bold 25px Arial';
+      // The same longitudinal UV reads in opposite directions on the two sides.
+      ctx.fillText('АЛЬБАТРОС',408,297);
+      ctx.fillText('05',650,297);
+      ctx.save();
+      ctx.translate(1024,0);
+      ctx.scale(-1,1);
+      ctx.fillText('АЛЬБАТРОС',616,471);
+      ctx.fillText('05',374,471);
+      ctx.restore();
+      lettering.update();
+      creamMat.albedoTexture=lettering;
+    }
+
+    for(let i=0;i<4;i++){
+      const sail=[[-.36,2.46,17.4],[-.18,8.65,20.1],[-.13,8.21,23.2],[-.26,2.24,27.37]];
+      const panelData=new B.VertexData();
+      const faces=[...sail,...sail.map(([x,y,z])=>[-x,y,z])].flat(),faceNormals=[];
+      const triangles=[0,1,2,0,2,3,4,6,5,4,7,6];
+      for(let j=0;j<4;j++){
+        const next=(j+1)%4;
+        triangles.push(next,j,j+4,next,j+4,next+4);
+      }
+      B.VertexData.ComputeNormals(faces,triangles,faceNormals);
+      const panel=new B.Mesh('albRudderPanel',scene);
+      Object.assign(panelData,{positions:faces,indices:triangles,normals:faceNormals});
+      panelData.applyToMesh(panel);
+      addP(crimsonParts,panel,0,0,0,0,0,i*Math.PI/2);
+    }
+    addP(brassParts,B.MeshBuilder.CreateCylinder('albMooringRing',{diameterTop:.32,diameterBottom:.62,height:.82,tessellation:14},scene),0,0,-28.14,-Math.PI*.5);
     // Underslung Interbellum passenger/supply gondola + warm cabin windows + engine struts
-    addP(gondolaParts, B.MeshBuilder.CreateBox('albGondola', { width: 4.6, height: 3.6, depth: 19.0 }, scene), 0, -7.8, -1.0);
-    addP(gondolaParts, B.MeshBuilder.CreateBox('albKeel', { width: 2.2, height: 1.6, depth: 26.0 }, scene), 0, -5.8, 0.5);
-    for (let wz = -7.5; wz <= 5.5; wz += 2.6) {
-      addP(glowParts, B.MeshBuilder.CreateBox(`albWinL_${wz}`, { width: 0.14, height: 1.0, depth: 1.3 }, scene), -2.35, -7.6, wz);
-      addP(glowParts, B.MeshBuilder.CreateBox(`albWinR_${wz}`, { width: 0.14, height: 1.0, depth: 1.3 }, scene), 2.35, -7.6, wz);
+    const gondola=B.MeshBuilder.CreateLathe('albGondola',{shape:[
+      [0,-11.2],[.82,-10.95],[1.42,-10.2],[1.95,-8.7],[2.08,-6.5],[2.08,5.3],[1.82,7.7],[.58,9.64],[0,9.9],
+    ].map(([r,z])=>new B.Vector3(r,z,0)),tessellation:20},scene);
+    addP(gondolaParts,gondola,0,-7.25,-.3,Math.PI/2,0,0,1,1,.71);
+    for(const side of [-1,1]){
+      for(const z of [-8.9,-7.15,-5.42,-3.6,-1.8]){
+        const x=side*(z< -8?1.96:2.075);
+        addP(brassParts,B.MeshBuilder.CreateCylinder('albWindowBezel',{height:.08,diameter:1.04,tessellation:12},scene),x,-7.03,z,0,0,Math.PI/2,.58,1,1.27);
+        addP(glowParts,B.MeshBuilder.CreateCylinder('albWindowGlass',{height:.075,diameter:.86,tessellation:12},scene),x+side*.052,-7.03,z,0,0,Math.PI/2,.58,1,1.27);
+      }
+      addP(brassParts,B.MeshBuilder.CreateBox('albCargoHatchRail',{width:.075,height:.091,depth:4.45},scene),side*2.07,-6.78,3.22);
+      addP(gondolaParts,B.MeshBuilder.CreateBox('albCargoDoor',{width:.14,height:1.42,depth:3.68},scene),side*2.01,-7.49,3.24);
     }
     // Twin outboard engine nacelles + spinning props
     for (const side of [-1, 1]) {
       addP(gondolaParts, B.MeshBuilder.CreateBox(`albStrut_${side}`, { width: 4.4, height: 0.45, depth: 0.7 }, scene), side * 4.2, -7.4, 2.5);
-      addP(brassParts, B.MeshBuilder.CreateCylinder(`albPod_${side}`, { diameterTop: 1.4, diameterBottom: 1.8, height: 4.8, tessellation: 10 }, scene), side * 6.4, -7.4, 2.5, Math.PI * 0.5);
+      addP(gondolaParts, B.MeshBuilder.CreateCylinder(`albPod_${side}`, { diameterTop: 1.42, diameterBottom: 1.92, height: 4.5, tessellation: 16 }, scene), side * 6.4, -7.4, 2.5, Math.PI * 0.5);
+      addP(brassParts,B.MeshBuilder.CreateCylinder('albNacelleCollar',{diameter:1.48,height:.19,tessellation:16},scene),side*6.4,-7.4,4.8,Math.PI/2);
     }
     installThrustPropellers(airshipRoot,[-6.4,6.4].map(x=>({x,y:-7.4,z:5.12,radius:2.15})), woodSteelMat);
     const finalizePart = (arr, name, mat, solid=false) => {

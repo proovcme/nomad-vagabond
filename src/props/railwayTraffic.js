@@ -136,6 +136,10 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
         box(glass,at,2.97,side*1.508,length/11,.59,.035);
       }
       box(gold,x,2.35,side*1.514,length*.86,.067,.04);
+      box('#4b302b',x,1.49,side*1.468,length*.88,.14,.095);
+      for(const post of [-.29,-.14,.14,.29]){
+        box('#b69155',x+post*length,2.14,side*1.506,.055,.79,.033);
+      }
       for(const sign of [-1,1]){
         const door=x+sign*length*.399;
         box(paint,door,2.31,side*1.456,.62,2.0,.06);
@@ -156,8 +160,8 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
   let airscrew=null;
   if(steam){
     box('#753f31',0,1.29,0,8.9,.44,2.9);
-    drum('#356352',.72,2.60,0,2.06,2.06,5.65,'x');
-    for(const x of [-1.8,.35,2.46,3.28])drum(gold,x,2.6,0,2.10,2.10,.085,'x');
+    drum('#36483c',.72,2.60,0,2.06,2.06,5.65,'x');
+    for(const x of [-1.8,.35,2.46,3.28])drum('#718175',x,2.6,0,2.10,2.10,.063,'x');
     drum(metal,3.58,2.60,0,2.14,2.14,.44,'x');
     for(const z of [-1.05,1.05])box('#3a6756',-.2,2.32,z,4.1,1.04,.69);
     box('#2f5147',-2.93,2.81,0,2.30,2.85,2.89);
@@ -172,11 +176,17 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
       box(steel,1.38,2.93,side*1.26,4.47,.058,.078);
       for(let j=0;j<8;j++)drum(metal,-1.37+j*.42,2.23,side*1.40,.075,.075,.08,'z');
     }
-    drum('#646363',3.84,2.60,0,1.77,1.77,.20,'x');
-    drum(metal,3.98,2.60,0,1.41,1.41,.125,'x');
+    drum('#394348',3.84,2.60,0,1.83,1.83,.20,'x');
+    drum(metal,3.98,2.60,0,1.47,1.47,.125,'x');
+    drum(gold,4.075,2.60,0,.55,.55,.07,'x');
+    for(let i=0;i<9;i++){
+      const a=i*2*Math.PI/9;
+      drum(steel,4.02,2.60+.79*Math.sin(a),.79*Math.cos(a),.067,.067,.045,'x');
+    }
     for(const z of [-.92,.92])drum(metal,4.52,1.28,z,.49,.57,.21,'x');
-    drum(metal,2.68,3.94,0,.49,.62,1.28);drum(metal,2.68,4.59,0,.82,.55,.28);
-    drum(gold,.28,3.72,0,.53,.76,.58);
+    drum(metal,2.68,3.94,0,.42,.65,1.28);drum(metal,2.68,4.59,0,.67,.48,.24);
+    drum('#555d47',.28,3.72,0,.54,.80,.57);
+    drum(gold,.28,3.99,0,.46,.53,.12);
     drum(cream,3.87,3.32,0,.38,.38,.24,'x');
     for(const x of [-2.48,-.45,1.58])axle(x,.79);
     axle(3.25,.48);
@@ -186,9 +196,14 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     box(metal,-19.1,1.10,0,7.2,.44,2.9);
     box('#96623c',-19.1,2.05,0,6.9,1.52,2.96);
     for(let i=0;i<5;i++){
-      drum('#d2aa63',-21.8+i*1.32,3.02,0,1.32,1.32,2.72,'z');
-      for(const z of [-1.39,1.39])drum('#e1c785',-21.8+i*1.32,3.02,z,.99,.99,.12,'z');
+      const x=-21.7+i*1.28;
+      box(i%2?'#886445':'#b18b56',x,2.94,0,1.14,.91,2.53);
+      for(const z of [-1,1]){
+        box('#524e3d',x,3.405,z*.71,1.14,.034,.11);
+        box('#524e3d',x,2.94,z*1.272,.12,.91,.025);
+      }
     }
+    for(const side of [-1,1])for(let i=0;i<6;i++)box('#513d32',-22+i*1.17,2.06,side*1.50,.10,1.45,.14);
     for(const x of [-21.35,-16.85])axle(x,.57);
   }else if(inspection){
     // The two-axle 1931 configuration, with a tapered nose and live pusher propeller.

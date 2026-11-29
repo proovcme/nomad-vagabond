@@ -83,9 +83,10 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     data.normals=path.flatMap(()=>[0,0,side]);data.uvs=[0,0,1,0,1,1,0,1];
     data.applyToMesh(mesh);add('White',mesh,0,0,0);
   }
+  const finalDigit=name==='fleetDestroyer2' ? [[[2.7,2.57],[3.32,3]],[[3.32,3],[3.32,.25]]] : [[[2.35,3],[4,3]],[[4,3],[2.85,.25]]];
   for(const side of [-1,1]){
     const strokes=[[[0,3],[1.55,3]],[[1.55,3],[1.55,1.75]],[[1.55,1.75],[0,.25]],[[0,.25],[1.65,.25]],
-      [[2.35,3],[4,3]],[[4,3],[2.85,.25]]];
+      ...finalDigit];
     for(const [[ax,ay],[bx,by]] of strokes){
       const dx=bx-ax,dy=by-ay,k=.14/Math.hypot(dx,dy);
       const corners=[[ax-dy*k,ay+dx*k],[ax+dy*k,ay-dx*k],[bx+dy*k,by-dx*k],[bx-dy*k,by+dx*k]];

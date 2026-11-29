@@ -101,13 +101,50 @@ export function aimShipFlak(ship,target){
 export function mountHyperboloid(host,[x,y,z]){
   const B=BABYLON,scene=host.getScene(),materials=finishes(scene);
   const stand=place(host,new B.TransformNode(host.name+'Hyperboloid',scene),x,y,z);
-  finish(stand,stand.name+'Pedestal',[casting(scene,[[0,0],[1.5,0],[1.5,.35],[.91,.51],[.76,1.67],[0,1.70]])],materials.iron);
+  const bearing=casting(scene,[[0,0],[1.54,0],[1.54,.18],[1.33,.25],[.87,.53],[.76,1.46],[1.07,1.59],[1.07,1.70],[0,1.70]]);
+  finish(stand,stand.name+'Pedestal',[bearing],materials.iron);
+  const flange=casting(scene,[[1.47,.058],[1.56,.058],[1.56,.128],[1.47,.128]],28);
+  const fasteners=[flange];
+  for(let i=0;i<8;i++){
+    const angle=Math.PI*i/4;
+    const bolt=B.MeshBuilder.CreateCylinder('hyperboloidFlangeBolt',{diameter:.15,height:.13,tessellation:6},scene);
+    bolt.position.set(1.39*Math.cos(angle),.228,1.39*Math.sin(angle));
+    fasteners.push(bolt);
+  }
+  finish(stand,stand.name+'Flange',fasteners,materials.metal);
   const yaw=place(stand,new B.TransformNode(stand.name+'Train',scene),0,1.67,0);
   const pitch=place(yaw,new B.TransformNode(stand.name+'Elevation',scene),0,.38,0);
-  const dish=casting(scene,[[0,-1.4],[.62,-1.4],[.64,-.32],[.71,.37],[.98,1.02],[1.17,1.25],[1.09,1.33],[.33,.73],[0,.63]],20);
-  dish.rotation.z=Math.PI/2;
-  finish(pitch,stand.name+'Mirror',[dish],materials.brass);
-  const core=place(pitch,B.MeshBuilder.CreateSphere(stand.name+'Aperture',{diameter:.53,segments:12},scene),-.92,0,0);
+  const tube=profile=>{
+    const mesh=casting(scene,profile,28);
+    mesh.rotation.z=Math.PI/2;
+    return mesh;
+  };
+  const jacket=tube([[0,-1.77],[.44,-1.77],[.59,-1.49],[.68,-.97],[.71,.08],[.88,.62],[1.19,1.18],[1.22,1.32],[1.08,1.33],[.66,.30],[0,.22]]);
+  finish(pitch,stand.name+'OpticalJacket',[jacket],materials.paint);
+  const mirror=tube([[.24,.56],[.41,.62],[.68,.86],[.99,1.27],[1.09,1.33],[1.09,1.38],[1.23,1.38],[1.24,1.29],[1.14,1.23],[.33,.61]]);
+  const collar=tube([[.60,-1.08],[.67,-1.08],[.68,-.94],[.62,-.94]]);
+  finish(pitch,stand.name+'MirrorAndCollar',[mirror,collar],materials.brass);
+  const rearHatch=tube([[0,-1.94],[.34,-1.94],[.48,-1.84],[.48,-1.72],[0,-1.72]]);
+  const ribs=[rearHatch];
+  for(const ring of [-1.43,-1.30,-1.17]){
+    const rib=tube([[.58,ring-.025],[.65,ring-.025],[.65,ring+.025],[.58,ring+.025]]);
+    ribs.push(rib);
+  }
+  finish(pitch,stand.name+'RearHousing',ribs,materials.iron);
+  const forks=[];
+  for(const side of [-1,1]){
+    const arm=B.MeshBuilder.CreateTube('hyperboloidCradle',{path:[
+      new B.Vector3(.61,-.21,side*.31),new B.Vector3(.34,-.11,side*.83),new B.Vector3(-.11,.37,side*.87),
+    ],radius:.16,tessellation:8},scene);
+    forks.push(arm);
+    const cap=B.MeshBuilder.CreateCylinder('hyperboloidTrunnion',{diameter:.63,height:.19,tessellation:18},scene);
+    cap.rotation.x=Math.PI/2;cap.position.set(-.11,.37,side*.87);forks.push(cap);
+  }
+  finish(yaw,stand.name+'ElevationCradle',forks,materials.iron);
+  const iris=tube([[0,.74],[.41,.74],[.45,.82],[.32,.91],[0,.91]]);
+  finish(pitch,stand.name+'RecessedIris',[iris],materials.iron);
+  const core=place(pitch,B.MeshBuilder.CreateSphere(stand.name+'Aperture',{diameter:.46,segments:16},scene),-.915,0,0);
+  core.scaling.x=.37;
   const light=new B.StandardMaterial(stand.name+'Charge',scene);
   light.disableLighting=true;light.emissiveColor.set(.16,.04,.025);core.material=light;
   const muzzle=place(pitch,new B.TransformNode(stand.name+'Muzzle',scene),-1.4,0,0);
