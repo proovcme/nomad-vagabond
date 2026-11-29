@@ -140,7 +140,7 @@ function createNavalHullTextures(scene, deck = false) {
 export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false } = {}) {
   const B = BABYLON;
   const positions = [];
-  const steel = [], oxide = [], stripe = [], foredeck = [];
+  const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
   const uvs = [], deckUvs = [];
   const ringPts = 13;
   const xMin = stations[0].x;
@@ -181,7 +181,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
       const lowerBelt = j >= 3 && j < ringPts - 4;
       const band = decorate && middleX >= -128 && middleX < -120;
       const paintedRed = middleX >= -126 && middleX < -122;
-      const faces = lowerBelt || (band && paintedRed) ? oxide : band ? stripe : steel;
+      const faces = lowerBelt ? oxide : band && paintedRed ? redBand : band ? stripe : steel;
       faces.push(a, b, d, b, c, d);
     }
   }
@@ -230,7 +230,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
       else faces.push(center, b, a);
     }
   }
-  const indices = [...steel, ...oxide, ...stripe, ...foredeck];
+  const indices = [...steel, ...oxide, ...redBand, ...stripe, ...foredeck];
 
   const normals = [];
   B.VertexData.ComputeNormals(positions, indices, normals);
@@ -245,11 +245,11 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   vd.applyToMesh(mesh);
   mesh.parent = parent;
   const paint = new B.MultiMaterial(`${name}Paint`, scene);
-  paint.subMaterials.push(mats.hull, mats.crimson, mats.white, mats.deckSteel);
+  paint.subMaterials.push(mats.hull,mats.underbody??mats.crimson,mats.crimson,mats.white,mats.deckSteel);
   mesh.material = paint;
   mesh.releaseSubMeshes();
   let offset = 0;
-  for (const [slot, faces] of [steel, oxide, stripe, foredeck].entries()) {
+  for (const [slot, faces] of [steel,oxide,redBand,stripe,foredeck].entries()) {
     if (faces.length) new B.SubMesh(slot, 0, positions.length / 3, offset, faces.length, mesh);
     offset += faces.length;
   }
@@ -335,13 +335,15 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
 // A non-repeating port/starboard atlas. Red carries oxide, green carries soot
 // and runoff, blue separates fresh repair panels from sun-bleached paint.
 class CruiserServiceWear extends BABYLON.MaterialPluginBase {
-  constructor(material,texture) {
-    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false},true);
+  constructor(material,texture,warmPaint=false) {
+    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false},true);
     this.texture=texture;
+    this.warmPaint=warmPaint;
     this._enable(true);
   }
   prepareDefines(defines,scene,mesh) {
     defines.CF_SERVICE_WEAR=!!mesh?.name.startsWith('cf') && !mesh.name.startsWith('cfTurret');
+    defines.CF_WARM_PAINT=defines.CF_SERVICE_WEAR&&this.warmPaint;
   }
   getSamplers(list) {list.push('cfWearAtlas');}
   bindForSubMesh(buffer) {buffer.setTexture('cfWearAtlas',this.texture);}
@@ -359,9 +361,15 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
         cfWear=texture2D(cfWearAtlas,wearUV).rgb;
         float oxidation=smoothstep(.14,.84,cfWear.r);
         vec3 rust=toLinearSpace(mix(vec3(.35,.17,.09),vec3(.70,.39,.18),cfWear.r));
-        surfaceAlbedo=mix(surfaceAlbedo*.72,surfaceAlbedo*1.21+vec3(.015,.014,.011),cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.94);
-        surfaceAlbedo*=1.-.86*cfWear.g;
+        #ifdef CF_WARM_PAINT
+        surfaceAlbedo=mix(surfaceAlbedo*.88,surfaceAlbedo*1.20+vec3(.015,.014,.011),cfWear.b);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.76);
+        surfaceAlbedo*=1.-.62*cfWear.g;
+        #else
+        surfaceAlbedo=mix(surfaceAlbedo*.72,surfaceAlbedo*1.32+vec3(.015,.014,.011),cfWear.b);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.89);
+        surfaceAlbedo*=1.-.80*cfWear.g;
+        #endif
         #endif`,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:`
         #ifdef CF_SERVICE_WEAR
@@ -377,13 +385,13 @@ export function createCruiserMaterials(scene) {
   const isNull = scene.getEngine() instanceof B.NullEngine;
 
   const hull = new B.PBRMaterial('cfCruiserHullMat', scene);
-  hull.albedoColor = c3('#496683').toLinearSpace();
+  hull.albedoColor = c3('#51769f').toLinearSpace();
   hull.metallic = 0.12;
   hull.roughness = 0.83;
-  hull.environmentIntensity = 0.80;
+  hull.environmentIntensity = 1.02;
 
   const hullDark = new B.PBRMaterial('cfCruiserHullDarkMat', scene);
-  hullDark.albedoColor = c3('#465266').toLinearSpace();
+  hullDark.albedoColor = c3('#426084').toLinearSpace();
   hullDark.metallic = 0.15;
   hullDark.roughness = 0.82;
   hullDark.environmentIntensity = 0.75;
@@ -403,10 +411,14 @@ export function createCruiserMaterials(scene) {
   boatWood.metallic = 0;
   boatWood.roughness = .94;
 
-  const crimson = new B.PBRMaterial('cfCruiserCrimsonMat', scene);
-  crimson.albedoColor = c3('#ee5233').toLinearSpace();
-  crimson.metallic = 0.06;
-  crimson.roughness = 0.91;
+  const redPaint=(name,color)=>{
+    const material=new B.PBRMaterial(name,scene);
+    material.albedoColor=c3(color).toLinearSpace();
+    material.metallic=.06;material.roughness=.91;material.environmentIntensity=1.06;
+    return material;
+  };
+  const crimson=redPaint('cfCruiserCrimsonMat','#ff6039');
+  const underbody=redPaint('cfCruiserUnderbodyVermilion','#ff6d4a');
   if (!isNull) {
     const applyPlates = (material, maps, metallic = 1) => {
       material.albedoTexture = maps.albedo;
@@ -422,6 +434,7 @@ export function createCruiserMaterials(scene) {
     plates.normal.level = .28;
     for (const material of [hull, hullDark]) applyPlates(material, plates);
     applyPlates(crimson, plates, .16);
+    applyPlates(underbody,plates,.11);
     const deckPlates = createNavalHullTextures(scene, true);
     deckPlates.normal.level = .37;
     applyPlates(deckSteel, deckPlates);
@@ -447,8 +460,8 @@ export function createCruiserMaterials(scene) {
     material.metadata={armorUV:true};
     return material;
   };
-  const upperArmor=upperFinish('cfCruiserPressedBlue','#5d7d94');
-  const upperDark=upperFinish('cfCruiserPressedDark','#47596e');
+  const upperArmor=upperFinish('cfCruiserPressedBlue','#6387a5');
+  const upperDark=upperFinish('cfCruiserPressedDark','#486585');
 
   const brass = new B.PBRMaterial('cfCruiserBrassMat', scene);
   brass.albedoColor = c3('#cfa24c');
@@ -460,7 +473,7 @@ export function createCruiserMaterials(scene) {
   amberGlow.diffuseColor = c3('#ffe29c');
   amberGlow.disableLighting = true;
 
-  return { hull, hullDark, darkSteel, deckSteel, boatWood, crimson, white, brass, amberGlow, upperArmor, upperDark };
+  return { hull, hullDark, darkSteel, deckSteel, boatWood, crimson, underbody, white, brass, amberGlow, upperArmor, upperDark };
 }
 
 /**
@@ -807,7 +820,7 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
     { x:-59, halfBeamTop:12, halfBeamMid:15, halfBeamKeel:13, yTop:21.1, yMid:14.5, yKeel:8.8 },
     { x:-49, halfBeamTop:16.4, halfBeamMid:17.5, halfBeamKeel:15, yTop:21.1, yMid:15, yKeel:8.8 },
   ];
-  const fairing=createLoftedHull(scene,'cfForecastleShoulders',shoulders,{...mats,crimson:mats.hullDark},parent,shadowGen,{decorate:false});
+  const fairing=createLoftedHull(scene,'cfForecastleShoulders',shoulders,{...mats,underbody:mats.hullDark},parent,shadowGen,{decorate:false});
   unwrapCruiserArmor(fairing,mats.upperArmor);
   // Frame the upper stair hatch into the steel deck itself.
   for(const [left,right,near,far] of [
@@ -1162,8 +1175,8 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     wear.gammaSpace=false;
     wear.wrapU=wear.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
     wear.anisotropicFilteringLevel=4;
-    for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
-      new CruiserServiceWear(material,wear);
+    for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
+      new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody);
     }
   }
   return { hullMat: mats.hull, deckMat: mats.deckSteel, mainTurrets: asteroidBase.mainTurrets };

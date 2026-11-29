@@ -19,12 +19,12 @@ export function fractureGeometry(seed, radius, depth, edge, granite=false){
   // Use a few persistent joint sets down the entire face. Intersecting faults
   // leave long fins below the rim, deep slots and a broad off-centre foot.
   const rings=granite ? [[1,0],[1,.045],[.96,.32],[.84,.34],[.87,.60],[.78,.84],[.58,1]] : [[1,0],[1,.045],[.99,.30],[.96,.35],[.98,.52],[.83,.80],[.65,1]];
-  const sandstone=['#d5bc85','#ffe4ac','#d1a080','#ffcb7e','#c58b78','#946f78'];
-  const graniteTint=['#ced0c8','#f3e5df','#bdb7c2','#f0cabc','#be9ca0','#9296af'];
+  const sandstone=['#d6ae69','#ffe7af','#b47756','#ffcc77','#bc7c65','#815968'];
+  const graniteTint=['#c0c2bf','#f5e6dd','#a49da9','#f0bdab','#ad8388','#777fa0'];
   const ink=hex=>B.Color3.FromHexString(hex).toLinearSpace();
   const pigments=(granite?graniteTint:sandstone).map(ink);
-  const jointInk=ink(granite?'#73778b':'#907075');
-  const baseInk=ink(granite?'#85869b':'#946d72');
+  const jointInk=ink(granite?'#575d77':'#694f62');
+  const baseInk=ink(granite?'#676c8c':'#765167');
   const section=(j,scale,t)=>{
     const [x,y,z]=edge[j%count],a=j%count*2*Math.PI/count;
     const fault=Math.abs(Math.sin(3*a+phase))+.46*Math.abs(Math.sin(7*a-phase));
@@ -44,8 +44,8 @@ export function fractureGeometry(seed, radius, depth, edge, granite=false){
         const p=section(j,...rings[h+row]),a=(j%count)*2*Math.PI/count;
         points.push(...p);
         const joint=Math.pow(Math.max(0,1-Math.abs(Math.sin(a*3+phase)) * 2), 2);
-        const broadLight=.81+.19*Math.cos(a*2-phase);
-        const amount=.32*joint+.15*rings[h+row][1];
+        const broadLight=.81+.23*Math.cos(a*2-phase);
+        const amount=.40*joint+.12*rings[h+row][1];
         const c=B.Color3.Lerp(pigments[h],jointInk,amount);
         colors.push(c.r*broadLight,c.g*broadLight,c.b*broadLight,1);
         uvs.push(j/count*(radius/2.7),p[1]/16);

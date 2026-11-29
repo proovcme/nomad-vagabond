@@ -52,7 +52,7 @@ class RockProjection extends BABYLON.MaterialPluginBase {
     };
     if (shaderType !== 'fragment') return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: '#ifdef TURF_EDGE\nvarying float vEdgeDrop; uniform sampler2D edgeTerrainSampler;\n#endif\n#ifdef ROCK_PROJECTION\nuniform sampler2D rockTriplanarSampler;\nuniform sampler2D grassTopSampler;\nfloat vAetherVeinMask;\nvec3 vSeamGlowColor;\nfloat vRockMicroRelief;\n#endif',
+      CUSTOM_FRAGMENT_DEFINITIONS: '#ifdef TURF_EDGE\nvarying float vEdgeDrop; uniform sampler2D edgeTerrainSampler;\n#endif\n#ifdef ROCK_PROJECTION\nuniform sampler2D rockTriplanarSampler;\nuniform sampler2D grassTopSampler;\nfloat vRockMicroRelief;\n#endif',
       CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
         #ifdef ROCK_PROJECTION
         vec3 rockLocal = (rockTextureToLocal*vec4(vPositionW,1.0)).xyz;
@@ -89,8 +89,8 @@ class RockProjection extends BABYLON.MaterialPluginBase {
           vec3 photoGrass = mix(grassMacro, grassFine, 0.54);
           grassLuma = dot(photoGrass, vec3(0.299, 0.587, 0.114));
           grassRelief = (grassFine.g - grassMacro.g) * 2.2;
-          vec3 dryMeadow = photoGrass * vec3(1.18, 1.06, 0.72);
-          vec3 oliveTurf = photoGrass * vec3(0.84, 1.02, 0.74);
+          vec3 dryMeadow = photoGrass * vec3(1.27, 1.11, 0.62);
+          vec3 oliveTurf = photoGrass * vec3(0.78, 1.09, 0.68);
           float dryPatch = smoothstep(0.32, 0.74, 0.5 + 0.5 * sin(rockWorld.x * 0.09 + rockWorld.z * 0.07 + grassMacro.r * 4.0));
           realisticTurf = clamp(mix(oliveTurf, dryMeadow, dryPatch * 0.55) * 1.18, 0.0, 1.0);
         }
@@ -104,19 +104,14 @@ class RockProjection extends BABYLON.MaterialPluginBase {
         float layer = sin(mineralBed * 0.37) * 0.68 + sin(mineralBed * 0.68 + 1.2) * 0.32;
         float macroPatch = smoothstep(0.25, 0.70, colMacro.r + layer * 0.16);
         float mineralStreak = smoothstep(0.25, 0.68, colMacro.r + layer * 0.27) * crackMask;
-        float crevice = mix(0.64, 1.06, crackMask);
+        float crevice = mix(0.44, 1.13, crackMask);
         float strataRaw = layer + (colDetail.g - 0.39) * 0.39;
-        float strataWave = 0.85 + 0.16 * smoothstep(-0.66, 0.63, strataRaw);
+        float strataWave = 0.76 + 0.31 * smoothstep(-0.66, 0.63, strataRaw);
         vRockMicroRelief = cliffLuma * 0.75 + (layer + (colDetail.g - 0.39) * 0.39 * detailWeight) * 0.24;
         float topLedge = smoothstep(0.26, 0.78, vNormalW.y) * smoothstep(-5.0, 7.0, rockLocal.y);
         float mossSpill = smoothstep(-1.5, 10.0, rockLocal.y) * smoothstep(0.16, 0.66, vNormalW.y + (colMacro.g - 0.4) * 0.45);
         float overhang = clamp(-vNormalW.y * 0.78 + 0.08, 0.0, 1.0);
         float rootDepth = 1.0 - smoothstep(-15.0, -1.5, rockLocal.y);
-
-        // Subtle glowing ancient aether-crystal veins deep inside the fractured hanging roots
-        float veinCrack = (1.0 - smoothstep(0.10, 0.23, cliffLuma)) * smoothstep(0.25, 0.75, abs(sin(rockWorld.y * 0.35 + rockWorld.x * 0.18)));
-        vAetherVeinMask = rootDepth * veinCrack;
-        vSeamGlowColor = vec3(0.24, 0.86, 0.82);
 
         vec3 rockPaint;
         if (rockStyleParams.x > 5.5) {
@@ -127,8 +122,6 @@ class RockProjection extends BABYLON.MaterialPluginBase {
           rockPaint = mix(rockPaint, photoRock * vec3(1.12, 1.10, 1.02), 0.35);
           rockPaint = mix(rockPaint, vec3(0.18, 0.38, 0.34), topLedge * 0.32);
           rockPaint = mix(rockPaint, vec3(0.10, 0.20, 0.26), overhang * 0.42);
-          vAetherVeinMask = max(vAetherVeinMask, (1.0 - smoothstep(0.10, 0.22, cliffLuma)) * 0.68);
-          vSeamGlowColor = vec3(0.28, 0.94, 0.82);
         } else if (rockStyleParams.x > 4.5) {
           // DESERT CANYON ('desert'): Deep terracotta-crimson sandstone, ochre bands & sunlit chalk ledges
           vec3 creviceCol = vec3(0.18, 0.09, 0.08);
@@ -139,7 +132,6 @@ class RockProjection extends BABYLON.MaterialPluginBase {
           rockPaint = mix(rockPaint, photoRock * vec3(1.05, 0.72, 0.56), 0.38) * strataWave;
           rockPaint = mix(rockPaint, vec3(0.84, 0.72, 0.54), topLedge * 0.40);
           rockPaint = mix(rockPaint, vec3(0.16, 0.08, 0.10), overhang * 0.44);
-          vSeamGlowColor = vec3(1.00, 0.64, 0.22);
         } else if (rockStyleParams.x > 3.5) {
           // GLACIER ('glacier'): Fractured alpine blue-white ice & frozen slate with cyan subsurface glow
           vec3 creviceCol = vec3(0.10, 0.36, 0.60);
@@ -148,8 +140,6 @@ class RockProjection extends BABYLON.MaterialPluginBase {
           rockPaint = mix(rockPaint, photoRock * vec3(0.82, 0.96, 1.08), 0.30) * strataWave;
           rockPaint = mix(rockPaint, vec3(0.95, 0.98, 1.00), topLedge * 0.65);
           rockPaint = mix(rockPaint, vec3(0.14, 0.40, 0.66), overhang * 0.46);
-          vAetherVeinMask = max(vAetherVeinMask, (1.0 - smoothstep(0.14, 0.30, cliffLuma)) * 0.48);
-          vSeamGlowColor = vec3(0.32, 0.88, 1.00);
         } else if (rockStyleParams.x > 2.5) {
           // VOLCANIC OBSIDIAN ('volcanic'): Charred black basalt cliffs with molten magma cracks & ash ledges
           vec3 creviceCol = vec3(0.05, 0.04, 0.05);
@@ -158,8 +148,6 @@ class RockProjection extends BABYLON.MaterialPluginBase {
           rockPaint = mix(rockPaint, photoRock * vec3(0.36, 0.34, 0.36), 0.35);
           rockPaint = mix(rockPaint, vec3(0.36, 0.34, 0.33), topLedge * 0.42);
           rockPaint = mix(rockPaint, vec3(0.04, 0.04, 0.05), overhang * 0.48);
-          vAetherVeinMask = max(vAetherVeinMask, (1.0 - smoothstep(0.12, 0.26, cliffLuma)) * 0.95);
-          vSeamGlowColor = vec3(1.00, 0.36, 0.06);
         } else if (rockStyleParams.x > 1.5) {
           // MILITARY BASTION ('military' — Vagabond): Crisp weathered coastal granite & blue-grey slate with pale chalk ridges, rust veins & alpine turf!
           vec3 creviceCol = vec3(0.18, 0.23, 0.30);
@@ -191,9 +179,9 @@ class RockProjection extends BABYLON.MaterialPluginBase {
           rockPaint = mix(rockPaint, vec3(0.14, 0.17, 0.22), overhang * 0.44);
         } else {
           // FOREST SANCTUARY ('forest'): High-contrast sunlit warm chalk-limestone cliffs with lush olive-terracotta turf
-          vec3 creviceCol = vec3(0.24, 0.26, 0.30);
-          vec3 slateTone = mix(vec3(.48,.37,.30), vec3(.84,.65,.47), cliffLuma);
-          vec3 warmStone = mix(vec3(.68,.30,.15), vec3(.97,.64,.36), cliffLuma);
+          vec3 creviceCol = vec3(0.18, 0.19, 0.25);
+          vec3 slateTone = mix(vec3(.43,.34,.28), vec3(.91,.73,.54), cliffLuma);
+          vec3 warmStone = mix(vec3(.61,.28,.17), vec3(1.00,.69,.39), cliffLuma);
           vec3 limestoneBody = mix(slateTone, warmStone, macroPatch);
           rockPaint = mix(creviceCol, limestoneBody, crackMask);
           rockPaint = mix(rockPaint, liftedRock * vec3(1.10,.87,.72),.27) * strataWave;
@@ -240,8 +228,8 @@ class RockProjection extends BABYLON.MaterialPluginBase {
       `,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #if defined(ROCK_PROJECTION) && !defined(UNLIT)
-        vec3 skyUnderBounce = vec3(0.22, 0.25, 0.31) * clamp(-vNormalW.y * 0.48 + 0.40, 0.0, 1.0);
-        finalDiffuse += surfaceAlbedo * skyUnderBounce + vSeamGlowColor * vAetherVeinMask * 0.58;
+        vec3 skyUnderBounce = vec3(0.16, 0.19, 0.24) * clamp(-vNormalW.y * 0.42 + 0.36, 0.0, 1.0);
+        finalDiffuse += surfaceAlbedo * skyUnderBounce;
         #endif
       `,
     };

@@ -288,9 +288,9 @@ async function bakeTerrainTexture(scene, geometry, material, millFields) {
                     + ((samples[1][s2] * 0.299 + samples[1][s2 + 1] * 0.587 + samples[1][s2 + 2] * 0.114) / 255) * 0.4;
     const isInd = geometry.style === 'industrial';
     // Distinct, high-contrast regional palettes: deep Adriatic olive + warm terracotta/chalk vs dark iron-slate + copper rust
-    const grassDeep = isInd ? [48, 52, 58] : [46, 72, 42];
-    const grassSun = isInd ? [92, 96, 102] : [121, 139, 65];
-    const warmAccent = isInd ? [142, 84, 52] : [178, 134, 72];
+    const grassDeep = isInd ? [43, 48, 58] : [37, 67, 41];
+    const grassSun = isInd ? [97, 103, 111] : [137, 158, 66];
+    const warmAccent = isInd ? [151, 88, 51] : [186, 142, 69];
     const sandstoneRim = isInd ? [101, 88, 79] : [166, 125, 86];
     const tGrass = Math.min(1, Math.max(0, (texLuma - 0.18) * 1.45));
     const warmMix = Math.min(1, Math.max(0, soil * 0.42 + broadZone * 0.32));

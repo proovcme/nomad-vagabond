@@ -74,18 +74,20 @@ export function shadeForestFloor(island,lake,trees){
     for(const tree of trees){
       const dx=x-tree.x-1.25*tree.scale,dz=z-tree.z+.6*tree.scale;
       const distance2=(dx*dx+dz*dz)/(tree.scale*tree.scale);
-      cover=Math.max(cover,Math.max(0,1-distance2/15));
+      cover=Math.max(cover,Math.max(0,1-distance2/19));
     }
     const bank=Math.max(0,1-4.1*Math.abs(lakeDistance(x,z,lake)-1.04));
-    shaded[k]*=(1-.48*cover)*(1+.12*bank);
-    shaded[k+1]*=(1-.43*cover)*(1-.08*bank);
-    shaded[k+2]*=1-.48*cover;
+    const light=Math.max(0,Math.min(1,.5-.82*top.normals[i]-.66*top.normals[i+2]));
+    const exposure=.83+.27*light;
+    shaded[k]*=exposure*(1-.66*cover)*(1+.12*bank);
+    shaded[k+1]*=exposure*(1-.62*cover)*(1-.16*bank);
+    shaded[k+2]*=(.86+.15*light)*(1-.61*cover);
     // Mossy damp margins grade into russet grass on exposed upland shoulders.
     if(lake.habitat==='upland'){
       const exposure=Math.max(0,Math.min(1,(lakeDistance(x,z,lake)-1.2)*.75));
       shaded[k]*=1+.19*exposure;shaded[k+1]*=1-.17*exposure;
     }else{
-      shaded[k]*=.88;shaded[k+1]*=1.07;shaded[k+2]*=1.10;
+      shaded[k]*=.88;shaded[k+1]*=1.10;shaded[k+2]*=.96;
     }
   }
   island.terrain.setVerticesData('color',shaded);
