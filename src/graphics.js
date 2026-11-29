@@ -238,6 +238,24 @@ export class GraphicsManager {
 
     const engine = scene.getEngine();
     this.isHeadlessOrNull = !engine || engine instanceof BABYLON.NullEngine;
+    if (scene.metadata?.skyLighting) {
+      scene.customLODSelector = (mesh, activeCamera) => {
+        // Keep the skyline and large surfaces. Turn off small geometry only in
+        // the render passes, so landing, hit detection and navigation stay intact.
+        if (!mesh.hasLODLevels && !mesh.sourceMesh?.hasLODLevels && !mesh.alwaysSelectAsActiveMesh &&
+            !mesh.infiniteDistance && !mesh.metadata?.convoyTarget && activeCamera.mode === BABYLON.Camera.PERSPECTIVE_CAMERA) {
+          const sphere = mesh.getBoundingInfo().boundingSphere;
+          const radius = sphere.radiusWorld;
+          if (radius > 0 && radius < 4) {
+            const detailRange = this.quality === 'ultra' ? 155 : this.quality === 'high' ? 130 : 112;
+            const distance = Math.max(85, radius * detailRange / Math.max(1, activeCamera.fov / .95));
+            if (BABYLON.Vector3.DistanceSquared(sphere.centerWorld,activeCamera.globalPosition) > distance * distance &&
+                !/tracer|flare|explosion|salvo|torpedo|missile|rocket|beacon/i.test(mesh.name)) return null;
+          }
+        }
+        return mesh.getLOD(activeCamera);
+      };
+    }
 
     // Install procedural IBL environment immediately so all PBR materials reflect twilight sky & sun
     if (!this.isHeadlessOrNull) {

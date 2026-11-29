@@ -2,7 +2,7 @@
  * Reuses the carrier's existing lamps; no billboard glows or shadow-casting point lights.
  */
 export class PracticalLights {
-  constructor(scene, world, base, ship) {
+  constructor(scene, world, base, ship, {deferCarrier=false} = {}) {
     this.scene=scene;this.world=world;this.base=base;this.ship=ship;
     this.time=0;this.disposed=false;this.meshes=[];this.materials=[];this.newLights=[];
     this.changedLights=[];this.changedMeshes=[];this.pilotLamps=new Map();this.landmarkDone=false;
@@ -23,9 +23,16 @@ export class PracticalLights {
     this.housing.albedoColor=BABYLON.Color3.FromHexString('#30494a');this.housing.metallic=.6;this.housing.roughness=.72;
     this.materials.push(this.housing);
     this._lensTemplates=new Map();
-    this._installHangar();this._installRunway();this._installAircraft();
+    if(!deferCarrier)this.installCarrierFixtures();
+    this._installAircraft();
     this._installLandmark();
     scene.onDisposeObservable.addOnce(()=>this.dispose());
+  }
+
+  installCarrierFixtures() {
+    this._installHangar();
+    this._installRunway();
+    this.lastVoltage=undefined;
   }
 
   _emissive(name,hex,intensity) {

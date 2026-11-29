@@ -2211,6 +2211,7 @@ export class SkyArchipelagoWorld {
     this.theme = theme || 'sunset';
     this.quality = quality || 'medium';
     this.menuPreview = Boolean(options?.menuPreview);
+    this.deferDistant = Boolean(options.deferDistant);
     this.levelConfig = options?.levelId ? getLevel(options.levelId) : null;
     this.assets = new AssetManager(scene);
     this.simTime = 0;
@@ -2569,6 +2570,13 @@ export class SkyArchipelagoWorld {
     this.industrialIsland = new IndustrialIsland(this.scene, new BABYLON.Vector3(...indPos), seedValue + 201, this.shadowGenerator, this.theme === 'night');
     yield;
     this.islands.push(this.forestIsland, this.industrialIsland);
+    this.shatteredFieldRoot = new BABYLON.TransformNode('shatteredWorldFieldRoot', this.scene);
+    this.islandSeed = seedValue;
+    if (!this.deferDistant) yield* this.buildDistantIslands();
+  }
+
+  *buildDistantIslands() {
+    const seedValue = this.islandSeed;
     this.landmarks = new ArchipelagoLandmarks(this.scene, this, this.shadowGenerator);
     yield* this._buildShatteredWorldField(seedValue);
     yield* this._buildChannelShores();
@@ -2689,8 +2697,6 @@ export class SkyArchipelagoWorld {
   }
 
   *_buildShatteredWorldField(seedValue = 101) {
-    this.shatteredFieldRoot = new BABYLON.TransformNode('shatteredWorldFieldRoot', this.scene);
-
     // 1. Scenic Satellite Islands balanced across 360° horizon — each with its own Interbellum diorama + multi-tree grove!
     const satelliteIslands = [
       { id: 'sky_sat_0', style: 'forest',     diorama: 'watchtower', x: -175, y: 58,  z: -155, rx: 24, rz: 19, depth: 30, scaleY: 1.35, rot: [0.06, 0.6, -0.05], tree: 'pine_hero.glb' },
@@ -2879,8 +2885,23 @@ export class SkyArchipelagoWorld {
     asteroidBase.targetPlanet = null;
     asteroidBase.group.position.set(0, 35, 0);
     asteroidBase.prevPos.copyFrom(asteroidBase.group.position);
-    yield* buildVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
+    if (!this.deferDistant) {
+      yield* this.buildVagabondDetails();
+      yield* this.buildCivilianTraffic();
+    }
+    if (!this.islands.includes(asteroidBase)) {
+      this.islands.unshift(asteroidBase);
+    }
+  }
+
+  *buildVagabondDetails() {
+    yield* buildVagabondIsland(this.vagabondBase,this.scene,this.shadowGenerator,this.shatteredFieldRoot);
     yield;
+    this.skyLife = new SkyLife(this.scene,this.vagabondBase,this.forestIsland);
+    this._setupVagabondSearchlights();
+  }
+
+  *buildCivilianTraffic() {
     if (this.industrialIsland && this.forestIsland) {
       this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland, this.shadowGenerator);
       yield;
@@ -2898,14 +2919,13 @@ export class SkyArchipelagoWorld {
         return tank;
       });
     }
-    this.skyLife = new SkyLife(this.scene,asteroidBase,this.forestIsland);
     if(this.airLine){
       this.flightRoutes=new ArchipelagoFlightRoutes(this);
       this.airLine.setNavigation(this.flightRoutes);
     }
-    if (!this.islands.includes(asteroidBase)) {
-      this.islands.unshift(asteroidBase);
-    }
+  }
+
+  _setupVagabondSearchlights() {
     // Sweeping Anti-Aircraft Searchlights on Vagabond during Night Intercept missions!
     if (this.theme === 'night' && !(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       const beamMat = new BABYLON.StandardMaterial('vagSearchlightBeamMat', this.scene);
@@ -3062,7 +3082,7 @@ export class SkyArchipelagoWorld {
     for(const train of this.horizonRail.trains)train.update(this.simTime);
     // The menu preview builds only the horizon scenery.
     if (this.channel) {
-      for (const train of this.channel.railways) train.update(this.simTime);
+      for (const train of this.channel.railways || []) train.update(this.simTime);
     }
     this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime);

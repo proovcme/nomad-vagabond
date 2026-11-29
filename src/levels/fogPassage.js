@@ -48,19 +48,18 @@ export class FogPassage {
       const industrial=i%3===0;
       const root=shelf(i,x,y,z,sx,sy,sz,i*.81,industrial);
       if(i===6) {
-        const tower=scene.getMeshByName('euDoverStone');
-        // The watch island is identifiable from its masonry skyline through the mist.
-        if(tower){const silhouette=tower.clone('fogWatchStation',root,true);silhouette.scaling.setAll(1.28);}
+        this.watchBank=root;
       }
     });
     shelf('cradle',-39,-11,6,2.12,.62,1.38,.04);
     // At this fog density less than 0.04% of the surface colour reaches the
     // camera beyond 1.2 km. Keep distant scenery out of both render passes.
-    const regions=[...banksInFog,...world.islands.map(i=>i.group),world.landmarks?.root].filter(Boolean);
+    this.regions=new Set([...banksInFog,...world.islands.map(i=>i.group)].filter(Boolean));
+    this.addScenery(scene,world);
     scene.onBeforeActiveMeshesEvaluationObservable.add(()=>{
       const camera=scene.activeCamera;
       if(!camera)return;
-      for(const root of regions){
+      for(const root of this.regions){
         const distance=B.Vector3.DistanceSquared(camera.globalPosition,root.getAbsolutePosition());
         if(distance>1500**2 && root.isEnabled())root.setEnabled(false);
         else if(distance<1420**2 && !root.isEnabled())root.setEnabled(true);
@@ -68,15 +67,7 @@ export class FogPassage {
     });
     // Preserve gameplay transforms on the home ship. Only suppress rendering
     // of opaque fittings and the enclosed parked airframes at distance.
-    const limitRange=(mesh,meters)=>{
-      if(mesh.addLODLevel && !mesh.hasLODLevels && mesh.getTotalVertices()>0)
-        mesh.addLODLevel(meters,null);
-    };
-    for(const mesh of base.group.getChildMeshes())limitRange(mesh,1250);
-    world.fleet?.readyPromise.then(()=>{
-      for(const bay of world.fleet.records)
-        for(const mesh of bay.root?.getChildMeshes() || [])limitRange(mesh,180);
-    });
+    this.addCarrier(base);
     this.escort=buildPursuitDestroyer(scene);
     this.escort.position.copyFrom(this.start).addInPlaceFromFloats(180,5,66);
     this.exhaust=[];
@@ -98,10 +89,33 @@ export class FogPassage {
     this.salvoBolts=[];
     this.flashMaterial=new B.StandardMaterial('fogPassageTracer',scene);
     this.flashMaterial.disableLighting=true;this.flashMaterial.emissiveColor=new B.Color3(1,.59,.15);
-    if(base.liftDrive){base.liftDrive.power=0;base.liftDrive.speed=0;}
   }
 
   get fix(){return this.fixes[this.index];}
+
+  addCarrier(base){
+    for(const mesh of base.group.getChildMeshes())limitRange(mesh,1250);
+    if(base.liftDrive){base.liftDrive.power=0;base.liftDrive.speed=0;}
+  }
+
+  addScenery(scene,world){
+    for(const root of [...world.islands.map(island=>island.group),world.landmarks?.root,world.shatteredFieldRoot]) {
+      if(root)this.regions.add(root);
+    }
+    const tower=scene.getMeshByName('euDoverStone');
+    // The watch island is identifiable from its masonry skyline through the mist.
+    if(tower&&this.watchBank&&!this.watchTower){
+      this.watchTower=tower.clone('fogWatchStation',this.watchBank,true);
+      this.watchTower.scaling.setAll(1.28);
+    }
+  }
+
+  async addFleet(scene,fleet){
+    await fleet.readyPromise;
+    if(scene.isDisposed)return;
+    for(const bay of fleet.records)
+      for(const mesh of bay.root?.getChildMeshes() || [])limitRange(mesh,180);
+  }
 
   search(position,base) {
     if(BABYLON.Vector3.Distance(position,base.group.position)<235)return 'found';
@@ -182,4 +196,8 @@ export class FogPassage {
     base.group.computeWorldMatrix(true);
     return t>=1;
   }
+}
+
+function limitRange(mesh,meters){
+  if(mesh.addLODLevel&&!mesh.hasLODLevels&&mesh.getTotalVertices()>0)mesh.addLODLevel(meters,null);
 }

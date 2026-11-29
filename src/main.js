@@ -233,7 +233,9 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   scene.activeCamera = camera;
 
   if (worldMode === 'sky') {
-    world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, { menuPreview, levelId, deferBuild:true });
+    world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, {
+      menuPreview, levelId, deferBuild:true, deferDistant:fogMission,
+    });
     yield* world.build();
     asteroidBase = new AsteroidBase(scene, 742);
     yield;
@@ -272,14 +274,8 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   player.placeOnAsteroid(asteroidBase);
   if (worldMode==='sky' && !menuPreview) {
     world.islandConstruction=construction;
-    world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship);
-    world.industrialCranes=new IndustrialCranes(scene,world.industrialIsland.group,world.shadowGenerator);
-    world.materialKit=new MaterialKit(scene);
-    yield;
-    world.bakedLighting=new BakedLighting(scene);
-    yield;
-    world.fleet=new HangarFleet(scene,asteroidBase,world.shadowGenerator);
-    world.jobs=new AircraftJobs(scene,world,asteroidBase,{onReward:amount=>construction.addSalvage(amount),onToast:msg=>ui.showToast(msg,4500),onExplosion:(pos,scale)=>spawnDemoExplosion(pos,scale)});
+    world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship,{deferCarrier:fogMission});
+    if (!fogMission) yield* buildWorldServices();
     ship.onProjectileImpact=event=>{
       const target = event.mesh?.metadata?.convoyTarget;
       const doverHit = target?.alive && demoState?.doverMission?.onPlayerHit(event.position, event.kind === 'bomb' ? 140 : event.kind === 'rocket' ? 85 : 22, target);
@@ -290,10 +286,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   scene.blockMaterialDirtyMechanism = false;
 
   if (world.shadowGenerator) {
-    for (const m of asteroidBase.group.getChildMeshes()) {
-      m.receiveShadows = true;
-      world.shadowGenerator.addShadowCaster(m, false);
-    }
+    registerCarrierShadows(world,asteroidBase);
     for (const m of ship.group.getChildMeshes()) {
       m.receiveShadows = true;
       world.shadowGenerator.addShadowCaster(m, false);
@@ -417,6 +410,24 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
       speedDust.push(p);
     }
   }
+}
+
+function registerCarrierShadows(carrierWorld,base) {
+  if (!carrierWorld.shadowGenerator) return;
+  for (const mesh of base.group.getChildMeshes()) {
+    mesh.receiveShadows = true;
+    carrierWorld.shadowGenerator.addShadowCaster(mesh,false);
+  }
+}
+
+function* buildWorldServices() {
+  world.industrialCranes=new IndustrialCranes(scene,world.industrialIsland.group,world.shadowGenerator);
+  world.materialKit=new MaterialKit(scene);
+  yield;
+  world.bakedLighting=new BakedLighting(scene);
+  yield;
+  world.fleet=new HangarFleet(scene,asteroidBase,world.shadowGenerator);
+  world.jobs=new AircraftJobs(scene,world,asteroidBase,{onReward:amount=>construction.addSalvage(amount),onToast:msg=>ui.showToast(msg,4500),onExplosion:(pos,scale)=>spawnDemoExplosion(pos,scale)});
 }
 
 let modalReturnState = 'playing';
@@ -1207,6 +1218,25 @@ if (shotMode && urlParams.get('hud') === '0') {
 
 const nextLoadingFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
+async function streamFogScenery(passage, currentWorld, currentScene) {
+  await nextLoadingFrame();
+  function* remainingScenery() {
+    yield* currentWorld.buildVagabondDetails();
+    passage.addCarrier(currentWorld.vagabondBase);
+    registerCarrierShadows(currentWorld,currentWorld.vagabondBase);
+    currentWorld.practicalLights.installCarrierFixtures();
+    yield;
+    yield* currentWorld.buildDistantIslands();
+    passage.addScenery(currentScene,currentWorld);
+    yield* currentWorld.buildCivilianTraffic();
+    currentWorld.airLine.shuttleGrounded=true;
+    yield* buildWorldServices();
+  }
+  const steps=remainingScenery();
+  while (!currentScene.isDisposed && !steps.next().done) await nextLoadingFrame();
+  if (!currentScene.isDisposed) await passage.addFleet(currentScene,currentWorld.fleet);
+}
+
 async function startRun(seedStr, { skipPrologue = false, fastStream = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
   if (gameState === 'loading') return;
   const generation = ++runGeneration;
@@ -1268,6 +1298,7 @@ function finishPrologue() {
   if(demoState.passage) {
     player.loadSkeletalExplorer();
     passageRadio('escape');
+    streamFogScenery(demoState.passage,world,scene).catch(error => console.warn('Не удалось догрузить архипелаг',error));
   }
   demoState.tutorialTimer = 0;
   introSkipRequested = false;
