@@ -2281,7 +2281,7 @@ async function boardFleetAircraft(aircraft, sortie=aircraft.variant){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     if(aircraft.variant==='fighter'&&!demoState.freeFlight&&demoState.kills<demoState.totalEnemies){
       world.jobs.cancel();demoState.stage='combat';if(!demoState.combatStarted){spawnEnemySquadron(asteroidBase.group.position);demoState.combatStarted=true;}
-      ui.showRadio('dispatcher','«Оса» на полосе. W — разбег, ↑ — плавный отрыв. Перехвати разведчика: Space — пушки, F — ракета.',6500);
+      ui.showRadio('dispatcher','«Оса» на полосе. W — разбег, ↑ — плавный отрыв. Перехвати разведчика: Space — пулемёты.',6500);
     }else{world.jobs.start(sortie);ui.showRadio('dispatcher',`${aircraft.name}. W — разбег, ↑ — отрыв. Задание и цель — на приборах.`,6000);}
     ship.keys={};
   } finally {
@@ -3107,7 +3107,8 @@ engine.runRenderLoop(() => {
         const invAst = asteroidBase.group.getWorldMatrix().clone().invert();
         const local = BABYLON.Vector3.TransformCoordinates(ship.group.position, invAst);
         const onRunwayXZ = local.x >= -6.0 && local.x <= 57.5 && Math.abs(local.z) <= 10.5;
-        if (onRunwayXZ && local.y <= 5.35 && local.y >= 2.2) {
+        const settlingOnDeck = ship.velocity.y <= (asteroidBase.velocity?.y ?? 0) + .05;
+        if (onRunwayXZ && !ship._takeoffPitchGrace && settlingOnDeck && local.y <= 5.35 && local.y >= 2.2) {
           // Touchdown! Keep wheels on deck (y = 3.38 + clearance) and roll along the runway
           const deckY = asteroidBase.group.position.y + 3.38 + (ship.getGroundClearance?.() || 0.72);
           ship.group.position.y = deckY;
