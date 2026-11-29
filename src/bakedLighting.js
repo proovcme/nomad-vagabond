@@ -39,7 +39,12 @@ const colourOf=m=>{
   return [.16,.38,.42];
 };
 export function sceneTriangles(meshes){
-  const B=BABYLON,out=[];
+  const triangles=[];
+  for(const _ of collectSceneTriangles(meshes,triangles)){}
+  return triangles;
+}
+function* collectSceneTriangles(meshes,out){
+  const B=BABYLON;
   for(const mesh of meshes){
     const p=mesh.getVerticesData('position'),ids=mesh.getIndices(),matrix=mesh.computeWorldMatrix(true),verts=[];
     for(let i=0;i<p.length;i+=3)verts.push(B.Vector3.TransformCoordinates(B.Vector3.FromArray(p,i),matrix).asArray());
@@ -48,19 +53,31 @@ export function sceneTriangles(meshes){
       const a=verts[ids[i]],b=verts[ids[i+1]],c=verts[ids[i+2]],e=b.map((x,k)=>x-a[k]),f=c.map((x,k)=>x-a[k]);
       out.push({a,e,f,colour,min:a.map((x,k)=>Math.min(x,b[k],c[k])),max:a.map((x,k)=>Math.max(x,b[k],c[k])),center:a.map((x,k)=>(x+b[k]+c[k])/3)});
     }
+    yield;
   }
-  return out;
+}
+function* partitionBakeTree(ts){
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const t of ts)for(let k=0;k<3;k++){min[k]=Math.min(min[k],t.min[k]);max[k]=Math.max(max[k],t.max[k]);}
+  if(ts.length<=10)return {min,max,triangles:ts};
+  let axis=0;for(let k=1;k<3;k++)if(max[k]-min[k]>max[axis]-min[axis])axis=k;
+  ts.sort((a,b)=>a.center[axis]-b.center[axis]);const mid=ts.length>>1;
+  if(ts.length>=256)yield;
+  const left=yield* partitionBakeTree(ts.slice(0,mid));
+  const right=yield* partitionBakeTree(ts.slice(mid));
+  return {min,max,left,right};
 }
 export function buildBakeBVH(triangles){
-  function node(ts){
-    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-    for(const t of ts)for(let k=0;k<3;k++){min[k]=Math.min(min[k],t.min[k]);max[k]=Math.max(max[k],t.max[k]);}
-    if(ts.length<=10)return {min,max,triangles:ts};
-    let axis=0;for(let k=1;k<3;k++)if(max[k]-min[k]>max[axis]-min[axis])axis=k;
-    ts.sort((a,b)=>a.center[axis]-b.center[axis]);const mid=ts.length>>1;
-    return {min,max,left:node(ts.slice(0,mid)),right:node(ts.slice(mid))};
-  }
-  return node(triangles.slice());
+  const work=partitionBakeTree(triangles.slice());
+  let step=work.next();
+  while(!step.done)step=work.next();
+  return step.value;
+}
+
+function* prepareBakeTree(meshes){
+  const triangles=[];
+  yield* collectSceneTriangles(meshes,triangles);
+  return yield* partitionBakeTree(triangles);
 }
 export function traceBakeRay(tree,origin,direction,maxDistance=24){
   let distance=maxDistance,colour=null;
@@ -159,7 +176,14 @@ export class BakedLighting{
     for(const mesh of this.meshes){const data=cache?.version===BAKE_VERSION?cache.meshes[geometryKey(mesh)]:null;if(data?.length===mesh.getTotalVertices()*5){applyBakedData(mesh,data);cached++;}else pending.push(mesh);}
     this.pending=pending.map(m=>geometryKey(m));this.cached=cached;this.status=pending.length?'baking':'ready';this.baked=0;
     if(pending.length){
-      const tree=buildBakeBVH(sceneTriangles(this.meshes)),B=BABYLON;
+      const prepare=prepareBakeTree(this.meshes);
+      let step=prepare.next(), slice=performance.now();
+      while(!step.done){
+        if(performance.now()-slice>7){await new Promise(resolve=>setTimeout(resolve,0));slice=performance.now();}
+        if(this.scene.isDisposed)return;
+        step=prepare.next();
+      }
+      const tree=step.value,B=BABYLON;
       for(const mesh of pending){
         const positions=mesh.getVerticesData('position'),normals=mesh.getVerticesData('normal'),matrix=mesh.computeWorldMatrix(true),normalMatrix=B.Matrix.Transpose(B.Matrix.Invert(matrix)),data=[];let slice=performance.now();
         for(let i=0;i<positions.length;i+=3){

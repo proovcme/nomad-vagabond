@@ -16,12 +16,12 @@ export class Prologue {
     this.subtitle = document.getElementById('prologue-subtitle');
   }
 
-  showLoading(message) {
-    this.overlay.hidden = false;
-    this.overlay.classList.add('loading');
-    this.lastShot = null;
-    this.title.textContent = 'БРОДЯГА';
-    this.subtitle.textContent = message;
+  static showLoading(message) {
+    const overlay = document.getElementById('prologue');
+    overlay.hidden = false;
+    overlay.classList.add('loading');
+    document.getElementById('prologue-title').textContent = 'БРОДЯГА';
+    document.getElementById('prologue-subtitle').textContent = message;
     document.getElementById('prologue-skip').hidden = true;
   }
 

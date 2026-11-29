@@ -744,6 +744,10 @@ function applyWorldRockUVs(mesh, ox, oy, oz, sx, sz, tileSize = 12.0) {
 }
 
 export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, archipelagoRoot = null) {
+  for (const _ of buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot)) {}
+}
+
+function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   if (!asteroidBase || !asteroidBase.group) return;
   const rockMat = makeTerrainPBRMaterial(scene, 'vagabondRockPBR', 'aerial_rocks_02', 1, 1, '#8c8a84');
   applyRockProjection(rockMat, scene, 'military');
@@ -860,6 +864,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   etherCoreMat.diffuseColor = c3('#6ae8ff');
 
   // ---------------------------------------------------------------------------
+  yield;
   // 1. MASSIVE 1.5x 3-TIER FLYING ROCK MOUNTAIN (crisp CC0 PBR textures, deep keel)
   //    Upper Plateau at y = 20.5 (~54m wide, huge construction yard!)
   //    Mid Terraces at y = 13.5..15.0 | Hangar & 56m Runway at y = 3.35
@@ -959,6 +964,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   if (mCarrierBrass) { mCarrierBrass.name = 'vagCarrierBrassTrim'; mCarrierBrass.parent = asteroidBase.group; mCarrierBrass.material = copperMat; mCarrierBrass.isPickable = false; }
 
   // ---------------------------------------------------------------------------
+  yield;
   // 2. LOWER LEVEL: hangar and its continuous armoured flight deck.
   // ---------------------------------------------------------------------------
   const runway = BABYLON.MeshBuilder.CreateBox('vagCarrierRunway', { width: 84, height: 1.4, depth: 28 }, scene);
@@ -1088,6 +1094,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
     asteroidBase._pennants.push(piv);
   }
 
+  yield;
   // Carved-In Hangar Portal recessed into the cliff face (x = -14..+5, z = -10..+10)
   const hangarNode = new BABYLON.TransformNode('vagHangarNode', scene);
   hangarNode.parent = asteroidBase.group;
@@ -1158,6 +1165,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   }
 
   // ---------------------------------------------------------------------------
+  yield;
   // 3. MID LEVEL (y = 13.8..15.2): DEFENSE TURRET TERRACE + LONG-RANGE RADAR (РЛС)
   // ---------------------------------------------------------------------------
   const turretPlat = new BABYLON.TransformNode('vagTurretPlatform', scene);
@@ -1378,6 +1386,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   });
   buildContinentalSkyCity(scene, vistaParis.node, vistaParis.island, true);
 
+  yield;
   const vagRustTex = createRustedMetalTexture(scene, [158, 120, 62]);
   const steelMat = new BABYLON.PBRMaterial('vagSteelScaleMat', scene);
   steelMat.albedoColor = c3('#5a5149');
@@ -2225,11 +2234,17 @@ export class SkyArchipelagoWorld {
     this.cloudSeaMats = [];
     this.skyMat = null;
 
-    this._setupAtmosphereAndLighting();
-    this._buildHorizonSilhouetteIslands();
-    if (!this.menuPreview) {
-      this._buildIslands();
+    if (!options.deferBuild) {
+      for (const _ of this.build()) {}
     }
+  }
+
+  *build() {
+    this._setupAtmosphereAndLighting();
+    yield;
+    this._buildHorizonSilhouetteIslands();
+    yield;
+    if (!this.menuPreview) yield* this._buildIslands();
   }
 
   _applyExposureAndContrast(theme) {
@@ -2537,7 +2552,7 @@ export class SkyArchipelagoWorld {
     }
   }
 
-  _buildIslands() {
+  *_buildIslands() {
     const seedValue = Array.from(this.seedStr).reduce((h,c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
     // Mission-specific archipelago layouts (default sunset keeps exact prologue coordinates)
     const layouts = {
@@ -2550,13 +2565,17 @@ export class SkyArchipelagoWorld {
     const forestPos = this.levelConfig?.archipelago?.forestPos || lay.forest;
     const indPos = this.levelConfig?.archipelago?.industrialPos || lay.ind;
     this.forestIsland = new ForestIsland(this.scene, new BABYLON.Vector3(...forestPos), seedValue, this.shadowGenerator);
+    yield;
     this.industrialIsland = new IndustrialIsland(this.scene, new BABYLON.Vector3(...indPos), seedValue + 201, this.shadowGenerator, this.theme === 'night');
+    yield;
     this.islands.push(this.forestIsland, this.industrialIsland);
     this.landmarks = new ArchipelagoLandmarks(this.scene, this, this.shadowGenerator);
-    this._buildShatteredWorldField(seedValue);
-    this._buildChannelShores();
+    yield* this._buildShatteredWorldField(seedValue);
+    yield* this._buildChannelShores();
     this.channel.wrecks=placeChannelWrecks(this);
+    yield;
     this.channel.railways=buildChannelRailways(this.scene,this.channel.headlands);
+    yield;
     this.biomeIslands = [];
     for (const [bIdx, bSpec] of (this.levelConfig?.archipelago?.extraIslands || []).entries()) {
       const bi = buildBiomeIsland(this.scene, {
@@ -2568,6 +2587,7 @@ export class SkyArchipelagoWorld {
       this.islands.push(bi);
       if (bi.generated?.rock) makeSolid(bi.generated.rock);
       if (bi.generated?.terrain) makeSolid(bi.generated.terrain);
+      yield;
     }
     // Instantiate declarative custom GLB props for future custom levels
     for (const prop of this.levelConfig?.archipelago?.customProps || []) {
@@ -2596,7 +2616,7 @@ export class SkyArchipelagoWorld {
     }
   }
 
-  _buildChannelShores() {
+  *_buildChannelShores() {
     const B=BABYLON;
     const geography=projectChannel(this.industrialIsland.group.position,this.forestIsland.group.position);
     const labels={downs:'Меловые обрывы и пастбища',shingle:'Галечный мыс',heath:'Гранитные обрывы и вереск',fields:'Меловые обрывы и пашни'};
@@ -2651,6 +2671,7 @@ export class SkyArchipelagoWorld {
       }
       this.islands.push(island);
       this.channel.headlands.push(island);
+      yield;
     }
   }
 
@@ -2667,7 +2688,7 @@ export class SkyArchipelagoWorld {
     this.horizonRail = buildEuropeHorizonArchipelago(this.scene, sculptCraggyRock);
   }
 
-  _buildShatteredWorldField(seedValue = 101) {
+  *_buildShatteredWorldField(seedValue = 101) {
     this.shatteredFieldRoot = new BABYLON.TransformNode('shatteredWorldFieldRoot', this.scene);
 
     // 1. Scenic Satellite Islands balanced across 360° horizon — each with its own Interbellum diorama + multi-tree grove!
@@ -2728,6 +2749,7 @@ export class SkyArchipelagoWorld {
         spinSpeed: (0.045 + (sIdx % 3) * 0.02) * (sIdx % 2 === 0 ? 1 : -1),
         phase: sIdx * 1.15,
       });
+      yield;
     }
 
     for(const site of [
@@ -2751,6 +2773,7 @@ export class SkyArchipelagoWorld {
           new BABYLON.Vector3(tree.x,island.getHeight(tree.x,tree.z)-.12,tree.z),tree.scale,tree.rotation);
       }
       this.woodlandIslands.push({root,island,lake,water,trees,undergrowth,name:site.name});
+      yield;
     }
 
     addDriftingCrags(this.scene,this.shatteredFieldRoot,this.floatingOrbiters);
@@ -2795,7 +2818,7 @@ export class SkyArchipelagoWorld {
       );
     }
 
-    rockPlacements.forEach((rp, idx) => {
+    for (const [idx, rp] of rockPlacements.entries()) {
       const masses = rp.type === 'spire' ? spireTemplateMasses : cragTemplateMasses;
       const mesh = buildMarchingRockCluster(this.scene, `shatteredMarchingRock_${idx}`, masses, {
         step: 2.8,
@@ -2821,7 +2844,8 @@ export class SkyArchipelagoWorld {
         spinSpeed: (0.065 + (idx % 3) * 0.025) * (idx % 2 === 0 ? 1 : -1),
         phase: idx * 1.37 + 0.6,
       });
-    });
+      yield;
+    }
 
     this._placeGroundedWrecks();
   }
@@ -2846,14 +2870,20 @@ export class SkyArchipelagoWorld {
   }
 
   registerVagabondBase(asteroidBase) {
+    for (const _ of this.buildVagabondBase(asteroidBase)) {}
+  }
+
+  *buildVagabondBase(asteroidBase) {
     this.vagabondBase = asteroidBase;
     this.asteroidBase = asteroidBase;
     asteroidBase.targetPlanet = null;
     asteroidBase.group.position.set(0, 35, 0);
     asteroidBase.prevPos.copyFrom(asteroidBase.group.position);
-    enhanceVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
+    yield* buildVagabondIsland(asteroidBase, this.scene, this.shadowGenerator, this.shatteredFieldRoot);
+    yield;
     if (this.industrialIsland && this.forestIsland) {
       this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland, this.shadowGenerator);
+      yield;
       this.serviceLandingSites=[
         ...this.islands.filter(island=>island.landingZone),
         ...this.airLine.fields.services.map(({root},index)=>({

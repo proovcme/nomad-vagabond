@@ -98,7 +98,8 @@ let ship = null;
 let benchmarkCoast = null;
 let player = null;
 
-let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'map' | 'defeat' | 'victory'
+let gameState = 'menu'; // 'menu' | 'loading' | 'playing' | 'paused' | 'map' | 'defeat' | 'victory'
+let buildingWorld = false;
 let controlMode = 'foot'; // 'foot' | 'aircraft' | 'drive' | 'water' | 'asteroid'
 let keysAttuned = 0;
 let runTime = 0;
@@ -188,15 +189,20 @@ const defeatModal = document.getElementById('defeat-modal');
 const victoryModal = document.getElementById('victory-modal');
 const seedInput = document.getElementById('seed-input');
 
-function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId = 'prologue' } = {}) {
+function initWorld(seedStr, options) {
+  for (const _ of buildWorld(seedStr, options)) {}
+}
+
+function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId = 'prologue' } = {}) {
   audio.stopPassageRadio?.();
   if (scene) {
     scene.dispose();
   }
-  prologue?.hide();
+  if (gameState !== 'loading') prologue?.hide();
+  prologue = null;
   document.getElementById('combat-lead').hidden = true;
   construction?.close();
-  document.body.classList.remove('in-prologue');
+  if (gameState !== 'loading') document.body.classList.remove('in-prologue');
   ui.hideRadio();
   clearTimeout(ui.toastTimeout);
   ui.toastEl.classList.remove('visible');
@@ -227,9 +233,11 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
   scene.activeCamera = camera;
 
   if (worldMode === 'sky') {
-    world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, { menuPreview, levelId });
+    world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, { menuPreview, levelId, deferBuild:true });
+    yield* world.build();
     asteroidBase = new AsteroidBase(scene, 742);
-    world.registerVagabondBase(asteroidBase);
+    yield;
+    yield* world.buildVagabondBase(asteroidBase);
     construction = new IslandConstruction(scene, asteroidBase, world.shadowGenerator);
     if (menuPreview) {
       construction.restoreSavedState();
@@ -258,6 +266,7 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
   ship = new ExplorerAircraft(scene, camera, audio, ({arch_poster:'fighter',arch_city:'fighter',arch_swordfish:'torpedo',arch_skua:'diver'})[shotMode] || 'cargo', { loadVisual: !menuPreview });
   smoke = new SmokeTrail(scene, ship);
   ship.dockOnAsteroid(asteroidBase);
+  yield;
 
   player = new NavigatorPlayer(scene, camera, audio, { loadVisual: !menuPreview && !fogMission });
   player.placeOnAsteroid(asteroidBase);
@@ -266,7 +275,9 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
     world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship);
     world.industrialCranes=new IndustrialCranes(scene,world.industrialIsland.group,world.shadowGenerator);
     world.materialKit=new MaterialKit(scene);
+    yield;
     world.bakedLighting=new BakedLighting(scene);
+    yield;
     world.fleet=new HangarFleet(scene,asteroidBase,world.shadowGenerator);
     world.jobs=new AircraftJobs(scene,world,asteroidBase,{onReward:amount=>construction.addSalvage(amount),onToast:msg=>ui.showToast(msg,4500),onExplosion:(pos,scale)=>spawnDemoExplosion(pos,scale)});
     ship.onProjectileImpact=event=>{
@@ -1194,22 +1205,45 @@ if (shotMode && urlParams.get('hud') === '0') {
   ui.showHUD(false);
 }
 
+const nextLoadingFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
 async function startRun(seedStr, { skipPrologue = false, fastStream = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
+  if (gameState === 'loading') return;
   const generation = ++runGeneration;
+  gameState = 'loading';
+  buildingWorld = true;
+  document.body.classList.add('in-prologue');
+  Prologue.showLoading(levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
   audio.init();
   audio.preloadPassageClips(skipPrologue?[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]:
     [RADIO_CUES.reserve.clip,RADIO_CUES.chase.clip,RADIO_CUES.escape.clip]);
-  initWorld(seedStr,{fogMission:!skipPrologue,levelId});
   menuOverlay.style.display = 'none';
   defeatModal.style.display = 'none';
   victoryModal.style.display = 'none';
   mapModal.style.display = 'none';
   pauseModal.style.display = 'none';
   ui.showHUD(false);
-  gameState = 'loading';
-  if (prologue) {
-    document.body.classList.add('in-prologue');
-    prologue.showLoading(levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
+  await nextLoadingFrame();
+  try {
+    let sliceStart = performance.now();
+    for (const _ of buildWorld(seedStr, {fogMission:!skipPrologue,levelId})) {
+      if (performance.now() - sliceStart >= 8) {
+        await nextLoadingFrame();
+        sliceStart = performance.now();
+      }
+    }
+  } catch (error) {
+    runGeneration++;
+    scene?.dispose();
+    scene = world = null;
+    gameState = 'menu';
+    menuOverlay.style.display = 'flex';
+    document.getElementById('prologue').hidden = true;
+    document.body.classList.remove('in-prologue');
+    console.error('Не удалось построить мир', error);
+    return;
+  } finally {
+    buildingWorld = false;
   }
   // Stream distant assets in background for Fog Passage and Dover Convoy fast opening.
   const loadResults = await Promise.allSettled((demoState?.passage || fastStream) ? [] : [ship.readyPromise, player.readyPromise, world.landmarks?.readyPromise, world.fleet?.readyPromise, world.bakedLighting?.readyPromise, ...world.islands?.map(i=>i.readyPromise) || []]);
@@ -1222,6 +1256,10 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, lev
   gameState = 'playing';
   ui.showHUD(!prologue || skipPrologue);
   if (prologue && !skipPrologue) prologue.frame(0);
+  else if (!prologue) {
+    document.getElementById('prologue').hidden = true;
+    document.body.classList.remove('in-prologue');
+  }
 }
 
 function finishPrologue() {
@@ -2911,7 +2949,7 @@ function checkWinLose() {
 
 engine.runRenderLoop(() => {
   const posterVisible = gameState === 'menu' || (gameState === 'map' && modalReturnState === 'menu');
-  if (!scene || (posterVisible && !profileMenuScene)) return;
+  if (!scene || buildingWorld || (posterVisible && !profileMenuScene)) return;
   const dt = Math.max(0, Math.min(engine.getDeltaTime() / 1000, 0.05));
 
   if (stormRainEl) {

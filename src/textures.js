@@ -529,6 +529,9 @@ export function createSparkTexture(scene) {
   return tex;
 }
 
+let rustMetalMicro;
+let rustMetalNormals;
+
 export function createRustedMetalTexture(scene, tint = [108, 122, 118]) {
   const size = 512;
   const albedoTex = new BABYLON.DynamicTexture('rustMetalAlb', { width: size, height: size }, scene, true);
@@ -537,6 +540,8 @@ export function createRustedMetalTexture(scene, tint = [108, 122, 118]) {
   const bCtx = bumpTex.getContext();
   const aImg = aCtx.createImageData(size, size);
   const bImg = bCtx.createImageData(size, size);
+  const firstBake = !rustMetalMicro;
+  if (firstBake) rustMetalMicro = new Float64Array(size * size);
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -551,10 +556,12 @@ export function createRustedMetalTexture(scene, tint = [108, 122, 118]) {
         ((px === 44 || px === 84) && (py === 8 || py === 56));
 
       const panelVar = (((panelX * 17 + panelY * 31) % 9) - 4) * 1.4;
-      const micro = fbm(x * 0.08, y * 0.08, 53, 2);
+      const pixel = y * size + x;
+      if (firstBake) rustMetalMicro[pixel] = fbm(x * 0.08, y * 0.08, 53, 2);
+      const micro = rustMetalMicro[pixel];
       const edgeFactor = Math.max(0, 1 - edgeDist / 7);
       const rustMask = Math.max(0, Math.min(0.24, edgeFactor * 0.24));
-      const idx = (y * size + x) * 4;
+      const idx = pixel * 4;
 
       let r = tint[0] + panelVar + (micro - 0.5) * 6;
       let g = tint[1] + panelVar + (micro - 0.5) * 6;
@@ -583,12 +590,17 @@ export function createRustedMetalTexture(scene, tint = [108, 122, 118]) {
       aImg.data[idx + 2] = Math.max(0, Math.min(255, b));
       aImg.data[idx + 3] = 255;
 
-      const bv = Math.max(0, Math.min(255, bump));
-      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
-      bImg.data[idx + 3] = 255;
+      if (firstBake) {
+        const bv = Math.max(0, Math.min(255, bump));
+        bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
+        bImg.data[idx + 3] = 255;
+      }
     }
   }
-  bakeNormalMapFromImg(bImg, size, 1.4);
+  if (firstBake) {
+    bakeNormalMapFromImg(bImg, size, 1.4);
+    rustMetalNormals = bImg.data.slice();
+  } else bImg.data.set(rustMetalNormals);
   aCtx.putImageData(aImg, 0, 0);
   bCtx.putImageData(bImg, 0, 0);
   albedoTex.update();
