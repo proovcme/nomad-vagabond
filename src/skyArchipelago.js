@@ -3028,7 +3028,10 @@ export class SkyArchipelagoWorld {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
     for(const train of this.horizonRail.trains)train.update(this.simTime);
-    for(const train of this.channel.railways)train.update(this.simTime);
+    // The menu preview builds only the horizon scenery.
+    if (this.channel) {
+      for (const train of this.channel.railways) train.update(this.simTime);
+    }
     this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime);
     this.forestIsland?.updateFieldTractor(this.simTime);

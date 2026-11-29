@@ -16,23 +16,30 @@ export class Prologue {
     this.subtitle = document.getElementById('prologue-subtitle');
   }
 
-  showLoading() {
+  showLoading(message) {
     this.overlay.hidden = false;
+    this.overlay.classList.add('loading');
+    this.lastShot = null;
     this.title.textContent = 'БРОДЯГА';
-    this.subtitle.textContent = 'Прокладываем курс…';
+    this.subtitle.textContent = message;
     document.getElementById('prologue-skip').hidden = true;
   }
 
   frame(time) {
     this.overlay.hidden = false;
+    this.overlay.classList.remove('loading');
     document.getElementById('prologue-skip').hidden = false;
     const shot=openingFrame(this.camera,this.ship.group,this.passage?.escort || this.base.group,time,production.shots);
+    if (shot === this.lastShot) return;
     this.title.textContent=shot.title;
     const cue=shot.radio && RADIO_CUES[shot.radio];
     this.subtitle.textContent=cue?.text || shot.subtitle;
-    if(shot!==this.lastShot && this.passage && cue)this.onRadio?.(shot.radio);
+    if(this.passage && cue)this.onRadio?.(shot.radio);
     this.lastShot=shot;
   }
 
-  hide() { this.overlay.hidden = true; }
+  hide() {
+    this.overlay.hidden = true;
+    this.overlay.classList.remove('loading');
+  }
 }

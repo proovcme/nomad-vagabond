@@ -1204,11 +1204,9 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, lev
   pauseModal.style.display = 'none';
   ui.showHUD(false);
   gameState = 'loading';
-  if (prologue && !skipPrologue) {
+  if (prologue) {
     document.body.classList.add('in-prologue');
-    prologue.showLoading();
-  } else {
-    prologue?.hide?.();
+    prologue.showLoading(levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
   }
   // Stream distant assets in background for Fog Passage and Dover Convoy fast opening.
   const loadResults = await Promise.allSettled((demoState?.passage || fastStream) ? [] : [ship.readyPromise, player.readyPromise, world.landmarks?.readyPromise, world.fleet?.readyPromise, world.bakedLighting?.readyPromise, ...world.islands?.map(i=>i.readyPromise) || []]);

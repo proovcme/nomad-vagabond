@@ -405,6 +405,10 @@
     #prologue[hidden] { display: none; }
     #prologue { position: fixed; inset: 0; z-index: 24; pointer-events: none;
       background: linear-gradient(#080d16 0 7%, transparent 7% 73%, rgba(5,10,17,.7) 90%, #080d16 93%); }
+    #prologue.loading {
+      background: linear-gradient(0deg, #080d16 2%, #080d1617 60%),
+        #223b46 url('./assets/encyclopedia/brodyaga-interbellum-poster.webp') right top / max(100vw, 198dvh) auto no-repeat;
+    }
     .prologue-copy { position: absolute; bottom: 12%; left: 8%; right: 8%; max-width: 800px; }
     #prologue-title { color: #e3bd79; font-size: clamp(12px, 1.3vw, 17px); font-weight: 650; letter-spacing: .22em; margin-bottom: 13px; }
     #prologue-subtitle { font-size: clamp(17px, 2vw, 27px); line-height: 1.45; color: #f2eee3; text-shadow: 0 2px 12px #000; }
@@ -1038,7 +1042,7 @@
   <div id="combat-lead" hidden></div>
   <div id="prologue" hidden>
     <button id="prologue-skip" type="button">Пропустить · Space</button>
-    <div class="prologue-copy"><div id="prologue-title"></div><p id="prologue-subtitle"></p></div>
+    <div class="prologue-copy"><div id="prologue-title"></div><p id="prologue-subtitle" aria-live="polite"></p></div>
   </div>
 
   <!-- ASTRO-NAVIGATION / JOURNAL / SETTINGS MODAL -->
