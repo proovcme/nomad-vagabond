@@ -31,6 +31,7 @@ import { getLevel } from './levels/levelRegistry.js?v=mission1';
 import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
 import { channelHeadlands, channelPorts, projectChannel } from './content/channelGeography.js';
 import { placeChannelWrecks } from './props/channelWrecks.js';
+import { buildChannelRailways } from './props/channelRailway.js';
 
 function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
@@ -2553,6 +2554,7 @@ export class SkyArchipelagoWorld {
     this._buildShatteredWorldField(seedValue);
     this._buildChannelShores();
     this.channel.wrecks=placeChannelWrecks(this);
+    this.channel.railways=buildChannelRailways(this.scene,this.channel.headlands);
     this.biomeIslands = [];
     for (const [bIdx, bSpec] of (this.levelConfig?.archipelago?.extraIslands || []).entries()) {
       const bi = buildBiomeIsland(this.scene, {
@@ -3026,6 +3028,7 @@ export class SkyArchipelagoWorld {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
     for(const train of this.horizonRail.trains)train.update(this.simTime);
+    for(const train of this.channel.railways)train.update(this.simTime);
     this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime);
     this.forestIsland?.updateFieldTractor(this.simTime);

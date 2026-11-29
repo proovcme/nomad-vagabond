@@ -93,7 +93,7 @@ function renderArticle(){
     article.append(node('p','Совпадений нет'));
     return;
   }
-  const {title,date,source,note,url,rights,article:body,models,plans,modelViews,view}=active;
+  const {title,date,source,note,url,rights,article:body,models,plans,modelViews,view,viewParams,reading,gameConnection}=active;
   const tag=node('div',(active.files?'Игра · ':'История · ')+(active.family||active.category));
   tag.className='tag';
   article.append(tag,node('h2',title));
@@ -109,20 +109,31 @@ function renderArticle(){
     gallery(null,original);
     article.append(node('p',body));
     for(const paragraph of active.paragraphs||[])article.append(node('p',paragraph));
-    if(workshop && active.category!=='Прототипы игры')article.append(node('h3','Для «Бродяги»'),node('p',note));
+    if(workshop && note && active.category!=='Прототипы игры')article.append(node('h3','Для «Бродяги»'),node('p',note));
   }
+  if(gameConnection)article.append(node('h3','В мире «Бродяги»'),node('p',gameConnection));
   const links=node('p');
   links.className='links';
-  links.append(link(source+(date?' · '+date:'')+' ↗',url));
-  if(view)links.append(link('Посмотреть в игре ↗','../../?shot='+encodeURIComponent(view)+'&hud=0'));
-  const related=active.files?references.filter(ref=>ref.title===active.historicalPrototype)
+  if (source&&url) links.append(link(source+(date?' · '+date:'')+' ↗',url));
+  if(view){
+    const shot=new URLSearchParams({...viewParams,shot:view,hud:'0'});
+    links.append(link('Посмотреть в игре ↗','../../?'+shot));
+  }
+  const automatic=active.files?references.filter(ref=>ref.title===active.historicalPrototype)
     :gamePrototypes.filter(entry=>entry.historicalPrototype===title);
+  const manual=(active.seeAlso||[]).map(name=>records.find(entry=>entry.title===name)).filter(Boolean);
+  const related=[...new Set([...manual,...automatic])];
   if(related.length){
-    article.append(node('h3',active.files?'Исторический прототип':'В мире «Бродяги»'));
+    article.append(node('h3',manual.length?'Читайте также':active.files?'Исторический прототип':'В мире «Бродяги»'));
     const seeAlso=node('p');
     seeAlso.className='links';
     seeAlso.append(...related.map(articleLink));
     article.append(seeAlso);
+  }
+  if(reading){
+    const book=node('p');
+    book.append(node('small','А. Громский, А. Чаусов. «Интербеллум 1918–1939. Мир между великими войнами». '+reading+'.'));
+    article.append(book);
   }
   article.append(links);
   if(rights)article.append(node('small',rights));
@@ -131,7 +142,8 @@ function matches(record,search){
   const inCategory=category==='Все'||record.category===category||record.family===category||
     (category===game&&(record.family||record.modelViews))||
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
-  const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,workshop?record.note:null]
+  const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,
+    ...(record.paragraphs||[]),record.gameConnection,workshop?record.note:null]
     .filter(Boolean).join(' ').toLocaleLowerCase('ru').replaceAll('ё','е');
   return search ? searchable.includes(search) : inCategory;
 }

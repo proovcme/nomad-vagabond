@@ -456,6 +456,7 @@ if (shotMode && worldMode === 'sky') {
       const offsets = {
         fighter: [7.4, 6, -6], attacker: [4.4, 6.2, 7.8],
         cargo: [-3.9, 7.2, 8.4], bomber: [-4.5, 7.6, 8.8],
+        torpedo: [6.9, 7.8, 10.15], diver: [7.8, 7.1, -9.7],
       };
       const offset = offsets[parked.variant];
       camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(parked.x + offset[0], offset[1], parked.z + side * offset[2]));
@@ -569,9 +570,16 @@ if (shotMode && worldMode === 'sky') {
       camera.position.copyFrom(iPos).addInPlace(new BABYLON.Vector3(44,65,85));
       camera.setTarget(iPos.add(new BABYLON.Vector3(-16,27,42)));
     } else {
-      const liner=world.airLine.planes[0].root;
-      camera.parent=liner;camera.position.set(21,5,-25);
-      camera.setTarget(BABYLON.Vector3.Zero());
+      const variant=urlParams.get('airframe');
+      const views={
+        feeder:[world.airLine.planes[1].root,[11,3,-13],[0,0,0]],
+        airship:[world.airLine.moored,[48,8,6],[0,-1,32]],
+        albatross:[scene.getTransformNodeByName('skySupplyAirshipAlbatross'),[38,3,-30],[0,-3,0]],
+        express:[world.airLine.planes[0].root,[21,5,-25],[0,0,0]],
+      };
+      const [airframe,eye,target]=Object.hasOwn(views,variant)?views[variant]:views.express;
+      camera.parent=airframe;camera.position.set(...eye);
+      camera.setTarget(BABYLON.Vector3.FromArray(target));
     }
     camera.fov=.86;
   } else if (shotMode === 'arch_lake' || shotMode === 'arch_highland') {
@@ -629,7 +637,7 @@ if (shotMode && worldMode === 'sky') {
       vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(148,-28,72);
       vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
     }
-    const offset=tender?[-13,6.5,-17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-74,19,192]:[-125,68,164];
+    const offset=tender?[-13,6.5,17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-74,19,192]:[-125,68,164];
     const matrix=vessel.computeWorldMatrix(true);
     camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
     if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-19,10.5,0),matrix));
@@ -734,6 +742,21 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(view.target);
     }
     camera.fov=.79;
+  } else if (shotMode === 'arch_channel_rail') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const B=BABYLON,service=world.channel.railways[Number(urlParams.get('rail')==='freight')];
+    if (urlParams.get('detail')==='1') {
+      scene.onBeforeRenderObservable.add(()=>{
+        const matrix=service.vehicle.computeWorldMatrix(true);
+        camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(11,7,20),matrix));
+        camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-4,2,0),matrix));
+      });
+    } else {
+      const matrix=service.line.computeWorldMatrix(true),x=service.length*.56;
+      camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(x-74,146,service.length*.64),matrix));
+      camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(x,x*service.grade,0),matrix));
+    }
+    camera.fov=.88;
   } else if (shotMode === 'arch_train') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const track=world.horizonRail.trains[0].line.computeWorldMatrix(true);

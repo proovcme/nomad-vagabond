@@ -2,18 +2,25 @@ import { installLiftPropellers } from './liftPropellers.js';
 import { mountShipFlak, mountTorpedoRack } from './navalFittings.js';
 // Local bow faces -X. All fixed fittings are batched by finish on the moving ship.
 import { createLoftedHull } from './flightDeckCruiser.js';
+import { paintShipSteel } from './serviceFinish.js';
 
 export function buildPursuitDestroyer(scene) {
   const B=BABYLON;
   const root=new B.TransformNode('fogDestroyer',scene);
-  const mat=name=>scene.getMaterialByName('cfCruiser'+name+'Mat');
-  const mats={hull:mat('Hull'),crimson:mat('HullDark'),white:mat('White'),deckSteel:mat('DeckSteel')};
+  const hull=paintShipSteel(scene,'escortBlueGrey','#526e83',{
+    panels:[8.6,2.5],repair:[-39,3.4,2.7],patchSize:[5.1,1.65],tile:3,
+  });
+  const keel=paintShipSteel(scene,'escortIronOxide','#ac482e',{
+    panels:[9.3,2.3],repair:[17,-1.1,4],patchSize:[3.8,1.34],tile:0,wear:.56,
+  });
+  const mat=name=>name==='Hull'?hull:scene.getMaterialByName('cfCruiser'+name+'Mat');
+  const mats={hull,crimson:keel,white:mat('White'),deckSteel:mat('DeckSteel')};
   const stations=[
     [-62,.25,8,-1],[-57,1.9,7.0,-3.7],[-48,3.95,6.2,-5.1],[-36,5.2,6,-5.8],
     [-15,5.95,5.9,-6],[-12,6,3.35,-6],[12,5.95,3.35,-5.85],[34,5.45,3.5,-5.5],
     [46,4.7,3.65,-4.75],[54,3.4,3.8,-3.75],[56,2.25,3.85,-2.65],
   ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.86,halfBeamKeel:w*.26,yTop:y,yMid:.25,yKeel:k}));
-  createLoftedHull(scene,'fogDestroyerHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:2.5});
+  createLoftedHull(scene,'fogDestroyerHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:2.5,platedDeck:true});
   const groups=new Map();
   const add=(finish,mesh,x,y,z)=>{
     mesh.position.set(x,y,z);

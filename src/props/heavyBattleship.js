@@ -7,19 +7,15 @@ import { installLiftPropellers } from './liftPropellers.js';
  * Built with lofted hull, flat-shaded beveled deckhouses, batched materials, and destructible subsystems.
  */
 import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.js';
+import { paintShipSteel } from './serviceFinish.js';
 
 export function buildHeavyBattleship(scene,shadowGenerator=null) {
   const B = BABYLON;
   const root = new B.TransformNode('colossusBattleship', scene);
   const mat = name => scene.getMaterialByName('cfCruiser' + name + 'Mat');
-  let armor=scene.getMaterialByName('colossusArmor');
-  if(!armor){
-    armor=new B.PBRMaterial('colossusArmor',scene);
-    armor.albedoColor=B.Color3.FromHexString('#526773').toLinearSpace();
-    armor.albedoTexture=mat('HullDark')?.albedoTexture;
-    armor.bumpTexture=mat('HullDark')?.bumpTexture;
-    armor.metallic=.17;armor.roughness=.84;
-  }
+  const armor=paintShipSteel(scene,'colossusArmor','#4b657b',{
+    panels:[14.2,4.8],repair:[-63,1.9,9.6],patchSize:[9.2,3.4],tile:3,wear:.76,
+  });
   const armorTexture=scene.getTextureByName('colossusArmorSurface')??new B.Texture('./assets/textures/nomad/colossus-armor.webp',scene);
   armorTexture.name='colossusArmorSurface';
   function paint(name,hex,roughness,metallic){
@@ -34,7 +30,9 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
   }
   const timber=paint('colossusWeatheredTimber','#b6b1a4',.91,.04);
   timber.albedoTexture=fleetDeckMaterial(scene).albedoTexture;
-  const keel=paint('colossusOxide','#a13c30',.93,.09);
+  const keel=paintShipSteel(scene,'colossusOxide','#a64831',{
+    panels:[13.2,4.0],repair:[24,-8.8,8],patchSize:[7,3.05],tile:0,wear:.7,
+  });
   const shoulder=paint('colossusRolledArmor','#627986',.87,.21);
   const castArmor=paint('colossusCastArmor','#75848c',.83,.26);
   const shadowSteel=paint('colossusShadowSteel','#414e58',.87,.23);

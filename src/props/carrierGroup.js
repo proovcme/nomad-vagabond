@@ -3,25 +3,22 @@ import {installLiftPropellers} from './liftPropellers.js';
 import {fleetDeckMaterial,parkCarrierAircraft} from './fleetFittings.js';
 import {mountServiceEnsign} from './serviceEnsign.js';
 import {mountShipFlak,mountTorpedoRack} from './navalFittings.js';
+import {paintShipSteel} from './serviceFinish.js';
 
 export function buildCarrierGroup(scene,shadowGenerator){
   const B=BABYLON;
   const material=key=>scene.getMaterialByName('cfCruiser'+key+'Mat');
   const hull=material('Hull'),dark=material('HullDark'),steel=material('DeckSteel'),white=material('White');
-  const oxide=material('Crimson'),brass=material('Brass'),teak=fleetDeckMaterial(scene);
-  let carrierBlue=scene.getMaterialByName('carrierShellBlue');
-  if(!carrierBlue){
-    carrierBlue=new B.PBRMaterial('carrierShellBlue',scene);
-    carrierBlue.albedoColor=B.Color3.FromHexString('#708e9f').toLinearSpace();
-    carrierBlue.albedoTexture=hull.albedoTexture;
-    carrierBlue.bumpTexture=hull.bumpTexture;
-    carrierBlue.metallicTexture=hull.metallicTexture;
-    carrierBlue.useRoughnessFromMetallicTextureAlpha=false;
-    carrierBlue.useRoughnessFromMetallicTextureGreen=true;
-    carrierBlue.useMetallnessFromMetallicTextureBlue=true;
-    carrierBlue.roughness=1;
-    carrierBlue.metallic=.66;
-  }
+  const brass=material('Brass'),teak=fleetDeckMaterial(scene);
+  const carrierBlue=paintShipSteel(scene,'carrierShellBlue','#517b96',{
+    panels:[12,3.1],repair:[-40,8.85,7],patchSize:[6.9,2.7],tile:3,wear:.74,
+  });
+  const escortBlue=paintShipSteel(scene,'torpedoBoatGreenSteel','#346460',{
+    panels:[5.8,1.45],repair:[-16,1.83,2],patchSize:[3.65,1.18],tile:0,wear:.94,
+  });
+  const oxide=paintShipSteel(scene,'fleetHullOxide','#b64f32',{
+    panels:[8.5,2],repair:[12,-1.47,3],patchSize:[2.9,.80],tile:1,wear:.64,
+  });
   let inset=scene.getMaterialByName('fleetLiftTimber');
   if(!inset){
     inset=teak.clone('fleetLiftTimber');
@@ -40,7 +37,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
     const carrier=id==='carrier',root=new B.TransformNode(name,scene);
     root.parent=group;
     const stations=form.map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.87,halfBeamKeel:w*.29,yTop:y,yMid:.18,yKeel:k}));
-    createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:dark,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
+    createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:escortBlue,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
       decorate:false,solid:true,platedDeck:true,bowRake:carrier?5:2.25
     });
     const batches=new Map();

@@ -219,6 +219,30 @@ if(process.argv.includes('--hangar')) {
     for(const wreck of wrecks.grounded)assert(wreck.parent.name.startsWith('channelHeadland'));
     return {shores:2,headlands:headlands.length,grounded:wrecks.grounded.length,drifting:wrecks.drifting.length};
   });
+  check('Channel trains stop at both stations and run on clear solid track',()=>{
+    const {headlands,railways}=world.channel;
+    const shores=headlands.map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
+    assert.equal(railways.length,2);
+    return railways.map(({line,vehicle,update,length,grade,from,to,phase,run})=>{
+      assert(Math.abs(grade)<=.0481);
+      for(const [time,x] of [[1,from],[4,from],[run+6,to],[run+9,to]]){
+        update(time+2*(run+5)-phase);
+        assert(Math.abs(vehicle.position.x-x)<1e-6);
+        assert(Math.abs(vehicle.position.y-(x*grade+1.02))<1e-6);
+      }
+      assert(line.liftDrive.rotors.length>=4);
+      const ballast=line.getChildMeshes().filter(mesh=>mesh.name.endsWith('_channelRailBallast'));
+      assert(ballast.length>=4&&ballast.every(mesh=>mesh.checkCollisions));
+      for(let x=0;x<length;x+=2)for(const width of [-2.05,0,2.05]){
+        const point=local(line,[x,x*grade+.65,width]);
+        for(const {island,inverse} of shores){
+          const p=B.Vector3.TransformCoordinates(point,inverse),ground=island.generated;
+          if(ground.contains(p.x,p.z,.003))assert(p.y>ground.getHeight(p.x,p.z),line.name+' track intersects '+island.name);
+        }
+      }
+      return {line:line.name,length:Math.round(length),grade,spans:ballast.length};
+    });
+  });
   check('Airborne hull, propellers and headland colliders exist in the actual world',()=>{
     const carrierShips=world.airLine.carrierGroup.ships;
     const civilShips=world.airLine.harbourShips;

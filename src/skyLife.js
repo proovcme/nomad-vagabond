@@ -1,5 +1,6 @@
 import { makeSolid } from './collisions.js?v=mission1';
 import { installThrustPropellers } from './props/liftPropellers.js';
+import { applyServiceFinish } from './props/serviceFinish.js';
 
 // Flocks of sky seabirds / albatrosses & windblown foliage across the Sky Archipelago.
 export class SkyLife {
@@ -185,17 +186,23 @@ export class SkyLife {
     // 1. Living Interbellum Supply & Mail Airship «Альбатрос» (painted crimson-and-cream zeppelin with props & resupply!)
     const airshipRoot = new B.TransformNode('skySupplyAirshipAlbatross', scene);
     const creamMat = new B.PBRMaterial('albatrossCreamMat', scene);
-    creamMat.albedoColor = B.Color3.FromHexString('#dfd2b6');
-    creamMat.metallic = 0.12; creamMat.roughness = 0.72;
+    creamMat.albedoColor = B.Color3.FromHexString('#ddca9f').toLinearSpace();
+    creamMat.metallic = 0.04; creamMat.roughness = 0.93;
+    applyServiceFinish(creamMat,{
+      kind:'cloth',panels:[7.6,2.9],repair:[-4.6,1.6,3.6],patchSize:[4.35,2.25],tile:2,wear:.59,wing:20,
+    });
     const crimsonMat = new B.PBRMaterial('albatrossCrimsonMat', scene);
-    crimsonMat.albedoColor = B.Color3.FromHexString('#a83226');
-    crimsonMat.metallic = 0.18; crimsonMat.roughness = 0.56;
+    crimsonMat.albedoColor = B.Color3.FromHexString('#c64832').toLinearSpace();
+    crimsonMat.metallic = 0.05; crimsonMat.roughness = 0.89;
     const brassMat = new B.PBRMaterial('albatrossBrassMat', scene);
-    brassMat.albedoColor = B.Color3.FromHexString('#cfa04e');
-    brassMat.metallic = 0.85; brassMat.roughness = 0.28;
+    brassMat.albedoColor = B.Color3.FromHexString('#cfa04e').toLinearSpace();
+    brassMat.metallic = 0.62; brassMat.roughness = 0.58;
     const woodSteelMat = new B.PBRMaterial('albatrossGondolaMat', scene);
-    woodSteelMat.albedoColor = B.Color3.FromHexString('#4a3c32');
-    woodSteelMat.metallic = 0.42; woodSteelMat.roughness = 0.52;
+    woodSteelMat.albedoColor = B.Color3.FromHexString('#586776').toLinearSpace();
+    woodSteelMat.metallic = 0.19; woodSteelMat.roughness = 0.83;
+    applyServiceFinish(woodSteelMat,{
+      kind:'plane',panels:[3.75,1.82],repair:[4.6,-7.92,1.75],patchSize:[2.15,1.19],tile:3,center:-7.8,
+    });
     const winGlowMat = new B.StandardMaterial('albatrossWindowGlowMat', scene);
     winGlowMat.emissiveColor = B.Color3.FromHexString('#ffd078');
     winGlowMat.disableLighting = true;

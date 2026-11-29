@@ -2,6 +2,7 @@ import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.
 import { installLiftPropellers } from './liftPropellers.js';
 import { mountServiceEnsign } from './serviceEnsign.js';
 import { mountShipFlak } from './navalFittings.js';
+import { paintShipSteel } from './serviceFinish.js';
 
 const COASTER_HATCH={min:-3.8,max:3.8,halfWidth:2.6};
 const FORMS={
@@ -27,9 +28,15 @@ export function buildHarbourShips(scene,shadowGenerator){
     material.metallic=metallic;
     return material;
   };
-  const slate=paint('CoasterSlate','#718d9c',.83,.08);
-  const green=paint('TugBottleGreen','#517d65',.85,.08);
-  const oxide=paint('IronOxide','#a25b44',.94,.08);
+  const slate=paintShipSteel(scene,'harbourCoasterSlate','#537d96',{
+    panels:[4.9,1.65],repair:[3.2,.91,3.15],patchSize:[4.1,1.22],tile:3,wear:.96,
+  });
+  const green=paintShipSteel(scene,'harbourTugBottleGreen','#437d5d',{
+    panels:[3.3,1.52],repair:[-4.8,.82,1.6],patchSize:[2.7,1.05],tile:1,wear:1.04,
+  });
+  const oxide=paintShipSteel(scene,'harbourIronOxide','#bb5637',{
+    panels:[3.8,1.15],repair:[5.7,-1.56,2],patchSize:[2.25,.76],tile:0,wear:.82,
+  });
   const enamel=paint('IvoryEnamel','#cec2a5',.84);
   const edge=paint('SootedIron','#2a353c',.89,.12);
   const metal=paint('GalvanizedSteel','#77878a',.78,.25);
@@ -42,12 +49,7 @@ export function buildHarbourShips(scene,shadowGenerator){
   const lampStarboard=paint('StarboardGlass','#459479',.52);
   lampPort.emissiveColor.set(.3,.05,.015);
   lampStarboard.emissiveColor.set(.04,.16,.097);
-  const cruiser=scene.getMaterialByName('cfCruiserHullMat');
   const cruiserDeck=scene.getMaterialByName('cfCruiserDeckSteelMat');
-  for(const mat of [slate,green,oxide]){
-    mat.albedoTexture=cruiser?.albedoTexture;
-    mat.bumpTexture=cruiser?.bumpTexture;
-  }
   for(const mat of [deck,hatch]){
     mat.albedoTexture=cruiserDeck?.albedoTexture;
     mat.bumpTexture=cruiserDeck?.bumpTexture;
@@ -241,9 +243,13 @@ export function buildHarbourShips(scene,shadowGenerator){
 /** Steel harbour launch carried at the east mill's loading stage. */
 export function buildGrainTender(scene,materials){
   const B=BABYLON,root=new B.TransformNode('eastGrainTender',scene);
-  const hull=scene.getMaterialByName('harbourCoasterSlate')||scene.getMaterialByName('cfCruiserHullMat');
+  const hull=paintShipSteel(scene,'grainTenderOchre','#826159',{
+    panels:[2.6,.81],repair:[-3.05,.63,.85],patchSize:[1.5,.68],tile:3,wear:.97,
+  });
   const deck=scene.getMaterialByName('cfCruiserDeckSteelMat');
-  const oxide=scene.getMaterialByName('cfCruiserCrimsonMat');
+  const oxide=paintShipSteel(scene,'grainTenderOxide','#ac543e',{
+    panels:[2.4,.76],repair:[2.4,-.58,1],patchSize:[1.25,.4],tile:0,wear:.78,
+  });
   const stations=[
     [-7.9,.05,1.55,-.7],[-7.1,.59,1.49,-.99],[-5.7,1.24,1.33,-1.31],
     [-3.7,1.78,1.16,-1.43],[-.2,1.88,1.06,-1.43],[3.5,1.82,1.06,-1.24],

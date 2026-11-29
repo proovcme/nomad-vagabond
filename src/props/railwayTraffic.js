@@ -2,11 +2,11 @@ import { makeSolid } from '../collisions.js?v=mission1';
 
 // Each train shuttles between two termini. The clock describes a full round trip,
 // including dwell and cosine acceleration, so a suspended tab resumes consistently.
-export function trainPosition(time, phase) {
-  const dwell=5, run=30, half=run+dwell;
+export function trainPosition(time, phase, {start=27,distance=105,run=30}={}) {
+  const dwell=5, half=run+dwell;
   const t=(time+phase)%(2*half), u=Math.max(0,((t%half)-dwell)/run);
-  const distance=(1-Math.cos(Math.PI*u))*.5;
-  return 27+105*(t<half?distance:1-distance);
+  const progress=(1-Math.cos(Math.PI*u))*.5;
+  return start+distance*(t<half?progress:1-progress);
 }
 
 export function propellerTrainHeading(time,phase){
@@ -16,11 +16,11 @@ export function propellerTrainHeading(time,phase){
   return t<35?Math.PI-turn:turn;
 }
 
-export function buildRailService(scene,origin,heading,scale,steam,inspection=false){
+export function buildRailService(scene,origin,heading,scale,steam,inspection=false,route=null){
   const B=BABYLON;
-  const line=new B.TransformNode(inspection?'signalInspectionLine':steam?'valleyGoodsLine':'ridgePassengerLine',scene);
+  const line=new B.TransformNode(route?.name ?? (inspection?'signalInspectionLine':steam?'valleyGoodsLine':'ridgePassengerLine'),scene);
   line.position.copyFrom(origin);line.rotation.y=heading;line.scaling.setAll(scale);
-  const vehicle=new B.TransformNode(inspection?'signalInspectorRailcar':steam?'valleyTankEngine':'ridgeRailcar',scene);
+  const vehicle=new B.TransformNode(route ? route.name+'Train' : inspection?'signalInspectorRailcar':steam?'valleyTankEngine':'ridgeRailcar',scene);
   vehicle.parent=line;vehicle.position.y=1.02; // bridge rail head above valley datum
   const metal='#293331',steel='#9a9e93',cream='#e5d0a8',glass='#28434b',gold='#c39a5c';
   const material=scene.getMaterialByName('railwayEnamel')||new B.PBRMaterial('railwayEnamel',scene);
@@ -51,7 +51,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     for(let x=start+.48;x<end-.25;x+=1.18)box('#5c4840',x,.76,0,.40,.14,2.92);
     for(const z of [-1,1])box(steel,mid,.92,z,len,.20,.16);
   }
-  const stations=[[0,36,inspection?27:17],[111,145,inspection?132:125]];
+  const stations=route?[]:[[0,36,inspection?27:17],[111,145,inspection?132:125]];
   const turntables=[];
   for(const [start,end,stop] of stations){
     for(const [a,b] of inspection?[[start,stop-8.15],[stop+8.15,end]]:[[start,end]]){
@@ -65,7 +65,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     for(const dx of [-6,0,6])box(metal,stop+dx,3.15,-4.6-setBack,.19,3.4,.19);
     box('#354f55',stop,4.92,-4.25-setBack,16,.25,2.45).rotation.x=.08;
   }
-  makeSolid(batch('branchLineApproaches',line));
+  if(parts.length)makeSolid(batch('branchLineApproaches',line));
   if(inspection)for(const [, ,stop] of stations){
     const table=new B.TransformNode('schienenzeppelinTurntable',scene);
     table.parent=line;table.position.x=stop;
@@ -280,10 +280,12 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     plume.colorDead=new B.Color4(.75,.73,.68,0);plume.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;
     plume.start();
   }
-  const phase=inspection?32:steam?19:43;
+  const phase=route?.phase ?? (inspection?32:steam?19:43);
+  if(route)vehicle.rotation.z=Math.atan(route.grade);
   let priorTime=0;
   function update(time){
-    const x=trainPosition(time,phase);vehicle.position.x=x;
+    const x=trainPosition(time,phase,route??undefined);vehicle.position.x=x;
+    if(route)vehicle.position.y=1.02+x*route.grade;
     if(rods){rods.position.x=.28*Math.sin(x/.79);rods.position.y=.28*Math.cos(x/.79);}
     if(airscrew){
       const t=(time+phase)%70;

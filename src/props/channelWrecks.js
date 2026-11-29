@@ -1,6 +1,7 @@
 import { createLoftedHull } from './flightDeckCruiser.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { cliffMaterial, fractureGeometry } from './railViaduct.js';
+import { applyServiceFinish } from './serviceFinish.js';
 
 function buildWreck(scene,name,materials,stern=false){
   const B=BABYLON;
@@ -54,7 +55,10 @@ export function placeChannelWrecks(world){
     material.roughness=.91;material.metallic=.11;material.backFaceCulling=false;
     return material;
   };
-  const hull=paint('channelWreckIron','#a0bac6'),crimson=paint('channelWreckOxide','#c98057'),deckSteel=paint('channelWreckDeck','#858375');
+  const hull=paint('channelWreckIron','#91a6b5'),crimson=paint('channelWreckOxide','#b96d48'),deckSteel=paint('channelWreckDeck','#858375');
+  for(const material of [hull,crimson]) {
+    applyServiceFinish(material,{panels:[4.35,1.35],repair:[-.3,2.1,3.8],patchSize:[3.7,1.4],tile:1,wear:1.21});
+  }
   const frame=paint('channelWreckFrame','#b7815d');
   frame.albedoTexture=null;frame.emissiveColor.set(.025,.012,.006);
   const materials={hull,crimson,white:deckSteel,deckSteel,frame};

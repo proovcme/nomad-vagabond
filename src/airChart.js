@@ -89,6 +89,14 @@ export function drawAirChart(canvas,world,ship,base){
     }
     label(x,y,island.name,ink);
   }
+  const railways=world.channel?.railways||[];
+  const railwayInk='#725232';
+  for(const railway of railways){
+    const ends=railway.stations.map(p=>point(p.x,p.z));
+    stroke(ends,'#f4ead0',3.7);
+    c.setLineDash([2,1.5]);stroke(ends,railwayInk,1.9);c.setLineDash([]);
+    for(const [x,y] of ends){c.fillStyle=railwayInk;c.fillRect(x-1.9,y-1.9,3.8,3.8);}
+  }
   if(world.airLine){
     const ports=world.airLine.fields.ports.map(p=>point(p.x,p.z));
     c.setLineDash([7,4]);stroke(ports,red,1.7);c.setLineDash([]);
@@ -133,5 +141,9 @@ export function drawAirChart(canvas,world,ship,base){
   c.fillStyle=ink;c.fillText('0',20,h-13);c.fillText(metres+' м',22+4*quarter-9,h-13);
   if(world.airLine){c.setLineDash([6,3]);stroke([[w-169,h-24],[w-142,h-24]],red,1.6);c.setLineDash([]);c.fillStyle=ink;
     c.fillText(`Рейс ${FAIRWAY.service.number} «${FAIRWAY.service.callsign}»`,w-136,h-20);}
+  if(railways.length){
+    c.setLineDash([2,1.5]);stroke([[w-169,h-41],[w-142,h-41]],railwayInk,1.9);c.setLineDash([]);
+    c.fillStyle=ink;c.fillText('Железная дорога',w-136,h-37);
+  }
   c.setTransform(1,0,0,1,0,0);
 }

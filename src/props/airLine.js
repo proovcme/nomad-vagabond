@@ -7,6 +7,7 @@ import { makeSolid } from '../collisions.js?v=mission1';
 import { installThrustPropellers } from './liftPropellers.js';
 import {buildExperimentalAircraft,updateExperimentalAircraft} from './experimentalAircraft.js';
 import {orbitRoute,shuttleRoutes} from '../flightRoutes.js';
+import {applyServiceFinish} from './serviceFinish.js';
 // Civil traffic uses -Z as its nose, matching the playable aircraft.
 export class AirLine {
   constructor(scene, industrial, forest, shadowGenerator) {
@@ -22,7 +23,7 @@ export class AirLine {
     paint('glass','#355660',.19); paint('alloy','#adb09f',.42); paint('ochre','#c9964f');
     materials.get('blue').roughness=.89;
     materials.get('blue').specularIntensity=.48;
-    for(const name of ['express','feeder','envelope']){
+    for(const name of ['feeder','envelope']){
       paint(name,'#ffffff',name==='envelope'?.05:.19);
       const texture=new B.Texture('./assets/textures/nomad/airline-'+name+'.webp',scene,false,false);
       materials.get(name).albedoTexture=texture;
@@ -32,6 +33,15 @@ export class AirLine {
     paint('cowling','#514e47',.33);
     paint('tyre','#272f33');
     paint('windowFrame','#a29470',.17);
+    applyServiceFinish(materials.get('duralumin'),{
+      kind:'plane',panels:[2.36,1.92],repair:[3.2,-.20,.90],patchSize:[1.62,.89],tile:3,metal:.53,wear:.85,
+    });
+    applyServiceFinish(materials.get('feeder'),{
+      kind:'plane',panels:[1.85,1.33],repair:[1.18,-.18,.54],patchSize:[1.24,.74],tile:3,wear:.87,
+    });
+    applyServiceFinish(materials.get('envelope'),{
+      kind:'cloth',panels:[9.8,2.7],repair:[40,1.9,4.4],patchSize:[5.15,3.6],tile:2,wear:.58,wing:20,
+    });
     this.ledger=new PortLedger();
     this.harbourShips=buildHarbourShips(scene,shadowGenerator);
     this.fields=buildAirfields(scene,[industrial,forest],materials);
@@ -180,7 +190,7 @@ export class AirLine {
         airscrew.parent=hub;airscrew.material=materials.get(express?'cowling':'alloy');hubs.push(hub);
       }
       if(!express)box('cowling',.355,-.115,2.525,.035,.69,1.02);
-      finish(root,['express','feeder','duralumin','red']);
+      finish(root,['feeder','duralumin','red']);
       let baggageDoor=null;
       if(!express){
         baggageDoor=new B.TransformNode('passengerFeederBaggageDoor',scene);

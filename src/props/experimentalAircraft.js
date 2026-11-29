@@ -1,4 +1,5 @@
 import {makeSolid} from '../collisions.js?v=mission1';
+import {applyServiceFinish} from './serviceFinish.js';
 
 function airframe(scene,name,palette){
   const B=BABYLON,root=new B.TransformNode(name,scene),parts=new Map();
@@ -9,6 +10,15 @@ function airframe(scene,name,palette){
       mat.albedoColor=B.Color3.FromHexString(hex).toLinearSpace();
       mat.roughness=key==='gaugeGlass'?.36:key==='bareDuralumin'?.62:.79;
       mat.metallic=key==='bareDuralumin'?.30:.06;
+      if (key==='bareDuralumin') applyServiceFinish(mat,{
+        kind:'plane',panels:[2.67,2.14],repair:[2.8,-.58,1.95],patchSize:[3.9,1.55],tile:3,metal:.47,
+      });
+      if (key==='blueEnamel') applyServiceFinish(mat,{
+        kind:'plane',panels:[1.26,.93],repair:[.44,-.04,.32],patchSize:[.76,.48],tile:0,wear:.88,
+      });
+      if (key==='yellowFabric') applyServiceFinish(mat,{
+        kind:'cloth',panels:[1.51,1.3],repair:[.38,-.18,1.48],patchSize:[.58,.47],tile:2,wear:.41,
+      });
     }
     return [key,mat];
   }));

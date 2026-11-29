@@ -1,5 +1,6 @@
 import { AircraftStores } from './weapons/aircraftStores.js';
 import { fieldRepairTexture } from './props/repairTexture.js';
+import { finishNavalAircraft } from './props/serviceFinish.js';
 import { fitInterbellumAircraft } from './props/interbellumAircraft.js?v=mission1';
 import { leadPoint } from './combatAim.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
@@ -119,9 +120,9 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         vec3 cowlingTone;
         if (aircraftLiveryParams.x < 0.5) {
           // CARGO ('cargo' — TaleSpin Sea Duck: weathered sand-ochre hull, deep maroon trim, dark anti-glare nose)
-          bodyTone = vec3(0.83, 0.59, 0.28);
-          trimTone = vec3(0.49, 0.12, 0.14);
-          cowlingTone = vec3(0.24, 0.27, 0.26);
+          bodyTone = vec3(0.88, 0.60, 0.24);
+          trimTone = vec3(0.57, 0.17, 0.13);
+          cowlingTone = vec3(0.26, 0.29, 0.30);
         } else if (aircraftLiveryParams.x < 1.5) {
           // FIGHTER ('fighter' — Porco Rosso Savoia/Curtiss: weathered Adriatic crimson-terracotta, warm cream band, charcoal nose)
           bodyTone = vec3(0.93, 0.27, 0.13);
@@ -129,14 +130,14 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           cowlingTone = vec3(0.21, 0.24, 0.26);
         } else if (aircraftLiveryParams.x < 2.5) {
           // ATTACKER ('attacker' — Project Nomads gunship: utilitarian olive-drab, tactical ochre band, gunmetal armor)
-          bodyTone = vec3(0.31, 0.46, 0.29);
-          trimTone = vec3(0.83, 0.63, 0.31);
-          cowlingTone = vec3(0.23, 0.26, 0.28);
+          bodyTone = vec3(0.33, 0.51, 0.32);
+          trimTone = vec3(0.88, 0.65, 0.29);
+          cowlingTone = vec3(0.22, 0.28, 0.30);
         } else {
           // BOMBER ('bomber' — Expedition khaki-bronze, deep naval slate band, soot-bronze nacelles)
-          bodyTone = vec3(0.51, 0.58, 0.61);
-          trimTone = vec3(0.19, 0.29, 0.39);
-          cowlingTone = vec3(0.23, 0.22, 0.21);
+          bodyTone = vec3(0.37, 0.52, 0.66);
+          trimTone = vec3(0.76, 0.72, 0.57);
+          cowlingTone = vec3(0.24, 0.26, 0.27);
         }
 
         vec3 targetLinear;
@@ -165,6 +166,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
 
         vec3 p = aviationPoint;
         vec3 n = normalize(aviationNormal);
+        bool pursuit = aircraftLiveryParams.x>.5 && aircraftLiveryParams.x<1.5;
         // Sheet laps wrap around the fuselage. Wing bays run outboard along the spars.
         vec2 barrel = vec2(p.z * .67, atan(p.y-1.82, p.x) * .477465);
         vec2 skinUV = abs(p.x)>1.42 ? p.xz*vec2(.56,.64) : barrel;
@@ -221,7 +223,6 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         // Fictional squadron roundel, sized in metres on both wings.
         float roundel = length(vec2(abs(p.x) - wingMark, p.z + 0.88));
         float wing = smoothstep(0.60, 0.84, abs(n.y)) * step(0.7, p.y);
-        bool pursuit = aircraftLiveryParams.x>.5 && aircraftLiveryParams.x<1.5;
         if(pursuit)roundel*=1.68;
         float mark = (1.0 - smoothstep(0.54, 0.58, roundel)) * wing;
         vec3 ring = mix(vec3(0.10, 0.19, 0.24), vec3(0.79, 0.71, 0.51), 1.0 - smoothstep(0.42, 0.45, roundel));
@@ -269,6 +270,16 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           stripe=max(stripe,.84*(1.-smoothstep(.009,.021,abs(p.y-stripeHeight+.094))));
           surfaceAlbedo=mix(surfaceAlbedo,toLinearSpace(vec3(.98,.86,.62))*clamp(panelDetail,.78,1.05),side*stripe*lengthMask);
         }
+        if (!pursuit) {
+          // A polished access panel crosses the side of the cowling. The
+          // painted wing and oil-stained aft panels keep their softer sheen.
+          float band = smoothstep(.56,.84,abs(n.x))*(1.-smoothstep(.90,1.34,abs(p.x)))
+            *smoothstep(1.43,1.64,p.y)*(1.-smoothstep(2.07,2.24,p.y));
+          float access = smoothstep(outlet-.36,outlet-.22,p.z)*(1.-smoothstep(outlet+.19,outlet+.34,p.z));
+          vec3 alloy = toLinearSpace(vec3(.73,.70,.60))*clamp(finish*panelDetail,.58,1.25);
+          surfaceAlbedo=mix(surfaceAlbedo,alloy,band*access*(1.-oil)*.91);
+          aviationWear=max(aviationWear,band*access*.76);
+        }
         #endif
       `,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: `
@@ -307,6 +318,10 @@ export function configureImportedAircraftMaterial(material, engine, variant = 'c
   if (/glow|emissive/i.test(material.name)) {
     material.emissiveColor = c3('#ffb84d');
     material.emissiveIntensity = 2.4;
+    return true;
+  }
+  if (material.name.includes('Marine dope and linen')) {
+    finishNavalAircraft(material, variant);
     return true;
   }
   if (!/atlas|armor/i.test(material.name)) return false;

@@ -1,3 +1,5 @@
+import {finishNavalAircraft} from './serviceFinish.js';
+
 /** Weathered timber over steel beams. UV2 uses the same metre scale as the cruiser plating. */
 export function fleetDeckMaterial(scene){
   const B=BABYLON;
@@ -21,6 +23,9 @@ export async function parkCarrierAircraft(root){
   try{
     const container=await B.SceneLoader.LoadAssetContainerAsync('./assets/aircraft/','fleet_biplane.glb',scene);
     if(root.isDisposed()){container.dispose();return;}
+    for(const material of container.materials){
+      if(material.name.includes('Marine dope and linen'))finishNavalAircraft(material,'torpedo');
+    }
     const staged=[];
     for(const [i,[x,z]] of [[48,8.3],[61,9.45],[73,6.72]].entries()){
       const bay=new B.TransformNode('carrierAircraftBay_'+i,scene);

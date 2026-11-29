@@ -40,9 +40,11 @@
 
 Книга открывается из главного меню и из паузы. Общий поиск охватывает историю эпохи и мир «Бродяги». В разделах «Авиация» и «Корабли» можно рассмотреть историческую технику и открыть иллюстрацию в полном размере. Из статьи о Tribal можно перейти к игровому эсминцу и вернуться к архивному чертежу. Параметр `?card=название` открывает конкретную статью. Исторические рабочие заметки доступны в мастерской. [Читать атлас](https://locia.work/nomad/src/content/atlas.html)
 
+Статьи о Данциге, Монтрё, таможне и стройке плотины Гувера опираются на книгу Громского и Чаусова и первичные документы. В статье об авиапочте есть снимок погрузки в Junkers-Larsen. Раздел «В мире „Бродяги“» связывает исторический сюжет с правилами рейсов, станциями и досмотром в игре. [Каталог новых статей](src/content/interbellumTransport.js)
+
 Чтобы добавить карточку:
 
-1. Добавьте статью в [каталог](src/content/references.js) по образцу соседней записи. Укажите категорию, название, дату, текст, рабочую заметку, источник, ссылку и сведения о правах.
+1. Добавьте статью в [каталог](src/content/references.js) по образцу соседней записи. Укажите категорию, название, дату, текст, рабочую заметку или связь с игрой, источник, ссылку и сведения о правах.
 2. Поместите изображения в [папку иллюстраций](assets/encyclopedia/). Для серии фото и чертежей заполните `gallery`. У каждой иллюстрации есть имя файла, подпись, автор или архив, ссылка на источник и условия использования. Карточка Tribal показывает, как отдельно указать источник статьи и происхождение каждого изображения.
 3. Выполните `npm run workshop:check`. Откройте карточку в [локальном атласе](http://127.0.0.1:5188/src/content/atlas.html) и проверьте подписи и полноразмерные изображения.
 
@@ -129,6 +131,8 @@ Engine and glTF loader are self-hosted, pinned to Babylon.js8.56.2; provenance a
 `node scripts/bake_static_lighting.mjs` traces24 cosine-weighted visibility rays and5 sun-disc rays at sampled vertices. Large walls/decks are subdivided at3m spacing without changing their shape. The offline cache covers27 static terrain/rock/architecture meshes of the shipped seed. PBR reads independent vertex irradiance and visibility attributes; repeated albedo UVs do not carry baked lighting. Moving carrier sunlight and aircraft remain dynamically lit. New procedural seeds compute missing vertex bakes in7ms work slices while loading. The cache is checked against all static occluder geometry before release. This is bounded diffuse occlusion, one-bounce colour transfer and static sun visibility, not full-scene path-traced GI; foliage, moving aircraft and newly constructed objects still rely on live lights/shadows.
 
 Дальние железнодорожные станции и мосты можно осмотреть с камер `?shot=arch_viaduct&hud=0` (подвеска к аэростатам) и `?shot=arch_rotorbridge&hud=0` (винтовые гондолы). Камера `?shot=arch_granary&hud=0` обращена к зерновому причалу. Исторические фотографии экспериментальной техники открываются в игровом атласе по запросам Schienenzeppelin, Macon, PCA-2 и Do X.
+
+На Меловой ветке Бичи-Хед — Дандженесс ходит пассажирский состав. В Котантене паровоз перевозит груз между мысом Ла-Аг и Барфлёром. Обе ветки отмечены на карте. Для облёта откройте `?shot=arch_channel_rail&hud=0`, для грузовой линии добавьте `&rail=freight`, для крупного плана поезда — `&detail=1`.
 
 На сигнальной ветке рельсовый цеппелин «Стриж» идёт носом вперёд в обе стороны. Поворотные круги разворачивают его у конечных. Крупный вид вагона и кормового винта открывается через `?shot=arch_signal_rail&hud=0&detail=1`. Автожир «Чибис» и летающую лодку «Океан» можно встретить в свободном полёте и осмотреть через `?shot=arch_autogiro&hud=0` и `?shot=arch_flying_boat&hud=0`.
 
