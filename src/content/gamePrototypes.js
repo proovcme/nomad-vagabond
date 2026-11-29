@@ -256,6 +256,7 @@ const objects = [
       "src/hangar.js",
       "assets/textures/nomad/armored-deck-plates.png",
       "assets/textures/nomad/cruiser-service-wear.webp",
+      "assets/textures/nomad/vagabond-painted-hull.webp",
       "assets/textures/nomad/hangar-bulkhead-normal.webp",
       "assets/textures/nomad/hangar-bulkhead.webp",
       "assets/textures/nomad/service-ensign.webp",

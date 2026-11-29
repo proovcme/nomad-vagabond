@@ -6,6 +6,19 @@
 
 В принятом варианте «Бродяга» выделяется синим бортом и красным поясом на фоне крупных кремовых облаков. Швы, заплаты из разного металла и следы коррозии читаются вблизи и при облёте. У «Осы» красные крылья и капот сочетаются с широкой серебристой обшивкой фюзеляжа. Проверочные ракурсы — крейсер с «Осой» на фоне неба, самолёт в ангаре и борт крейсера вблизи. На Бичи-Хед масштаб утёса задают дома вдоль дороги, нанесённой на сам грунт.
 
+### Рисованная краска на корпусе
+
+На [карте цвета крейсера](../assets/textures/nomad/vagabond-painted-hull.webp) два слоя гуаши, синий для борта и киноварный для пояса у киля. UV идёт от носа к корме и огибает корпус под килем. Мазки следуют за моделью, а отдельная карта износа проявляет стоки и окалину вокруг заплат. Источник краски получен встроенным ImageGen по цветовому ориентиру плаката и приведён к WebP размером 2048 × 1024.
+
+<details>
+<summary>Запрос для ImageGen</summary>
+
+```text
+Use case: stylized-concept. Create a flat bitmap source for a 3D game's hand-painted airship hull texture. Wide landscape image. It contains two clean edge-to-edge horizontal pigment swatches, upper half midnight Prussian blue and faded indigo, lower half red oxide and deep warm vermilion. Keep the divide straight at the exact halfway mark with no gap. Each individual half is a continuous, asymmetrical hand-painted surface of a 1930s aviation travel poster, matte opaque gouache and dry brush, photographed square-on as flat color. Give each swatch long low broad overlapping strokes in the horizontal direction, each with broken feathered edges and occasional sharper overlaps. There should be visible deliberate shifts in value on a macro scale, not a uniform noisy color, like two or three shades laid on with a broad rough brush. The blues include a muted lighter steel-blue in a few strokes and deep marine ink. The reds include places of burnt brick and richer vermilion with a few warmer bands. Keep the midtone palette rich, work with broad full-color pigment and restrained paper tooth. This is a base color texture, with no photographic lighting, perspective, object outlines, vignette, clouds, figures, ships, screws, rivet grids, portholes, text, labels, ship markings, outlines or layout borders. Full bleed pigment to all edges. Fine detail supports the broad brush shapes.
+```
+
+</details>
+
 Военная и гражданская техника различается окраской и материалом ремонта. На эсминце синевато-серая краска, на миноносце зелёно-синяя, на буксире бутылочно-зелёная. Ремонтные листы отличаются по обе стороны борта, а потёки идут вниз от отдельных швов. Металлическую вставку на «Поморнике» и тканевую заплату на «Рыбе-мече» можно сравнить в ангаре и в полёте. Пассажирский экспресс и «Океан» сохраняют открытый дюраль, у дирижаблей видны полотнища и тканевые заплаты. Общий материал использует [лист фактуры обшивки](../assets/textures/nomad/airframe-sheet.webp) и [лист ремонтных вставок](../assets/textures/nomad/field-repairs.webp). Оба созданы для игры и применяются в координатах модели.
 
 Полётная палуба «Бродяги» закрывает ангар броневой сталью. По матовому противоскользящему покрытию нанесены потёртые полосы и номер корабля. Исторический ориентир для самого расположения брони — британский проект *Illustrious*, заложенный в конце 1930-х. У американских авианосцев типа *Essex* броня находилась ниже, а на верхней палубе лежал деревянный настил. [План палубы Illustrious 1936 года](https://www.rmg.co.uk/collections/objects/rmgc-object-58100) · [История проекта Essex от участника проектирования](https://www.usni.org/magazines/proceedings/1986/april-supplement/mess-treasurer-essex-class) · [Схема бронирования Victorious](https://www.history.navy.mil/content/history/nhhc/browse-by-topic/wars-conflicts-and-operations/world-war-ii/1943/beyond-guadalcanal/uss-robin.html)

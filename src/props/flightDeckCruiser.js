@@ -407,39 +407,106 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
 // A non-repeating port/starboard atlas. Red carries oxide, green carries soot
 // and runoff, blue separates fresh repair panels from sun-bleached paint.
 class CruiserServiceWear extends BABYLON.MaterialPluginBase {
-  constructor(material,texture,warmPaint=false) {
-    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false},true);
+  constructor(material,texture,{warmPaint=false,artwork=null,upperArmor=false}={}) {
+    super(material,'CruiserServiceWear',216,{
+      CF_SERVICE_WEAR:false,CF_WARM_PAINT:false,CF_HULL_ARTWORK:false,CF_ARMOR_ARTWORK:false,
+    },true);
     this.texture=texture;
     this.warmPaint=warmPaint;
+    this.artwork=artwork;
+    this.sun=artwork ? material.getScene().getLightByName('archSunLight') : null;
+    this.upperArmor=upperArmor;
+    this.artworkStrength=upperArmor ? .67 : .94;
     this._enable(true);
   }
   prepareDefines(defines,scene,mesh) {
     defines.CF_SERVICE_WEAR=!!mesh?.name.startsWith('cf') && !mesh.name.startsWith('cfTurret');
     defines.CF_WARM_PAINT=defines.CF_SERVICE_WEAR&&this.warmPaint;
+    defines.CF_HULL_ARTWORK=!!this.artwork&&mesh?.name==='cfLoftedMainHull';
+    defines.CF_ARMOR_ARTWORK=!!this.artwork&&this.upperArmor&&defines.CF_SERVICE_WEAR;
   }
-  getSamplers(list) {list.push('cfWearAtlas');}
-  bindForSubMesh(buffer) {buffer.setTexture('cfWearAtlas',this.texture);}
+  getUniforms() {
+    return {ubo:[{name:'cfArtworkParams',size:2,type:'vec2'}],fragment:'uniform vec2 cfArtworkParams;'};
+  }
+  getSamplers(list) {
+    list.push('cfWearAtlas');
+    if(this.artwork)list.push('cfPaintArtwork');
+  }
+  getActiveTextures(list) {
+    list.push(this.texture);
+    if(this.artwork)list.push(this.artwork);
+  }
+  bindForSubMesh(buffer) {
+    buffer.setTexture('cfWearAtlas',this.texture);
+    if(this.artwork){
+      buffer.setTexture('cfPaintArtwork',this.artwork);
+      const daylight=Math.min(1,Math.max(0,((this.sun?.intensity ?? 0)-.65)/2.2));
+      buffer.updateFloat2('cfArtworkParams',this.artwork.isReady() ? this.artworkStrength : 0,daylight);
+    }
+  }
   getCustomCode(type) {
     if(type==='vertex') return {
-      CUSTOM_VERTEX_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint;\n#endif',
-      CUSTOM_VERTEX_MAIN_BEGIN:'#ifdef CF_SERVICE_WEAR\ncfShipPoint=position;\n#endif',
+      CUSTOM_VERTEX_DEFINITIONS:`
+        #ifdef CF_SERVICE_WEAR
+        varying vec3 cfShipPoint;
+        #endif
+        #if (defined(CF_HULL_ARTWORK) || defined(CF_ARMOR_ARTWORK)) && defined(UV1)
+        varying vec2 cfPaintUV;
+        #endif`,
+      CUSTOM_VERTEX_MAIN_BEGIN:`
+        #ifdef CF_SERVICE_WEAR
+        cfShipPoint=position;
+        #endif
+        #if (defined(CF_HULL_ARTWORK) || defined(CF_ARMOR_ARTWORK)) && defined(UV1)
+        cfPaintUV=uv;
+        #endif`,
     };
     if(type!=='fragment')return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint; uniform sampler2D cfWearAtlas; vec3 cfWear;\n#endif',
+      CUSTOM_FRAGMENT_DEFINITIONS:`
+        #ifdef CF_SERVICE_WEAR
+        varying vec3 cfShipPoint;
+        uniform sampler2D cfWearAtlas;
+        vec3 cfWear;
+        #endif
+        #if (defined(CF_HULL_ARTWORK) || defined(CF_ARMOR_ARTWORK)) && defined(UV1)
+        varying vec2 cfPaintUV;
+        uniform sampler2D cfPaintArtwork;
+        #endif`,
       CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
         #ifdef CF_SERVICE_WEAR
+        float paintAmount=0.;
+        #if (defined(CF_HULL_ARTWORK) || defined(CF_ARMOR_ARTWORK)) && defined(UV1)
+        // The hull UV runs bow to stern and wraps from port, under the keel,
+        // up to starboard. The armor uses its existing per-face UV charts.
+        #ifdef CF_HULL_ARTWORK
+        vec2 paintUV=clamp(cfPaintUV/vec2(6.,1.4),0.,1.);
+        #else
+        vec2 paintUV=clamp(cfPaintUV*vec2(.037,.112)+vec2(.55,.35),0.,1.);
+        #endif
+        paintUV=vec2(mix(.005,.995,paintUV.x),mix(.012,.486,paintUV.y));
+        #ifdef CF_WARM_PAINT
+        paintUV.y+=.5;
+        vec3 pigment=pow(texture2D(cfPaintArtwork,paintUV).rgb,vec3(.91))*vec3(1.24,1.16,1.10);
+        float seam=clamp(surfaceAlbedo.r/.49,.70,1.13);
+        #else
+        vec3 pigment=pow(texture2D(cfPaintArtwork,paintUV).rgb,vec3(.86))*vec3(1.31,1.26,1.23);
+        float seam=clamp(surfaceAlbedo.b/.25,.70,1.14);
+        #endif
+        paintAmount=cfArtworkParams.x;
+        surfaceAlbedo=mix(surfaceAlbedo,toLinearSpace(clamp(pigment,0.,1.))*seam,paintAmount);
+        #endif
         vec2 wearUV=vec2((cfShipPoint.x+154.)/240.,1.-clamp((40.-cfShipPoint.y)/56.,.001,.999)*.5-step(0.,cfShipPoint.z)*.5);
         cfWear=texture2D(cfWearAtlas,wearUV).rgb;
         float oxidation=smoothstep(.14,.84,cfWear.r);
         vec3 rust=toLinearSpace(mix(vec3(.35,.17,.09),vec3(.70,.39,.18),cfWear.r));
         #ifdef CF_WARM_PAINT
         surfaceAlbedo=mix(surfaceAlbedo*.88,surfaceAlbedo*1.20+vec3(.015,.014,.011),cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.76);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*mix(.76,.30,paintAmount));
         surfaceAlbedo*=1.-.62*cfWear.g;
         #else
         surfaceAlbedo=mix(surfaceAlbedo*.72,surfaceAlbedo*1.32+vec3(.015,.014,.011),cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.89);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*mix(.89,.32,paintAmount));
         surfaceAlbedo*=1.-.80*cfWear.g;
         #endif
         #endif`,
@@ -447,6 +514,13 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
         #ifdef CF_SERVICE_WEAR
         metallicRoughness.r*=1.-cfWear.r*.92;
         metallicRoughness.g=mix(metallicRoughness.g,.94,clamp(cfWear.r+cfWear.g*.42,0.,1.));
+        #endif`,
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:`
+        #if (defined(CF_HULL_ARTWORK) || defined(CF_ARMOR_ARTWORK)) && defined(UV1) && !defined(UNLIT)
+        // Broad sky bounce keeps the painted steel readable on the shaded side.
+        float paintLight=dot(max(diffuseBase,vec3(0.)),vec3(.23,.67,.10))*vLightingIntensity.x;
+        float shade=1.-smoothstep(.13,.82,paintLight);
+        finalAmbient+=surfaceAlbedo*vec3(.34,.40,.52)*shade*shade*cfArtworkParams.x*cfArtworkParams.y;
         #endif`,
     };
   }
@@ -1245,8 +1319,14 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     wear.gammaSpace=false;
     wear.wrapU=wear.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
     wear.anisotropicFilteringLevel=4;
+    const artwork=new BABYLON.Texture('./assets/textures/nomad/vagabond-painted-hull.webp',scene,false,false,
+      BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+    artwork.wrapU=artwork.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
+    artwork.anisotropicFilteringLevel=4;
     for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
-      new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody);
+      const warmPaint=material===mats.crimson||material===mats.underbody;
+      const upperArmor=material===mats.upperArmor||material===mats.upperDark;
+      new CruiserServiceWear(material,wear,{warmPaint,upperArmor,artwork:material===mats.hull||warmPaint||upperArmor ? artwork : null});
     }
     for (const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody]) {
       applyIllustrativeLighting(material,.88,asteroidBase.group);
