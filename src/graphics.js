@@ -85,18 +85,25 @@ function createPosterFinish(scene, camera, finish) {
       float paper = smoothstep(.46,.88,value) * (1.0-smoothstep(.18,.37,chroma));
       float shade = smoothstep(.02,.15,value) * (1.0-smoothstep(.24,.54,value));
       float halfTone = smoothstep(.08,.23,value) * (1.0-smoothstep(.40,.68,value));
+      float pigment = smoothstep(.075,.34,chroma);
 
       // Work on value and ink separately so sunlit enamel stays red and
       // limestone keeps its half-tones as the highlights approach white.
-      float printValue = value + .74*(smoothstep(.018,.96,value)-value) + .066*sunlight;
-      printValue -= .052*highlightShoulder + .056*halfTone;
-      printValue += .026*vermilion - .101*blue*smoothstep(.27,.68,value);
+      float printValue = value + .78*(smoothstep(.018,.96,value)-value) + .066*sunlight;
+      printValue -= .052*highlightShoulder + .074*halfTone;
+      printValue += .038*vermilion - .115*blue*smoothstep(.27,.68,value);
       printValue = clamp(printValue,0.0,1.0);
+      // Lift lit planes into the available highlight range. Rich inks leave
+      // some of that range for their strongest channel, and cool cloud shade
+      // stays distinct from the sunlit cream.
+      float coolShade = smoothstep(.006,.12,rgb.b-rgb.r)*(1.0-smoothstep(.69,.88,value));
+      float lightLift = (.38-.15*pigment)*(1.0-.72*coolShade);
+      printValue += lightLift*smoothstep(.43,.70,printValue)*(1.0-printValue);
       vec3 ink = rgb - vec3(value);
-      ink += vec3(-.024,.004,.029)*shade*(1.0-vermilion);
-      ink += vec3(.024,.004,-.032)*paper;
-      ink += vec3(.053,-.012,-.025)*vermilion;
-      float coverage = 1.04 + .32*smoothstep(.075,.32,chroma)*smoothstep(.08,.33,value);
+      ink += vec3(-.028,.006,.038)*shade*(1.0-vermilion);
+      ink += vec3(.027,.007,-.034)*paper;
+      ink += vec3(.064,-.013,-.027)*vermilion;
+      float coverage = 1.04 + .48*pigment*smoothstep(.08,.33,value);
       float inkLight = max(.001,max(max(ink.r,ink.g),ink.b));
       float inkDark = max(.001,-min(min(ink.r,ink.g),ink.b));
       coverage = min(coverage,min((1.0-printValue)/inkLight,printValue/inkDark));
@@ -107,10 +114,10 @@ function createPosterFinish(scene, camera, finish) {
         // Irregular paper pores and finer pigment specks, held in display space.
         vec2 paperPoint = gl_FragCoord.xy / grainPitch;
         vec2 pigmentCell = floor(paperPoint);
-        float pigment = inkGrain(pigmentCell) - inkGrain(pigmentCell + vec2(93.0, 21.0));
+        float speckle = inkGrain(pigmentCell) - inkGrain(pigmentCell + vec2(93.0, 21.0));
         float tooth = paperTooth(paperPoint / vec2(3.3, 2.7)) - .5;
         float safeRange = smoothstep(.025, .21, value) * (1.0 - .67*smoothstep(.77, 1.0, value));
-        float textureInk = (pigment*.50 + tooth*.76) * grainAmount * safeRange;
+        float textureInk = (speckle*.50 + tooth*.76) * grainAmount * safeRange;
         finish += textureInk * vec3(1.03, .98, .89);
       }
       gl_FragColor = vec4(clamp(finish, 0.0, 1.0), source.a);
