@@ -13,6 +13,7 @@ function buildVehicle(parent,name,kind,color){
     paint.roughness=.84;
     paint.metallic=.10;
     paint.environmentIntensity=.76;
+    paint.specularIntensity=.64;
   }
   let glass=scene.getMaterialByName('airfieldVehicleGlass');
   if(!glass){
@@ -24,9 +25,13 @@ function buildVehicle(parent,name,kind,color){
   const pieces=new Map();
   function slot(node,mesh,ink,x,y,z){
     const rgb=B.Color3.FromHexString(ink).toLinearSpace();
-    const values=new Float32Array(mesh.getTotalVertices()*4);
-    for(let i=0;i<values.length;i+=4){
-      values[i]=rgb.r;values[i+1]=rgb.g;values[i+2]=rgb.b;values[i+3]=1;
+    const count=mesh.getTotalVertices(),values=new Float32Array(count*4);
+    const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    const normals=mesh.getVerticesData(B.VertexBuffer.NormalKind);
+    for(let i=0;i<count;i++){
+      // The bonnet is exposed to sun and wash. The lower skirt retains darker paint.
+      const wear=ink===color ? .90+.13*Math.max(0,normals[i*3+1])+.05*Math.cos(3.2*(positions[i*3+2]+z)) : 1;
+      values[i*4]=rgb.r*wear;values[i*4+1]=rgb.g*wear;values[i*4+2]=rgb.b*wear;values[i*4+3]=1;
     }
     mesh.setVerticesData('color',values);mesh.position.set(x,y,z);
     if(!pieces.has(node))pieces.set(node,[]);
@@ -156,6 +161,17 @@ function buildVehicle(parent,name,kind,color){
   }
   const nz=truck?2.374:1.676;
   const yh=truck?1.102:.846;
+  // Pressed cooling slots follow the taper of the bonnet panels.
+  for (const side of [-1,1]) {
+    for(let i=0;i<5;i++){
+      const z=(truck?1.02:.63)+.102*i;
+      const x=side*(truck?.572-.003*i:.402-.008*i);
+      const vent=box(iron,x,truck?.993:.824,z,.028,truck?.24:.14,.049);
+      vent.rotation.x=-.13;
+    }
+    const latch=box(brass,side*(truck?.563:.396),truck?1.28:.949,truck?.93:.31,.052,.078,.118);
+    latch.rotation.z=side*.13;
+  }
   box(alloy,0,yh,nz,truck?.79:.55,truck?.48:.36,.049);
   for(let i=-5;i<=5;i++)box(iron,i*(truck?.065:.045),yh,nz+.030,.020,truck?.40:.28,.024);
   for(const [node,meshes] of pieces){

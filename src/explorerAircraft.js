@@ -184,13 +184,16 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         float upturn = smoothstep(-.33,.78,n.y);
         float finish = .50+.80*sheet.b+.18*upturn+.075*ribs*linen;
         surfaceAlbedo *= mix(1.,finish,skin);
+        // The undersides retain the cool, broad ink mass of the aircraft silhouette.
+        float lowerReturn = (1.-smoothstep(-.84,-.26,n.y))*skin;
+        surfaceAlbedo *= mix(vec3(1.),vec3(.71,.83,1.),lowerReturn*.72);
         // A dark anti-glare panel runs ahead of the pilot on the red pursuit aircraft.
         if (aircraftLiveryParams.x>.5 && aircraftLiveryParams.x<1.5) {
           float noseDeck = smoothstep(-2.2,-1.95,p.z)*(1.-smoothstep(-1.04,-.94,p.z))
             * (1.-smoothstep(.34,.39,abs(p.x))) * smoothstep(.45,.72,n.y);
           surfaceAlbedo=mix(surfaceAlbedo,vec3(.041,.061,.064)*finish,noseDeck);
         }
-        surfaceAlbedo = mix(surfaceAlbedo,vec3(.31,.33,.32),chip*.77);
+        surfaceAlbedo = mix(surfaceAlbedo,vec3(.31,.33,.32),chip*.63);
         aviationWear = max(aviationWear,chip);
         aviationRelief += skin*((sheet.r-.5)*1.15 + linen*ribs*.49);
         // Four fuselage-side paint zones in the original glTF model coordinates.
@@ -290,14 +293,14 @@ export function configureImportedAircraftMaterial(material, engine, variant = 'c
   if (/glass|canopy|window/i.test(material.name)) {
     material.albedoColor.set(0.18, 0.28, 0.36);
     material.metallic = 0;
-    material.roughness = 0.08;
-    material.environmentIntensity = 1.45;
-    material.specularIntensity = 1.45;
+    material.roughness = 0.16;
+    material.environmentIntensity = 1.28;
+    material.specularIntensity = 1.18;
     material.alpha = Math.min(material.alpha || 0.48, 0.52);
     if (material.clearCoat) {
       material.clearCoat.isEnabled = true;
-      material.clearCoat.intensity = 0.65;
-      material.clearCoat.roughness = 0.06;
+      material.clearCoat.intensity = 0.54;
+      material.clearCoat.roughness = 0.11;
     }
     return true;
   }
@@ -311,7 +314,7 @@ export function configureImportedAircraftMaterial(material, engine, variant = 'c
   material.metallic = 1;
   material.roughness = 1;
   material.environmentIntensity = .88;
-  material.specularIntensity = .82;
+  material.specularIntensity = .72;
   if (material.clearCoat) {
     material.clearCoat.isEnabled = false;
   }

@@ -137,8 +137,7 @@ assert(exitSign.getAbsolutePosition().z-base.group.position.z>-9.0,'deck arrow s
 const hangarChecks={rearWallLocalX:rear.getBoundingInfo().boundingBox.maximumWorld.x-base.group.position.x,rearMaterial:rear.material.name,deckSignNonBlocking:!exitSign.checkCollisions,deckSignLateralZ:exitSign.getAbsolutePosition().z-base.group.position.z};
 const cruiserArmor=scene.meshes.filter(mesh=>mesh.material?.metadata?.armorUV);
 assert.ok(cruiserArmor.length>=6,'Cruiser is missing its unwrapped armor');
-let cruiserArmorEdges=0;
-for (const mesh of cruiserArmor) {
+function checkMetricUV(mesh, metresPerTile) {
   const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
   const uv=mesh.getVerticesData(B.VertexBuffer.UVKind);
   const indices=mesh.getIndices();
@@ -146,11 +145,18 @@ for (const mesh of cruiserArmor) {
   for(let i=0;i<indices.length;i+=3)for(let edge=0;edge<3;edge++){
     const a=indices[i+edge],b=indices[i+(edge+1)%3];
     const model=B.Vector3.Distance(B.Vector3.FromArray(positions,a*3),B.Vector3.FromArray(positions,b*3));
-    const unwrapped=Math.hypot(uv[a*2]-uv[b*2],uv[a*2+1]-uv[b*2+1])*7.8;
+    const unwrapped=Math.hypot(uv[a*2]-uv[b*2],uv[a*2+1]-uv[b*2+1])*metresPerTile;
     assert.ok(Number.isFinite(unwrapped)&&Math.abs(model-unwrapped)<.001,mesh.name+' has a stretched UV edge');
-    cruiserArmorEdges++;
   }
+  return indices.length;
 }
+const cruiserArmorEdges=cruiserArmor.reduce((sum,mesh)=>sum+checkMetricUV(mesh,7.8),0);
+const apronNames=['westAirfield_concrete','eastAirfield_concrete','eastFlourQuay_quayPaving','westEngineeringQuay_quayPaving'];
+const apronEdges=apronNames.reduce((sum,name)=>{
+  const mesh=scene.getMeshByName(name);
+  assert.ok(mesh,'Missing paving for '+name);
+  return sum+checkMetricUV(mesh,4.8);
+},0);
 const started=performance.now(),collected=collect(scene),findings=checkSurfaceGroups(collected.groups);
 const report={date:new Date().toISOString(),seed:'AETHER-742',scope:'Opaque visible axis-aligned static world faces, with matching authored normal orientation; excludes GLB art skipped by NullEngine. Run repair_building_surfaces.py separately for intra-GLB coplanar triangles.',thresholds:{maximumHeightSeparationMetres:HEIGHT_EPS,minimumOverlapSquareMetres:AREA_EPS,triangleFlatnessMetres:FLAT_EPS},allowlist:[],hangarChecks,meshCount:scene.meshes.length,surfaceGroups:collected.groups.length,testedTriangles:collected.testedTriangles,skipped:collected.skipped,selfTest:selfTestEvidence,elapsedMs:Math.round(performance.now()-started),findings,status:findings.length?'fail':'pass'};
 const reportIndex=process.argv.indexOf('--report'),output=path.resolve(reportIndex>=0?process.argv[reportIndex+1]:'artifacts/deploy-20261114/surface-validation.json');
@@ -173,6 +179,7 @@ if(process.argv.includes('--with-glb')){
 }
 report.status=findings.length||glbFailure?'fail':'pass';
 report.cruiserArmorUV={meshCount:cruiserArmor.length,checkedEdges:cruiserArmorEdges};
+report.airfieldApronUV={meshCount:apronNames.length,checkedEdges:apronEdges};
 fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');
 console.log(`${findings.length?'FAIL':'PASS'} ${collected.testedTriangles} axis-aligned triangles, ${collected.groups.length} surfaces, ${findings.length} overlapping pairs`);
 for(const f of findings.slice(0,30))console.log(`${f.severity} ${f.meshes.join(' / ')} area=${f.areaSquareMetres}m2 gap=${f.heightSeparationMetres}m axis=${f.normalAxis}${f.normalSign>0?'+':'-'} coordinate=${f.worldCoordinate}`);

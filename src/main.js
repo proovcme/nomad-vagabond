@@ -252,7 +252,7 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
     }
   }
 
-  ship = new ExplorerAircraft(scene, camera, audio, ({arch_poster:'fighter',arch_swordfish:'torpedo',arch_skua:'diver'})[shotMode] || 'cargo', { loadVisual: !menuPreview });
+  ship = new ExplorerAircraft(scene, camera, audio, ({arch_poster:'fighter',arch_city:'fighter',arch_swordfish:'torpedo',arch_skua:'diver'})[shotMode] || 'cargo', { loadVisual: !menuPreview });
   smoke = new SmokeTrail(scene, ship);
   ship.dockOnAsteroid(asteroidBase);
 
@@ -619,6 +619,21 @@ if (shotMode && worldMode === 'sky') {
       .addInPlace(right.scale(7.4)).y -= 5.6;
     ship.group.rotationQuaternion = aircraftHeading(forward.scale(1.95).subtract(right).normalize())
       .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .32));
+  } else if (shotMode === 'arch_city') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const B=BABYLON, city=world.satelliteNodes.get('sky_sat_2').node;
+    const matrix=city.computeWorldMatrix(true);
+    const fromLocal=(x,y,z)=>B.Vector3.TransformCoordinates(new B.Vector3(x,y,z),matrix);
+    camera.position.copyFrom(fromLocal(46,25,87));
+    const target=fromLocal(-1,11,0);
+    camera.setTarget(target);camera.fov=.85;
+    const forward=target.subtract(camera.position).normalize();
+    const right=B.Vector3.Cross(forward,B.Axis.Y).normalize();
+    ship.undockFromAsteroid({force:true});
+    ship.group.position.copyFrom(camera.position).addInPlace(forward.scale(24)).addInPlace(right.scale(9.2));
+    ship.group.position.y-=5.1;
+    ship.group.rotationQuaternion=aircraftHeading(forward.scale(1.6).subtract(right.scale(.59)).normalize())
+      .multiply(B.Quaternion.RotationAxis(B.Axis.Z,.28));
   } else if (shotMode === 'arch_vagabond' || shotMode === 'arch_wear') {
     player.boardShip();
     controlMode = 'aircraft';

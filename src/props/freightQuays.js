@@ -2,18 +2,57 @@
 const BERTH_X=-56, QUAY_X=-39, LEG=90, DWELL=22;
 const smooth=t=>t*t*(3-2*t);
 
+export function paintTerminalConcrete(scene) {
+  const B=BABYLON, side=512;
+  const texture=new B.DynamicTexture('terminalJointedPaving',side,scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+  const ctx=texture.getContext();
+  let seed=536;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const values=['#9b9587','#aaa291','#a49b8b','#a29b90'];
+  ctx.fillStyle='#5e5c56';ctx.fillRect(0,0,side,side);
+  for(let i=0;i<4;i++){
+    const x=i%2*256,y=Math.floor(i/2)*256;
+    ctx.fillStyle=values[i];ctx.fillRect(x+2,y+2,252,252);
+    ctx.fillStyle='rgba(244,225,192,.27)';
+    ctx.fillRect(x+2,y+2,252,2);ctx.fillRect(x+2,y+2,2,252);
+  }
+  for(let i=0;i<480;i++){
+    const x=rand()*side,y=rand()*side,r=7+rand()*29;
+    const ink=ctx.createRadialGradient(x,y,1,x,y,r);
+    ink.addColorStop(0,i%3===0?'rgba(233,217,187,.09)':'rgba(65,66,60,.075)');
+    ink.addColorStop(1,'rgba(145,139,121,0)');
+    ctx.fillStyle=ink;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  for(let i=0;i<9000;i++){
+    const x=rand()*side,y=rand()*side;
+    ctx.fillStyle=i%2?'rgba(231,222,199,.18)':'rgba(62,59,53,.14)';
+    ctx.fillRect(x,y,1+rand()*2,1+rand()*2);
+  }
+  texture.anisotropicFilteringLevel=8;
+  texture.update();
+  return texture;
+}
+
+export function layPavingUV(mesh) {
+  const B=BABYLON, positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+  const normals=mesh.getVerticesData(B.VertexBuffer.NormalKind),uvs=[];
+  for(let i=0;i<positions.length;i+=3){
+    const [x,y,z]=[positions[i],positions[i+1],positions[i+2]];
+    const width=4.8,top=Math.abs(normals[i+1])>.5,slope=Math.abs(normals[i])>.5;
+    uvs.push((slope?z+mesh.position.z:x+mesh.position.x)/width,(top?z+mesh.position.z:y)/width);
+  }
+  mesh.setVerticesData(B.VertexBuffer.UVKind,uvs);
+}
+
 export function buildFreightQuays(scene,fields,materials){
   const B=BABYLON;
   const dockMaterials=new Map(materials);
-  for(const [ink,file,u,v] of [
-    ['quayPaving','assets/benchmark/textures/anti_slip_concrete/Diffuse.jpg',3,10],
-    ['dockBrick','assets/textures/nomad/port-brick.webp',2,2]
-  ]){
-    const mat=new B.PBRMaterial(ink,scene);
-    mat.albedoTexture=new B.Texture('./'+file,scene);
-    mat.albedoTexture.uScale=u;mat.albedoTexture.vScale=v;
-    mat.roughness=.93;mat.metallic=.03;dockMaterials.set(ink,mat);
-  }
+  dockMaterials.set('quayPaving', materials.get('concrete'));
+  const masonry=new B.PBRMaterial('dockBrick',scene);
+  masonry.albedoTexture=new B.Texture('./assets/textures/nomad/port-brick.webp',scene);
+  masonry.albedoTexture.uScale=2;masonry.albedoTexture.vScale=2;
+  masonry.roughness=.93;masonry.metallic=.03;
+  dockMaterials.set('dockBrick',masonry);
   return fields.ports.map((port,index)=>{
     const root=new B.TransformNode(index?'eastFlourQuay':'westEngineeringQuay',scene);
     root.position.copyFrom(port);root.rotation.y=Math.atan2(fields.axis.x,fields.axis.z);
@@ -32,10 +71,10 @@ export function buildFreightQuays(scene,fields,materials){
     };
     // The access bridge meets the existing island-to-airfield pier at the runway edge.
     box('apron',-20.5,-.22,-30,17,1,5);
-    box('quayPaving',QUAY_X,-.55,0,20,1.1,69);
+    layPavingUV(box('quayPaving',QUAY_X,-.55,0,20,1.1,69));
     for(const z of [-32,-24,-16,-8,0,8,16,24,32]){
       beam('blue',[-48,-1,z],[-34,-6,z],.63);
-      beam('ochre',[-34,-6,z],[-30,-.8,z],.4);
+      beam('blue',[-34,-6,z],[-30,-.8,z],.4);
       drum('blue',-47.5,.6,z,.64,.88,1.15);
     }
     for(const x of [-48.5,-31])box('blue',x,-1.2,0,.65,1.3,69);
@@ -50,8 +89,14 @@ export function buildFreightQuays(scene,fields,materials){
     for(let n=0;n<9;n++){
       const x=-36+(n%3)*2.15,z=-22+Math.floor(n/3)*2.75;
       if(index){
-        for(let tier=0;tier<2+(n%2);tier++)
-          drum('ochre',x, .52+tier*.95,z,1.24,1.7,1.0);
+        for(let tier=0;tier<2+(n%2);tier++){
+          const bag=B.MeshBuilder.CreateLathe('flourSack',{
+            shape:[[.02,-.37],[.48,-.40],[.72,-.28],[.77,.07],[.64,.29],[.36,.38],[.02,.45]]
+              .map(([r,y])=>new B.Vector3(r,y,0)),tessellation:12
+          },scene);
+          bag.scaling.set(1.05,.84,1.27);
+          add(bag,tier%2?'windowFrame':'ochre',x+.12*Math.sin(n+tier),.36+tier*.59,z).rotation.y=(n-tier)*.70;
+        }
       }else{
         const h=1.6+(n%2)*.65;
         box('ochre',x,h/2,z,1.9,h,2.4);
@@ -83,12 +128,12 @@ export function buildFreightQuays(scene,fields,materials){
     // A cantilevered overhead crane spans the quay and the ship's centre-line.
     for(const z of [-2.2,2.2]){
       for(const x of [-44,-35])beam('blue',[x,0,z],[x,12,z],.53);
-      beam('ochre',[-44,.8,z],[-35,10.8,z],.28);
+      beam('blue',[-44,.8,z],[-35,10.8,z],.28);
       beam('blue',[-57,11,z],[-32,11,z],.37);
-      beam('ochre',[-57,13,z],[-32,13,z],.34);
+      beam('blue',[-57,13,z],[-32,13,z],.34);
       for(let x=-57;x<-33;x+=4){
-        beam('ochre',[x,11,z],[x+2,13,z],.23);
-        beam('ochre',[x+2,13,z],[x+4,11,z],.23);
+        beam('blue',[x,11,z],[x+2,13,z],.23);
+        beam('blue',[x+2,13,z],[x+4,11,z],.23);
       }
     }
     for(const x of [-57,-50,-44,-35])beam('blue',[x,11,-2.2],[x,11,2.2],.34);

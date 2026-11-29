@@ -21,9 +21,10 @@ function getOrCreateMat(scene, name, factory) {
  * Generates paired Albedo + Normal textures for warm weathered European cut-stone masonry
  * with arched windows, stone cornices, and base weathering (no flat white cubes!).
  */
-function createEuropeanMasonryTextures(scene) {
-  const albedo = new BABYLON.DynamicTexture('euMasonryAlbedo', { width: 512, height: 512 }, scene, true);
-  const normal = new BABYLON.DynamicTexture('euMasonryNormal', { width: 512, height: 512 }, scene, true);
+function createEuropeanMasonryTextures(scene, facade = true) {
+  const prefix = facade ? 'euMasonry' : 'euDressedStone';
+  const albedo = new BABYLON.DynamicTexture(prefix+'Albedo', { width: 512, height: 512 }, scene, true);
+  const normal = new BABYLON.DynamicTexture(prefix+'Normal', { width: 512, height: 512 }, scene, true);
   const ctx = albedo.getContext();
   const nCtx = normal.getContext();
 
@@ -53,7 +54,7 @@ function createEuropeanMasonryTextures(scene) {
   }
 
   // 2. Stone horizontal belt cornices
-  for (const cy of [128, 256, 384]) {
+  for (const cy of facade ? [128, 256, 384] : []) {
     ctx.fillStyle = '#a89a80';
     ctx.fillRect(0, cy - 4, 512, 8);
     nCtx.fillStyle = 'rgb(128, 178, 240)';
@@ -63,7 +64,7 @@ function createEuropeanMasonryTextures(scene) {
   }
 
   // 3. Classical European arched windows (dark stone sills + warm interior glow + mullions)
-  for (const wy of [42, 170, 298]) {
+  for (const wy of facade ? [42, 170, 298] : []) {
     for (let wx = 26; wx < 500; wx += 64) {
       const lit = ((wx + wy) % 3) !== 0;
       ctx.fillStyle = '#5a5043';
@@ -509,66 +510,161 @@ export function dressCottageRow(scene,root,cottages,hAt,batches){
   mergeGroup(red,'villageTiles',root,pal.terracotta);
 }
 
+function addTerraceVault(scene, parts, x, z, spring, span) {
+  const B = BABYLON;
+  const positions = [], indices = [], uvs = [], normals = [];
+  const halfDepth = .80;
+  const quad = (a, b, c, d, crosswise = false) => {
+    const start = positions.length / 3;
+    for (const point of [a, b, c, d]) {
+      positions.push(...point);
+      uvs.push(point[0]/4.8, (crosswise ? point[2] : point[1])/4.8);
+    }
+    indices.push(start,start+1,start+2,start,start+2,start+3);
+  };
+  const crest = spring+span*.5+.43;
+  for (let i=0; i<14; i++) {
+    const p = t => [x-Math.cos(Math.PI*t/14)*span*.5, spring+Math.sin(Math.PI*t/14)*span*.5];
+    const [a, lowA] = p(i), [b, lowB] = p(i+1);
+    const near = z+halfDepth, far = z-halfDepth;
+    quad([a,lowA,near],[a,crest,near],[b,crest,near],[b,lowB,near]);
+    quad([a,lowA,far],[b,lowB,far],[b,crest,far],[a,crest,far]);
+    quad([a,lowA,near],[b,lowB,near],[b,lowB,far],[a,lowA,far],true);
+  }
+  B.VertexData.ComputeNormals(positions, indices, normals);
+  const vault = new B.Mesh('cityTerraceVault',scene), data = new B.VertexData();
+  Object.assign(data,{positions,indices,uvs,normals});
+  data.applyToMesh(vault);
+  parts.push(vault);
+}
+
 /**
  * 2. Continental Sky-City: Parisian Eiffel-inspired curved lattice spire, textured Haussmann blocks & arched viaduct!
  */
-export function buildContinentalSkyCity(scene, parent, island, rx = 22, rz = 18) {
+export function buildContinentalSkyCity(scene, parent, island, civicTower = false) {
   const B = BABYLON;
   const pal = getEuropePalette(scene);
   const root = new B.TransformNode('euContinentalCity', scene);
   root.parent = parent;
   const hAt = (x, z) => (typeof island?.getHeight === 'function' ? island.getHeight(x, z) : 1.6);
 
-  const stone = [], slate = [], iron = [], glow = [];
+  const stone = [], honey = [], slate = [], tile = [], iron = [], glow = [], trim = [], glazing = [];
   const put = (arr, m, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => { m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); arr.push(m); };
+  const box = (parts,name,x,y,z,width,height,depth,ry=0) =>
+    put(parts,B.MeshBuilder.CreateBox(name,{width,height,depth},scene),x,y,z,0,ry);
+  const girder = (a,b,radius) => iron.push(B.MeshBuilder.CreateTube('cityTowerBracing',{path:[a,b],radius,tessellation:5},scene));
 
-  // Iconic 40m Parisian Curved Lattice Iron Spire (4 sweeping arched legs + 2 observation decks)
+  // Each iron leg meets the same observation decks and diagonal lattice.
   const sx = 0, sz = 0, sy = hAt(sx, sz);
-  for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const path = [
-      new B.Vector3(sx + lx * 4.4, sy - 0.5, sz + lz * 4.4),
-      new B.Vector3(sx + lx * 2.4, sy + 9.0, sz + lz * 2.4),
-      new B.Vector3(sx + lx * 1.1, sy + 20.0, sz + lz * 1.1),
-      new B.Vector3(sx + lx * 0.3, sy + 36.0, sz + lz * 0.3),
-    ];
-    iron.push(B.MeshBuilder.CreateTube(`euSpireCurve_${lx}_${lz}`, { path, radius: 0.48, tessellation: 6 }, scene));
+  if (civicTower) {
+    box(stone,'cityMunicipalTower',sx,sy+6.8,sz,5.2,14.3,5.0);
+    box(trim,'cityTowerCornice',sx,sy+13.91,sz,5.65,.42,5.38);
+    box(honey,'cityBelfry',sx,sy+15.25,sz,4.12,2.50,3.91);
+    for (const side of [-1,1]) {
+      const dial=B.MeshBuilder.CreateCylinder('cityClockDial',{diameter:1.38,height:.083,tessellation:18},scene);
+      put(trim,dial,sx,sy+11.65,sz+side*2.50,Math.PI/2);
+      const minute=B.MeshBuilder.CreateBox('cityClockMinute',{width:.045,height:.56,depth:.029},scene);
+      put(iron,minute,sx-.12,sy+11.86,sz+side*2.555,0,0,.50);
+      box(iron,'cityClockHour',sx+.14,sy+11.64,sz+side*2.555,.34,.057,.035);
+    }
+    addGableRoof(slate,scene,'cityTowerGable',5.49,3.75,5.15,sx,sy+16.53,sz);
+  } else {
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+    const tower=[[-.5,4.4],[5,3.15],[9,2.4],[14,1.8],[20,1.10],[28,.64],[36,.3]];
+    const vertex = (corner, level) => {
+      const [x,z]=corners[corner%4], [y,span]=tower[level];
+      return new B.Vector3(sx+x*span,sy+y,sz+z*span);
+    };
+    for (let corner=0;corner<4;corner++) {
+      const path=tower.map((_,level)=>vertex(corner,level));
+      path[0].y=hAt(path[0].x,path[0].z)-.4;
+      iron.push(B.MeshBuilder.CreateTube('euSpireLeg',{path,radius:.33,tessellation:7},scene));
+      for(let level=1;level<tower.length;level++){
+        girder(vertex(corner,level),vertex(corner+1,level),.13);
+        if(level<2)continue;
+        girder(vertex(corner,level-1),vertex(corner+1,level),.10);
+        girder(vertex(corner+1,level-1),vertex(corner,level),.095);
+      }
+    }
+    put(iron, B.MeshBuilder.CreateBox('euSpireDeck1', { width: 6.4, height: 1.0, depth: 6.4 }, scene), sx, sy + 11.5, sz);
+    put(iron, B.MeshBuilder.CreateBox('euSpireDeck2', { width: 3.6, height: 0.9, depth: 3.6 }, scene), sx, sy + 22.5, sz);
+    put(iron, B.MeshBuilder.CreateCylinder('euSpireNeedle', { diameterTop: 0.14, diameterBottom: 0.85, height: 8.5, tessellation: 8 }, scene), sx, sy + 39.5, sz);
+    put(glow, B.MeshBuilder.CreateSphere('euSpireBeacon', { diameter: 1.4, segments: 8 }, scene), sx, sy + 44.0, sz);
   }
-  put(iron, B.MeshBuilder.CreateBox('euSpireDeck1', { width: 6.4, height: 1.0, depth: 6.4 }, scene), sx, sy + 11.5, sz);
-  put(iron, B.MeshBuilder.CreateBox('euSpireDeck2', { width: 3.6, height: 0.9, depth: 3.6 }, scene), sx, sy + 22.5, sz);
-  put(iron, B.MeshBuilder.CreateCylinder('euSpireNeedle', { diameterTop: 0.14, diameterBottom: 0.85, height: 8.5, tessellation: 8 }, scene), sx, sy + 39.5, sz);
-  put(glow, B.MeshBuilder.CreateSphere('euSpireBeacon', { diameter: 1.4, segments: 8 }, scene), sx, sy + 44.0, sz);
 
-  // Textured Haussmann Parisian boulevard blocks with mansard roofs & domes
+  // Actual shopfronts, window openings and roof volumes read from a low fly-by.
   const blocks = [
     { x: -9.5, z: -4.5, w: 7.8, h: 6.8, d: 5.4, ry: 0.2 },
     { x:  9.0, z: -5.0, w: 7.2, h: 6.0, d: 5.2, ry: -0.25 },
-    { x: -8.0, z:  6.5, w: 7.5, h: 5.8, d: 5.0, ry: -0.15 },
-    { x:  8.5, z:  5.8, w: 6.8, h: 6.4, d: 4.8, ry: 0.3 },
+    { x: -8.0, z:  5.0, w: 7.5, h: 5.4, d: 4.4, ry: -0.10 },
+    { x:  8.5, z:  4.2, w: 6.8, h: 6.4, d: 4.8, ry: 0.18 },
   ];
   blocks.forEach((b, idx) => {
-    const y = hAt(b.x, b.z);
-    put(stone, B.MeshBuilder.CreateBox(`euHaus_${idx}`, { width: b.w, height: b.h, depth: b.d }, scene), b.x, y + b.h * 0.5 - 0.3, b.z, 0, b.ry);
-    const cornice=B.MeshBuilder.CreateBox('euHausCornice',{width:b.w+.32,height:.24,depth:b.d+.32},scene);
-    put(stone,cornice,b.x,y+b.h-.27,b.z,0,b.ry);
+    const y=Math.max(hAt(b.x,b.z),hAt(b.x,b.z+b.d*.36));
+    const sin=Math.sin(b.ry),cos=Math.cos(b.ry);
+    const detail=(batch,name,x,h,z,w,t,d)=>
+      box(batch,name,b.x+cos*x+sin*z,y+h,b.z-sin*x+cos*z,w,t,d,b.ry);
+    const body=idx%2===0 ? honey : stone, roofBatch=idx===2 ? tile : slate;
+    const floor=Math.min(y,hAt(b.x-b.w*.44,b.z),hAt(b.x+b.w*.44,b.z),hAt(b.x,b.z-b.d*.42))-.6;
+    box(body,'cityStreetBlock',b.x,(y+b.h+floor)*.5,b.z,b.w,y+b.h-floor,b.d,b.ry);
+    detail(trim,'cityStoneCornice',0,b.h-.11,0,b.w+.34,.24,b.d+.34);
+    detail(trim,'cityStoneBelt',0,2.02,0,b.w+.08,.13,b.d+.08);
     const roof=B.MeshBuilder.CreateCylinder('euMansard',{diameterTop:1.04,diameterBottom:Math.SQRT2,height:2.15,tessellation:4},scene);
     roof.bakeTransformIntoVertices(B.Matrix.RotationY(Math.PI/4));
     roof.scaling.set(b.w+.38,1,b.d+.38);
-    put(slate,roof,b.x,y+b.h+.88,b.z,0,b.ry);
+    put(roofBatch,roof,b.x,y+b.h+1.03,b.z,0,b.ry);
+    detail(honey,'cityChimneys',b.w*.23,b.h+1.94,-.56,.46,1.30,1.50);
+    detail(trim,'cityChimneyCrown',b.w*.23,b.h+2.62,-.56,.65,.18,1.66);
+    for(const side of [-1,1]) {
+      const z=side*(b.d*.5+.03);
+      for (const x of [-.34,0,.34].map(f=>f*b.w)) {
+        for (const h of [3.07,b.h-1.04]) {
+          detail(glazing,'cityTallCasement',x,h,z,.78,1.02,.065);
+          detail(trim,'cityWindowSill',x,h-.58,z,.95,.13,.20);
+        }
+        detail(iron,'cityShopfront',x,1.08,z,1.25,1.76,.086);
+        detail(idx%2?glazing:glow,'cityShopPane',x,1.15,z+side*.064,.94,1.35,.044);
+      }
+    }
   });
 
-  // Stone Multi-Arch Railway Viaduct jutting off the island flank
-  const vy = hAt(rx * 0.6, 0);
-  put(stone, B.MeshBuilder.CreateBox('euViaductDeck', { width: 18.0, height: 1.3, depth: 3.6 }, scene), rx * 0.94, vy + 3.0, 0);
-  for (const px of [-6, 0, 6]) {
-    put(stone, B.MeshBuilder.CreateBox(`euViaductPier_${px}`, { width: 1.6, height: 8.5, depth: 3.2 }, scene), rx * 0.94 + px, vy - 1.5, 0);
+  // Five masonry arches carry the promenade over the slope on mortared abutments.
+  const arcadeZ=10.55;
+  const piers=[-11.75,-7.05,-2.35,2.35,7.05,11.75];
+  const spring=Math.max(...piers.map(x=>hAt(x,arcadeZ)))+.55;
+  for (let i=0;i<piers.length;i++) {
+    const x=piers[i], base=Math.min(hAt(x,arcadeZ-.78),hAt(x,arcadeZ+.78))-.35;
+    box(honey,'cityTerracePier',x,(spring+base)*.5,arcadeZ,.70,spring-base,1.62);
+    box(trim,'cityTerraceImpost',x,spring,arcadeZ,.82,.17,1.77);
+    if(i>0) addTerraceVault(scene,stone,(x+piers[i-1])*.5,arcadeZ,spring,4.0);
   }
-  for (const ax of [-3, 3]) {
-    put(stone, B.MeshBuilder.CreateTorus(`euViaductArch_${ax}`, { diameter: 4.8, thickness: 1.0, tessellation: 14 }, scene), rx * 0.94 + ax, vy + 0.6, 0, Math.PI * 0.5, 0, 0);
-  }
+  box(trim,'cityTerraceCoping',0,spring+2.59,arcadeZ,24.6,.32,2.05);
+  box(iron,'cityTerraceRail',0,spring+3.03,arcadeZ+.92,23.8,.11,.12);
+  for(const x of piers)box(iron,'cityTerraceStanchion',x,spring+2.91,arcadeZ+.92,.11,.55,.13);
 
-  mergeGroup(stone, 'euCityStone', root, pal.limestone, null);
+  const stoneTexture = scene.getTextureByName('euDressedStoneAlbedo');
+  const maps = stoneTexture ? {albedo:stoneTexture,normal:scene.getTextureByName('euDressedStoneNormal')}
+    : scene.getEngine() instanceof B.NullEngine ? null : createEuropeanMasonryTextures(scene,false);
+  const tinted=(name,hex)=>getOrCreateMat(scene,name,()=>{
+    const m=new B.PBRMaterial(name,scene);
+    if (maps) {m.albedoTexture=maps.albedo;m.bumpTexture=maps.normal;m.bumpTexture.level=.24;}
+    m.albedoColor=c3(hex).toLinearSpace();
+    m.metallic=0;m.roughness=.94;m.specularIntensity=.35;
+    return m;
+  });
+  const ashlar=tinted('euCityAshlar','#f0e1c8');
+  mergeGroup(stone, 'euCityStone', root, ashlar);
+  mergeGroup(honey, 'euCityHoneyStone', root, tinted('euCitySandstone','#d5ac7d'));
+  mergeGroup(trim, 'euCityTrim', root, tinted('euCityPaintedLimestone','#fff3d8'));
   mergeGroup(slate, 'euCitySlate', root, pal.slateRoof, null);
+  mergeGroup(tile, 'euCityTile', root, pal.terracotta);
   mergeGroup(iron, 'euCityIron', root, pal.iron, null);
+  const glass=getOrCreateMat(scene,'euCityDeepGlass',()=>{
+    const m=new B.PBRMaterial('euCityDeepGlass',scene);
+    m.albedoColor=c3('#365364').toLinearSpace();m.metallic=0;m.roughness=.48;
+    return m;
+  });
+  mergeGroup(glazing, 'euCityGlazing', root, glass);
   mergeGroup(glow, 'euCityGlow', root, pal.warmWin, null);
   return root;
 }
@@ -681,9 +777,12 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   const tiledRoofs=[], valleyGrass=[], valleyRock=[], graniteParts=[];
   const railwayViews=[],rotors=[],trains=[];
   const paint=(name,color)=>{
-    const m=new B.StandardMaterial(name,scene);m.diffuseColor=c3(color);m.specularColor=B.Color3.Black();m.emissiveColor=m.diffuseColor.scale(.22);return m;
+    const m=new B.StandardMaterial(name,scene);
+    m.diffuseColor=c3(color).toLinearSpace();
+    m.specularColor=B.Color3.Black();m.emissiveColor=m.diffuseColor.scale(.26);
+    return m;
   };
-  const liftPaint={deck:paint('trackSleepers','#906948'),stone:paint('abutmentStone','#cab79a'),canvas:paint('airCellLinen','#f2cb87'),red:paint('airCellEnamel','#b4422c'),metal:paint('viaductIron','#263c50')};
+  const liftPaint={deck:paint('trackSleepers','#968371'),stone:paint('abutmentStone','#dfc49c'),canvas:paint('airCellLinen','#f2cb87'),red:paint('airCellEnamel','#9b5c47'),metal:paint('viaductIron','#4a555d')};
   liftPaint.canvas.diffuseColor=B.Color3.White();
   liftPaint.canvas.diffuseTexture=new B.Texture('./assets/textures/nomad/bridge-linen.webp',scene);
   liftPaint.canvas.emissiveColor=new B.Color3(.25,.22,.19);
@@ -796,7 +895,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   ));
   headland(scene,105,23,37,graniteParts,meadowParts,atBranch(15,0,0),true);
   headland(scene,106,24,35,graniteParts,meadowParts,atBranch(130,0,0),true);
-  const branchPaint={...liftPaint,red:paint('branchOxide','#764f3f'),metal:paint('branchWroughtIron','#334046')};
+  const branchPaint={...liftPaint,red:paint('branchOxide','#90674e'),metal:paint('branchWroughtIron','#485451')};
   branchPaint.metal.emissiveColor.scaleInPlace(.42);
   branchPaint.red.emissiveColor.scaleInPlace(.42);
   bridgeLift(scene,'rotor',branchScale,branchAngle,atBranch(36,-11,0),branchPaint,rotors);

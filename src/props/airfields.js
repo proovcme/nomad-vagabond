@@ -1,6 +1,9 @@
 import {buildGrainTender} from './harbourShips.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {buildFuelTruck,buildTowTractor,setWheelTravel} from './groundVehicles.js';
+
+import {paintTerminalConcrete,layPavingUV} from './freightQuays.js';
+
 // Local +Z follows the route between the two terminals.
 export function buildAirfields(scene, islands, materials) {
   const B = BABYLON;
@@ -14,12 +17,14 @@ export function buildAirfields(scene, islands, materials) {
   apron.albedoTexture.uScale=2; apron.albedoTexture.vScale=6;
   apron.albedoColor=B.Color3.FromHexString('#d5c9b1').toLinearSpace();
   const paving=new B.PBRMaterial('terminalConcrete',scene);
-  paving.albedoTexture=new B.Texture('./assets/benchmark/textures/anti_slip_concrete/Diffuse.jpg',scene);
-  paving.albedoTexture.uScale=2;paving.albedoTexture.vScale=8;
-  paving.albedoTexture.anisotropicFilteringLevel=8;
-  paving.albedoColor=B.Color3.FromHexString('#c9bda7').toLinearSpace();
+  if (!(scene.getEngine() instanceof B.NullEngine)) paving.albedoTexture=paintTerminalConcrete(scene);
+  paving.albedoColor=B.Color3.FromHexString('#dad2bd').toLinearSpace();
   paving.metallic=0;paving.roughness=.94;
   materials.set('concrete',paving);
+  const render=new B.PBRMaterial('terminalLimeRender',scene);
+  render.albedoColor=B.Color3.FromHexString('#d5b793').toLinearSpace();
+  render.metallic=0;render.roughness=.94;render.specularIntensity=.28;
+  materials.set('limeRender',render);
   for (const [i, port] of ports.entries()) {
     const root = new B.TransformNode(i ? 'eastAirfield' : 'westAirfield', scene);
     root.position.copyFrom(port); root.rotation.y = yaw;
@@ -48,20 +53,23 @@ export function buildAirfields(scene, islands, materials) {
     for(const z of [-35,35])for(const x of [-6,-3,3,6])slab('ivory',x,.026,z,.58,.048,3);
     const terminal = i ? 1 : -1;
     const counter = (ink,x,y,z,w,h,d) => slab(ink,x*terminal,y,z*terminal,w,h,d);
-    counter('concrete',18,-.55,11,12,1.1,54);
-    counter('ivory',19,2.3,4,8.5,4.6,22);
+    const terminalDeck=counter('concrete',18,-.55,11,12,1.1,54);
+    layPavingUV(terminalDeck);
+    counter('limeRender',19,2.3,4,8.5,4.6,22);
     counter('glass',19,3.5,4,8.7,1.23,21.6);
     for(let z=-5;z<=13;z+=3)counter('ivory',14.62,3.5,z,.25,1.3,.2);
     // Steel casements divide the apron-facing ribbon of windows.
     counter('blue',14.63,3.63,4,.09,.07,21.5);
     for(let z=-6;z<=14;z+=1.5)counter('blue',14.61,3.48,z,.08,1.17,.068);
     counter('red',19,4.68,4,9,.32,22.5);
-    counter('ochre',14.6,2.7,8,3,.24,14);
+    counter('blue',14.6,2.7,8,3,.24,14);
     for(const z of [2,8,14])counter('blue',13.4,1.25,z,.13,2.5,.13);
     for(const z of [-2,4,10])counter('blue',14.6,1,z,.17,2,1.4);
-    drum('ivory',19*terminal,4.2,-6*terminal,5,6,8);
+    drum('limeRender',19*terminal,4.2,-6*terminal,5,6,8);
     drum('glass',19*terminal,8.8,-6*terminal,6.3,5.7,1.9);
     drum('red',19*terminal,9.9,-6*terminal,6.6,6.6,.35);
+    drum('ivory',19*terminal,7.94,-6*terminal,6.18,6.12,.24);
+    drum('blue',19*terminal,1.07,-6*terminal,5.91,6.04,.34);
     for(let n=0;n<8;n++){
       const a=n*Math.PI/4;
       drum('ivory',19*terminal+2.9*Math.sin(a),8.8,-6*terminal+2.9*Math.cos(a),.15,.15,2.02);
@@ -131,7 +139,7 @@ export function buildAirfields(scene, islands, materials) {
       // A travelling hoist moves sacks from the landing stage to the tender.
       for(const z of [22.5,25.5])counter('blue',24,3.6,z,.32,7.2,.32);
       counter('blue',24,7.28,24,.5,.36,3.6);
-      counter('ochre',27.4,7.48,24,7.5,.34,.38);
+      counter('blue',27.4,7.48,24,7.5,.34,.38);
       const brace=counter('blue',26.6,5.93,24,6.02,.26,.27);
       brace.rotation.z=.50;
       const hook=new B.TransformNode('grainHoist',scene);hook.parent=root;
@@ -174,7 +182,7 @@ export function buildAirfields(scene, islands, materials) {
       hub.parent=axle;hub.rotation.z=Math.PI/2;
       cartWheels.push(axle);
     }
-    const tractor=buildTowTractor(root,'serviceTractor'+i,i?'#a16c39':'#637c59');
+    const tractor=buildTowTractor(root,'serviceTractor'+i,i?'#8e4833':'#536a56');
     const driver=buildGroundCrew(tractor.root,'tractorDriver'+i,i+1,'driver');
     driver.root.position.set(0,.29,-.67);
     const tanker=buildFuelTruck(root,'airfieldTanker'+i,i?'#8c523b':'#4a7277');

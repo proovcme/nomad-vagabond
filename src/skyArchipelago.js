@@ -33,6 +33,13 @@ function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
 }
 
+const SKY_HAZE = {
+  sunset: ['#a8bdc9', .00048],
+  dawn: ['#bdc7cc', .00026],
+  storm: ['#625856', .00048],
+  night: ['#162034', .00044],
+};
+
 function registerSkyShaders() {
   if (!BABYLON.Effect.ShadersStore.archSkyVertexShader) {
     BABYLON.Effect.ShadersStore.archSkyVertexShader = `
@@ -107,7 +114,7 @@ function registerSkyShaders() {
         vec3 dayZenith = mix(vec3(0.07, 0.17, 0.34), vec3(0.11, 0.24, 0.44), uTimeOfDay);
         vec3 dayMid = mix(vec3(0.24, 0.40, 0.58), vec3(0.32, 0.49, 0.66), uTimeOfDay);
         vec3 dayHoriz = vec3(0.86, 0.78, 0.64);
-        vec3 dayAbyss = vec3(0.64, 0.68, 0.74);
+        vec3 dayAbyss = vec3(0.53, 0.63, 0.73);
 
         vec3 zenithCol = mix(dayZenith, vec3(0.008, 0.016, 0.048), nightMask);
         vec3 midSkyCol = mix(dayMid, vec3(0.022, 0.042, 0.095), nightMask);
@@ -250,7 +257,7 @@ function registerSkyShaders() {
         float n1 = noise2(p);
         float n2 = noise2(p * 2.15 - vec2(uTime * 0.015, 0.0));
         float billow = n1 * 0.65 + n2 * 0.35;
-        float density = smoothstep(0.20, 0.67, billow);
+        float density = smoothstep(0.23, 0.61, billow);
 
         // Fast 1-tap directional self-shadowing + golden sun-glint path across the cloud sea
         vec2 sunXZ = normalize(uSunDir.xz + vec2(0.001));
@@ -266,13 +273,14 @@ function registerSkyShaders() {
 
         float nightMask = 1.0 - smoothstep(0.02, 0.18, uTimeOfDay);
         vec3 shadowCol = mix(
-          mix(vec3(0.32, 0.47, 0.68), vec3(0.55, 0.46, 0.60), sunAlign * 0.38),
+          mix(vec3(0.38, 0.51, 0.66), vec3(0.59, 0.51, 0.62), sunAlign * 0.38),
           vec3(0.012, 0.024, 0.068),
           nightMask
         );
-        vec3 litCol = mix(vec3(1.00, 0.96, 0.86), vec3(0.10, 0.17, 0.32), nightMask);
-        vec3 warmRim = mix(vec3(.89, .86, .81), vec3(0.28, 0.44, 0.72), nightMask);
-        vec3 col = mix(shadowCol, litCol, smoothstep(0.08, 0.95, lit));
+        vec3 litCol = mix(vec3(1.00, 0.94, 0.80), vec3(0.10, 0.17, 0.32), nightMask);
+        vec3 warmRim = mix(vec3(.94, .87, .73), vec3(0.28, 0.44, 0.72), nightMask);
+        float paintedLight = .60*smoothstep(.19,.56,lit) + .40*smoothstep(.53,.82,lit);
+        vec3 col = mix(shadowCol, litCol, mix(paintedLight,smoothstep(.08,.95,lit),nightMask));
         col = mix(col, warmRim, smoothstep(0.38, 0.92, lit) * 0.35 + sunGlint * 0.42);
 
         // Abyssal chaos below the clouds: intermittent deep storm-lightning blooms & sunken ether-engine flashes!
@@ -326,7 +334,7 @@ function registerSkyShaders() {
           }
           float fog = (1.0 - smoothstep(850.0,1550.0,dist)) * smoothstep(.09,.17,-ray.y);
           col = mix(col, scattered / max(.01,1.0-transmission), fog * smoothstep(.02,.22,1.0-transmission));
-          alpha = max(alpha * (1.0 - .55 * fog), (1.0-transmission) * fog * .68);
+          alpha = max(alpha * (1.0 - .43 * fog), (1.0-transmission) * fog * mix(.83,.68,nightMask));
         }
         // Baked cumulus slopes pick up the same raking sunlight as the hull.
         vec2 bankUV=vWorldPos.xz*.00032+vec2(uTime*.00018,uTime*.00007);
@@ -1392,7 +1400,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
     style: 'forest', parent: archipelagoRoot, pos: [65.0, 73.0, 195.0], rot: [-0.04, 1.8, 0.04],
     trees: [{ file: 'fir_medium.glb', x: -11, z: 8, s: 1.1, r: 1.2 }, { file: 'pine_hero.glb', x: 11, z: -8, s: 1.05, r: 2.1 }], shadowGen,
   });
-  buildContinentalSkyCity(scene, vistaParis.node, vistaParis.island, 24, 20);
+  buildContinentalSkyCity(scene, vistaParis.node, vistaParis.island, true);
 
   const vagRustTex = createRustedMetalTexture(scene, [158, 120, 62]);
   const steelMat = new BABYLON.PBRMaterial('vagSteelScaleMat', scene);
@@ -2269,6 +2277,9 @@ export class SkyArchipelagoWorld {
     ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.12 : 1.19;
     ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.18;
     this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .86;
+    const [haze, density] = SKY_HAZE[theme] || SKY_HAZE.sunset;
+    this.scene.fogColor = c3(haze);
+    this.scene.fogDensity = density;
   }
 
   /** Instant zero-cost atmosphere mood preview (used when hovering missions in Main Menu). */
@@ -2288,7 +2299,6 @@ export class SkyArchipelagoWorld {
       this.hemiLight.diffuse = c3(isNight ? '#2c4670' : isStorm ? '#707e96' : isDawn ? '#c8e4fa' : '#99c6fa');
       this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#455b7a');
     }
-    this.scene.fogColor = c3(isNight ? '#162034' : isStorm ? '#6e5c58' : isDawn ? '#e4d6d2' : '#dfd1b4');
     this.scene.environmentIntensity = isNight ? 0.18 : isStorm ? 0.56 : 0.78;
     if (this._sunFlareMesh) this._sunFlareMesh.isVisible = !isNight;
   }
@@ -2359,10 +2369,8 @@ export class SkyArchipelagoWorld {
       this.graphics.pipeline.bloomThreshold = isNight ? 0.82 : 0.96;
     }
 
-    // Crisp atmospheric perspective haze preserving layered Interbellum island silhouettes
+    // The distant relief borrows its ink from the sky below the cream cloud banks.
     this.scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-    this.scene.fogColor = c3(isNight ? '#162034' : isStorm ? '#625856' : isDawn ? '#dcd4c4' : '#dfd1b4');
-    this.scene.fogDensity = isNight ? 0.00044 : isStorm ? 0.00048 : isDawn ? 0.00024 : 0.00054;
 
     // Lightweight 1-draw-call Anamorphic Sun Flare Billboard (cinematic glow with zero bloom cost!)
     if (this.scene.getEngine().constructor.name !== 'NullEngine' && typeof document !== 'undefined') {
@@ -2674,7 +2682,7 @@ export class SkyArchipelagoWorld {
       if (sat.diorama === 'watchtower') {
         buildDoverCliffVillage(this.scene, builtSat.node, builtSat.island, sat.rx, sat.rz);
       } else if (sat.diorama === 'villa') {
-        buildContinentalSkyCity(this.scene, builtSat.node, builtSat.island, sat.rx, sat.rz);
+        buildContinentalSkyCity(this.scene, builtSat.node, builtSat.island);
       } else if (sat.diorama === 'aqueduct') {
         buildGothicRuinsDiorama(this.scene, builtSat.node, builtSat.island);
       } else {
@@ -2942,7 +2950,6 @@ export class SkyArchipelagoWorld {
     const wreckPlacements = [
       { satId: 'sky_sat_1', dir: './assets/aircraft/',  file: 'scrapyard_fighter.glb', localXZ: [1.5, 2.0],  scale: 1.45, rot: [-0.34, 0.85, 0.48] },
       { satId: 'sky_sat_0', dir: './assets/aircraft/',  file: 'scrapyard_bomber.glb',  localXZ: [2.0, 2.0],  scale: 1.35, rot: [0.28, -1.2, -0.38] },
-      { satId: 'sky_sat_2', dir: './assets/buildings/', file: 'control_tower.glb',     localXZ: [0.0, 0.0],  scale: 0.95, rot: [0.22, 0.65, -0.26] },
       { satId: 'sky_sat_7', dir: './assets/buildings/', file: 'flak_turret.glb',       localXZ: [0.0, 0.0],  scale: 1.05, rot: [-0.25, 1.4, 0.18] },
     ];
     wreckPlacements.forEach((wp, idx) => {

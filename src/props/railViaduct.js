@@ -3,9 +3,11 @@ export function cliffMaterial(scene,granite=false){
   const B=BABYLON,name=granite?'jointedRoseGranite':'horizonSunlitSandstone',existing=scene.getMaterialByName(name);
   if(existing)return existing;
   const mat=new B.PBRMaterial(name,scene);
-  mat.albedoTexture=new B.Texture('./assets/textures/nomad/'+(granite?'rose-granite.webp':'viaduct-rock.webp'),scene);
-  mat.albedoColor=B.Color3.FromHexString('#fff0d9').toLinearSpace();
-  mat.roughness=.98;mat.metallic=0;return mat;
+  mat.albedoTexture=new B.Texture('./assets/textures/nomad/'+(granite?'rose-granite.webp':'viaduct-rock.webp'),
+    scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
+  mat.albedoTexture.anisotropicFilteringLevel=8;
+  mat.albedoColor=B.Color3.FromHexString(granite?'#f1e7e4':'#fff1da').toLinearSpace();
+  mat.roughness=.98;mat.metallic=0;mat.specularIntensity=.25;return mat;
 }
 
 export function fractureGeometry(seed, radius, depth, edge, granite=false){
@@ -14,9 +16,12 @@ export function fractureGeometry(seed, radius, depth, edge, granite=false){
   // Use a few persistent joint sets down the entire face. Intersecting faults
   // leave long fins below the rim, deep slots and a broad off-centre foot.
   const rings=granite ? [[1,0],[1,.045],[.96,.32],[.84,.34],[.87,.60],[.78,.84],[.58,1]] : [[1,0],[1,.045],[.99,.30],[.96,.35],[.98,.52],[.83,.80],[.65,1]];
-  const sandstone=['#d8b783','#ffcc8d','#ffe4a9','#ffb676','#e8a57e','#d49a80'];
-  const graniteTint=['#e8d7b4','#fff4e9','#fff2e3','#ffece1','#f5e4e2','#dfd5db'];
-  const pigments=(granite?graniteTint:sandstone).map(h=>B.Color3.FromHexString(h).toLinearSpace());
+  const sandstone=['#d5bc85','#ffe4ac','#d1a080','#ffcb7e','#c58b78','#946f78'];
+  const graniteTint=['#ced0c8','#f3e5df','#bdb7c2','#f0cabc','#be9ca0','#9296af'];
+  const ink=hex=>B.Color3.FromHexString(hex).toLinearSpace();
+  const pigments=(granite?graniteTint:sandstone).map(ink);
+  const jointInk=ink(granite?'#73778b':'#907075');
+  const baseInk=ink(granite?'#85869b':'#946d72');
   const section=(j,scale,t)=>{
     const [x,y,z]=edge[j%count],a=j%count*2*Math.PI/count;
     const fault=Math.abs(Math.sin(3*a+phase))+.46*Math.abs(Math.sin(7*a-phase));
@@ -35,15 +40,18 @@ export function fractureGeometry(seed, radius, depth, edge, granite=false){
       for(let j=0;j<=count;j++){
         const p=section(j,...rings[h+row]),a=(j%count)*2*Math.PI/count;
         points.push(...p);
-        const shade=.9+.10*Math.abs(Math.sin(a*5+phase))+.05*Math.cos(a*2-phase);
-        const c=pigments[h];colors.push(c.r*shade,c.g*shade,c.b*shade,1);
+        const joint=Math.pow(Math.max(0,1-Math.abs(Math.sin(a*3+phase)) * 2), 2);
+        const broadLight=.81+.19*Math.cos(a*2-phase);
+        const amount=.32*joint+.15*rings[h+row][1];
+        const c=B.Color3.Lerp(pigments[h],jointInk,amount);
+        colors.push(c.r*broadLight,c.g*broadLight,c.b*broadLight,1);
         uvs.push(j/count*(radius/2.7),p[1]/16);
         if(row&&j){const k=points.length/3-1,b=k-count-1;indices.push(k,b-1,b,k,k-1,b-1);}
       }
     }
   }
   const bottom=points.length/3,last=bottom-count-1;
-  points.push(-radius*.18,-depth*.87,0);colors.push(.65,.52,.47,1);uvs.push(.5,2);
+  points.push(-radius*.18,-depth*.87,0);colors.push(baseInk.r,baseInk.g,baseInk.b,1);uvs.push(.5,2);
   for(let j=0;j<count;j++)indices.push(bottom,last+j,last+j+1);
   B.VertexData.ComputeNormals(points,indices,normals);
   if(normals[0]<0){indices.reverse();B.VertexData.ComputeNormals(points,indices,normals);}
