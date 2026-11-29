@@ -387,13 +387,13 @@ export function createCruiserMaterials(scene) {
   const isNull = scene.getEngine() instanceof B.NullEngine;
 
   const hull = new B.PBRMaterial('cfCruiserHullMat', scene);
-  hull.albedoColor = c3('#51769f').toLinearSpace();
+  hull.albedoColor = c3('#4c769b').toLinearSpace();
   hull.metallic = 0.12;
   hull.roughness = 0.83;
   hull.environmentIntensity = 1.02;
 
   const hullDark = new B.PBRMaterial('cfCruiserHullDarkMat', scene);
-  hullDark.albedoColor = c3('#426084').toLinearSpace();
+  hullDark.albedoColor = c3('#365677').toLinearSpace();
   hullDark.metallic = 0.15;
   hullDark.roughness = 0.82;
   hullDark.environmentIntensity = 0.75;
@@ -419,8 +419,8 @@ export function createCruiserMaterials(scene) {
     material.metallic=.06;material.roughness=.91;material.environmentIntensity=1.06;
     return material;
   };
-  const crimson=redPaint('cfCruiserCrimsonMat','#ff6039');
-  const underbody=redPaint('cfCruiserUnderbodyVermilion','#ff6d4a');
+  const crimson=redPaint('cfCruiserCrimsonMat','#f35037');
+  const underbody=redPaint('cfCruiserUnderbodyVermilion','#ed593e');
   if (!isNull) {
     const applyPlates = (material, maps, metallic = 1) => {
       material.albedoTexture = maps.albedo;
@@ -443,9 +443,9 @@ export function createCruiserMaterials(scene) {
   }
 
   const white = new B.PBRMaterial('cfCruiserWhiteMat', scene);
-  white.albedoColor = c3('#efe8d6');
+  white.albedoColor = c3('#f2e7ce').toLinearSpace();
   white.metallic = 0.06;
-  white.roughness = 0.68;
+  white.roughness = 0.82;
 
   const steelGrain=isNull?null:new B.Texture('./assets/textures/nomad/colossus-armor.webp',scene);
   if(steelGrain){

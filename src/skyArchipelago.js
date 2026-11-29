@@ -37,7 +37,7 @@ function c3(hex) {
 }
 
 const SKY_HAZE = {
-  sunset: ['#94b9ce', .00039],
+  sunset: ['#8fb3ca', .00036],
   dawn: ['#bdc7cc', .00026],
   storm: ['#625856', .00048],
   night: ['#162034', .00044],
@@ -116,8 +116,8 @@ function registerSkyShaders() {
         float nightMask = 1.0 - smoothstep(0.02, 0.18, uTimeOfDay);
         vec3 dayZenith = mix(vec3(0.07, 0.17, 0.34), vec3(0.11, 0.24, 0.44), uTimeOfDay);
         vec3 dayMid = mix(vec3(0.24, 0.40, 0.58), vec3(0.32, 0.49, 0.66), uTimeOfDay);
-        vec3 dayHoriz = vec3(0.86, 0.78, 0.64);
-        vec3 dayAbyss = vec3(0.53, 0.63, 0.73);
+        vec3 dayHoriz = vec3(0.78, 0.81, 0.80);
+        vec3 dayAbyss = vec3(0.46, 0.58, 0.73);
 
         vec3 zenithCol = mix(dayZenith, vec3(0.008, 0.016, 0.048), nightMask);
         vec3 midSkyCol = mix(dayMid, vec3(0.022, 0.042, 0.095), nightMask);
@@ -153,10 +153,14 @@ function registerSkyShaders() {
         }
         // Deep cyan in openings between clouds; keep the cream paper in sunlit cloud banks.
         float blueInk=smoothstep(.035,.23,min(printed.g,printed.b)-printed.r);
-        vec3 skyArt=mix(printed,printed*vec3(.50,.83,.96),blueInk*(1.-nightMask));
+        vec3 skyArt=mix(printed,printed*vec3(.46,.76,.89),blueInk*(1.-nightMask));
         // Oblique sunlight washes the cloud bank in ivory and leaves teal openings.
-        float cloudPaper=smoothstep(.38,.81,dot(printed,vec3(.30,.55,.15)))*(1.-blueInk);
-        skyArt=mix(skyArt,vec3(1.,.91,.74),cloudPaper*(.16+.18*sunDot)*(1.-nightMask));
+        float artValue=dot(printed,vec3(.30,.55,.15));
+        float cloudPaper=smoothstep(.38,.81,artValue)*(1.-blueInk);
+        float cloudShade=smoothstep(.02,.15,printed.b-printed.r)*(1.-blueInk)
+          * (1.-smoothstep(.60,.81,artValue));
+        skyArt-=vec3(.069,.055,.035)*cloudShade*(1.-nightMask);
+        skyArt=mix(skyArt,vec3(1.,.94,.83),cloudPaper*(.12+.12*sunDot)*(1.-nightMask));
         float artWeight=smoothstep(-.28,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -285,19 +289,19 @@ function registerSkyShaders() {
 
         float nightMask = 1.0 - smoothstep(0.02, 0.18, uTimeOfDay);
         vec3 shadowCol = mix(
-          mix(vec3(0.38, 0.51, 0.66), vec3(0.59, 0.51, 0.62), sunAlign * 0.38),
+          mix(vec3(0.33, 0.49, 0.66), vec3(0.54, 0.51, 0.62), sunAlign * 0.38),
           vec3(0.012, 0.024, 0.068),
           nightMask
         );
-        vec3 litCol = mix(vec3(1.00, 0.94, 0.80), vec3(0.10, 0.17, 0.32), nightMask);
-        vec3 warmRim = mix(vec3(.94, .87, .73), vec3(0.28, 0.44, 0.72), nightMask);
+        vec3 litCol = mix(vec3(1.00, 0.95, 0.84), vec3(0.10, 0.17, 0.32), nightMask);
+        vec3 warmRim = mix(vec3(.95, .89, .76), vec3(0.28, 0.44, 0.72), nightMask);
         float paintedLight = .60*smoothstep(.19,.56,lit) + .40*smoothstep(.53,.82,lit);
         vec3 col = mix(shadowCol, litCol, mix(paintedLight,smoothstep(.08,.95,lit),nightMask));
         col = mix(col, warmRim, smoothstep(0.38, 0.92, lit) * 0.35 + sunGlint * 0.42);
 
         float horizonBlend = smoothstep(950.0, 2700.0, dist);
         vec3 horizonHaze = mix(
-          mix(vec3(0.68, 0.82, 0.94), vec3(0.98, 0.82, 0.60), pow(sunAlign, 1.8) * 0.78),
+          mix(vec3(0.64, 0.78, 0.91), vec3(0.96, 0.85, 0.71), pow(sunAlign, 1.8) * 0.68),
           vec3(0.045, 0.075, 0.145),
           nightMask
         );
@@ -2333,7 +2337,7 @@ export class SkyArchipelagoWorld {
 
     this.rimFillLight = new BABYLON.DirectionalLight('archRimFillLight', new BABYLON.Vector3(0.62, -0.52, 0.58).normalize(), this.scene);
     this.rimFillLight.intensity = isNight ? 0.24 : isStorm ? 0.34 : 0.42;
-    this.rimFillLight.diffuse = c3(isNight ? '#4d78b8' : isStorm ? '#d47c58' : '#ffc478');
+    this.rimFillLight.diffuse = c3(isNight ? '#4d78b8' : isStorm ? '#d47c58' : '#d9cdba');
     this.rimFillLight.specular = c3(isNight ? '#7aa6e0' : '#ffe0b2');
 
     this.hemiLight = new BABYLON.HemisphericLight('archHemiLight', new BABYLON.Vector3(0, 1, 0), this.scene);
@@ -2360,12 +2364,12 @@ export class SkyArchipelagoWorld {
     ipc.vignetteWeight = isNight ? 1.85 : isStorm ? 1.35 : 0.82;
     ipc.vignetteStretch = 0.45;
     ipc.vignetteColor = new BABYLON.Color4(0.04, 0.06, 0.12, 0);
-    // Unified Interbellum 1930s Aviation Poster Color Grading (warm parchment-gold highlights + Adriatic-azure depth, 0ms GPU cost)
+    // Keep room for the poster pass to separate its inks after tone mapping.
     const curves = new BABYLON.ColorCurves();
-    curves.globalSaturation = isNight ? 4 : isStorm ? -6 : 22;
+    curves.globalSaturation = isNight ? 4 : isStorm ? -6 : 13;
     curves.highlightsHue = 38;
-    curves.highlightsDensity = isNight ? 10 : 13;
-    curves.highlightsSaturation = 16;
+    curves.highlightsDensity = isNight ? 10 : 8;
+    curves.highlightsSaturation = isNight ? 16 : 9;
     curves.shadowsHue = 205;
     curves.shadowsDensity = isNight ? 24 : 8;
     curves.shadowsSaturation = isNight ? 14 : 7;

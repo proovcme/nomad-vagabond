@@ -124,7 +124,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           cowlingTone = vec3(0.24, 0.27, 0.26);
         } else if (aircraftLiveryParams.x < 1.5) {
           // FIGHTER ('fighter' — Porco Rosso Savoia/Curtiss: weathered Adriatic crimson-terracotta, warm cream band, charcoal nose)
-          bodyTone = vec3(0.93, 0.235, 0.095);
+          bodyTone = vec3(0.93, 0.27, 0.13);
           trimTone = vec3(0.84, 0.78, 0.64);
           cowlingTone = vec3(0.21, 0.24, 0.26);
         } else if (aircraftLiveryParams.x < 2.5) {
@@ -279,7 +279,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         float atlasRough = metallicRoughness.g;
         float hardware = smoothstep(0.48, 0.82, atlasMetal) * step(0.5, vBandMR);
         metallicRoughness.r = clamp(max(hardware * 0.88, aviationWear * 0.68), 0.0, 0.88);
-        metallicRoughness.g = mix(clamp(atlasRough * 0.32 + 0.54 + (0.23 - aviationRelief) * 0.25, 0.46, 0.91),
+        metallicRoughness.g = mix(clamp(atlasRough * 0.32 + 0.60 + (0.23 - aviationRelief) * 0.25, 0.54, 0.91),
                                   clamp(atlasRough * 0.57 + 0.22, 0.29, 0.70), hardware);
         metallicRoughness=mix(metallicRoughness,vec2(mix(.48,.0,patchCloth),mix(.61,.96,patchCloth)),fieldRepair);
         #endif
@@ -313,8 +313,8 @@ export function configureImportedAircraftMaterial(material, engine, variant = 'c
   material.albedoColor.set(1.0, 1.0, 1.0);
   material.metallic = 1;
   material.roughness = 1;
-  material.environmentIntensity = .88;
-  material.specularIntensity = .72;
+  material.environmentIntensity = .82;
+  material.specularIntensity = .58;
   if (material.clearCoat) {
     material.clearCoat.isEnabled = false;
   }

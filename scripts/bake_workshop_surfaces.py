@@ -70,7 +70,7 @@ def bake_bulkhead():
     for k in range(12):
         left = k*256
         tone = int(paint.integers(-10, 11))
-        for top, bottom, rgb in [(0,388,(232,201,143)), (389,821,(42,139,143)), (822,959,(38,68,73))]:
+        for top, bottom, rgb in [(0,388,(226,214,185)), (389,821,(48,105,117)), (822,959,(34,55,67))]:
             d.rectangle((left,top,left+255,bottom),fill=tuple(c+tone for c in rgb))
         # Caulked lap, narrow light-catching lip, staggered heads in each upright.
         d.rectangle((left,0,left+4,height),fill=(42,54,54))

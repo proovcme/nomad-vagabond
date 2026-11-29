@@ -78,21 +78,26 @@ function createPosterFinish(scene, camera, finish) {
       vec3 rgb = clamp(source.rgb, 0.0, 1.0);
       float value = dot(rgb, vec3(.229, .674, .097));
       float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
-      float press = smoothstep(.025, .96, value);
-      float inkCoverage = smoothstep(.045, .32, chroma);
-      vec3 poster = rgb + (press - value) * .72;
-      poster += (rgb - vec3(value)) * (.095 + .25 * inkCoverage * smoothstep(.10,.49,value));
+      float blue = smoothstep(.05, .27, rgb.b-rgb.r) * smoothstep(.03,.18,rgb.g-rgb.r);
+      float vermilion = smoothstep(.14,.41,rgb.r-max(rgb.g,rgb.b)) * smoothstep(.12,.33,value);
+      float sunlight = smoothstep(.30,.70,value) * (1.0-smoothstep(.79,1.0,value));
+      float paper = smoothstep(.46,.88,value) * (1.0-smoothstep(.18,.37,chroma));
+      float shade = smoothstep(.02,.15,value) * (1.0-smoothstep(.24,.54,value));
 
-      // Preserve the cool blue openings and boost the warmer pigment along its
-      // own hue. Leave near-neutral cement and skin outside the paint boost.
-      float blue = smoothstep(.06, .27, rgb.b-rgb.r) * smoothstep(.05,.22,rgb.g-rgb.r);
-      float vermilion = smoothstep(.19, .48, rgb.r-max(rgb.g,rgb.b)) * smoothstep(.10,.34,value);
-      float paper = smoothstep(.43, .91, value) * (1.0 - blue);
-      float blueShadow = (1.0 - smoothstep(.08, .46, value)) * (1.0 - vermilion);
-      poster += vec3(-.036, .010, .035) * blueShadow;
-      poster += vec3(.045, .015, -.025) * paper;
-      poster += vec3(-.038, -.060, -.037) * blue * smoothstep(.22,.59,value);
-      poster += vec3(.094,.027,.010)*vermilion*(1.0-smoothstep(.79,1.0,rgb.r));
+      // Work on value and ink separately so sunlit enamel stays red and
+      // limestone keeps its half-tones as the highlights approach white.
+      float printValue = value + .70*(smoothstep(.018,.96,value)-value) + .052*sunlight;
+      printValue += .026*vermilion - .101*blue*smoothstep(.27,.68,value);
+      printValue = clamp(printValue,0.0,1.0);
+      vec3 ink = rgb - vec3(value);
+      ink += vec3(-.024,.004,.029)*shade*(1.0-vermilion);
+      ink += vec3(.024,.004,-.032)*paper;
+      ink += vec3(.035,-.008,-.019)*vermilion;
+      float coverage = 1.04 + .21*smoothstep(.08,.33,chroma)*smoothstep(.08,.33,value);
+      float inkLight = max(.001,max(max(ink.r,ink.g),ink.b));
+      float inkDark = max(.001,-min(min(ink.r,ink.g),ink.b));
+      coverage = min(coverage,min((1.0-printValue)/inkLight,printValue/inkDark));
+      vec3 poster = vec3(printValue) + ink*coverage;
 
       vec3 finish = mix(rgb, poster, strength);
       if (grainAmount > 0.0) {
@@ -114,7 +119,7 @@ function createPosterFinish(scene, camera, finish) {
   );
   pass.onApply = (effect) => {
     effect.setFloat('strength', finish.posterStrength);
-    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .062);
+    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .051);
     effect.setFloat('grainPitch', finish.quality === 'ultra' ? 1.45 : 1);
   };
   return pass;

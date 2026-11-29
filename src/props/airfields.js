@@ -71,7 +71,7 @@ export function buildAirfields(scene, islands, materials) {
   paving.metallic=0;paving.roughness=.94;
   materials.set('concrete',paving);
   const render=new B.PBRMaterial('terminalLimeRender',scene);
-  render.albedoColor=B.Color3.FromHexString('#d5b793').toLinearSpace();
+  render.albedoColor=B.Color3.FromHexString('#e2ceb2').toLinearSpace();
   render.metallic=0;render.roughness=.94;render.specularIntensity=.28;
   materials.set('limeRender',render);
   for (const [i, port] of ports.entries()) {

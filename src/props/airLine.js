@@ -18,8 +18,8 @@ export class AirLine {
       m.roughness=.73; m.metallic=metallic; m.backFaceCulling=false;
       materials.set(name,m);
     };
-    paint('ivory','#f2dfbb'); paint('blue','#344652'); paint('red','#ae4934');
-    paint('glass','#355660',.19); paint('alloy','#adb09f',.42); paint('ochre','#bc935e');
+    paint('ivory','#f1e5cc'); paint('blue','#334e65'); paint('red','#c44933');
+    paint('glass','#355660',.19); paint('alloy','#adb09f',.42); paint('ochre','#c9964f');
     materials.get('blue').roughness=.89;
     materials.get('blue').specularIntensity=.48;
     for(const name of ['express','feeder','envelope']){

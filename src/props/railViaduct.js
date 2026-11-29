@@ -93,9 +93,9 @@ export function coastalCliffGeometry(seed,radius,depth,edge,rock){
   const B=BABYLON,count=edge.length,stride=count+1,phase=(seed%1021)*.14;
   const positions=[],colors=[],uvs=[],indices=[],normals=[];
   const pigments={
-    chalk:['#f7eddb','#b5b4a4','#8d989c'],
-    granite:['#c1a89c','#887d82','#686c79'],
-    shingle:['#c5b296','#9c8772','#716e69'],
+    chalk:['#fff0d9','#aab3af','#7d93a2'],
+    granite:['#d1aa9b','#957e87','#616c84'],
+    shingle:['#d1b798','#9b8976','#716f77'],
   }[rock].map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
   const profile=[0,.105,.22,.39,.55,.72,.89,1];
   for(const [row,t] of profile.entries()){
