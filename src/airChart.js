@@ -6,7 +6,8 @@ export function drawAirChart(canvas,world,ship,base){
   const islands=[...world.islands,...(world.woodlandIslands??[]).map(({root,island,lake})=>({
     group:root,generated:island,name:lake.habitat==='wetland'?'Ольховое озеро':'Гранитное нагорье'
   }))];
-  const bounds=[...islands.map(i=>i.group.position),ship.group.position];
+  const patrol=world.airLine?.carrierGroup.ships.map(vessel=>vessel.getAbsolutePosition())||[];
+  const bounds=[...islands.map(i=>i.group.position),ship.group.position,...patrol];
   if(world.missionTarget)bounds.push(world.missionTarget.position);
   const xs=bounds.map(p=>p.x),zs=bounds.map(p=>p.z);
   const left=Math.min(...xs)-95,right=Math.max(...xs)+95,top=Math.max(...zs)+85,bottom=Math.min(...zs)-85;
@@ -82,6 +83,11 @@ export function drawAirChart(canvas,world,ship,base){
     });
     const coaster=world.airLine.harbourShips[0].position;
     c.beginPath();c.arc(px(coaster.x),py(coaster.z),3.2,0,2*Math.PI);c.fillStyle='#325961';c.fill();
+    for(const [i,position] of patrol.entries()){
+      const x=px(position.x),y=py(position.z);
+      stroke([[x-5,y],[x,y-3.5],[x+5,y],[x,y+3.5]],ink,1.4,true);
+      label(x,y,i?'Миноносец «Стриж»':'Авианосец «Чайка»',ink);
+    }
     const flight=world.airLine.planes[1].root.position;
     c.beginPath();c.arc(px(flight.x),py(flight.z),3.2,0,2*Math.PI);c.fillStyle=red;c.fill();
   }
