@@ -268,13 +268,82 @@ export function applyCruiserDeckMaterial(mesh, material) {
   const positions = mesh.getVerticesData('position');
   const normals = mesh.getVerticesData('normal');
   const uvs = [];
+  const paintUVs = [];
   for (let i = 0; i < positions.length; i += 3) {
     const [x, y, z] = [positions[i], positions[i + 1], positions[i + 2]];
     const top = Math.abs(normals[i + 1]) > .5;
     const side = Math.abs(normals[i + 2]) > .5;
     uvs.push((top || side ? x : z) / 6.4, (top ? z : y) / 6.4);
+    if (material.metadata?.flightDeckPaint) {
+      if (normals[i + 1] > .5) paintUVs.push(.5 + x / 84, .625 + .75 * z / 28);
+      else paintUVs.push(.5 + (top || side ? x / 84 : z / 28), top ? .08 + .10 * (z / 28 + .5) : .09 + .12 * y);
+    }
   }
   mesh.setVerticesData('uv2', uvs);
+  if (paintUVs.length) mesh.setVerticesData('uv', paintUVs);
+}
+
+function createFlightDeckPaint(scene, steel) {
+  const B = BABYLON;
+  const material = new B.PBRMaterial('cfCruiserFlightDeckMat', scene);
+  material.albedoColor = c3('#dfebef').toLinearSpace();
+  // The render surface is the painted, grit-coated top of the armoured deck.
+  material.roughness = 1;
+  material.metallic = .64;
+  material.metadata = {flightDeckPaint: true};
+  if (scene.getEngine() instanceof B.NullEngine) return material;
+  material.bumpTexture = steel.bumpTexture;
+  material.metallicTexture = steel.metallicTexture;
+  material.useRoughnessFromMetallicTextureAlpha = false;
+  material.useRoughnessFromMetallicTextureGreen = true;
+  material.useMetallnessFromMetallicTextureBlue = true;
+  material.specularIntensity = .42;
+
+  const width = 2048, height = 1024, deckHeight = 768;
+  const texture = new B.DynamicTexture('cfFlightDeckPaint', {width,height}, scene, true);
+  const ctx = texture.getContext();
+  const plates = steel.albedoTexture.getContext().canvas;
+  const pixelX = width / 84, pixelZ = deckHeight / 28;
+  for (let z = 0; z < height; z += pixelZ * 6.4) {
+    for (let x = 0; x < width; x += pixelX * 6.4) {
+      ctx.drawImage(plates, x, z, pixelX * 6.4, pixelZ * 6.4);
+    }
+  }
+  ctx.save();
+  ctx.translate(0, deckHeight / 2);
+  ctx.scale(pixelX, -pixelZ);
+  ctx.fillStyle = '#eee3cc';
+  for (let x = 8; x <= 73; x += 6) ctx.fillRect(x - 1.6, -.27, 3.2, .54);
+  for (const side of [-1,1]) {
+    for (const [from,to] of [[3,38.8],[44,81.4]]) {
+      ctx.fillRect(from, side * 12.8 - .17, to-from, .34);
+    }
+    for (const z of [2,4,6,8,10]) ctx.fillRect(78.8, side * z - .20, 2.65, .40);
+  }
+  ctx.fillStyle = '#d78b36';
+  ctx.fillRect(82, -12.8, .8, 25.6);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(69.2 * pixelX, deckHeight / 2 - 7.6 * pixelZ);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = '#eee3cc';
+  ctx.font = 'bold 118px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('01', 0, 0);
+  ctx.restore();
+  const random = textureRandom(8126);
+  for (let i = 0; i < 5800; i++) {
+    ctx.fillStyle = i % 3 ? 'rgba(43,49,51,.16)' : 'rgba(154,161,157,.27)';
+    ctx.fillRect(random() * width, random() * deckHeight, 1 + random() * 7, 1 + random() * 2);
+  }
+  texture.wrapU = texture.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+  texture.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
+  texture.anisotropicFilteringLevel = 8;
+  texture.update();
+  material.albedoTexture = texture;
+  return material;
 }
 
 // A vertex shared by two charts gets a separate UV corner at the seam.
@@ -1003,21 +1072,14 @@ function createShipBoat(scene, name) {
 
 function buildWideAftFlightDeck(scene, parent, mats, shadowGen) {
   const B = BABYLON;
-  const deckParts = [], hullParts = [], darkParts = [], whiteParts = [], brassParts = [], crimsonParts = [], boatSeats = [];
+  const hullParts = [], darkParts = [], whiteParts = [], brassParts = [], crimsonParts = [], boatSeats = [];
   const put = (arr, m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); arr.push(m); };
   const strut = (name, a, b, radius) => {
     const start = B.Vector3.FromArray(a), end = B.Vector3.FromArray(b);
     darkParts.push(B.MeshBuilder.CreateTube(name, { path: [start,end], radius, tessellation: 6, cap: B.Mesh.CAP_ALL }, scene));
   };
 
-  // Wide 28m x 82m flush teak-and-steel carrier flight deck extending cleanly over the stern (x = +2..+84)
-  // Sits at y = 2.62 (top = 3.32) — 6cm below vagCarrierRunway top (3.38) so zero z-fighting with centerline & runway markings!
-  put(deckParts, B.MeshBuilder.CreateBox('cfWideFlightDeck', { width: 82.0, height: 1.4, depth: 28.0 }, scene), 43.0, 2.62, 0.0);
-  // Crisp white carrier deck-edge safety stripes along both flanks of the 28m flight deck
   for (const side of [-1, 1]) {
-    for(const [from,to] of [[side<0?13:3,39.05],[43.75,83]]){
-      put(whiteParts,B.MeshBuilder.CreateBox(`cfDeckEdgeLine_${side}`,{width:to-from,height:.08,depth:.48},scene),(from+to)*.5,3.34,side*12.8);
-    }
     // Outboard recessed catwalk gallery & steel safety coaming along the 28m deck edge (never obstructs wings!)
     put(darkParts, B.MeshBuilder.CreateBox(`cfCatwalkFloor_${side}`, { width: 78.0, height: 0.35, depth: 1.9 }, scene), 43.0, 2.25, side * 14.9);
     put(brassParts, B.MeshBuilder.CreateBox(`cfCatwalkRail_${side}`, { width: 78.0, height: 0.22, depth: 0.16 }, scene), 43.0, 2.95, side * 15.8);
@@ -1051,17 +1113,15 @@ function buildWideAftFlightDeck(scene, parent, mats, shadowGen) {
   }
   // Clean squared-off 1930s carrier stern overhang transom + transverse under-deck stern beam (ZERO rocket nozzles!)
   put(hullParts, B.MeshBuilder.CreateBox('cfSternOverhangBeam', { width: 2.4, height: 2.6, depth: 27.6 }, scene), 83.0, 1.9, 0.0);
-  put(whiteParts, B.MeshBuilder.CreateBox('cfSternThresholdLine', { width: 1.2, height: 0.08, depth: 25.6 }, scene), 81.8, 3.34, 0.0);
   // Extra cross-deck arrestor wires on the extended 82m aft landing zone
   for (const ax of [58, 66, 74]) {
-    put(darkParts, B.MeshBuilder.CreateCylinder(`cfAftWire_${ax}`, { diameter: 0.11, height: 25.0, tessellation: 6 }, scene), ax, 3.36, 0.0, Math.PI * 0.5);
+    put(darkParts, B.MeshBuilder.CreateCylinder(`cfAftWire_${ax}`, { diameter: 0.11, height: 25.0, tessellation: 6 }, scene), ax, 3.435, 0.0, Math.PI * 0.5);
   }
 
-  mergeKit(deckParts, 'cfWideFlightDeckMesh', parent, mats.deckSteel, shadowGen);
   mergeKit(boatSeats, 'cfBoatThwarts', parent, mats.boatWood);
   mergeKit(hullParts, 'cfSternOverhangMesh', parent, mats.hull, shadowGen);
   mergeKit(darkParts, 'cfFlightDeckGirders', parent, mats.darkSteel, null);
-  mergeKit(whiteParts, 'cfFlightDeckMarkings', parent, mats.white, null);
+  mergeKit(whiteParts, 'cfShipBoats', parent, mats.white, null);
   mergeKit(brassParts, 'cfFlightDeckBrass', parent, mats.brass, null);
   mergeKit(crimsonParts, 'cfFlightDeckVents', parent, mats.crimson, null);
 }
@@ -1183,5 +1243,5 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
       new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody);
     }
   }
-  return { hullMat: mats.hull, deckMat: mats.deckSteel, mainTurrets: asteroidBase.mainTurrets };
+  return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat: createFlightDeckPaint(scene, mats.deckSteel), mainTurrets: asteroidBase.mainTurrets };
 }

@@ -494,7 +494,7 @@ export function dressCottageRow(scene,root,cottages,hAt,batches){
     const steps=Math.min(18,Math.ceil(Math.max(0,y-approachHeight)/.24));
     for(let step=0;step<steps;step++){
       const top=.04-(step+1)*.23, height=Math.max(.24,footing+top);
-      detail(brick,'dvPorchTread'+step,1.45,height,.32,-1.1,top-height*.5,2.59+step*.31);
+      detail(brick,'dvPorchTread'+step,1.45,height,.31,-1.1,top-height*.5,2.60+step*.31);
     }
     detail(roofSide,'dvDoorCanopy',1.72,.16,.82,-1.1,2.22,2.14);
     for (const dx of [-1.78,-.42]) detail(joinery,'dvPorchPost'+dx,.12,2,.12,dx,1.14,2.43);
@@ -853,7 +853,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
     if (kind === 'paris') {
       put(cityParts, B.MeshBuilder.CreateBox(`euHCit1_${idx}`, { width: 34 * s, height: 14 * s, depth: 22 * s }, scene), cx, y + 14 * s, cz, 0, ang);
       put(roofParts, B.MeshBuilder.CreateCylinder(`euHSpire_${idx}`, { diameterTop: 1.6 * s, diameterBottom: 14 * s, height: 58 * s, tessellation: 4 }, scene), cx, y + 42 * s, cz, 0, ang + Math.PI * 0.25);
-      put(cityParts, B.MeshBuilder.CreateBox(`euHCit2_${idx}`, { width: 20 * s, height: 18 * s, depth: 16 * s }, scene), cx - ux * 24 * s, y + 16 * s, cz - uz * 24 * s, 0, ang);
+      put(cityParts, B.MeshBuilder.CreateBox(`euHCit2_${idx}`, { width: 20 * s, height: 18.3 * s, depth: 16 * s }, scene), cx - ux * 24 * s, y + 15.85 * s, cz - uz * 24 * s, 0, ang);
       put(roofParts, B.MeshBuilder.CreateCylinder(`euHDome_${idx}`, { diameterTop: 4 * s, diameterBottom: 18 * s, height: 10 * s, tessellation: 8 }, scene), cx - ux * 24 * s, y + 29 * s, cz - uz * 24 * s);
     } else if (kind === 'dover') {
       put(cityParts, B.MeshBuilder.CreateCylinder(`euHLh_${idx}`, { diameterTop: 3.5 * s, diameterBottom: 6.5 * s, height: 28 * s, tessellation: 10 }, scene), cx + ux * 28 * s, y + 22 * s, cz + uz * 28 * s);

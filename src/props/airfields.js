@@ -65,6 +65,12 @@ export function buildAirfields(scene, islands, materials) {
   apron.albedoTexture = new B.Texture('./assets/textures/nomad/aviation-runway-graphite-v1.jpg',scene);
   apron.albedoTexture.uScale=2; apron.albedoTexture.vScale=6;
   apron.albedoColor=B.Color3.FromHexString('#d5c9b1').toLinearSpace();
+  const runwayPaint=new B.PBRMaterial('airfieldPaintedRunway',scene);
+  runwayPaint.albedoColor.copyFrom(apron.albedoColor);
+  runwayPaint.albedoTexture=new B.Texture('./assets/textures/nomad/airfield-painted-runway.webp',scene);
+  runwayPaint.albedoTexture.anisotropicFilteringLevel=8;
+  runwayPaint.albedoTexture.wrapU=runwayPaint.albedoTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  runwayPaint.metallic=0;runwayPaint.roughness=.94;
   const paving=new B.PBRMaterial('terminalConcrete',scene);
   if (!(scene.getEngine() instanceof B.NullEngine)) paving.albedoTexture=paintTerminalConcrete(scene);
   paving.albedoColor=B.Color3.FromHexString('#dad2bd').toLinearSpace();
@@ -88,18 +94,26 @@ export function buildAirfields(scene, islands, materials) {
     const drum = (ink,x,y,z,top,bottom,h) => add(ink,B.MeshBuilder.CreateCylinder('airfieldDrum',{height:h,diameterTop:top,diameterBottom:bottom,tessellation:16},scene),x,y,z);
     // A cantilevered landing stage with exposed ribs and a stepped passenger terminal.
     const deck = B.MeshBuilder.CreateBox('passengerRunway'+i,{width:24,height:.8,depth:81},scene);
-    deck.parent=root;deck.position.y=-.4;deck.material=materials.get('apron');makeSolid(deck);deck.receiveShadows=true;
+    const positions=deck.getVerticesData(B.VertexBuffer.PositionKind);
+    const normals=deck.getVerticesData(B.VertexBuffer.NormalKind);
+    const uv=deck.getVerticesData(B.VertexBuffer.UVKind);
+    for(let vertex=0;vertex<positions.length/3;vertex++){
+      if(normals[vertex*3+1]>.5){
+        uv[vertex*2]=.5+positions[vertex*3]/24;
+        uv[vertex*2+1]=.5625+(.875/81)*positions[vertex*3+2];
+      }else uv[vertex*2+1]=.015+.085*uv[vertex*2+1];
+    }
+    deck.setVerticesData(B.VertexBuffer.UVKind,uv);
+    deck.parent=root;deck.position.y=-.4;deck.material=runwayPaint;makeSolid(deck);deck.receiveShadows=true;
 
     for(const x of [-11.5,11.5]){
-      slab('ochre',x,-.9,0,.65,1.05,81);
+      slab('ochre',x,-.9,0,.65,1.05,80.76);
       for(let z=-36;z<=36;z+=9){
         slab('ivory',x,.18,z,.45,.38,.65);
         slab('blue',x*.64,-2.2,z,.7,4.6,1).rotation.z=-Math.sign(x)*.65;
       }
     }
     slab('blue',0,-4,0,12,.8,78);
-    for(let z=-32;z<=32;z+=8)slab('ivory',0,.025,z,.42,.045,3.7);
-    for(const z of [-35,35])for(const x of [-6,-3,3,6])slab('ivory',x,.026,z,.58,.048,3);
     const terminal = i ? 1 : -1;
     const counter = (ink,x,y,z,w,h,d) => slab(ink,x*terminal,y,z*terminal,w,h,d);
     const terminalDeck=counter('concrete',18,-.55,11,12,1.1,54);
@@ -111,7 +125,7 @@ export function buildAirfields(scene, islands, materials) {
     counter('blue',14.63,3.63,4,.09,.07,21.5);
     for(let z=-6;z<=14;z+=1.5)counter('blue',14.61,3.48,z,.08,1.17,.068);
     counter('red',19,4.68,4,9,.32,22.5);
-    counter('blue',14.6,2.7,8,3,.24,14);
+    counter('blue',14.6,2.7,8,3,.24,13.8);
     for(const z of [2,8,14])counter('blue',13.4,1.25,z,.13,2.5,.13);
     for(const z of [-2,4,10])counter('blue',14.6,1,z,.17,2,1.4);
     drum('limeRender',19*terminal,4.2,-6*terminal,5,6,8);
@@ -179,9 +193,9 @@ export function buildAirfields(scene, islands, materials) {
       }
       counter('ochre',20,13.48,27,1.45,1,11.4);
       counter('blue',20,14.09,27,1.7,.22,11.7);
-      counter('ivory',20,8.5,35.1,3.5,17,3.3);
-      counter('glass',20,16.2,35.1,3.57,.8,3.37);
-      counter('red',20,17.23,35.1,4,.42,3.8);
+      counter('ivory',20,8.5,35.55,3.5,17,3.3);
+      counter('glass',20,16.2,35.55,3.57,.8,3.37);
+      counter('red',20,17.23,35.55,4,.42,3.8);
       // The grain tender lies outboard of the silos, clear of the runway.
       counter('blue',25,0,28.05,4.5,.72,16.9);
       for(const z of [21,32])drum('ochre',26,.74,z,.52,.66,1.05);

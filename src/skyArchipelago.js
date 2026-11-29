@@ -957,40 +957,14 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   if (mCarrierBrass) { mCarrierBrass.name = 'vagCarrierBrassTrim'; mCarrierBrass.parent = asteroidBase.group; mCarrierBrass.material = copperMat; mCarrierBrass.isPickable = false; }
 
   // ---------------------------------------------------------------------------
-  // 2. LOWER LEVEL (y = 3.35): CARVED-IN HANGAR PORTAL + 64m AIRCRAFT CARRIER FLIGHT DECK
+  // 2. LOWER LEVEL: hangar and its continuous armoured flight deck.
   // ---------------------------------------------------------------------------
-  const runway = BABYLON.MeshBuilder.CreateBox('vagCarrierRunway', { width: 64.0, height: 1.4, depth: 20.0 }, scene);
+  const runway = BABYLON.MeshBuilder.CreateBox('vagCarrierRunway', { width: 84, height: 1.4, depth: 28 }, scene);
   runway.parent = asteroidBase.group;
-  runway.position.set(32.0, 2.68, 0.0);
+  runway.position.set(42, 2.68, 0);
   runway.material = runwayMat;
   runway.receiveShadows = true;
   if (shadowGen) shadowGen.addShadowCaster(runway, false);
-
-  // Painted naval carrier hull stencil "01" on the flight deck bow (unmistakable aircraft-carrier identity from the air!)
-  if (!(scene.getEngine() instanceof BABYLON.NullEngine) && typeof document !== 'undefined') {
-    const nTex = new BABYLON.DynamicTexture('vagCarrierDeckNumTex', { width: 256, height: 256 }, scene, false);
-    const nCtx = nTex.getContext();
-    nCtx.clearRect(0, 0, 256, 256);
-    nCtx.fillStyle = 'rgba(236, 224, 192, 0.78)';
-    nCtx.font = 'bold 165px "Georgia", serif';
-    nCtx.textAlign = 'center';
-    nCtx.textBaseline = 'middle';
-    nCtx.fillText('01', 128, 134);
-    nTex.update();
-    nTex.hasAlpha = true;
-    const nMat = new BABYLON.StandardMaterial('vagCarrierDeckNumMat', scene);
-    nMat.diffuseTexture = nTex;
-    nMat.useAlphaFromDiffuseTexture = true;
-    nMat.emissiveColor = c3('#8c826c');
-    nMat.disableLighting = true;
-    nMat.depthWrite = false;
-    const numPlane = BABYLON.MeshBuilder.CreatePlane('vagCarrierDeckNumber01', { width: 10.5, height: 10.5 }, scene);
-    numPlane.parent = asteroidBase.group;
-    numPlane.position.set(58.2, 3.43, 0.0);
-    numPlane.rotation.set(Math.PI * 0.5, -Math.PI * 0.5, 0);
-    numPlane.material = nMat;
-    numPlane.isPickable = false;
-  }
 
   // Heavy steel trusses & concrete piers anchoring the cantilevered runway into the cliff
   for (const rz of [-8.4, 8.4]) {
@@ -1053,34 +1027,6 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   asteroidBase.serviceCrew={deckMarshal,hangarMechanic,hangarRunner,deckHand};
   asteroidBase.serviceCrewWork=buildCarrierCrewWork(asteroidBase,grateMat,copperMat,pipeMat,hazardMat);
   for(const person of Object.values(asteroidBase.serviceCrew))person.root.setEnabled(false);
-
-  // Yellow-black hazard threshold at the runway bow (x = 55) + aiming chevron ("V") + centerline dashes
-  const endHazard = BABYLON.MeshBuilder.CreateBox('vagRunwayThreshold', { width: 2.2, height: 0.14, depth: 19.5 }, scene);
-  endHazard.parent = asteroidBase.group;
-  endHazard.position.set(54.8, 3.48, 0.0);
-  endHazard.material = hazardMat;
-
-  const rwDashParts = [];
-  for (const side of [-1, 1]) {
-    const chev = BABYLON.MeshBuilder.CreateBox(`vagRunwayChev_${side}`, { width: 5.2, height: 0.12, depth: 0.85 }, scene);
-    chev.position.set(49.5, 3.48, side * 3.1);
-    chev.rotation.y = side * 0.52;
-    chev.computeWorldMatrix(true);
-    rwDashParts.push(chev);
-  }
-  for (let rx = 8; rx <= 44; rx += 6.0) {
-    const mark = BABYLON.MeshBuilder.CreateBox(`vagRunwayDash_${rx}`, { width: 3.2, height: 0.12, depth: 0.75 }, scene);
-    mark.position.set(rx, 3.47, 0.0);
-    mark.computeWorldMatrix(true);
-    rwDashParts.push(mark);
-  }
-  const mergedRwDashes = BABYLON.Mesh.MergeMeshes(rwDashParts, true, true, undefined, false, false);
-  if (mergedRwDashes) {
-    mergedRwDashes.name = 'vagRunwayDashes';
-    mergedRwDashes.parent = asteroidBase.group;
-    mergedRwDashes.material = hazardMat;
-    mergedRwDashes.isPickable = false;
-  }
 
   // Runway edge lights & safety railings (with chasing approach-light animation!)
   asteroidBase._runwayLamps = [];
@@ -1234,10 +1180,6 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
     const deck=BABYLON.MeshBuilder.CreateCylinder('vagWaistGallery'+side,{diameterTop:6.9,diameterBottom:4.6,height:1.6,tessellation:16},scene);
     deck.parent=asteroidBase.group;deck.position.set(waistX,2.68,side*15.4);
     deck.material=hullMat;deck.receiveShadows=true;
-    const walkway=BABYLON.MeshBuilder.CreateBox('vagWaistWalkway'+side,{width:4.7,height:.55,depth:2.8},scene);
-    walkway.parent=asteroidBase.group;walkway.position.set(waistX,3.105,side*11.4);
-    walkway.material=grateMat;
-    walkway.receiveShadows=true;
     for(const edge of [-1,1]){
       const rail=BABYLON.MeshBuilder.CreateTube('vagWaistHandrail'+side+'_'+edge,{path:[
         new BABYLON.Vector3(waistX+edge*2.26,3.40,side*10.05),new BABYLON.Vector3(waistX+edge*2.26,4.43,side*10.05),
@@ -1314,7 +1256,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   const bzTrimParts = [];
   for (const [tx, tz, tw, td] of [
     [-21.5, -12.85, 5.2, 0.32], [-3.7, -12.85, 15.6, 0.32], [-10.0, 12.85, 28.2, 0.32],
-    [-23.85, 0.0, 0.32, 26.0],   [3.85, 0.0, 0.32, 26.0],
+    [-23.85, 0.0, 0.32, 25.38], [3.85, 0.0, 0.32, 25.38],
   ]) {
     const strip = BABYLON.MeshBuilder.CreateBox(`vagBzTrim_${tx}_${tz}`, { width: tw, height: 0.08, depth: td }, scene);
     strip.position.set(tx, 21.77, tz);
@@ -1399,10 +1341,14 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   for (const [fx, fy, fz] of [[-21.5, 24.5, 20.5], [-34.5, 24.5, 20.5]]) {
     const fanHub = new BABYLON.TransformNode(`vagExhaustFan_${fx}`, scene);
     fanHub.parent = asteroidBase.group; fanHub.position.set(fx, fy, fz);
-    const fanParts = [];
+    const hub = BABYLON.MeshBuilder.CreateCylinder('vagExhaustFanBoss', {diameter:.41,height:.12,tessellation:12}, scene);
+    hub.rotation.x = Math.PI / 2;
+    const fanParts = [hub];
     for (let b = 0; b < 4; b++) {
-      const blade = BABYLON.MeshBuilder.CreateBox(`vagFanBlade_${fx}_${b}`, { width: 1.5, height: 0.26, depth: 0.06 }, scene);
-      blade.rotation.z = (b * Math.PI) / 2; blade.computeWorldMatrix(true); fanParts.push(blade);
+      const blade = BABYLON.MeshBuilder.CreateBox(`vagFanBlade_${fx}_${b}`, { width: .6, height: 0.26, depth: 0.06 }, scene);
+      blade.rotation.z = b * Math.PI / 2;
+      blade.position.set(.46*Math.cos(blade.rotation.z),.46*Math.sin(blade.rotation.z),0);
+      blade.computeWorldMatrix(true);fanParts.push(blade);
     }
     const mergedFan = BABYLON.Mesh.MergeMeshes(fanParts, true, true, undefined, false, false);
     if (mergedFan) { mergedFan.name = `vagFanBlades_${fx}`; mergedFan.parent = fanHub; mergedFan.material = hullMat; mergedFan.isPickable = false; }
@@ -1516,7 +1462,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   asteroidBase.clampWalkPos=p=>{if(!(p.y<12&&galleryAt(p.x,p.z)))hangarClamp(p);};
   const floor = scene.getMeshByName('hangarInnerFloor');
   if (floor && hullKit?.deckMat) applyCruiserDeckMaterial(floor, hullKit.deckMat);
-  if (hullKit?.deckMat) applyCruiserDeckMaterial(runway, hullKit.deckMat);
+  if (hullKit?.flightDeckMat) applyCruiserDeckMaterial(runway, hullKit.flightDeckMat);
   // Disable redundant legacy space-era point lights on Vagabond so PBR materials don't shade 12 lights per pixel
   for (const lName of ['baseHouseLamp', 'baseGenLight', 'baseDeckLight', 'hangarInteriorLight_1']) {
     const l = scene.getLightByName(lName);
@@ -3015,18 +2961,25 @@ export class SkyArchipelagoWorld {
   updateShadowFocus(focusPos) {
     if (!this.sunDirLight || !focusPos) return;
     const light = this.sunDirLight;
-    // Snap shadow camera center to shadow-map texel grid (280m / 2048px) to prevent edge shimmering
-    const texel = 280 / 2048;
-    const sx = Math.round(focusPos.x / texel) * texel;
-    const sy = Math.round(focusPos.y / texel) * texel;
-    const sz = Math.round(focusPos.z / texel) * texel;
-    light.position.set(sx, sy, sz).addInPlace(this.sunDir.scale(180));
+    // Snap in the light's image plane at the current shadow-map resolution.
+    const map = this.shadowGenerator?.getShadowMap();
+    const texel = 280 / (map?.getRenderWidth() || 1024);
+    this._shadowAxes ||= [
+      BABYLON.Vector3.Cross(BABYLON.Axis.Y, this.sunDir).normalize(),
+      BABYLON.Vector3.Cross(this.sunDir, BABYLON.Vector3.Cross(BABYLON.Axis.Y, this.sunDir)).normalize()
+    ];
+    light.position.copyFrom(focusPos);
+    for (const axis of this._shadowAxes) {
+      const offset = BABYLON.Vector3.Dot(focusPos, axis);
+      const shift = Math.round(offset / texel) * texel - offset;
+      light.position.addInPlaceFromFloats(axis.x*shift, axis.y*shift, axis.z*shift);
+    }
+    light.position.addInPlaceFromFloats(this.sunDir.x*180, this.sunDir.y*180, this.sunDir.z*180);
     // A local orthographic footprint is stable instead of stretching to every distant island.
     light.autoUpdateExtends = false;
     light.orthoLeft = -140; light.orthoRight = 140;
     light.orthoBottom = -140; light.orthoTop = 140;
     light.shadowMinZ = 20; light.shadowMaxZ = 420;
-    const map = this.shadowGenerator?.getShadowMap();
     if (!map || this.simTime < (this._shadowFilterAfter || 0)) return;
     if (map.refreshRate !== 2) map.refreshRate = 2;
     this._shadowFilterAfter = this.simTime + 0.80;

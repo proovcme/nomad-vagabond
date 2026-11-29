@@ -113,7 +113,35 @@ def bake_bulkhead():
     save('hangar-bulkhead-normal.webp',normals/np.linalg.norm(normals,axis=-1,keepdims=True)*.5+.5)
 
 
+def bake_airfield_runway():
+    width, height, deck_height = 768, 2048, 1792
+    canvas = Image.new('RGB', (width, height))
+    with Image.open(OUT/'aviation-runway-graphite-v1.jpg') as source:
+        tile = source.convert('RGB').resize((width//2, 299), Image.Resampling.LANCZOS)
+    for x in range(0, width, tile.width):
+        for y in range(0, height, tile.height):
+            canvas.paste(tile, (x,y))
+    paint = Image.new('L', canvas.size)
+    brush = ImageDraw.Draw(paint)
+
+    def mark(x, z, w, length):
+        def to_pixels(x, z):
+            return (round((x/24+.5)*width), round((.5-z/81)*deck_height))
+        brush.rectangle((*to_pixels(x-w/2,z+length/2),*to_pixels(x+w/2,z-length/2)), fill=252)
+
+    for z in range(-32, 33, 8):
+        mark(0,z,.42,3.7)
+    for z in [-35,35]:
+        for x in [-6,-3,3,6]:
+            mark(x,z,.58,3)
+    rng = np.random.default_rng(1937)
+    mask = np.asarray(paint) * rng.uniform(.74,1.0,(height,width))
+    canvas.paste('#f2e7cc', (0,0,width,height), Image.fromarray(mask.astype(np.uint8)))
+    canvas.save(OUT/'airfield-painted-runway.webp', quality=89)
+
+
 if __name__ == "__main__":
     bake_skin()
     bake_brick()
     bake_bulkhead()
+    bake_airfield_runway()

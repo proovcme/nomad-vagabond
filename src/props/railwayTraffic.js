@@ -58,7 +58,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
       box('#847a65',(a+b)/2,.28,0,b-a,.85,3.25);
       track(a,b);
     }
-    if(inspection)drum('#756e59',stop,.16,0,16.46,15.8,.70);
+    if(inspection)drum('#756e59',stop,-.065,0,16.46,15.8,.70);
     const setBack=inspection?6.8:0;
     box('#b6a586',stop,.63,-4.0-setBack,18,1.6,3.0);
     box(cream,stop,1.46,-2.6-setBack,18,.12,.27);
@@ -69,7 +69,8 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
   if(inspection)for(const [, ,stop] of stations){
     const table=new B.TransformNode('schienenzeppelinTurntable',scene);
     table.parent=line;table.position.x=stop;
-    drum('#5c635f',0,.61,0,16.29,16.16,.40);
+    // The platter top meets the underside of the sleepers.
+    drum('#5c635f',0,.49,0,16.29,16.16,.40);
     track(-8.15,8.15);
     for(const z of [-1.72,1.72]){
       box('#444d49',0,.84,z,15.34,.24,.19);

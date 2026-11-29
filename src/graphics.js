@@ -84,18 +84,19 @@ function createPosterFinish(scene, camera, finish) {
       float highlightShoulder = smoothstep(.62,.93,value) * (1.0-smoothstep(.95,1.0,value));
       float paper = smoothstep(.46,.88,value) * (1.0-smoothstep(.18,.37,chroma));
       float shade = smoothstep(.02,.15,value) * (1.0-smoothstep(.24,.54,value));
+      float halfTone = smoothstep(.08,.23,value) * (1.0-smoothstep(.40,.68,value));
 
       // Work on value and ink separately so sunlit enamel stays red and
       // limestone keeps its half-tones as the highlights approach white.
-      float printValue = value + .70*(smoothstep(.018,.96,value)-value) + .052*sunlight;
-      printValue -= .037*highlightShoulder;
+      float printValue = value + .74*(smoothstep(.018,.96,value)-value) + .066*sunlight;
+      printValue -= .052*highlightShoulder + .056*halfTone;
       printValue += .026*vermilion - .101*blue*smoothstep(.27,.68,value);
       printValue = clamp(printValue,0.0,1.0);
       vec3 ink = rgb - vec3(value);
       ink += vec3(-.024,.004,.029)*shade*(1.0-vermilion);
       ink += vec3(.024,.004,-.032)*paper;
-      ink += vec3(.035,-.008,-.019)*vermilion;
-      float coverage = 1.04 + .21*smoothstep(.08,.33,chroma)*smoothstep(.08,.33,value);
+      ink += vec3(.053,-.012,-.025)*vermilion;
+      float coverage = 1.04 + .32*smoothstep(.075,.32,chroma)*smoothstep(.08,.33,value);
       float inkLight = max(.001,max(max(ink.r,ink.g),ink.b));
       float inkDark = max(.001,-min(min(ink.r,ink.g),ink.b));
       coverage = min(coverage,min((1.0-printValue)/inkLight,printValue/inkDark));
@@ -300,6 +301,10 @@ export class GraphicsManager {
     if (shadowGenerator) {
       shadowGenerator.getShadowMap()?.resize(cfg.shadowSize);
       shadowGenerator.usePercentageCloserFiltering = cfg.shadowPCF;
+      if (this.scene.metadata?.skyLighting) {
+        shadowGenerator.bias = .0012;
+        shadowGenerator.normalBias = .10 * 1024 / cfg.shadowSize;
+      }
       shadowGenerator.filteringQuality = key === 'ultra'
         ? BABYLON.ShadowGenerator.QUALITY_MEDIUM
         : BABYLON.ShadowGenerator.QUALITY_LOW;

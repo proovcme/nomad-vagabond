@@ -378,10 +378,10 @@ export function buildGeneratedIsland(scene, options = {}) {
       texture.anisotropicFilteringLevel=8;topMat.albedoTexture=texture;
     }
     const colours={
-      downs:['#4f703d','#a1b361','#ddd19c'],
+      downs:['#3d703e','#a4bc61','#e1d19b'],
       shingle:['#9f8c6c','#cab691','#ded1b2'],
-      heath:['#596146','#8b784f','#ad9c8b'],
-      fields:['#5c7947','#dfb451','#c9b587'],
+      heath:['#53634a','#9c7850','#b09b87'],
+      fields:['#4f7c42','#e9b745','#c9b587'],
     }[options.coast].map(hex=>BABYLON.Color3.FromHexString(hex).toLinearSpace());
     const {positions,colors}=geometry.top;
     for(let i=0,j=0;i<positions.length;i+=3,j+=4){

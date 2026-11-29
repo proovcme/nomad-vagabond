@@ -64,7 +64,7 @@ export class ArchipelagoLandmarks {
     // A tilted skeletal derrick gives the tower a readable, deliberately uneven silhouette.
     const feet=[[-45,2,-7],[-37,2,-7],[-45,2,1],[-37,2,1]];
     const head=[-47,28,-7];
-    feet.forEach(foot=>this._beam(foot,head,0.68,0.68,dark));
+    feet.forEach((foot,index)=>this._beam(foot,head,0.68,0.60+index*.06,dark));
     for(let tier=0;tier<3;tier++) {
       const y=5+tier*7,shift=-tier*1.2;
       this._beam([-44+shift,y,-6.23],[-38+shift,y+7,-6.23],0.36,0.36,ochre);

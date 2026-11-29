@@ -72,7 +72,7 @@ export class MaterialKit {
       }
     }
     const runway=scene.getMeshByName('vagCarrierRunway');
-    if(runway && runway.material?.name !== 'cfCruiserDeckSteelMat'){
+    if(runway && !runway.material?.metadata?.flightDeckPaint){
       const mat=new BABYLON.PBRMaterial('aviationRunwaySteel',scene);
       this.apply(mat,'aviation-runway-graphite-v1.jpg',.28,.78,[.84,.82,.78,.22]);
       runway.material=mat;runway.receiveShadows=true;

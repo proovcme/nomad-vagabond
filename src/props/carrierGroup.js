@@ -87,7 +87,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
         ...rows.map(([x,,w])=>[x,-port(x,w)]),
         ...rows.slice().reverse().map(([x,,w])=>[x,starboard(x,w)])
       ];
-      solid(teak,cap,deckY-.48,deckY);
+      solid(teak,cap,18.10,deckY);
       for(const side of [-1,1]){
         const points=rows.map(([x,,w])=>[x,deckY-.43,side*((side===1?starboard:port)(x,w)-.10)]);
         tube(dark,points,.24);

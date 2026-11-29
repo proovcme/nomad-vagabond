@@ -99,7 +99,7 @@ export function finishRockHangar(scene, base, shadowGenerator, rockMasses) {
   // Cable trays and pipe brackets sit against the walls, outside the central walking aisle.
   for(const z of [-8.35,28.35]) {
     serviceDetails.push(box(`hangarServiceTray_${z}`,[30,.16,.32],[-20,12.8,z],iron));
-    for(const x of [-34,-27,-20,-13,-6])serviceDetails.push(box(`hangarTrayBracket_${x}_${z}`,[.18,.65,.48],[x,12.55,z],iron));
+    for(const x of [-34,-27,-20,-13,-6])serviceDetails.push(box(`hangarTrayBracket_${x}_${z}`,[.18,.65,.48],[x,12.40,z],iron));
     const pipe=B.MeshBuilder.CreateCylinder(`hangarServicePipe_${z}`,{height:30,diameter:.20,tessellation:8},scene);
     pipe.parent=base.group;pipe.position.set(-20,11.7,z);pipe.rotation.z=Math.PI/2;pipe.material=iron;pipe.receiveShadows=true;serviceDetails.push(pipe);
   }
@@ -132,7 +132,6 @@ export function finishRockHangar(scene, base, shadowGenerator, rockMasses) {
     stairStepMeshes.push(box(`hangarServiceStep_${i}`, [.51,.34,3.6], [x,y-.17,-12.4], iron));
     if (i%4===0) stairStripeMeshes.push(box(`hangarStepStripe_${i}`, [.08,.025,3.5], [x+.20,y+.025,-12.4], stairGlow));
   }
-  stairGuards.push(box('hangarStairEntry', [5,.32,4.2], [10,3.22,-12.1], iron));
   for (const z of [-14.5,-10.3]) {
     const rail = box(`hangarStairRail_${z}`, [34,.15,.15], [-4,13.55,z], iron);
     rail.rotation.z = -Math.atan2(rise,28);

@@ -94,8 +94,8 @@ export function decorateVagabondCarrier(asteroidBase, scene, shadowGen = null) {
 
   // 1. Hangar Apron Cargo Crane (starboard flight-deck edge, clear of runway corridor z=-9..+9)
   const cx = 8.5, cy = 3.4, cz = 11.4;
-  const mast = BABYLON.MeshBuilder.CreateCylinder('vagCraneMast', { diameterTop: 0.55, diameterBottom: 0.85, height: 8.2, tessellation: 8 }, scene);
-  mast.position.set(cx, cy + 4.1, cz); steelParts.push(mast);
+  const mast = BABYLON.MeshBuilder.CreateCylinder('vagCraneMast', { diameterTop: 0.55, diameterBottom: 0.85, height: 7.5, tessellation: 8 }, scene);
+  mast.position.set(cx, cy + 4.45, cz); steelParts.push(mast);
   const basePed = BABYLON.MeshBuilder.CreateCylinder('vagCraneBase', { diameter: 1.9, height: 0.7, tessellation: 10 }, scene);
   basePed.position.set(cx, cy + 0.35, cz); steelParts.push(basePed);
   const boom = BABYLON.MeshBuilder.CreateBox('vagCraneBoom', { width: 8.6, height: 0.45, depth: 0.48 }, scene);
@@ -265,8 +265,8 @@ export function buildAncientWindmillLandmark(scene, parent, pos, shadowGen = nul
 
     // The wind catches the canvas between the ribs. The last two bays stay open.
     for (let span = 3; span <= 11; span++) {
-      const rib = BABYLON.MeshBuilder.CreateBox('wmRib', { width: 2.35, height: 0.12, depth: 0.14 }, scene);
-      rib.position.set(Math.sin(a) * span + Math.cos(a), Math.cos(a) * span - Math.sin(a), 0.4);
+      const rib = BABYLON.MeshBuilder.CreateBox('wmRib', { width: 1.85, height: 0.12, depth: 0.14 }, scene);
+      rib.position.set(Math.sin(a) * span + Math.cos(a)*1.115, Math.cos(a) * span - Math.sin(a)*1.115, 0.4);
       rib.rotation.z = -a;
       sparParts.push(rib);
     }

@@ -328,7 +328,8 @@ const objects = [
       "src/props/airfields.js",
       "assets/textures/nomad/airfield-east.webp",
       "assets/textures/nomad/airfield-west.webp",
-      "assets/textures/nomad/aviation-runway-graphite-v1.jpg"
+      "assets/textures/nomad/aviation-runway-graphite-v1.jpg",
+      "assets/textures/nomad/airfield-painted-runway.webp"
     ],
     "view": "arch_airport"
   },

@@ -4406,6 +4406,12 @@ engine.runRenderLoop(() => {
   }
   if(urlParams.get('profile')==='1' && !scene.metadata.performanceProbe)scene.metadata.performanceProbe=new PerformanceProbe(scene);
   if (demoState?.doverMission?.markerLayer) demoState.doverMission.markerLayer.hidden = gameState !== 'playing';
+  if (worldMode === 'sky') {
+    const closeView = !freezeCameraForShot && (controlMode === 'foot' || controlMode === 'turret' ||
+      activeFlakRig || ship?.cockpitView || ship?.dockedAsteroid || construction?.isOpen);
+    // Keep depth precision in the long flight views while retaining the near cockpit and foot view.
+    camera.minZ = closeView ? .2 : 1;
+  }
   scene.render();
   scene.metadata.performanceProbe?.record();
   if (urlParams.get('metrics') === '1' && metricsFrames++ % 60 === 0) {

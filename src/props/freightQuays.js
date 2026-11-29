@@ -89,7 +89,7 @@ export function buildFreightQuays(scene,fields,materials){
       beam('blue',[-34,-6,z],[-30,-.8,z],.4);
       drum('blue',-47.5,.6,z,.64,.88,1.15);
     }
-    for(const x of [-48.5,-31])box('blue',x,-1.2,0,.65,1.3,69);
+    for(const x of [-48.5,-31])box('blue',x,-1.2,0,.65,1.3,68.6);
     box('blue',-34,-6,0,.65,.75,65);
     // Paired capstans, approach lights and weathered piles of outgoing freight.
     for(const z of [-29,29]){

@@ -93,8 +93,8 @@ export function coastalCliffGeometry(seed,radius,depth,edge,rock){
   const B=BABYLON,count=edge.length,stride=count+1,phase=(seed%1021)*.14;
   const positions=[],colors=[],uvs=[],indices=[],normals=[];
   const pigments={
-    chalk:['#fff0d9','#aab3af','#7d93a2'],
-    granite:['#d1aa9b','#957e87','#616c84'],
+    chalk:['#fff2db','#a4adab','#708c9f'],
+    granite:['#d9ae99','#987d87','#546881'],
     shingle:['#d1b798','#9b8976','#716f77'],
   }[rock].map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
   const profile=[0,.105,.22,.39,.55,.72,.89,1];
@@ -193,7 +193,7 @@ export function bridgeLift(scene,kind,scale,heading,base,materials,rotors) {
       stay([x+2.5,13.8,z],[x+5,10.65,z],.18,'red');
     }
   }
-  for(const x of [0,75])beam('stone','cliffAbutment',x,9.6,0,4,2.9,7.4);
+  for(const x of [.13,74.87])beam('stone','cliffAbutment',x,9.74,0,3.72,2.9,7.4);
   for(const x of [22.5,52.5]){
     if(kind==='balloon'){
       const z=x<30?-7:7,h=x<30?38:33;

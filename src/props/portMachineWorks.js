@@ -10,7 +10,7 @@ export function buildPortMachineWorks(scene, parent, steel, shadowGen) {
     return m;
   }
   const stone = finish('portCastStone','#f4daac',.91);
-  const enamel = finish('portWorksEnamel','#19696c',.62,.12);
+  const enamel = finish('portWorksEnamel','#146d75',.67,.12);
   const tiles = new B.Texture('./assets/textures/nomad/port-glazed-block.webp',scene);
   tiles.uScale=1;tiles.vScale=3;
   enamel.albedoTexture=tiles;
@@ -51,9 +51,9 @@ export function buildPortMachineWorks(scene, parent, steel, shadowGen) {
       return side ? block(mat,x+out,y+dy,z-along,depth,height,width)
                   : block(mat,x+along,y+dy,z+out,width,height,depth);
     }
-    section(enamel,0,0,.14,w+.24,h+.22,.16);
     print('portFactoryLights',glass,x+(side ? .30 : 0),y,z+(side ? 0 : .30),w,h,side);
     for(const edge of [-1,1]) {
+      section(enamel,edge*(w*.5+.075),0,.28,.15,h,.16);
       section(stone,edge*(w*.5+.25),0,.18,.29,h+.55,.47);
       section(enamel,edge*w*.165,0,.37,.10,h,.13);
     }
@@ -66,7 +66,8 @@ export function buildPortMachineWorks(scene, parent, steel, shadowGen) {
   // Wrap the crown around the public elevations; step the stone courses back to the roof.
   for(const [y,d,h] of [[13.38,.48,.32],[13.96,.80,.30]]) {
     block(stone,-14,y,1.15,26.45,h,d);
-    block(stone,-.82,y,-7.92,d,h,17.30);
+    const end=1.15-d*.5;
+    block(stone,-.82,y,(end-16.57)*.5,d,h,end+16.57);
   }
   // Dispatch tower forms a landmark on the corner, with a clock above the roofline.
   block(enamel,-3.7,12.12,2.38,4.60,19.5,3.9);
@@ -93,7 +94,7 @@ export function buildPortMachineWorks(scene, parent, steel, shadowGen) {
   block(steel,cx,12.1,4.42,2.61,7.2,.19);
   for(let i=0;i<15;i++)block(brass,cx,8.9+i*.45,4.60,2.38,.12,.21);
   // Staff entrance, glazed fanlight, kick plates and the raised stone surround.
-  block(stone,cx,5.18,4.54,3.35,5.65,.42);
+  block(stone,cx,5.3725,4.54,3.35,5.265,.42);
   block(steel,cx,5.02,4.83,2.74,5.12,.24);
   print('portFanlight',glass,cx,6.88,5.04,2.42,.76);
   for(const dx of [-.63,.63]){
@@ -107,7 +108,7 @@ export function buildPortMachineWorks(scene, parent, steel, shadowGen) {
   print('portStairwellGlass',glass,-1.31,14.9,2.45,2.28,9.25,true);
   for(const z of [1.22,3.69]) block(stone,-1.20,14.9,z,.30,9.61,.22);
   block(enamel,-17.65,14.01,1.80,17.20,1.86,.32);
-  print('portWorksName',sign,-17.65,14.01,2.02,16.96,1.67);
+  print('portWorksName',sign,-17.65,14.01,2.10,16.96,1.67);
 
   // Lower loading platform, cantilever brackets and a rolled front fascia.
   const roof=B.MeshBuilder.CreateBox('indHangarRoof',{width:19.0,height:.26,depth:5.6},scene);

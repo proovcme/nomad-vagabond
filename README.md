@@ -118,6 +118,10 @@ The period airframes use the original GLBs with fitted canopy frames, variant-sp
 
 Pre-release artifact gate: `node scripts/validate_artifacts.mjs`. Packaging runs it automatically.
 
+Run `node scripts/validate_surfaces.mjs --with-glb` to diagnose overlapping surfaces. The report lists the mesh names, plane, overlap area and gap, including faces within a merged mesh and faces at an angle. It also checks wide surfaces separated by up to 7.5 cm, the gap range that previously hid the duplicate flight deck. The report is saved to `artifacts/deploy-20261114/surface-validation.json`. Run the checks with `--self-test` to verify the detector on synthetic geometry.
+
+With Chromium installed for Playwright, run `node scripts/check_surface_views.cjs <game-url>` to check rendered frames of the deck, chalk coast and airfield for depth instability and repeating self-shadow on the deck. The static geometry check runs during packaging. This browser command can run against a local build or the deployed game.
+
 
 ### Babylon 8 and static lighting
 Engine and glTF loader are self-hosted, pinned to Babylon.js8.56.2; provenance and checksums: `vendor/babylon-version.json`. No engine CDN request. Native procedural mesh indices use Babylon clockwise front faces with outward physical normals. The generated terrain/top and cave shell now follow the same convention as the engine’s built-in meshes.
