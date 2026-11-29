@@ -2242,7 +2242,13 @@ export class ExplorerAircraft {
 
     // 3. Dual Flight Physics (Continuous blend via atmospheric density [0..1])
     const dens = this.computeAtmosphere(world);
-    const refVel = this.nearPlanet ? this.velocity.subtract(this.nearPlanet.velocity) : this.velocity;
+    let refVel = this.nearPlanet ? this.velocity.subtract(this.nearPlanet.velocity) : this.velocity;
+    if (world.isSkyWorld && world.sampleWind) {
+      this._windVelocity ??= new BABYLON.Vector3();
+      world.sampleWind(this.group.position,this._windVelocity);
+      const exposure=1-Math.min(1,(this._takeoffPitchGrace||0)/1.4);
+      refVel=this.velocity.subtract(this._windVelocity.scaleInPlace(exposure));
+    }
     this.airspeed = refVel.length();
 
     let pitchIn = 0;
@@ -2465,11 +2471,7 @@ export class ExplorerAircraft {
       if (isPiloted && this.isStalling && this.airspeed > 6) {
         this.recoilShake = Math.max(this.recoilShake || 0, .085 * stall);
       }
-      if (isPiloted && world.theme === 'storm' && this._takeoffPitchGrace <= 0) {
-        const gt = performance.now() * 0.001;
-        const gust = Math.sin(gt * 1.3) * Math.cos(gt * 2.7) * 2.4;
-        netForce.addInPlace(right.scale(gust));
-      }
+      if (this._windVelocity && this._takeoffPitchGrace <= 0) netForce.y += this._windVelocity.y*.65;
       if (this._takeoffPitchGrace <= 0) {
         if (forward.y < -0.06) {
           // Diving converts potential energy into airspeed

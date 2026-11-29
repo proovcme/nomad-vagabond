@@ -1,5 +1,6 @@
 import {buildHeavyBattleship,mountBattleshipExhaust} from './props/heavyBattleship.js';
 import {buildPursuitDestroyer} from './props/pursuitDestroyer.js';
+import {aimHyperboloid,aimShipFlak,releaseShipTorpedo} from './props/navalFittings.js';
 import { FogPassage } from './levels/fogPassage.js';
 import { DoverConvoyMission } from './levels/doverConvoy.js';
 import { RADIO_CUES, CALLSIGNS } from './levels/passageRadio.js';
@@ -280,6 +281,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
       const target = event.mesh?.metadata?.convoyTarget;
       const doverHit = target?.alive && demoState?.doverMission?.onPlayerHit(event.position, event.kind === 'bomb' ? 140 : event.kind === 'rocket' ? 85 : 22, target);
       const targetHit = doverHit || world.jobs?.onProjectileImpact(event);
+      if(!targetHit&&demoState?.freeFlight&&event.mesh)flagFriendlyHit(event.mesh);
       if(!targetHit&&event.position&&['bomb','rocket'].includes(event.kind))spawnDemoExplosion(event.position,event.kind==='bomb'?1.5:.7);
     };
   }
@@ -662,12 +664,12 @@ if (shotMode && worldMode === 'sky') {
       vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(148,-28,72);
       vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
     }
-    const offset=tender?[-13,6.5,17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-74,19,192]:[-125,68,164];
+    const offset=tender?[-13,6.5,17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-74,19,192]:[-181,110,224];
     const matrix=vessel.computeWorldMatrix(true);
     camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
     if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-19,10.5,0),matrix));
     else camera.setTarget(vessel.getAbsolutePosition().add(new B.Vector3(0,tender?1.2:small?3:10,0)));
-    camera.fov=battleship?.92:.80;
+    camera.fov=!tender&&!small&&!destroyer?.94:.80;
   } else if(shotMode==='arch_coaster'||shotMode==='arch_tug'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const tug=shotMode==='arch_tug',line=world.airLine,vessel=line.harbourShips[tug?1:0];
@@ -774,6 +776,13 @@ if (shotMode && worldMode === 'sky') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(-159,126,coast*186),field));
     camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(16,2,coast*30),field));camera.fov=.97;
+  } else if (shotMode === 'arch_cable_ferry') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const ferry=world.channel.cableFerry,B=BABYLON;
+    ferry.update(24);
+    const center=ferry.cabin.position;
+    camera.position.copyFrom(center).addInPlaceFromFloats(44,36,58);
+    camera.setTarget(center.add(new B.Vector3(0,6,0)));camera.fov=.89;
   } else if (shotMode === 'arch_channel_rail') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,service=world.channel.railways[Number(urlParams.get('rail')==='freight')];
@@ -1889,6 +1898,15 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (gameState !== 'playing' || demoState?.stage === 'intro_cutscene' || construction?.isOpen) return;
+  if (e.code === 'KeyR' && !e.repeat && controlMode === 'asteroid' && demoState?.powerOn) {
+    const wing=world.vagabondAirWing;
+    if (wing?.launch(world.simTime)) {
+      ui.showRadio('dispatcher','Палуба свободна. «Буревестник», разрешаю взлёт.',3400,'Бродяга');
+    } else {
+      ui.showToast(wing?.sortie?'«Буревестник» уже выполняет вылет.':'Палубный борт ещё готовят к вылету.',2400);
+    }
+    return;
+  }
   if (e.code === 'KeyI' && !e.repeat && controlMode === 'aircraft') ship?.toggleRunwayEngine();
   if (e.code === 'KeyB' && !demoState?.passage && controlMode === 'foot' && demoState?.powerOn) {
     openConstruction();
@@ -2923,7 +2941,7 @@ function getQuestState() {
     const lessons = demoState.flightLessons;
     const stages = {
       free_flight: controlMode === 'asteroid'
-        ? ['Крейсер «Бродяга»', 'W — ход · A/D — курс · S — тормоз · Space/C — высота · G — в ангар.']
+        ? ['Крейсер «Бродяга»', 'W — ход · A/D — курс · S — тормоз · Space/C — высота · R — поднять патруль · G — в ангар.']
         : ['Ангар эскадрильи', 'E у самолёта — выбрать борт и задание. E у штурвала в ангаре — вести крейсер.'],
       dover_convoy: ['Глава 2 · Перехват у Дувра', demoState.doverMission?.getObjectiveText?.() || 'Уничтожить линкор «Колосс» и эскорт Tribal.'],
       fog_search: ['Уйти от эсминца · '+(demoState.passage?.fix.name||''), demoState.passage?.fix.hint+' W/S — тяга, A/D — курс, стрелки — высота.'],
@@ -2967,6 +2985,161 @@ function getQuestState() {
     return { title: `4. Древний резонанс (${keysAttuned}/3)`, desc: 'Настройте 3 Резонансных Обелиска на планетах' };
   }
   return { title: '5. Врата Перехода', desc: 'Пролетите сквозь открытые Врата на границе системы' };
+}
+
+function flagFriendlyHit(mesh){
+  const line=world.airLine;
+  if(!line)return;
+  const allied=[...line.harbourShips,line.moored,...line.planes.map(({root})=>root)];
+  if(!allied.some(root=>mesh===root||mesh.isDescendantOf(root)))return;
+  if((demoState.friendlyFireUntil||0)<world.simTime){
+    ui.showRadio('dispatcher','Попадание по союзному борту. Прекратите огонь и отверните от Дувра.',4700,'Батарея Дувра');
+  }
+  demoState.friendlyFireUntil=world.simTime+24;
+}
+
+function updateHyperboloid(rig,target,targetRoot,dt,damage){
+  if(!rig)return;
+  const now=world.simTime;
+  if(!target||now<rig.readyAt){
+    rig.charge=0;rig.light.emissiveColor.set(.16,.04,.025);
+    return;
+  }
+  const muzzle=aimHyperboloid(rig,target);
+  if(traceSolid(scene,muzzle,target,[rig.host,targetRoot])){
+    rig.charge=0;rig.light.emissiveColor.set(.16,.04,.025);
+    return;
+  }
+  if(!rig.charge)ui.showToast('Гиперболоид наводится. Уходите за укрытие.',2300);
+  rig.charge+=dt;
+  rig.light.emissiveColor.set(.24+rig.charge*.36,.08+rig.charge*.28,.04+rig.charge*.1);
+  if(rig.charge<1.5)return;
+  rig.readyAt=now+5.5;
+  const beam=BABYLON.MeshBuilder.CreateLines('hyperboloidBeam',{points:[muzzle,target]},scene);
+  beam.color=BABYLON.Color3.FromHexString('#fff1a5');beam.isPickable=false;
+  (demoState.tracers??=[]).push({mesh:beam,life:.18});
+  atmosphereFX?.spawnMuzzleFlash(muzzle);
+  atmosphereFX?.spawnFlakBurst(target,.65);
+  damage();
+}
+
+function updateCarrierWatch(dt){
+  const formation=world.airLine?.carrierGroup;
+  if(!formation)return;
+  const cruiser=controlMode==='asteroid';
+  const targetRoot=cruiser?asteroidBase.group:ship.group;
+  const position=targetRoot.position;
+  const velocity=cruiser?asteroidBase.velocity:ship.velocity;
+  const damage=amount=>{
+    if(cruiser)asteroidBase.integrity=Math.max(0,asteroidBase.integrity-amount);
+    else ship.hull=Math.max(0,ship.hull-amount);
+    checkWinLose();
+  };
+  const rounds=demoState.escortTorpedoes??=[];
+  for(let i=rounds.length-1;i>=0;i--){
+    const round=rounds[i],delta=position.subtract(round.mesh.position);
+    const distance=delta.length();
+    BABYLON.Vector3.LerpToRef(round.direction,delta.scale(1/Math.max(distance,.01)),1-Math.exp(-dt*.82),round.direction);
+    const next=round.mesh.position.add(round.direction.normalize().scale(43*dt));
+    const hit=distance<(cruiser?24:5);
+    if(hit || (round.life-=dt)<=0 || traceSolid(scene,round.mesh.position,next,[formation.root,targetRoot])){
+      if(hit){spawnDemoExplosion(next,1.2);damage(cruiser?22:36);}
+      round.mesh.dispose();rounds.splice(i,1);
+    }else{
+      round.mesh.position.copyFrom(next);
+      round.mesh.rotationQuaternion=aircraftHeading(round.direction).multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Y,Math.PI/2));
+    }
+  }
+  const center=formation.root.position;
+  const distance=BABYLON.Vector3.Distance(position,center);
+  const station=world.channel?.cableFerry?.defense;
+  const armedMode=cruiser||controlMode==='aircraft'&&!ship.dockedAsteroid;
+  const assault=armedMode&&station&&world.simTime<demoState.friendlyFireUntil&&BABYLON.Vector3.DistanceSquared(position,station.position)<245**2;
+  updateHyperboloid(station?.hyperboloid,assault?position:null,targetRoot,dt,()=>damage(cruiser?18:31));
+  const beamRig=formation.ships[0].hyperboloid;
+  const firing=armedMode&&distance<145&&world.simTime>=(demoState.carrierWarningAt??Infinity)+4;
+  updateHyperboloid(beamRig,firing?position:null,targetRoot,dt,()=>damage(cruiser?18:31));
+  if((!cruiser&&(controlMode!=='aircraft'||ship.dockedAsteroid))||distance>325){
+    demoState.carrierWarningAt=null;
+    return;
+  }
+  if(demoState.carrierWarningAt==null){
+    demoState.carrierWarningAt=world.simTime;
+    demoState.carrierFireAt=world.simTime+4;
+    demoState.carrierTorpedoAt=world.simTime+9;
+    ui.showRadio('dispatcher','Неопознанный борт, это охранение «Чайки». Зона закрыта. Отверните.',4300,'Охранение «Чайки»');
+  }
+  if(distance<205&&world.simTime>=demoState.carrierFireAt){
+    demoState.carrierFireAt=world.simTime+2.8;
+    const target=position.add(velocity.scale(.18));
+    const muzzles=formation.guard(target);
+    demoState.tracers ??= [];
+    let fired=false;
+    for(const {escort,muzzle} of muzzles){
+      if(traceSolid(scene,muzzle,target,[escort,targetRoot]))continue;
+      const flash=BABYLON.MeshBuilder.CreateLines('escortFlakTracer',{points:[muzzle,target]},scene);
+      flash.color=BABYLON.Color3.FromHexString('#f7cb72');flash.isPickable=false;
+      demoState.tracers.push({mesh:flash,life:.19});
+      atmosphereFX?.spawnMuzzleFlash(muzzle);
+      fired=true;
+    }
+    if(fired){
+      atmosphereFX?.spawnFlakBurst(target,.9);
+      audio?.playGunshot?.('attacker');
+      ship.recoilShake=Math.max(ship.recoilShake||0,.28);
+      ui.showToast('Охранение открыло огонь. Уходите из зоны.',2200);
+      damage(cruiser?9:18);
+    }
+  }
+  if(distance<175&&world.simTime>=demoState.carrierTorpedoAt){
+    const mesh=formation.launchTorpedo(position,dt);
+    if(mesh){
+      rounds.push({mesh,direction:position.subtract(mesh.position).normalize(),life:10});
+      demoState.carrierTorpedoAt=world.simTime+13;
+      ui.showRadio('dispatcher','Пуск воздушной торпеды. Немедленно выйдите из охраняемой зоны.',3800,'Охранение «Чайки»');
+    }
+  }
+}
+
+function updateCableStationDefense(dt){
+  const battery=world.channel?.cableFerry?.defense;
+  if(!battery||!demoState.enemies.length)return;
+  const B=BABYLON,p=battery.position;
+  const rounds=demoState.cableDefenseRounds??=[];
+  for(let i=rounds.length-1;i>=0;i--){
+    const {mesh,target}=rounds[i],destination=target.root.position;
+    const position=mesh.position,offset=destination.subtract(position),gap=offset.length();
+    const next=position.add(offset.scale(Math.min(1,32*dt/Math.max(gap,.001))));
+    if(gap<5 || (rounds[i].life-=dt)<=0 || !target.alive || traceSolid(scene,position,next,[battery,target.root])){
+      if(gap<5&&target.alive){
+        target.hp-=32;
+        if(target.hp<=0)missionEnemyDown(target);
+        else spawnDemoExplosion(next,.7);
+      }
+      mesh.dispose();rounds.splice(i,1);
+    }else{
+      mesh.position.copyFrom(next);
+      mesh.rotationQuaternion=aircraftHeading(offset.normalize()).multiply(B.Quaternion.RotationAxis(B.Axis.Y,Math.PI/2));
+    }
+  }
+  const enemy=demoState.enemies.find(e=>e.alive&&B.Vector3.DistanceSquared(e.root.position,p)<145**2);
+  if(!enemy)return;
+  const target=enemy.root.position;
+  const now=world.simTime;
+  if(now>=(battery.nextFlak||0)){
+    battery.nextFlak=now+2.8;
+    const muzzle=aimShipFlak(battery,target);
+    if(!traceSolid(scene,muzzle,target,[battery,enemy.root])){
+      atmosphereFX?.spawnMuzzleFlash(muzzle);
+      atmosphereFX?.spawnFlakBurst(target,.74);
+      enemy.hp-=8;
+      if(enemy.hp<=0)missionEnemyDown(enemy);
+    }
+  }
+  if(enemy.alive&&now>=(battery.nextTorpedo||0)){
+    const mesh=releaseShipTorpedo(battery,target,dt);
+    if(mesh){rounds.push({mesh,target,life:8});battery.nextTorpedo=now+14;}
+  }
 }
 
 function checkWinLose() {
@@ -3027,6 +3200,7 @@ engine.runRenderLoop(() => {
     runTime += dt;
     world._skyLifeCtx = {
       airLine: world.airLine,
+      sampleWind:world.sampleWind,
       playerPos: controlMode === 'foot' ? player.group.position : ship.group.position,
       camera,
       isPlaying: !freezeCameraForShot,
@@ -3046,6 +3220,11 @@ engine.runRenderLoop(() => {
         if(clip)audio.playPassageRadio(clip);
       };
     }
+    world.vagabondAirWing?.update(world.simTime,phase=>{
+      if(phase==='patrol')ui.showRadio('pilot','«Буревестник» в воздухе. Начинаю обход.',3100,'Буревестник');
+      if(phase==='landing')ui.showRadio('pilot','«Бродяга», возвращаюсь. Прошу держать курс.',3400,'Буревестник');
+      if(phase==='parked')ui.showRadio('pilot','Сел. Борт снова на стоянке.',3000,'Буревестник');
+    });
     world.update(
       dt,
       () => {
@@ -3065,6 +3244,7 @@ engine.runRenderLoop(() => {
     }
     construction?.update(dt, {controlMode, stage: demoState?.stage});
     updateMission(dt);
+    if(demoState)updateCableStationDefense(dt);
 
     if (asteroidBase && !freezeCameraForShot) {
       if (controlMode === 'asteroid') {
@@ -3087,6 +3267,7 @@ engine.runRenderLoop(() => {
       const startCollisionOffset=ship.getCollisionCenterOffsetWorld?.()||BABYLON.Vector3.Zero();
       ship.specialInputEnabled=!(world.jobs?.snapshot.active&&world.jobs.snapshot.variant==='cargo');
       ship.update(dt, world, inIntroCutscene ? 'cutscene' : controlMode, (msg, dur) => ui.showToast(msg, dur));
+      if (demoState?.freeFlight) updateCarrierWatch(dt);
       if (worldMode === 'sky' && controlMode === 'aircraft' && !ship.dockedAsteroid && !inIntroCutscene) {
         const desired = ship.group.position.clone();
         const collisionOffset=ship.getCollisionCenterOffsetWorld?.()||BABYLON.Vector3.Zero();

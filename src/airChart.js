@@ -97,6 +97,15 @@ export function drawAirChart(canvas,world,ship,base){
     c.setLineDash([2,1.5]);stroke(ends,railwayInk,1.9);c.setLineDash([]);
     for(const [x,y] of ends){c.fillStyle=railwayInk;c.fillRect(x-1.9,y-1.9,3.8,3.8);}
   }
+  const ferry=world.channel?.cableFerry;
+  if(ferry){
+    const p=ferry.cabin.position,[x,y]=point(p.x,p.z);
+    stroke(ferry.ends.map(end=>point(end.x,end.z)),'#176e65',1.6);
+    c.fillStyle='#176e65';c.fillRect(x-3,y-2,6,4);
+    label(x,y,'Паром · '+ferry.manifest,'#176e65');
+    c.font='11px Georgia';c.fillStyle='#176e65';
+    c.fillText('Тросовая переправа · '+ferry.state+' · питание '+Math.round(ferry.power*100)+'%',22,h-48);
+  }
   const packets=world.channel?.packetRoutes||[];
   for(const route of packets){
     const ports=route.stops.map(p=>point(p.x,p.z));
@@ -127,7 +136,11 @@ export function drawAirChart(canvas,world,ship,base){
     for(const [i,position] of patrol.entries()){
       const [x,y]=point(position.x,position.z);
       stroke([[x-5,y],[x,y-3.5],[x+5,y],[x,y+3.5]],ink,1.4,true);
-      if(!world.channel)label(x,y,i?'Миноносец «Стриж»':'Авианосец «Чайка»',ink);
+      if(i===0){
+        c.beginPath();c.arc(x,y,325*scale,0,Math.PI*2);c.strokeStyle=red;c.lineWidth=1.4;
+        c.setLineDash([3,2]);c.stroke();c.setLineDash([]);
+        label(x,y,'«Чайка» · закрытая зона',red);
+      }
     }
     const flight=world.airLine.planes[1].root.position;
     c.beginPath();c.arc(...point(flight.x,flight.z),3.2,0,2*Math.PI);c.fillStyle=red;c.fill();

@@ -255,7 +255,7 @@ if(process.argv.includes('--hangar')) {
   check('Channel trains stop at both stations and run on clear solid track',()=>{
     const {headlands,railways}=world.channel;
     const shores=headlands.map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
-    assert.equal(railways.length,3);
+    assert.equal(railways.length,5);
     return railways.map(({line,vehicle,update,length,grade,from,to,phase,run})=>{
       assert(Math.abs(grade)<=.0481);
       for(const [time,x] of [[1,from],[4,from],[run+6,to],[run+9,to]]){
@@ -295,6 +295,22 @@ if(process.argv.includes('--hangar')) {
     assert.equal(collision.lastHit,'skySupplyAirshipHull');
     assert(!scene.meshes.some(mesh=>/skyRelic|relicAstrolabe|ruinCrystal|MonolithCrystal|shatteredMoon/.test(mesh.name)));
     return {solidShips:carrierShips.length+civilShips.length+1,dirigibles:dirigibles.length};
+  });
+  check('Moving carrier deck, hangar wall and bridge block a swept aircraft',()=>{
+    const {ships,escorts}=world.airLine.carrierGroup;
+    assert.equal(escorts.length,2);
+    const carrier=ships[0];
+    for(const [from,to,name] of [
+      [[-35,42,0],[-35,10,0],/FlightDeckPaint/],
+      [[-34,15,-35],[-34,15,0],/HangarSide/],
+      [[2,30,34],[2,23,14],/Superstructure/],
+    ]){
+      const start=local(carrier,from),desired=local(carrier,to);
+      const safe=collision.move(start,desired,'aircraft');
+      assert(B.Vector3.Distance(safe,desired)>2,`No carrier collision at ${to}`);
+      assert.match(collision.lastHit,name);
+    }
+    return {escorts:escorts.length,blocked:3};
   });
   check('Trades use reachable physical contact points and planted boots',()=>{
     const fighter=new B.TransformNode('parkedAircraft_fighter',scene);

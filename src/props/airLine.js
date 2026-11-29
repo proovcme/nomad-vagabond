@@ -256,9 +256,11 @@ export class AirLine {
     };
     this.update(0);
   }
-  update(time){
-    this.moored.rotation.y=.28+.13*Math.sin(time*.066);
-    this.moored.rotation.x=.016*Math.sin(time*.17);
+  update(time,sampleWind){
+    const mooringWind=sampleWind?.(this.moored.parent.position);
+    this.moored.rotation.y=.28+.13*Math.sin(time*.066)+(mooringWind?.z??0)*.025;
+    this.moored.rotation.x=.016*Math.sin(time*.17)+(mooringWind?.y??0)*.026;
+    this.moored.rotation.z=(mooringWind?.x??0)*.009;
     const {root,hubs}=this.planes[0];
     const a=time*.055;
     if(this.routes)this.navigation.pose(this.routes.express,a/(Math.PI*2),root);
@@ -276,10 +278,12 @@ export class AirLine {
     tug.rotation.y=Math.atan2(tangent.z,-tangent.x);
     const progress=time*.009, patrol=this.carrierGroup.root;
     patrol.position.copyFrom(BABYLON.Vector3.Center(ports[0],ports[1]))
-      .addInPlace(side.scale(260+36*Math.cos(progress)))
-      .addInPlace(axis.scale(125*Math.sin(progress)));
-    patrol.position.y+=132;
-    patrol.rotation.y=Math.atan2(axis.z,-axis.x);
+      .addInPlace(side.scale(315+65*Math.cos(progress)))
+      .addInPlace(axis.scale(168*Math.sin(progress)));
+    patrol.position.y+=154;
+    const course=axis.scale(168*Math.cos(progress)).addInPlace(side.scale(-65*Math.sin(progress)));
+    patrol.rotation.y=Math.atan2(course.z,-course.x);
+    this.carrierGroup.update(time);
     this.ledger.update(time);
     updateFreightQuays(this,time);
     updateShuttle(this,time);

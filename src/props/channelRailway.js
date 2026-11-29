@@ -1,11 +1,14 @@
 import {buildRailService} from './railwayTraffic.js';
 import {installLiftPropellers} from './liftPropellers.js';
 import {makeSolid} from '../collisions.js?v=mission1';
+import {mountHyperboloid,mountShipFlak,mountTorpedoRack} from './navalFittings.js';
 
 const SERVICES = [
   {name:'chalkCoastRail', stations:['Бичи-Хед','Дандженесс'], freight:false, phase:38},
   {name:'normandyRail', stations:['Этрета','Дьеп'], freight:true, phase:14},
   {name:'cotentinRail', stations:['Мыс Ла-Аг','Барфлёр'], freight:true, phase:26},
+  {name:'seineRail', stations:['Барфлёр','Этрета'], freight:true, phase:59},
+  {name:'picardyRail', stations:['Дьеп','Булонь-сюр-Мер'], freight:true, phase:80},
 ];
 
 function approach(island, other) {
@@ -167,6 +170,134 @@ export function buildChannelRailways(scene, headlands) {
     }
     installLiftPropellers(line,rotors,{mount:iron,blade:timber},{cowled:true});
     const stops = [from,to].map(x=>{const point=at(x,0);point.y+=x*grade;return point;});
-    return [{name,line,vehicle,update,stations:stops,length,grade,from,to,phase,run}];
+    return [{name,line,vehicle,update,stationNames:stations,stations:stops,length,grade,from,to,phase,run}];
   });
+}
+
+export function buildChannelCableService(scene,headlands){
+  const B=BABYLON;
+  const stops=['Дандженесс','Дувр'].map(name=>headlands.find(island=>island.name===name));
+  const wire=new B.StandardMaterial('channelCableIron',scene);
+  wire.diffuseColor=B.Color3.FromHexString('#4b4f48').toLinearSpace();wire.specularColor.setAll(.08);
+  const timber=new B.StandardMaterial('channelFerryTimber',scene);
+  timber.diffuseColor=B.Color3.FromHexString('#c27a46').toLinearSpace();timber.emissiveColor=timber.diffuseColor.scale(.35);
+  const enamel=new B.StandardMaterial('channelFerryEnamel',scene);
+  enamel.diffuseColor=B.Color3.FromHexString('#255f68').toLinearSpace();enamel.emissiveColor=enamel.diffuseColor.scale(.27);
+  const ends=stops.map((island,i)=>{
+    const {point}=approach(island,stops[1-i]);
+    const local=B.Vector3.TransformCoordinates(point,B.Matrix.Invert(island.group.computeWorldMatrix(true)));
+    point.y=island.group.position.y+island.generated.getHeight(local.x,local.z);
+    return point;
+  });
+  const axis=ends[1].subtract(ends[0]);axis.y=0;const distance=axis.length();axis.normalize();
+  const right=new B.Vector3(-axis.z,0,axis.x),heading=Math.atan2(-axis.z,axis.x);
+  const box=(root,name,material,[x,y,z],[width,height,depth],solid=false)=>{
+    const mesh=B.MeshBuilder.CreateBox(name,{width,height,depth},scene);
+    mesh.parent=root;mesh.position.set(x,y,z);mesh.material=material;
+    if(solid)makeSolid(mesh);
+    return mesh;
+  };
+  const generators=[];
+  let defense;
+  for(const [i,ground] of ends.entries()){
+    const root=new B.TransformNode('channelCableTerminal'+i,scene);
+    root.position.copyFrom(ground);root.rotation.y=heading;
+    box(root,'cableTerminalLanding',timber,[0,3.35,0],[13,1.5,10],true);
+    box(root,'cableStationWinchHouse',enamel,[i?5:-5,7.1,-7.6],[4,6,5],true);
+    for(const side of [-1,1])box(root,'cablePortalColumn',wire,[0,11.5,side*5],[1.6,23,1.45],true);
+    box(root,'cablePortalCrossarm',wire,[0,22.5,0],[2.45,.8,13],true);
+    {
+      const tower=new B.TransformNode('channelWindGenerator'+i,scene);
+      tower.parent=root;tower.position.set(2,0,13.7);
+      box(tower,'windGeneratorFooting',enamel,[0,1.2,0],[6,2.4,6],true);
+      for(const x of [-1.8,1.8])for(const z of [-1.8,1.8]){
+        const foot=new B.Vector3(x,2.4,z),top=new B.Vector3(x*.35,21,z*.35);
+        const leg=B.MeshBuilder.CreateTube('windGeneratorLatticeLeg',{path:[foot,top],radius:.18,tessellation:5},scene);
+        leg.parent=tower;leg.material=wire;
+      }
+      for(const y of [5,10,15,20])box(tower,'windGeneratorBrace',wire,[0,y,0],[3.7-y*.10,.22,3.7-y*.10]);
+      const turbineHead=new B.TransformNode('windGeneratorYaw',scene);
+      turbineHead.parent=tower;turbineHead.position.y=21.4;
+      box(turbineHead,'windGeneratorNacelle',enamel,[0,0,-.85],[1.1,1,2.4]);
+      box(turbineHead,'windGeneratorTail',timber,[0,.58,-3.1],[.18,1.15,2.4]);
+      const turbineRotor=new B.TransformNode('windGeneratorRotor',scene);
+      turbineRotor.parent=turbineHead;turbineRotor.position.z=.8;
+      const sails=[];
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4;
+        const blade=box(null,'windGeneratorSail',timber,[-Math.sin(angle)*2.59,Math.cos(angle)*2.59,0],[.72,4.25,.12]);
+        blade.rotation.set(0,.25,angle);
+        sails.push(blade);
+      }
+      const rotorMesh=B.Mesh.MergeMeshes(sails,true,true);
+      rotorMesh.parent=turbineRotor;rotorMesh.material=timber;
+      generators.push({turbineHead,turbineRotor});
+    }
+    if(i===1){
+      defense=root;
+      mountShipFlak(root,[0,4.5,-9.5],{scale:.92,twin:true,gallery:true});
+      mountTorpedoRack(root,[1.2,4.62,8],{count:2,scale:1.0,yaw:-Math.PI/2});
+      mountHyperboloid(root,[-5.6,4.08,3.1]);
+    }
+  }
+  const sag=(u)=>4*u*(1-u);
+  const point=(u,z=0,extra=0)=>B.Vector3.Lerp(ends[0],ends[1],u)
+    .addInPlace(right.scale(z)).addInPlaceFromFloats(0,22.2-7*sag(u)+extra,0);
+  const wires=[];
+  for(const [offset,y,diameter] of [[-1,0,.22],[1,0,.22],[-5,2,.13],[5,2,.13]]){
+    const path=Array.from({length:25},(_,i)=>point(i/24,offset,y));
+    const cable=B.MeshBuilder.CreateTube('channelSpanWire',{path,radius:diameter,tessellation:5},scene);
+    wires.push(cable);
+  }
+  const span=B.Mesh.MergeMeshes(wires,true,true);span.name='channelCableAndPowerSpan';span.material=wire;makeSolid(span);
+  const cabin=new B.TransformNode('channelCableFerry',scene);cabin.rotation.y=heading;
+  box(cabin,'ferryFloor',enamel,[0,0,0],[9,.8,4.2],true);
+  for(const side of [-1,1]){
+    box(cabin,'ferrySideWall',timber,[0,1.5,side*1.95],[9,2.2,.26],true);
+    box(cabin,'ferryRail',wire,[0,2.6,side*1.95],[9,.09,.11]);
+    box(cabin,'ferrySuspender',wire,[side*2.5,9.1,0],[.24,17.4,.26]);
+  }
+  box(cabin,'ferryCabin',enamel,[-2.8,1.75,0],[3.2,3.4,3.6],true);
+  box(cabin,'ferryCabinRoof',timber,[-2.9,3.52,0],[3.6,.28,4]);
+  box(cabin,'ferryYoke',wire,[0,17.9,0],[5.8,.43,2.6]);
+  const crates=Array.from({length:3},(_,i)=>box(cabin,'ferryFreight'+i,timber,[i*1.35-.35,.92,i%2*.85],[1.05,1.03,1.2]));
+  const crossing=distance/13,leg=crossing+12,cycle=leg*2;
+  const dockStock=[6,6],delivered=[0,0];
+  let lastTime=0,serviceTime=0,event=0,cargo=0,charge=1;
+  const fairWind=new B.Vector3(8,0,0);
+  const route={ends,cabin,defense,power:1,manifest:'Ящики для Дувра',state:'погрузка',delivered,
+    update(time,wind=fairWind,otherWind=wind){
+      const dt=Math.max(0,time-lastTime);
+      lastTime=time;
+      let output=0;
+      [wind,otherWind].forEach((stream,i)=>{
+        const speed=Math.hypot(stream.x,stream.z),{turbineHead,turbineRotor}=generators[i];
+        output+=.5*Math.min(1.3,(speed/8)**2);
+        turbineHead.rotation.y=Math.atan2(stream.x,stream.z)-heading;
+        turbineRotor.rotation.z+=dt*.54*speed;
+      });
+      charge=Math.max(0,Math.min(1,charge+dt*(output-.40)*.036));
+      route.power=Math.min(1,.60*charge+.42*output);
+      serviceTime+=dt*Math.min(1,route.power+.40);
+      while(Math.floor(event/2)*leg+6*(event%2)<=serviceTime){
+        const dock=Math.floor(event/2)%2;
+        if(event%2===0){
+          delivered[dock]+=cargo;
+          cargo=0;
+          dockStock[dock]=Math.min(8,dockStock[dock]+2);
+        }else{
+          cargo=Math.min(3,dockStock[dock]);dockStock[dock]-=cargo;
+        }
+        event++;
+      }
+      const clock=serviceTime%cycle,returning=clock>=leg;
+      const legTime=clock%leg,u=Math.max(0,(legTime-12)/crossing);
+      const eased=u*u*(3-2*u);
+      cabin.position.copyFrom(point(returning?1-eased:eased,0,-17.7));
+      route.manifest=cargo?`${returning?'Запчасти':'Консервы'} · ${cargo} ящ.`:'Порожний';
+      route.state=legTime<6?'разгрузка':legTime<12?'погрузка':'в пути';
+      crates.forEach((crate,i)=>crate.setEnabled(i<cargo&&legTime>=6+i*1.4));
+    }};
+  route.update(0);
+  return route;
 }

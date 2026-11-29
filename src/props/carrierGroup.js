@@ -1,8 +1,10 @@
 import {createLoftedHull,applyCruiserDeckMaterial} from './flightDeckCruiser.js';
 import {installLiftPropellers} from './liftPropellers.js';
-import {fleetDeckMaterial,parkCarrierAircraft} from './fleetFittings.js';
+import {fleetDeckMaterial,buildCarrierAirWing} from './fleetFittings.js';
+import {makeSolid} from '../collisions.js?v=mission1';
 import {mountServiceEnsign} from './serviceEnsign.js';
-import {mountShipFlak,mountTorpedoRack} from './navalFittings.js';
+import {aimShipFlak,mountHyperboloid,mountShipFlak,mountTorpedoRack,releaseShipTorpedo} from './navalFittings.js';
+import {buildPursuitDestroyer} from './pursuitDestroyer.js';
 import {paintShipSteel} from './serviceFinish.js';
 
 class CarrierDeckPaint extends BABYLON.MaterialPluginBase {
@@ -62,7 +64,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
     panels:[8.5,2],repair:[12,-1.47,3],patchSize:[2.9,.80],tile:1,wear:.64,
   });
   const group=new B.TransformNode('carrierGroup',scene);
-  const ships=[['carrier','fleetCarrier',[
+  const forms=[['carrier','fleetCarrier',[
     [-106,.19,12.06,-4.8],[-102,2.00,12.03,-7.0],[-96,5.1,12.01,-9.7],[-83,8.8,12.0,-11.4],
     [-66,12.9,12.0,-12.85],[-43,16,12.0,-13.2],[-12,16.47,12.0,-13.35],
     [29,16.9,12.0,-13.28],[65,15.8,12.0,-12.1],[83,12.7,11.98,-9.45],
@@ -70,14 +72,18 @@ export function buildCarrierGroup(scene,shadowGenerator){
   ]],['torpedoBoat','fleetTorpedoBoat',[
     [-36,.11,4.9,-.9],[-31,1.62,4.52,-2.6],[-24,3.18,4.27,-3.24],[-15,4.07,4.14,-3.65],
     [-7,4.27,2.8,-3.7],[13,4.19,2.64,-3.4],[24,3.60,2.67,-3],[32,2.51,2.73,-2.36],[35,1.34,2.76,-1.76]
-  ]]].map(([id,name,form])=>{
+  ]]];
+  const ships=forms.map(([id,name,form])=>{
     const carrier=id==='carrier',root=new B.TransformNode(name,scene);
     root.parent=group;
     const stations=form.map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.87,halfBeamKeel:w*.29,yTop:y,yMid:.18,yKeel:k}));
-    createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:escortBlue,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
+    const hullMesh=createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:escortBlue,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
       decorate:false,solid:true,platedDeck:true,bowRake:carrier?5:2.25
     });
+    hullMesh.isPickable=true;
     const batches=new Map();
+    const structure=[];
+    const shellMaterials=new Map();
     const add=(m,mat,x=0,y=0,z=0)=>{
       m.position.set(x,y,z);
       if(!batches.has(mat))batches.set(mat,[]);
@@ -105,7 +111,9 @@ export function buildCarrierGroup(scene,shadowGenerator){
       }
       B.VertexData.ComputeNormals(positions,indices,normals);
       const m=new B.Mesh('formedDeck',scene),data=new B.VertexData();
-      Object.assign(data,{positions,indices,uvs,normals});data.applyToMesh(m);add(m,mat);
+      Object.assign(data,{positions,indices,uvs,normals});data.applyToMesh(m);
+      if (mat===flightDeck) add(m,mat);
+      else structure.push([m,mat]);
     }
     const clipped=(x,z,length,width,cut)=>{
       const a=x-length/2,b=x+length/2,c=z-width/2,d=z+width/2;
@@ -211,7 +219,6 @@ export function buildCarrierGroup(scene,shadowGenerator){
       tube(dark,[[4.63,34.19,9.4],[4.63,34.19,16.65]],.082);
       tube(dark,[[11,25.14,16.27],[4.63,34.19,16.65],[-4.0,26.26,15.59]],.047);
       mountServiceEnsign(scene,root,new B.Vector3(5.23,38.78,13),3.35,1.49);
-      root.deckAircraftReady=parkCarrierAircraft(root);
     }
     function panel(mat,points,side){
       const ix=side===1?[0,2,1,0,3,2]:[0,1,2,0,2,3];
@@ -220,10 +227,12 @@ export function buildCarrierGroup(scene,shadowGenerator){
       const m=new B.Mesh('hangarPlating',scene),vd=new B.VertexData();
       Object.assign(vd,{positions,indices:ix,normals,uvs:points.flatMap(([x,y])=>[x/11,y/6.1])});
       vd.applyToMesh(m);
-      add(m,mat);
+      if(!shellMaterials.has(mat))shellMaterials.set(mat,[]);
+      shellMaterials.get(mat).push(m);
     }
     if(carrier){
       buildFlightDeck();
+      mountHyperboloid(root,[25.1,21.08,15.4]);
       for(const side of [-1,1]){
         mountShipFlak(root,[-54,17.75,side*15.3],{scale:1.27,gallery:true});
         mountShipFlak(root,[65,17.62,side*17.18],{scale:1.24,gallery:true});
@@ -253,13 +262,44 @@ export function buildCarrierGroup(scene,shadowGenerator){
       const m=B.Mesh.MergeMeshes(pieces,true,true);m.parent=root;m.name=name+'_'+mat.name;
       m.material=mat;m.receiveShadows=true;m.isPickable=false;
       if(mat===steel||mat===flightDeck)applyCruiserDeckMaterial(m,mat);
+      if(mat===flightDeck){makeSolid(m);m.isPickable=true;}
       shadowGenerator?.addShadowCaster(m,false);
+    }
+    for(const [mesh,mat] of structure){
+      mesh.parent=root;mesh.name=name+'Superstructure_'+mat.name;
+      mesh.material=mat;mesh.receiveShadows=true;
+      makeSolid(mesh);shadowGenerator?.addShadowCaster(mesh,false);
+    }
+    for(const [mat,plates] of shellMaterials){
+      const wall=B.Mesh.MergeMeshes(plates,true,true);
+      wall.name=name+'HangarSide_'+mat.name;wall.parent=root;wall.material=mat;
+      wall.receiveShadows=true;makeSolid(wall);shadowGenerator?.addShadowCaster(wall,false);
     }
     const mounts=carrier?[-51,0,54].map(x=>({x,y:-12,offset:12.6,radius:8.4,anchorY:-4.3,anchorZ:8.3})):
       [-17,17].map(x=>({x,y:-4.4,offset:4.1,radius:3.52,anchorY:-1.6,anchorZ:2.42}));
     installLiftPropellers(root,mounts,{mount:dark,blade:steel},{cowled:carrier});
     return root;
   });
-  ships[1].position.set(-48,-12,77);
-  return {root:group,ships};
+  const [carrier,scout]=ships;
+  scout.position.set(42,-23,154);
+  const escorts=[[-118,-17,94],[106,-15,-100]].map(([x,y,z],i)=>{
+    const escort=buildPursuitDestroyer(scene,`fleetDestroyer${i+1}`);
+    escort.parent=group;
+    escort.position.set(x,y,z);
+    ships.push(escort);
+    return {escort,z};
+  });
+  const wing=buildCarrierAirWing(carrier);
+  return {root:group,ships,wing,escorts,update(time){
+    escorts.forEach(({escort,z},i)=>{escort.position.z=z+5*Math.sin(time*.14+i*Math.PI);});
+    wing.update(time);
+  },guard(position){
+    return escorts.map(({escort})=>({escort,muzzle:aimShipFlak(escort,position)}));
+  },launchTorpedo(position,dt){
+    for(const {escort} of escorts){
+      const torpedo=releaseShipTorpedo(escort,position,dt);
+      if(torpedo)return torpedo;
+    }
+    return null;
+  }};
 }

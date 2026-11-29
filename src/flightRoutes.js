@@ -1,6 +1,6 @@
 // Airspace reserved around terrain. Ground movement still uses the triangle solver.
 const aircraftName=/^(passenger(?:Feeder|Express)|pcaCourier|doxOceanLiner|skySupplyAirship|contractScout|parkedAircraft)/;
-const transportName=/^(passengerRunway|airfieldAccessPier|(?:east|west)(?:Airfield|FlourQuay|EngineeringQuay)|civilCoaster|industrialTug|carrier|Patrol)/;
+const transportName=/^(passengerRunway|airfieldAccessPier|(?:east|west)(?:Airfield|FlourQuay|EngineeringQuay)|civilCoaster|industrialTug|carrier|Patrol|fleetCarrier|fleetTorpedoBoat|fleetDestroyer)/;
 
 function meshBounds(mesh,padding=0){
   mesh.computeWorldMatrix(true);

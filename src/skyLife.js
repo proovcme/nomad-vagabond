@@ -255,13 +255,15 @@ export class SkyLife {
     scene.onDisposeObservable.addOnce(() => { this._airshipMarker?.remove(); });
   }
 
-  update(dt, { airLine = null, playerPos = null, camera = null, isPlaying = false, ship = null, construction = null, ui = null, audio = null } = {}) {
+  update(dt, { airLine = null, sampleWind = null, playerPos = null, camera = null, isPlaying = false, ship = null, construction = null, ui = null, audio = null } = {}) {
     this.time += dt;
     if (this._supplyCooldown > 0) this._supplyCooldown = Math.max(0, this._supplyCooldown - dt);
     if (this._horizonBarge && !this._horizonBarge.isDisposed()) {
       const port=airLine?.fields.ports[0];
+      let underWay=1;
       if(port){
         const cycle=Math.floor(this.time/148),phase=this.time%148;
+        underWay=Math.min(1,Math.max(0,(phase-8)/8),(148-phase)/8);
         const a=Math.max(0,phase-8)*Math.PI*2/140;
         this._horizonBarge.position.set(port.x+28+260*(1-Math.cos(a)),
           port.y+23+32*(1-Math.cos(a)),port.z+38+190*Math.sin(a));
@@ -273,6 +275,13 @@ export class SkyLife {
         const a=this.time*.032+.7;
         this._horizonBarge.position.set(440*Math.cos(a),96+5*Math.sin(this.time*.42),440*Math.sin(a));
         this._horizonBarge.rotation.y=Math.atan2(Math.sin(a),-Math.cos(a));
+      }
+      if(sampleWind){
+        const barge=this._horizonBarge,wind=sampleWind(barge.position);
+        barge.position.addInPlace(wind.scale(1.65*underWay));
+        barge.rotation.y+=wind.z*.024*underWay;
+        barge.rotation.x=wind.y*.032;
+        barge.rotation.z=wind.x*.011;
       }
       if (isPlaying && playerPos) {
         const dist = BABYLON.Vector3.Distance(playerPos, this._horizonBarge.position);

@@ -97,6 +97,32 @@ export function aimShipFlak(ship,target){
   return B.Vector3.TransformCoordinates(mount.muzzle,mount.pivot.computeWorldMatrix(true));
 }
 
+// Fictional optical director used by the restricted-zone and friendly-fire rules.
+export function mountHyperboloid(host,[x,y,z]){
+  const B=BABYLON,scene=host.getScene(),materials=finishes(scene);
+  const stand=place(host,new B.TransformNode(host.name+'Hyperboloid',scene),x,y,z);
+  finish(stand,stand.name+'Pedestal',[casting(scene,[[0,0],[1.5,0],[1.5,.35],[.91,.51],[.76,1.67],[0,1.70]])],materials.iron);
+  const yaw=place(stand,new B.TransformNode(stand.name+'Train',scene),0,1.67,0);
+  const pitch=place(yaw,new B.TransformNode(stand.name+'Elevation',scene),0,.38,0);
+  const dish=casting(scene,[[0,-1.4],[.62,-1.4],[.64,-.32],[.71,.37],[.98,1.02],[1.17,1.25],[1.09,1.33],[.33,.73],[0,.63]],20);
+  dish.rotation.z=Math.PI/2;
+  finish(pitch,stand.name+'Mirror',[dish],materials.brass);
+  const core=place(pitch,B.MeshBuilder.CreateSphere(stand.name+'Aperture',{diameter:.53,segments:12},scene),-.92,0,0);
+  const light=new B.StandardMaterial(stand.name+'Charge',scene);
+  light.disableLighting=true;light.emissiveColor.set(.16,.04,.025);core.material=light;
+  const muzzle=place(pitch,new B.TransformNode(stand.name+'Muzzle',scene),-1.4,0,0);
+  return host.hyperboloid={host,stand,yaw,pitch,muzzle,light,charge:0,readyAt:0};
+}
+
+export function aimHyperboloid(rig,target){
+  const B=BABYLON;
+  const aim=B.Vector3.TransformCoordinates(target,B.Matrix.Invert(rig.stand.computeWorldMatrix(true)));
+  aim.y-=rig.yaw.position.y+rig.pitch.position.y;
+  rig.yaw.rotation.y=Math.atan2(aim.z,-aim.x);
+  rig.pitch.rotation.z=-Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+  return rig.muzzle.computeWorldMatrix(true).getTranslation();
+}
+
 export function mountTorpedoRack(ship,[x,y,z],{count,scale=1,yaw=0}){
   const B=BABYLON,scene=ship.getScene(),materials=finishes(scene);
   const name=ship.name+'TorpedoRack'+(ship.torpedoRacks?.length??0);

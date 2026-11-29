@@ -5,6 +5,7 @@ import { dressMillFields, millCultivated, portCottages } from './props/millField
 import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
 import { AirLine } from './props/airLine.js';
 import { ArchipelagoFlightRoutes } from './flightRoutes.js';
+import { buildVagabondAirWing } from './props/fleetFittings.js';
 import {addCloudVolume,updateNearClouds} from './nearClouds.js';
 import { buildGroundCrew,poseGroundCrew } from './props/groundCrew.js';
 import {buildCarrierCrewWork,updateCarrierCrewWork} from './props/carrierCrewWork.js';
@@ -31,7 +32,7 @@ import { getLevel } from './levels/levelRegistry.js?v=mission1';
 import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
 import { channelHeadlands, channelPorts, projectChannel } from './content/channelGeography.js';
 import { placeChannelWrecks } from './props/channelWrecks.js';
-import { buildChannelRailways } from './props/channelRailway.js';
+import { buildChannelCableService, buildChannelRailways } from './props/channelRailway.js';
 import { buildIslandStations, buildIslandPacketRoutes } from './props/islandStations.js';
 
 function c3(hex) {
@@ -2216,6 +2217,7 @@ export class SkyArchipelagoWorld {
     this.levelConfig = options?.levelId ? getLevel(options.levelId) : null;
     this.assets = new AssetManager(scene);
     this.simTime = 0;
+    this.sampleWind = (position, result) => this.windAt(position, result);
     this.timeOfDay = this.theme === 'night' ? 0.0 : this.theme === 'storm' ? 0.25 : this.theme === 'dawn' ? 0.92 : 0.72;
     this.isSkyWorld = true;
     this.worldOriginOffset = new BABYLON.Vector3(0, 0, 0);
@@ -2583,7 +2585,9 @@ export class SkyArchipelagoWorld {
     yield* this._buildChannelShores();
     this.channel.wrecks=placeChannelWrecks(this);
     yield;
-    this.channel.railways=buildChannelRailways(this.scene,this.channel.headlands);
+    const ports=[...this.channel.headlands,this.industrialIsland,this.forestIsland];
+    this.channel.railways=buildChannelRailways(this.scene,ports);
+    this.channel.cableFerry=buildChannelCableService(this.scene,ports);
     yield;
     this.biomeIslands = [];
     for (const [bIdx, bSpec] of (this.levelConfig?.archipelago?.extraIslands || []).entries()) {
@@ -2901,6 +2905,7 @@ export class SkyArchipelagoWorld {
 
   *buildVagabondDetails() {
     yield* buildVagabondIsland(this.vagabondBase,this.scene,this.shadowGenerator,this.shatteredFieldRoot);
+    this.vagabondAirWing=buildVagabondAirWing(this.vagabondBase.group);
     yield;
     this.skyLife = new SkyLife(this.scene,this.vagabondBase,this.forestIsland);
     this._setupVagabondSearchlights();
@@ -3082,6 +3087,16 @@ export class SkyArchipelagoWorld {
     };
   }
 
+  windAt(position,result=new BABYLON.Vector3()) {
+    const time=this.simTime;
+    const front=time*.27+position.x*.0021+position.z*.0015;
+    const gust=Math.max(0,Math.sin(front))**4;
+    const heading=.51+Math.sin(time*.065+position.z*.0018)*.77;
+    const speed=2.0+2.2*(.5+.5*Math.sin(time*.12))+gust*(this.theme==='storm'?18:12);
+    const vertical=gust*Math.sin(time*.91+position.x*.011+position.y*.008)*2.4;
+    return result.set(Math.cos(heading)*speed,vertical,Math.sin(heading)*speed);
+  }
+
   update(dt, _ship, cameraPos) {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
@@ -3090,9 +3105,11 @@ export class SkyArchipelagoWorld {
     if (this.channel) {
       for (const train of this.channel.railways || []) train.update(this.simTime);
       for (const route of this.channel.packetRoutes || []) route.update(this.simTime);
+      const ferry=this.channel.cableFerry;
+      if(ferry)ferry.update(this.simTime,this.windAt(ferry.ends[0]),this.windAt(ferry.ends[1]));
     }
     this.flightRoutes?.refreshCarrier();
-    this.airLine?.update(this.simTime);
+    this.airLine?.update(this.simTime,this.sampleWind);
     this.forestIsland?.updateFieldTractor(this.simTime);
     this.groundPatrols?.forEach((tank,i)=>{
       tank.turret.rotation.y=.24*Math.sin(this.simTime*.38+i);
@@ -3118,8 +3135,10 @@ export class SkyArchipelagoWorld {
     }
 
     if (this.vagabondBase?._windsock) {
-      this.vagabondBase._windsock.rotation.y = Math.sin(this.simTime * 2.2) * 0.24;
-      this.vagabondBase._windsock.rotation.z = Math.sin(this.simTime * 5.8) * 0.08;
+      const wind=this.windAt(this.vagabondBase.group.position);
+      const sock=this.vagabondBase._windsock;
+      sock.rotation.y = Math.atan2(-wind.z,wind.x)-this.vagabondBase.group.rotation.y;
+      sock.rotation.z = -.62/(1+.20*wind.length());
     }
     if (this.vagabondBase?._exhaustFans?.length) {
       for (const f of this.vagabondBase._exhaustFans) f.rotation.z += dt * 5.2;

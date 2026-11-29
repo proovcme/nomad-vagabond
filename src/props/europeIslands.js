@@ -893,8 +893,18 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
     y*branchScale,
     (-x*Math.sin(branchAngle)+z*Math.cos(branchAngle))*branchScale
   ));
-  headland(scene,105,23,37,graniteParts,meadowParts,atBranch(15,0,0),true);
-  headland(scene,106,24,35,graniteParts,meadowParts,atBranch(130,0,0),true);
+  headland(scene,105,35,44,graniteParts,meadowParts,atBranch(15,0,0),true);
+  headland(scene,106,37,46,graniteParts,meadowParts,atBranch(130,0,0),true);
+  for(const [stop,stores] of [[18,2],[126,3]]){
+    for(let i=0;i<stores;i++){
+      const [x,y,z]=atBranch(stop+7*i,3.1,-13.5-i*2).asArray();
+      put(cityParts,B.MeshBuilder.CreateBox('branchStationStore',{width:6.2,height:6.2,depth:7.7},scene),x,y,z,0,branchAngle);
+      addGableRoof(tiledRoofs,scene,'branchStationRoof',6.66,2.6,8.2,x,y+3.1,z,branchAngle);
+    }
+    const [x,y,z]=atBranch(stop,6.3,13).asArray();
+    put(cityParts,B.MeshBuilder.CreateBox('branchStationSignalBox',{width:5,height:12.6,depth:5.7},scene),x,y,z,0,branchAngle);
+    addGableRoof(roofParts,scene,'branchStationSignalRoof',5.5,2.5,6.3,x,y+6.3,z,branchAngle);
+  }
   const branchPaint={...liftPaint,red:paint('branchOxide','#90674e'),metal:paint('branchWroughtIron','#485451')};
   branchPaint.metal.emissiveColor.scaleInPlace(.42);
   branchPaint.red.emissiveColor.scaleInPlace(.42);
