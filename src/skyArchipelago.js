@@ -156,7 +156,7 @@ function registerSkyShaders() {
         vec3 skyArt=mix(printed,printed*vec3(.50,.83,.96),blueInk*(1.-nightMask));
         // Oblique sunlight washes the cloud bank in ivory and leaves teal openings.
         float cloudPaper=smoothstep(.38,.81,dot(printed,vec3(.30,.55,.15)))*(1.-blueInk);
-        skyArt=mix(skyArt,vec3(1.,.88,.66),cloudPaper*(.22+.25*sunDot)*(1.-nightMask));
+        skyArt=mix(skyArt,vec3(1.,.91,.74),cloudPaper*(.16+.18*sunDot)*(1.-nightMask));
         float artWeight=smoothstep(-.28,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -2281,8 +2281,8 @@ export class SkyArchipelagoWorld {
 
   _applyExposureAndContrast(theme) {
     const ipc = this.scene.imageProcessingConfiguration;
-    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.20 : 1.31;
-    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.13;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.25 : 1.36;
+    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.205;
     ipc.vignetteEnabled=theme==='night'||theme==='storm';
     this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .95;
     const [haze, density] = SKY_HAZE[theme] || SKY_HAZE.sunset;
@@ -2362,9 +2362,9 @@ export class SkyArchipelagoWorld {
     ipc.vignetteColor = new BABYLON.Color4(0.04, 0.06, 0.12, 0);
     // Unified Interbellum 1930s Aviation Poster Color Grading (warm parchment-gold highlights + Adriatic-azure depth, 0ms GPU cost)
     const curves = new BABYLON.ColorCurves();
-    curves.globalSaturation = isNight ? 4 : isStorm ? -6 : 18;
+    curves.globalSaturation = isNight ? 4 : isStorm ? -6 : 22;
     curves.highlightsHue = 38;
-    curves.highlightsDensity = isNight ? 10 : 22;
+    curves.highlightsDensity = isNight ? 10 : 13;
     curves.highlightsSaturation = 16;
     curves.shadowsHue = 205;
     curves.shadowsDensity = isNight ? 24 : 8;
@@ -2435,7 +2435,10 @@ export class SkyArchipelagoWorld {
     if (!(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       const placeholder = BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128,160,192,255]),1,1,this.scene,false,false);
       this.skyMat.setTexture('uSkyArtwork',placeholder);
-      const artwork = new BABYLON.Texture('./assets/textures/nomad/airmail-cloud-horizon.webp',this.scene,false,false);
+      // The panorama magnifies in normal flight. Implicit mip derivatives at
+      // the longitude blend used to pull strips from the top of the artwork.
+      const artwork = new BABYLON.Texture('./assets/textures/nomad/airmail-cloud-horizon.webp',this.scene,true,false,
+        BABYLON.Texture.BILINEAR_SAMPLINGMODE);
       artwork.wrapU = artwork.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
       const applyArtwork = () => {
         if (this.scene.isDisposed) return;
@@ -2651,18 +2654,29 @@ export class SkyArchipelagoWorld {
       group.position.set(x,spec.height,z);
       group.rotation.y=Math.atan2(z-nextZ,nextX-x);
       const generated=buildGeneratedIsland(this.scene,{seed:spec.name,radiusX,radiusZ,depth:spec.depth,
-        coast:spec.surface,fractured:true,granite:spec.rock==='granite',chalk:spec.rock==='chalk',parent:group});
+        coast:spec.surface,coastSide:spec.shore===0?-1:1,fractured:true,granite:spec.rock==='granite',chalk:spec.rock==='chalk',parent:group});
       makeSolid(generated.terrain);
       makeSolid(generated.rock);
       const island={group,generated,name:spec.name,biomeLabel:labels[spec.surface],shore:spec.shore,radius:radiusX};
-      if(spec.surface==='heath'||spec.surface==='fields'){
+      for(const [i,[offsetX,offsetZ,width]] of (spec.stacks||[]).entries()){
+        const stack=new B.TransformNode(group.name+'ChalkStack'+i,this.scene);
+        stack.parent=group;stack.position.set(offsetX,-18-i*4,offsetZ);stack.scaling.set(width,1.30+i*.17,.57);
+        const stone=buildGeneratedIsland(this.scene,{seed:spec.name+'stack'+i,radiusX:18,radiusZ:16,
+          depth:31,coast:spec.surface,coastSide:spec.shore===0?-1:1,fractured:true,chalk:true,parent:stack});
+        makeSolid(stone.terrain);
+        makeSolid(stone.rock);
+      }
+      if(spec.surface!=='shingle'){
         const grove=new B.TransformNode(group.name+'Hedgerows',this.scene);
         grove.parent=group;island.detailNodes=[grove];
-        for(let i=0;i<10;i++){
+        const trees=spec.surface==='downs'?6:10;
+        const file=spec.surface==='heath'?'coastal_alder.glb':'field_oak.glb';
+        for(let i=0;i<trees;i++){
           const treeX=radiusX*(-.65+i*.135),treeZ=radiusZ*(i<5?-.25:.28)+Math.sin(i*1.6)*4;
           if(!generated.contains(treeX,treeZ,.08))continue;
-          instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',spec.surface==='heath'?'coastal_alder.glb':'field_oak.glb',grove,
-            new B.Vector3(treeX,generated.getHeight(treeX,treeZ)-.12,treeZ),.79+(i%3)*.20,i*1.78);
+          const scale=(spec.surface==='downs'?.49:.79)+(i%3)*.20;
+          instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',file,grove,
+            new B.Vector3(treeX,generated.getHeight(treeX,treeZ)-.12,treeZ),scale,i*1.78);
         }
       }
       if(spec.lighthouse){

@@ -82,8 +82,13 @@ export function placeChannelWrecks(world){
       const angle=j/18*Math.PI*2,k=1+.17*Math.sin(angle*5+i);
       return [8.5*k*Math.cos(angle),.7*Math.cos(angle*3),4.9*k*Math.sin(angle)];
     });
-    Object.assign(data,fractureGeometry(551+i,8.5,7.3,rim,true));data.applyToMesh(lodged);
-    lodged.parent=root;lodged.position.set(6,-5.60,-1.75);
+    Object.assign(data,fractureGeometry(551+i,8.5,7.3,rim,true));
+    const crown=data.positions.length/3;
+    data.positions.push(.5,2.1,0);data.colors.push(.64,.58,.54,1);data.uvs.push(.50,.35);
+    for(let j=0;j<rim.length;j++)data.indices.push(crown,j+1,j);
+    B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);
+    data.applyToMesh(lodged);
+    lodged.parent=root;lodged.position.set(6,-3.68,-3.55);
     lodged.material=cliffMaterial(scene,true);makeSolid(lodged);
     const baseRot=[.23+1.07*(i===1),turn,-.16+.17*i];
     root.rotation.set(...baseRot);root.position.set(x,height,z);root.scaling.setAll(scale);

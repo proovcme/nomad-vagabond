@@ -1,5 +1,5 @@
 import { lakeDistance } from './props/woodlandLakes.js';
-import { fractureGeometry, cliffMaterial } from './props/railViaduct.js';
+import { fractureGeometry, coastalCliffGeometry, cliffMaterial } from './props/railViaduct.js';
 import { paintMillFields } from './props/millFields.js';
 import { riverX, riverLevel } from './props/cascade.js';
 import { fbm3 } from './planet.js?v=mission1';
@@ -44,7 +44,14 @@ export function generateIslandGeometry(options = {}) {
     const cleft = -0.07 * Math.pow(Math.max(0, Math.sin(angle * 2 - phase * 1.1)), 3);
     const teeth = 0.016 * Math.cos(angle * 9 + phase * 1.7);
     const notch = options.fractured ? .19*Math.max(0,1-3.6*Math.abs(Math.sin(angle*2+phase))) : 0;
-    return Math.max(options.fractured ? .63 : .72, 1 + shear + crag + cleft + teeth - notch);
+    let coastCut=0;
+    if(options.coastSide && options.chalk){
+      const facing=smooth(.08,.76,Math.sin(angle)*options.coastSide);
+      // Scalloped bays separate the headlands along the sea-facing edge.
+      const bays=Math.pow(.50+.50*Math.cos(angle*9+phase*.73),2);
+      coastCut=facing*(.14*Math.sin(5*angle+phase)-.25*bays);
+    }
+    return Math.max(options.chalk?.48:options.fractured?.63:.72,1+shear+crag+cleft+teeth-notch+coastCut);
   };
   const radial = (x, z) => {
     const angle = Math.atan2(z / rz, x / rx);
@@ -91,6 +98,11 @@ export function generateIslandGeometry(options = {}) {
       h=bed*(1-blend)+Math.max(lake.level+.85,h)*blend;
     }
     if(options.coast==='shingle')h=topY+(h-topY)*.34;
+    else if(options.coast==='downs'){
+      const shore=smooth(.05,.78,(z/ rz)*options.coastSide);
+      const rolling=Math.sin(x*.040+phase)*7.1+Math.cos(z*.105-x*.033)*2.4;
+      h+=rolling*(.42+shore*.58)-5.8*shore*smooth(.63,1.01,r);
+    }
     // Crisp cliff rim edge without a saucer lip or rounded dome
     h -= smooth(0.96, 1.025, r) * 0.45;
     return r <= 1.025 ? h : topY - depth;
@@ -333,7 +345,9 @@ export function buildGeneratedIsland(scene, options = {}) {
   if(options.fractured){
     const edge=[],top=geometry.top.positions;
     for(let i=top.length-3*geometry.segments;i<top.length;i+=3)edge.push(top.slice(i,i+3));
-    geometry.rock=fractureGeometry(geometry.seed,geometry.radiusX,geometry.depth*1.37,edge,rock);
+    if(options.coast)geometry.rock=coastalCliffGeometry(geometry.seed,geometry.radiusX,geometry.depth*1.37,edge,
+      options.chalk?'chalk':options.granite?'granite':'shingle');
+    else geometry.rock=fractureGeometry(geometry.seed,geometry.radiusX,geometry.depth*1.37,edge,rock);
     const vertices=geometry.rock.positions;
     for(let i=0;i<vertices.length;i++){
       const axis=i%3;
@@ -356,16 +370,25 @@ export function buildGeneratedIsland(scene, options = {}) {
   }
   if(options.coast){
     topMat.albedoColor.set(1,1,1);
+    const ground=scene.getTextureByName('channelGroundGrain');
+    if(ground)topMat.albedoTexture=ground;
+    else{
+      const texture=new BABYLON.Texture('./assets/textures/nomad/channel-ground.webp',scene);
+      texture.name='channelGroundGrain';texture.uScale=texture.vScale=3.4;
+      texture.anisotropicFilteringLevel=8;topMat.albedoTexture=texture;
+    }
     const colours={
-      downs:['#678343','#a1a964','#e3d4b0'],
+      downs:['#4f703d','#a1b361','#ddd19c'],
       shingle:['#9f8c6c','#cab691','#ded1b2'],
       heath:['#596146','#8b784f','#ad9c8b'],
-      fields:['#627642','#d4a555','#c7b77e'],
+      fields:['#5c7947','#dfb451','#c9b587'],
     }[options.coast].map(hex=>BABYLON.Color3.FromHexString(hex).toLinearSpace());
     const {positions,colors}=geometry.top;
     for(let i=0,j=0;i<positions.length;i+=3,j+=4){
       const [x,z]=[positions[i],positions[i+2]];
-      const rolling=.50+.29*Math.sin(x*.081+z*.030)+.19*Math.cos(z*.12-x*.024);
+      const rolling=options.coast==='fields'
+        ? .25+.68*smooth(-.19,.13,Math.sin(x*.039+z*.080)+.31*Math.cos(z*.13))
+        : .50+.29*Math.sin(x*.081+z*.030)+.19*Math.cos(z*.12-x*.024);
       const crown=BABYLON.Color3.Lerp(colours[0],colours[1],rolling);
       const edge=smooth(.80,1,Math.hypot(x/geometry.radiusX,z/geometry.radiusZ))*.84;
       const tone=BABYLON.Color3.Lerp(crown,colours[2],edge);
@@ -398,6 +421,6 @@ export function buildGeneratedIsland(scene, options = {}) {
   return {terrain:meshes[0], rock:meshes[1], getHeight:geometry.getHeight, contains:geometry.contains, bounds:geometry.bounds,
     readyPromise, seed:geometry.seed, geometry,
     diagnostics:{meshes:2, triangles:(geometry.top.indices.length+geometry.rock.indices.length)/3, vertices:(geometry.top.positions.length+geometry.rock.positions.length)/3, textureSources:3},
-    dispose(){ meshes.forEach(mesh=>mesh.dispose()); topMat.dispose(false,true); if(!options.fractured)rockMat.dispose(false,true); },
+    dispose(){ meshes.forEach(mesh=>mesh.dispose()); topMat.dispose(false,!options.coast); if(!options.fractured)rockMat.dispose(false,true); },
   };
 }

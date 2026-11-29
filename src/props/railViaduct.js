@@ -15,19 +15,29 @@ export function cliffMaterial(scene,rock=false){
   mat.roughness=.98;mat.metallic=0;mat.specularIntensity=.25;return mat;
 }
 
+function orientCliff(positions,indices,normals){
+  let signedVolume=0;
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+    signedVolume+=positions[a]*(positions[b+1]*positions[c+2]-positions[b+2]*positions[c+1])
+      +positions[a+1]*(positions[b+2]*positions[c]-positions[b]*positions[c+2])
+      +positions[a+2]*(positions[b]*positions[c+1]-positions[b+1]*positions[c]);
+  }
+  if(signedVolume>0)indices.reverse();
+  BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+}
+
 export function fractureGeometry(seed, radius, depth, edge, rock=false){
   const granite=rock===true,chalk=rock==='chalk';
   const B=BABYLON,count=edge.length,phase=seed%817*.47;
   const points=[],colors=[],uvs=[],indices=[],normals=[];
   // Use a few persistent joint sets down the entire face. Intersecting faults
   // leave long fins below the rim, deep slots and a broad off-centre foot.
-  const rings=chalk ? [[1,0],[1,.055],[.99,.33],[.985,.50],[.96,.64],[.89,.83],[.68,1]]
+  const rings=chalk ? [[1,0],[.98,.055],[.96,.20],[.89,.38],[.92,.57],[.74,.81],[.47,1]]
     : granite ? [[1,0],[1,.045],[.96,.32],[.84,.34],[.87,.60],[.78,.84],[.58,1]] : [[1,0],[1,.045],[.99,.30],[.96,.35],[.98,.52],[.83,.80],[.65,1]];
-  const sandstone=['#d6ae69','#ffe7af','#b47756','#ffcc77','#bc7c65','#815968'];
-  const graniteTint=['#c0c2bf','#f5e6dd','#a49da9','#f0bdab','#ad8388','#777fa0'];
-  const chalkTint=['#fff5db','#fffbef','#e7e1d1','#fff6e2','#cdcccc','#9aabb1'];
   const ink=hex=>B.Color3.FromHexString(hex).toLinearSpace();
-  const pigments=(chalk?chalkTint:granite?graniteTint:sandstone).map(ink);
+  const clean=ink(chalk?'#fff2d7':granite?'#d9b9ab':'#e8b97d');
+  const stained=ink(chalk?'#c4c7bc':granite?'#a1959a':'#ad745c');
   const jointInk=ink(chalk?'#7f8d96':granite?'#575d77':'#694f62');
   const baseInk=ink(chalk?'#778d9c':granite?'#676c8c':'#765167');
   const section=(j,scale,t)=>{
@@ -38,8 +48,9 @@ export function fractureGeometry(seed, radius, depth, edge, rock=false){
     const fin=.53*Math.max(0,spur)+.36*Math.max(0,Math.cos(2*a+phase*.4));
     const brokenFoot=.11*Math.abs(Math.sin(3*a+phase))*(1-Math.max(0,spur));
     const split=Math.min(1,t*3.8);
-    const width=scale+split*(.09*fin-(chalk?.15:.31)*slot)-t*.10*Math.max(0,Math.cos(a+phase));
-    const bedDip=.19*x-.12*z;
+    const undercut=chalk?.145*Math.sin(a*7-phase)*Math.sin(Math.PI*t)+.038*Math.cos(a*9+phase)*t:0;
+    const width=scale+split*(.09*fin-(chalk?.15:.31)*slot)+undercut-t*.10*Math.max(0,Math.cos(a+phase));
+    const bedDip=chalk?.105*x-.06*z+3.4*Math.sin(a*5+phase):.19*x-.12*z;
     const height=y*(1-split)+split*bedDip-depth*t*(.81+.45*fin+.06*fault-.23*slot-brokenFoot);
     return [x*width-.16*radius*t,height,z*width+.09*radius*t];
   };
@@ -51,7 +62,8 @@ export function fractureGeometry(seed, radius, depth, edge, rock=false){
         const joint=Math.pow(Math.max(0,1-Math.abs(Math.sin(a*3+phase)) * 2), 2);
         const broadLight=.81+.23*Math.cos(a*2-phase);
         const amount=.40*joint+.12*rings[h+row][1];
-        const c=B.Color3.Lerp(pigments[h],jointInk,amount);
+        const patina=.32+.24*Math.sin(a*4+phase+p[1]*.061)+.18*Math.cos(a*9+p[1]*.091);
+        const c=B.Color3.Lerp(B.Color3.Lerp(clean,stained,patina),jointInk,amount);
         colors.push(c.r*broadLight,c.g*broadLight,c.b*broadLight,1);
         uvs.push(j/count*(radius/2.7),p[1]/16);
         if(row&&j){const k=points.length/3-1,b=k-count-1;indices.push(k,b-1,b,k,k-1,b-1);}
@@ -61,16 +73,67 @@ export function fractureGeometry(seed, radius, depth, edge, rock=false){
   const bottom=points.length/3,last=bottom-count-1;
   points.push(-radius*.18,-depth*.87,0);colors.push(baseInk.r,baseInk.g,baseInk.b,1);uvs.push(.5,2);
   for(let j=0;j<count;j++)indices.push(bottom,last+j,last+j+1);
-  let signedVolume=0;
-  for(let i=0;i<indices.length;i+=3){
-    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
-    signedVolume+=points[a]*(points[b+1]*points[c+2]-points[b+2]*points[c+1])
-      +points[a+1]*(points[b+2]*points[c]-points[b]*points[c+2])
-      +points[a+2]*(points[b]*points[c+1]-points[b+1]*points[c]);
+  orientCliff(points,indices,normals);
+  if(chalk){
+    for(let layer=1;layer<rings.length-1;layer++){
+      for(let j=0;j<=count;j++){
+        const a=((layer*2-1)*(count+1)+j)*3,b=a+(count+1)*3;
+        const x=normals[a]+normals[b],y=normals[a+1]+normals[b+1],z=normals[a+2]+normals[b+2];
+        const length=Math.hypot(x,y,z)||1;
+        normals[a]=normals[b]=x/length;normals[a+1]=normals[b+1]=y/length;normals[a+2]=normals[b+2]=z/length;
+      }
+    }
   }
-  if(signedVolume>0)indices.reverse();
-  B.VertexData.ComputeNormals(points,indices,normals);
   return {positions:points,indices,normals,colors,uvs};
+}
+
+// One continuous wall from the broken turf lip to the feet. Faults run down
+// the face. There are no separate bands with different colours or normals.
+export function coastalCliffGeometry(seed,radius,depth,edge,rock){
+  const B=BABYLON,count=edge.length,stride=count+1,phase=(seed%1021)*.14;
+  const positions=[],colors=[],uvs=[],indices=[],normals=[];
+  const pigments={
+    chalk:['#f7eddb','#b5b4a4','#8d989c'],
+    granite:['#c1a89c','#887d82','#686c79'],
+    shingle:['#c5b296','#9c8772','#716e69'],
+  }[rock].map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
+  const profile=[0,.105,.22,.39,.55,.72,.89,1];
+  for(const [row,t] of profile.entries()){
+    const split=Math.sin(t*Math.PI*.72);
+    for(let j=0;j<=count;j++){
+      const [x,y,z]=edge[j%count],a=j%count*2*Math.PI/count;
+      const ridge=Math.sin(a*4+phase)+.47*Math.sin(a*9-phase*.35);
+      const seam=Math.pow(Math.max(0,Math.cos(a*6+phase+t*.66)),6);
+      const breakLedge=Math.sin(a*3+t*2.8+phase)*.95+.23*Math.sin(a*11+phase);
+      const width=Math.max(.26,1-t*.58+split*(.19*ridge-.29*seam+.075*breakLedge));
+      const length=.82+.31*Math.sin(a*4-phase)+.14*Math.cos(a*9+phase);
+      const fall=depth*t*(length+.15*Math.sin(a*5-t*2.1));
+      const lift=Math.sin(a*7+phase-t*3.0)*depth*.048*split;
+      const px=x*width-.12*radius*t,pz=z*width+.13*radius*t;
+      positions.push(px,y-fall+lift,pz);
+      uvs.push(j/count*radius/4.9,(y-fall+lift)/21);
+      const patina=.32+.22*Math.sin(a*4+phase+t*3.1)+.16*Math.cos(a*13-t*7);
+      const c=B.Color3.Lerp(pigments[0],pigments[1],patina);
+      const tone=B.Color3.Lerp(c,pigments[2],.32*seam*(.41+.59*t));
+      colors.push(tone.r,tone.g,tone.b,1);
+      if(row&&j){
+        const k=row*stride+j,b=k-stride;
+        indices.push(k,b-1,b,k,k-1,b-1);
+      }
+    }
+  }
+  const center=positions.length/3,last=center-stride;
+  positions.push(-radius*.13,-depth*.92,radius*.10);
+  colors.push(pigments[2].r,pigments[2].g,pigments[2].b,1);uvs.push(.5,.5);
+  for(let j=0;j<count;j++)indices.push(center,last+j,last+j+1);
+  orientCliff(positions,indices,normals);
+  for(let row=0;row<profile.length;row++){
+    const a=row*stride*3,b=(row*stride+count)*3;
+    const x=normals[a]+normals[b],y=normals[a+1]+normals[b+1],z=normals[a+2]+normals[b+2];
+    const length=Math.hypot(x,y,z)||1;
+    normals[a]=normals[b]=x/length; normals[a+1]=normals[b+1]=y/length; normals[a+2]=normals[b+2]=z/length;
+  }
+  return {positions,indices,normals,colors,uvs};
 }
 
 export function headland(scene,seed,radius,depth,stoneParts,turfParts,center,granite=false){

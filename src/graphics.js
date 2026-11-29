@@ -80,7 +80,7 @@ function createPosterFinish(scene, camera, finish) {
       float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
       float press = smoothstep(.025, .96, value);
       float inkCoverage = smoothstep(.045, .32, chroma);
-      vec3 poster = rgb + (press - value) * .62;
+      vec3 poster = rgb + (press - value) * .72;
       poster += (rgb - vec3(value)) * (.095 + .25 * inkCoverage * smoothstep(.10,.49,value));
 
       // Preserve the cool blue openings and boost the warmer pigment along its
@@ -90,7 +90,7 @@ function createPosterFinish(scene, camera, finish) {
       float paper = smoothstep(.43, .91, value) * (1.0 - blue);
       float blueShadow = (1.0 - smoothstep(.08, .46, value)) * (1.0 - vermilion);
       poster += vec3(-.036, .010, .035) * blueShadow;
-      poster += vec3(.070, .023, -.042) * paper;
+      poster += vec3(.045, .015, -.025) * paper;
       poster += vec3(-.038, -.060, -.037) * blue * smoothstep(.22,.59,value);
       poster += vec3(.094,.027,.010)*vermilion*(1.0-smoothstep(.79,1.0,rgb.r));
 

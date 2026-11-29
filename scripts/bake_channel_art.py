@@ -8,6 +8,10 @@ rock = ImageOps.autocontrast(rock.filter(ImageFilter.GaussianBlur(1.35)), cutoff
 ImageOps.colorize(rock, "#cec9bd", "#fffbeb", mid="#f0e9d8").save(
     out / "channel-chalk.webp", quality=89
 )
+ground = Image.open(out / "woodland-floor.webp").convert("L").resize((512, 512))
+ImageOps.colorize(ground, "#b1b0a4", "#fff9e4", mid="#e5e3cc").save(
+    out / "channel-ground.webp", quality=89
+)
 
 
 def plaque(name, caption, side):
