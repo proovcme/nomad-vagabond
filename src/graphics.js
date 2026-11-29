@@ -79,6 +79,7 @@ function createPosterFinish(scene, camera, finish) {
       float value = dot(rgb, vec3(.229, .674, .097));
       float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
       float blue = smoothstep(.05, .27, rgb.b-rgb.r) * smoothstep(.03,.18,rgb.g-rgb.r);
+      float foliage = smoothstep(.025,.20,rgb.g-max(rgb.r*.87,rgb.b));
       float vermilion = smoothstep(.14,.41,rgb.r-max(rgb.g,rgb.b)) * smoothstep(.12,.33,value);
       float sunlight = smoothstep(.30,.70,value) * (1.0-smoothstep(.79,1.0,value));
       float highlightShoulder = smoothstep(.61,1.0,value);
@@ -96,7 +97,9 @@ function createPosterFinish(scene, camera, finish) {
       ink += vec3(-.024,.004,.029)*shade*(1.0-vermilion);
       ink += vec3(.024,.004,-.032)*paper;
       ink += vec3(.053,-.012,-.025)*vermilion;
+      float pigmentTone = smoothstep(.12,.32,value)*(1.0-smoothstep(.65,.91,value));
       float coverage = 1.04 + .32*smoothstep(.075,.32,chroma)*smoothstep(.08,.33,value);
+      coverage += pigmentTone * (.34*smoothstep(.033,.19,chroma) + .16*foliage);
       float inkLight = max(.001,max(max(ink.r,ink.g),ink.b));
       float inkDark = max(.001,-min(min(ink.r,ink.g),ink.b));
       coverage = min(coverage,min((1.0-printValue)/inkLight,printValue/inkDark));

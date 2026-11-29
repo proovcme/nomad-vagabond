@@ -1519,9 +1519,9 @@ export class ForestIsland {
     this.type = 'forest';
     this.biomeLabel = 'Сельское предгорье · дубравы и ржаные поля';
     this.seedNum = seedNum;
-    this.radius = 74;
+    this.radius = 124;
     this.topY = 6.0;
-    this.bottomY = -88;
+    this.bottomY = -125;
     this.group = new BABYLON.TransformNode('forestIslandGroup', scene);
     this.group.position.copyFrom(position);
     this.landingZone = { localPos: new BABYLON.Vector3(-22, 2.2, 16), radius: 13 };
@@ -1579,7 +1579,7 @@ export class ForestIsland {
   }
 
   _buildIslandBody(shadowGen) {
-    this.generated = buildGeneratedIsland(this.scene, {seed:this.seedNum, radiusX:68, radiusZ:57, depth:64, millFields:true, river:true, style:'forest', parent:this.group, shadowGenerator:shadowGen});
+    this.generated = buildGeneratedIsland(this.scene, {seed:this.seedNum, radiusX:118, radiusZ:87, depth:105, millFields:true, river:true, style:'forest', parent:this.group, shadowGenerator:shadowGen});
     applyRockProjection(this.generated.rock.material, this.scene, 'forest');
     this.getTopHeightLocal = this.generated.getHeight;
     this.readyPromise = this.generated.readyPromise;
@@ -1631,7 +1631,7 @@ export class ForestIsland {
     // Each stream edge ends at the generated shoreline, including irregular seed outlines.
     const lip = u => {
       const dx=(u-.5)*5;
-      let near=18,far=95;
+      let near=18,far=this.generated.geometry.radiusZ*1.5;
       for(let n=0;n<14;n++){
         const z=(near+far)/2;
         if(this.generated.contains(riverX(z)+dx,z))near=z;else far=z;
@@ -1663,7 +1663,7 @@ export class ForestIsland {
     this.waterfallMat.setFloat('uTime', 0);
     this.waterfallMat.backFaceCulling = false;
 
-    const fall=cascadeMesh(this.scene,'forestWaterfall',lip,98,5,{x:0,z:1},2.8);
+    const fall=cascadeMesh(this.scene,'forestWaterfall',lip,140,5,{x:0,z:1},2.8);
     fall.parent=this.group;
     this.waterfallLip=lip(.5);
     fall.material = this.waterfallMat;
@@ -1875,9 +1875,9 @@ export class IndustrialIsland {
     this.type = 'industrial';
     this.biomeLabel = 'Промышленный комплекс';
     this.seedNum = seedNum;
-    this.radius = 66;
+    this.radius = 117;
     this.topY = 5.0;
-    this.bottomY = -74;
+    this.bottomY = -107;
     this.group = new BABYLON.TransformNode('industrialIslandGroup', scene);
     this.group.position.copyFrom(position);
     this.landingZone = { localPos: new BABYLON.Vector3(18, 2.2, 14), radius: 14 };
@@ -1896,7 +1896,7 @@ export class IndustrialIsland {
     grateMat.metallic = 0.76;
     grateMat.roughness = 0.54;
 
-    this.generated = buildGeneratedIsland(this.scene, {seed:this.seedNum, radiusX:44, radiusZ:36, topY:1.6, depth:54, style:'industrial', parent:this.group, shadowGenerator:shadowGen});
+    this.generated = buildGeneratedIsland(this.scene, {seed:this.seedNum, radiusX:102, radiusZ:66, topY:1.6, depth:88, style:'industrial', parent:this.group, shadowGenerator:shadowGen});
     applyRockProjection(this.generated.rock.material, this.scene, 'industrial');
     this.getTopHeightLocal = this.generated.getHeight;
     this.readyPromise = this.generated.readyPromise;
@@ -1918,8 +1918,8 @@ export class IndustrialIsland {
 
     // Organic satellite quarry islands flanking IndustrialIsland in the mid/background vista
     const indSatellites = [
-      { id: 'ind_nw', seed: 'IND-SAT-1', rx: 20, rz: 16, depth: 26, scaleY: 1.35, pos: [-96, 12, -52], rot: [0.11, 0.8, 0.13] },
-      { id: 'ind_ne', seed: 'IND-SAT-2', rx: 18, rz: 15, depth: 24, scaleY: 1.30, pos: [88, 8, -64], rot: [-0.10, 2.2, -0.12] },
+      { id: 'ind_nw', seed: 'IND-SAT-1', rx: 20, rz: 16, depth: 26, scaleY: 1.35, pos: [-137, 12, -64], rot: [0.11, 0.8, 0.13] },
+      { id: 'ind_ne', seed: 'IND-SAT-2', rx: 18, rz: 15, depth: 24, scaleY: 1.30, pos: [134, 8, -76], rot: [-0.10, 2.2, -0.12] },
       { id: 'ind_n',  seed: 'IND-SAT-3', rx: 22, rz: 17, depth: 28, scaleY: 1.40, pos: [-18, 22, -115], rot: [-0.12, 1.6, 0.10] },
     ];
     for (const sat of indSatellites) {
@@ -2704,11 +2704,11 @@ export class SkyArchipelagoWorld {
   *_buildShatteredWorldField(seedValue = 101) {
     // 1. Scenic Satellite Islands balanced across 360° horizon — each with its own Interbellum diorama + multi-tree grove!
     const satelliteIslands = [
-      { id: 'sky_sat_0', style: 'forest',     diorama: 'watchtower', x: -175, y: 58,  z: -155, rx: 24, rz: 19, depth: 30, scaleY: 1.35, rot: [0.06, 0.6, -0.05], tree: 'pine_hero.glb' },
-      { id: 'sky_sat_1', style: 'military',   diorama: 'signal',     x: 155,  y: 52,  z: -165, rx: 20, rz: 16, depth: 26, scaleY: 1.30, rot: [-0.05, 2.1, 0.06], tree: 'coastal_alder.glb' },
-      { id: 'sky_sat_2', style: 'forest',     diorama: 'villa',      x: 215,  y: 64,  z: 185,  rx: 22, rz: 18, depth: 28, scaleY: 1.38, rot: [0.05, 1.4, -0.05], tree: 'pine_hero.glb' },
-      { id: 'sky_sat_5', style: 'industrial', diorama: 'depot',      x: -245, y: 28,  z: 215,  rx: 24, rz: 19, depth: 30, scaleY: 1.38, rot: [-0.05, 0.4, 0.05], tree: 'fir_medium.glb' },
-      { id: 'sky_sat_7', style: 'military',   diorama: 'aqueduct',   x: 45,   y: 46,  z: 265,  rx: 23, rz: 18, depth: 29, scaleY: 1.36, rot: [-0.06, 1.1, 0.05], tree: 'pine_hero.glb' },
+      { id: 'sky_sat_0', style: 'forest',     diorama: 'watchtower', x: -188, y: 58,  z: -182, rx: 42, rz: 33, depth: 47, scaleY: 1.35, rot: [0.06, 0.6, -0.05], tree: 'pine_hero.glb' },
+      { id: 'sky_sat_1', style: 'military',   diorama: 'signal',     x: 163,  y: 52,  z: -178, rx: 33, rz: 28, depth: 40, scaleY: 1.30, rot: [-0.05, 2.1, 0.06], tree: 'coastal_alder.glb' },
+      { id: 'sky_sat_2', style: 'forest',     diorama: 'villa',      x: 207,  y: 64,  z: 183,  rx: 42, rz: 33, depth: 48, scaleY: 1.38, rot: [0.05, 1.4, -0.05], tree: 'pine_hero.glb' },
+      { id: 'sky_sat_5', style: 'industrial', diorama: 'depot',      x: -265, y: 28,  z: 232,  rx: 43, rz: 32, depth: 49, scaleY: 1.38, rot: [-0.05, 0.4, 0.05], tree: 'fir_medium.glb' },
+      { id: 'sky_sat_7', style: 'military',   diorama: 'aqueduct',   x: 25,   y: 46,  z: 286,  rx: 37, rz: 30, depth: 43, scaleY: 1.36, rot: [-0.06, 1.1, 0.05], tree: 'pine_hero.glb' },
     ];
 
     for (let sIdx = 0; sIdx < satelliteIslands.length; sIdx++) {

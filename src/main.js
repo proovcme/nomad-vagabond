@@ -772,8 +772,8 @@ if (shotMode && worldMode === 'sky') {
     const field=island.group.computeWorldMatrix(true),B=BABYLON;
     const coast=island.shore===0?1:-1;
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(-107,88,coast*118),field));
-    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(16,2,coast*15),field));camera.fov=.97;
+    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(-159,126,coast*186),field));
+    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(16,2,coast*30),field));camera.fov=.97;
   } else if (shotMode === 'arch_channel_rail') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,service=world.channel.railways[Number(urlParams.get('rail')==='freight')];
@@ -3068,10 +3068,7 @@ engine.runRenderLoop(() => {
 
     if (asteroidBase && !freezeCameraForShot) {
       if (controlMode === 'asteroid') {
-        if (ship.keys.KeyS) {
-          asteroidBase.velocity.scaleInPlace(Math.exp(-dt * 2));
-          if(asteroidBase.liftDrive)asteroidBase.liftDrive.collective=1;
-        }
+        if (!asteroidBase.liftDrive && ship.keys.KeyS) asteroidBase.velocity.scaleInPlace(Math.exp(-dt * 2));
         else asteroidBase.applyPilotInput(ship.keys, dt);
         questTakenOff = true;
       }
@@ -4314,14 +4311,15 @@ engine.runRenderLoop(() => {
       }
     }
 
-    // Dynamic FOV & space dust stream for strong sense of speed
+    // Aircraft speed effects should not make the cruiser feel like a fighter.
     const activeVel = controlMode === 'asteroid' ? asteroidBase.velocity : (controlMode === 'foot' ? player.velocity : ship.velocity);
     const spd = activeVel.length();
+    const cruiserHelm = controlMode === 'asteroid' && asteroidBase.liftDrive;
     if (!freezeCameraForShot && demoState?.stage !== 'intro_cutscene' && (controlMode === 'aircraft' || controlMode === 'asteroid')) {
-      const targetFov = 0.96 + Math.min(0.24, spd * 0.0045);
+      const targetFov = cruiserHelm ? .87 : 0.96 + Math.min(0.24, spd * 0.0045);
       camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
     }
-    const showDust = spd > 2.5 && (controlMode === 'aircraft' || controlMode === 'asteroid');
+    const showDust = !cruiserHelm && spd > 2.5 && (controlMode === 'aircraft' || controlMode === 'asteroid');
     for (const dp of speedDust) {
       dp.isVisible = showDust;
       if (showDust) {

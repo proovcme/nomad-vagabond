@@ -5,11 +5,53 @@ import {mountServiceEnsign} from './serviceEnsign.js';
 import {mountShipFlak,mountTorpedoRack} from './navalFittings.js';
 import {paintShipSteel} from './serviceFinish.js';
 
+class CarrierDeckPaint extends BABYLON.MaterialPluginBase {
+  constructor(material) {
+    super(material,'CarrierDeckPaint',210);
+    this._enable(true);
+  }
+  getCustomCode(type) {
+    if (type === 'vertex') return {
+      CUSTOM_VERTEX_DEFINITIONS:'varying vec3 carrierDeckPoint;',
+      CUSTOM_VERTEX_UPDATE_POSITION:'carrierDeckPoint = positionUpdated;',
+    };
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS:`
+        varying vec3 carrierDeckPoint;
+        float carrierStripe(vec2 point, vec2 halfSize, vec2 pixel) {
+          vec2 edge = 1.0 - smoothstep(halfSize - pixel, halfSize + pixel, abs(point));
+          return edge.x * edge.y;
+        }
+      `,
+      CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
+        if (carrierDeckPoint.y > 18.54) {
+          vec2 p = carrierDeckPoint.xz;
+          vec2 pixel = clamp(fwidth(p)*.55, vec2(.01), vec2(.85));
+          vec2 lift = vec2(abs(p.x)-48.0,p.y);
+          float liftPlate = carrierStripe(lift,vec2(5.55,5.35),pixel);
+          surfaceAlbedo *= mix(vec3(1.0),vec3(.66,.73,.75),liftPlate);
+          float border = carrierStripe(vec2(abs(lift.x)-5.55,lift.y),vec2(.12,5.35),pixel);
+          border = max(border,carrierStripe(vec2(abs(lift.y)-5.35,lift.x),vec2(.12,5.55),pixel.yx));
+          surfaceAlbedo = mix(surfaceAlbedo,vec3(.58,.32,.074),border);
+          float center = carrierStripe(vec2(mod(p.x+92.15,10.3)-5.15,p.y),vec2(2.9,.165),pixel);
+          center *= step(abs(p.x),87.0)*step(6.0,abs(lift.x));
+          float ends = carrierStripe(vec2(abs(p.x)-90.0,mod(p.y+1.5,3.0)-1.5),vec2(.85,.52),pixel);
+          ends *= step(1.5,abs(p.y))*step(abs(p.y),6.6);
+          float stands = carrierStripe(vec2(min(min(abs(p.x-48.0),abs(p.x-61.0)),abs(p.x-73.0)),p.y-12.6),vec2(2.6,.12),pixel);
+          surfaceAlbedo = mix(surfaceAlbedo,vec3(.84,.77,.61),max(max(center,ends),stands));
+        }
+      `,
+    };
+  }
+}
+
 export function buildCarrierGroup(scene,shadowGenerator){
   const B=BABYLON;
   const material=key=>scene.getMaterialByName('cfCruiser'+key+'Mat');
   const hull=material('Hull'),dark=material('HullDark'),steel=material('DeckSteel'),white=material('White');
-  const brass=material('Brass'),teak=fleetDeckMaterial(scene);
+  const teak=fleetDeckMaterial(scene);
+  const flightDeck = teak.clone('carrierFlightDeckPaint');
+  new CarrierDeckPaint(flightDeck);
   const carrierBlue=paintShipSteel(scene,'carrierShellBlue','#517b96',{
     panels:[12,3.1],repair:[-40,8.85,7],patchSize:[6.9,2.7],tile:3,wear:.74,
   });
@@ -19,11 +61,6 @@ export function buildCarrierGroup(scene,shadowGenerator){
   const oxide=paintShipSteel(scene,'fleetHullOxide','#b64f32',{
     panels:[8.5,2],repair:[12,-1.47,3],patchSize:[2.9,.80],tile:1,wear:.64,
   });
-  let inset=scene.getMaterialByName('fleetLiftTimber');
-  if(!inset){
-    inset=teak.clone('fleetLiftTimber');
-    inset.albedoColor=B.Color3.FromHexString('#b5b5a6').toLinearSpace();
-  }
   const group=new B.TransformNode('carrierGroup',scene);
   const ships=[['carrier','fleetCarrier',[
     [-106,.19,12.06,-4.8],[-102,2.00,12.03,-7.0],[-96,5.1,12.01,-9.7],[-83,8.8,12.0,-11.4],
@@ -52,14 +89,20 @@ export function buildCarrierGroup(scene,shadowGenerator){
       const m=add(B.MeshBuilder.CreateCylinder('shipFitting',{height,diameterTop:top,diameterBottom:bottom,tessellation:18},scene),mat,x,y,z);
       m.scaling.z=width;m.rotation.z=tilt;return m;
     };
-    function solid(mat,outline,bottom,top){
+    function solid(mat,outline,bottom,top,capTriangles=null){
       const n=outline.length,positions=[],indices=[],uvs=[],normals=[];
       for(const y of [bottom,top])for(const [x,z] of outline){positions.push(x,y,z);uvs.push(x/6,z/6);}
       for(let i=0;i<n;i++){
         const j=(i+1)%n;
         indices.push(i,j,i+n,j,j+n,i+n);
       }
-      for(let i=1;i<n-1;i++)indices.push(0,i+1,i,n,n+i,n+i+1);
+      if (capTriangles) {
+        // Separate cap vertices keep the deck flat shaded, including at the lip.
+        positions.push(...positions);uvs.push(...uvs);
+        for(const [a,b,c] of capTriangles) indices.push(2*n+a,2*n+c,2*n+b,3*n+a,3*n+b,3*n+c);
+      } else {
+        for(let i=1;i<n-1;i++)indices.push(0,i+1,i,n,n+i,n+i+1);
+      }
       B.VertexData.ComputeNormals(positions,indices,normals);
       const m=new B.Mesh('formedDeck',scene),data=new B.VertexData();
       Object.assign(data,{positions,indices,uvs,normals});data.applyToMesh(m);add(m,mat);
@@ -84,7 +127,13 @@ export function buildCarrierGroup(scene,shadowGenerator){
         ...rows.map(([x,,w])=>[x,-port(x,w)]),
         ...rows.slice().reverse().map(([x,,w])=>[x,starboard(x,w)])
       ];
-      solid(teak,cap,18.10,deckY);
+      // The recessed edges make this outline concave. Triangulate row by row.
+      const caps=[];
+      for(let i=0;i<rows.length-1;i++){
+        const right=cap.length-1-i;
+        caps.push([i,i+1,right-1],[i,right-1,right]);
+      }
+      solid(flightDeck,cap,18.10,deckY,caps);
       for(const side of [-1,1]){
         const points=rows.map(([x,,w])=>[x,deckY-.43,side*((side===1?starboard:port)(x,w)-.10)]);
         tube(dark,points,.24);
@@ -162,22 +211,6 @@ export function buildCarrierGroup(scene,shadowGenerator){
       tube(dark,[[4.63,34.19,9.4],[4.63,34.19,16.65]],.082);
       tube(dark,[[11,25.14,16.27],[4.63,34.19,16.65],[-4.0,26.26,15.59]],.047);
       mountServiceEnsign(scene,root,new B.Vector3(5.23,38.78,13),3.35,1.49);
-      // Painted approaches and lift borders are spaced around each other's footprints.
-      for(let x=-87;x<87;x+=10.3){
-        if(Math.abs(Math.abs(x)-48)>8.1)slab(white,x,deckY+.025,0,5.8,.04,.33);
-      }
-      for(const x of [-48,48]){
-        solid(inset,clipped(x,0,11.12,10.71,1.13),deckY+.007,deckY+.024);
-        for(const s of [-1,1]){
-          slab(brass,x+s*5.7,deckY+.044,0,.15,.033,9.0);
-          slab(brass,x,deckY+.044,s*5.52,9.4,.033,.15);
-          slab(dark,x,deckY+.050,s*5.26,1.56,.034,.10);
-        }
-      }
-      for(const x of [48,61,73])slab(white,x,deckY+.034,12.6,5.2,.023,.16);
-      for(const a of [-1,1])for(const z of [-6,-3,3,6]){
-        slab(white,a*90,deckY+.035,z,1.7,.027,1.05);
-      }
       root.deckAircraftReady=parkCarrierAircraft(root);
     }
     function panel(mat,points,side){
@@ -219,7 +252,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
     for(const [mat,pieces] of batches){
       const m=B.Mesh.MergeMeshes(pieces,true,true);m.parent=root;m.name=name+'_'+mat.name;
       m.material=mat;m.receiveShadows=true;m.isPickable=false;
-      if(mat===steel||mat===teak||mat===inset)applyCruiserDeckMaterial(m,mat);
+      if(mat===steel||mat===flightDeck)applyCruiserDeckMaterial(m,mat);
       shadowGenerator?.addShadowCaster(m,false);
     }
     const mounts=carrier?[-51,0,54].map(x=>({x,y:-12,offset:12.6,radius:8.4,anchorY:-4.3,anchorZ:8.3})):

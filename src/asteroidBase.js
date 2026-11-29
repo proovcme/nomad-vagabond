@@ -779,6 +779,10 @@ export class AsteroidBase {
   }
 
   applyPilotInput(keys, dt) {
+    if (this.liftDrive) {
+      this.applyCruiserHelm(keys, dt);
+      return;
+    }
     let thrusting = false;
     const turnSpeed = 0.75;
     if (keys['KeyA'] || keys['ArrowLeft']) {
@@ -804,18 +808,12 @@ export class AsteroidBase {
       this.velocity.addInPlace(fwd.scale(-accel * 0.75 * dt));
       thrusting = true;
     }
-    if(this.liftDrive){
-      this._helmActive=true;
-      const climb=Number(Boolean(keys.Space))-Number(Boolean(keys.KeyC));
-      if(climb)this.targetPlanet=null;
-      this.liftDrive.collective=Math.max(.72,Math.min(1.30,1+.27*climb-.023*this.velocity.y));
-      thrusting ||= climb!==0;
-    }else if (keys['Space']) {
+    if (keys['Space']) {
       this.targetPlanet = null;
       this.velocity.y += accel * 0.7 * dt;
       thrusting = true;
     }
-    if (!this.liftDrive && keys['KeyC']) {
+    if (keys['KeyC']) {
       this.targetPlanet = null;
       this.velocity.y -= accel * 0.7 * dt;
       thrusting = true;
@@ -828,6 +826,39 @@ export class AsteroidBase {
     if (thrusting) {
       this.enginePower = Math.min(1, 0.55 + this.velocity.length() / maxV);
     }
+  }
+
+  applyCruiserHelm(keys, dt) {
+    const turn = Number(Boolean(keys.KeyA || keys.ArrowLeft)) - Number(Boolean(keys.KeyD || keys.ArrowRight));
+    const climb = Number(Boolean(keys.Space)) - Number(Boolean(keys.KeyC));
+    const brake = Boolean(keys.KeyS || keys.ArrowDown);
+    const ahead = Boolean(keys.KeyW || keys.ArrowUp) && !brake;
+    if (turn || climb || brake || ahead) this.targetPlanet = null;
+
+    // Bringing the rudder back to centre does not instantly stop the hull turning.
+    this.helmYawRate ??= 0;
+    this.helmYawRate += (turn * .25 - this.helmYawRate) * (1 - Math.exp(-dt / 1.25));
+    this.group.rotation.y += this.helmYawRate * dt;
+
+    const surge = this.velocity;
+    const forward = this.pilotForward();
+    const lateral = surge.x * forward.z - surge.z * forward.x;
+    const keelDrag = lateral * (1 - Math.exp(-dt * .17));
+    surge.x -= forward.z * keelDrag;
+    surge.z += forward.x * keelDrag;
+    const speed = Math.hypot(surge.x, surge.z);
+    if (brake && speed > 0) {
+      const remaining = Math.max(0, speed - 4.4 * dt) / speed;
+      surge.x *= remaining;
+      surge.z *= remaining;
+    } else if (ahead) {
+      const thrust = 3.4 * Math.max(0, 1 - (speed / this.maxSpeed) ** 2);
+      surge.addInPlace(forward.scale(thrust * dt));
+      this.enginePower = Math.max(this.enginePower, .7);
+    }
+
+    this._helmActive = true;
+    this.liftDrive.collective = Math.max(.82, Math.min(1.18, 1 + .16 * climb - .038 * surge.y));
   }
 
   update(dt, manualKeys = null, world = null) {
@@ -857,19 +888,28 @@ export class AsteroidBase {
       this.velocity.addInPlace(accel);
       this.enginePower = Math.min(1, accel.length() * 0.4 + this.velocity.length() / this.maxSpeed);
     } else {
-      this.velocity.scaleInPlace(Math.max(0, 1 - dt * 0.18));
+      const drag = Math.exp(-dt * (this.liftDrive ? .042 : .18));
+      this.velocity.x *= drag;
+      this.velocity.z *= drag;
+      this.velocity.y *= Math.exp(-dt * .18);
       this.enginePower = Math.max(0.22, this.enginePower - dt * 0.5);
     }
 
     if(this.liftDrive?.collective!==undefined){
       // At nominal shaft speed the lift screws balance the hull's weight.
       this.velocity.y+=(this.liftDrive.speed**2-1)*10.5*dt;
-      if(!this._helmActive)this.liftDrive.collective=Math.max(.8,Math.min(1.2,1-.035*this.velocity.y));
+      if (!this._helmActive) {
+        this.liftDrive.collective = Math.max(.8,Math.min(1.2,1-.035*this.velocity.y));
+        if (this.helmYawRate) {
+          this.helmYawRate *= Math.exp(-dt / 1.25);
+          this.group.rotation.y += this.helmYawRate * dt;
+        }
+      }
       this._helmActive=false;
     }
 
     // Optional manual low-speed correction when piloting asteroid directly
-    if (manualKeys) {
+    if (manualKeys && !this.liftDrive) {
       const corrSpeed = 4.5;
       if (manualKeys['KeyI']) this.velocity.z -= corrSpeed * dt;
       if (manualKeys['KeyK']) this.velocity.z += corrSpeed * dt;

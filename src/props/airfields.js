@@ -56,7 +56,8 @@ function buildIslandAccessPier(scene, island, port, side, axis, index, material)
 // Local +Z follows the route between the two terminals.
 export function buildAirfields(scene, islands, materials) {
   const B = BABYLON;
-  const ports = islands.map((island,i) => island.group.position.add(i ? new B.Vector3(-76,13,69) : new B.Vector3(0,13,94)));
+  // Leave room off the enlarged chalk coast for the entire approach slope.
+  const ports = islands.map((island,i) => island.group.position.add(i ? new B.Vector3(-76,13,159) : new B.Vector3(0,13,94)));
   const axis = ports[1].subtract(ports[0]); axis.y = 0; axis.normalize();
   const side = new B.Vector3(axis.z, 0, -axis.x);
   const yaw = Math.atan2(axis.x, axis.z);
