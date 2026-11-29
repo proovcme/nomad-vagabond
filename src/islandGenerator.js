@@ -28,6 +28,42 @@ function normals(positions, indices) {
   return out;
 }
 
+const lane = {offset:8, bend:12, frequency:.018, drift:.092};
+export const chalkLaneZ = x => lane.offset+lane.bend*Math.sin(x*lane.frequency)+lane.drift*x;
+
+// A road painted onto the same triangles as the soil stays flush with the
+// rolling ground, including the broken ends at the cliff.
+function applyChalkLane(material) {
+  class ChalkLane extends BABYLON.MaterialPluginBase {
+    constructor() {
+      super(material, 'ChalkLane', 180, {CHALK_LANE:false}, true);
+      this._enable(true);
+    }
+    prepareDefines(defines) { defines.CHALK_LANE=true; }
+    getCustomCode(type) {
+      if (type==='vertex') return {
+        CUSTOM_VERTEX_DEFINITIONS:'#ifdef CHALK_LANE\nvarying vec2 coastGround;\n#endif',
+        CUSTOM_VERTEX_MAIN_BEGIN:'#ifdef CHALK_LANE\ncoastGround=position.xz;\n#endif',
+      };
+      if (type!=='fragment') return null;
+      return {
+        CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CHALK_LANE\nvarying vec2 coastGround;\n#endif',
+        CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
+          #ifdef CHALK_LANE
+          float roadZ=${lane.offset.toFixed(2)}+${lane.bend.toFixed(2)}*sin(coastGround.x*${lane.frequency})+${lane.drift}*coastGround.x;
+          float roadDistance=abs(coastGround.y-roadZ);
+          float antialias=max(.48,fwidth(roadDistance));
+          float shoulder=1.-smoothstep(2.6-antialias,2.6+antialias,roadDistance);
+          float tread=1.-smoothstep(1.8-antialias,1.8+antialias,roadDistance);
+          surfaceAlbedo=mix(surfaceAlbedo,toLinearSpace(vec3(.47,.40,.26)),shoulder*.59);
+          surfaceAlbedo=mix(surfaceAlbedo,toLinearSpace(vec3(.68,.56,.37)),tread*.90);
+          #endif`,
+      };
+    }
+  }
+  return new ChalkLane();
+}
+
 /** Pure seeded geometry, deliberately separate from Babylon and texture loading. */
 export function generateIslandGeometry(options = {}) {
   const seed = seedNumber(options.seed);
@@ -394,6 +430,7 @@ export function buildGeneratedIsland(scene, options = {}) {
       const tone=BABYLON.Color3.Lerp(crown,colours[2],edge);
       colors[j]=tone.r;colors[j+1]=tone.g;colors[j+2]=tone.b;
     }
+    if(options.coastRoad)applyChalkLane(topMat);
   }
   const rockMat = options.fractured ? cliffMaterial(scene,rock) : createMaterial(scene, `${prefix}_rockMat`, '#f5efe6');
   if (!options.fractured && scene.getEngine().constructor.name !== 'NullEngine') {

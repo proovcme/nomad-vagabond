@@ -61,7 +61,7 @@ function registerCloudShaders(B){
         float op=1.-exp(-density*stepSize*.053);
         float sunCover=clamp(silhouette(p+sun*.26),0.,1.);
         float lit=smoothstep(.07,.95,.63+p.y*.45-sunCover*.81+(broad-.25)*.34+edge*.07);
-        vec3 color=mix(vec3(.37,.47,.59),vec3(1.,.93,.80),lit);
+        vec3 color=mix(vec3(.37,.47,.59),vec3(.96,.884,.753),lit);
         color=mix(color,vec3(.17,.24,.39)*(.77+.58*lit),uNight);
         scatter+=remaining*op*color;
         remaining*=1.-op;

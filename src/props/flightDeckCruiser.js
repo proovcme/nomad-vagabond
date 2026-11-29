@@ -407,39 +407,54 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
 // and runoff, blue separates fresh repair panels from sun-bleached paint.
 class CruiserServiceWear extends BABYLON.MaterialPluginBase {
   constructor(material,texture,warmPaint=false) {
-    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false},true);
+    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false,CF_VERMILION_BELT:false},true);
     this.texture=texture;
     this.warmPaint=warmPaint;
+    this.vermilionBelt=material.name==='cfCruiserUnderbodyVermilion';
     this._enable(true);
   }
   prepareDefines(defines,scene,mesh) {
     defines.CF_SERVICE_WEAR=!!mesh?.name.startsWith('cf') && !mesh.name.startsWith('cfTurret');
     defines.CF_WARM_PAINT=defines.CF_SERVICE_WEAR&&this.warmPaint;
+    defines.CF_VERMILION_BELT=defines.CF_SERVICE_WEAR&&this.vermilionBelt;
   }
   getSamplers(list) {list.push('cfWearAtlas');}
   bindForSubMesh(buffer) {buffer.setTexture('cfWearAtlas',this.texture);}
   getCustomCode(type) {
     if(type==='vertex') return {
-      CUSTOM_VERTEX_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint;\n#endif',
-      CUSTOM_VERTEX_MAIN_BEGIN:'#ifdef CF_SERVICE_WEAR\ncfShipPoint=position;\n#endif',
+      CUSTOM_VERTEX_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint,cfShipNormal;\n#endif',
+      CUSTOM_VERTEX_MAIN_BEGIN:`
+        #ifdef CF_SERVICE_WEAR
+        cfShipPoint=position;
+        #ifdef NORMAL
+        cfShipNormal=normal;
+        #else
+        cfShipNormal=vec3(0.,0.,1.);
+        #endif
+        #endif`,
     };
     if(type!=='fragment')return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint; uniform sampler2D cfWearAtlas; vec3 cfWear;\n#endif',
+      CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef CF_SERVICE_WEAR\nvarying vec3 cfShipPoint,cfShipNormal; uniform sampler2D cfWearAtlas; vec3 cfWear;\n#endif',
       CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
         #ifdef CF_SERVICE_WEAR
         vec2 wearUV=vec2((cfShipPoint.x+154.)/240.,1.-clamp((40.-cfShipPoint.y)/56.,.001,.999)*.5-step(0.,cfShipPoint.z)*.5);
         cfWear=texture2D(cfWearAtlas,wearUV).rgb;
-        float oxidation=smoothstep(.14,.84,cfWear.r);
-        vec3 rust=toLinearSpace(mix(vec3(.35,.17,.09),vec3(.70,.39,.18),cfWear.r));
+        float oxidation=smoothstep(.23,.78,cfWear.r);
+        vec3 rust=toLinearSpace(mix(vec3(.25,.16,.12),vec3(.49,.29,.18),cfWear.r));
+        #ifdef CF_VERMILION_BELT
+        // Exposed turn of bilge carries richer paint. The keel retains a cool shadow.
+        float turnOfBilge=1.-smoothstep(.31,.90,abs(normalize(cfShipNormal).y));
+        surfaceAlbedo*=mix(vec3(1.08,.96,.87),vec3(1.59,1.24,.87),turnOfBilge);
+        #endif
         #ifdef CF_WARM_PAINT
-        surfaceAlbedo=mix(surfaceAlbedo*.88,surfaceAlbedo*1.20+vec3(.015,.014,.011),cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.76);
-        surfaceAlbedo*=1.-.62*cfWear.g;
+        surfaceAlbedo*=mix(.91,1.12,cfWear.b);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.41);
+        surfaceAlbedo*=1.-.45*cfWear.g;
         #else
-        surfaceAlbedo=mix(surfaceAlbedo*.72,surfaceAlbedo*1.32+vec3(.015,.014,.011),cfWear.b);
-        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.89);
-        surfaceAlbedo*=1.-.80*cfWear.g;
+        surfaceAlbedo*=mix(.79,1.16,cfWear.b);
+        surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.42);
+        surfaceAlbedo*=1.-.64*cfWear.g;
         #endif
         #endif`,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:`
@@ -456,13 +471,13 @@ export function createCruiserMaterials(scene) {
   const isNull = scene.getEngine() instanceof B.NullEngine;
 
   const hull = new B.PBRMaterial('cfCruiserHullMat', scene);
-  hull.albedoColor = c3('#4c769b').toLinearSpace();
+  hull.albedoColor = c3('#526c81').toLinearSpace();
   hull.metallic = 0.12;
   hull.roughness = 0.83;
   hull.environmentIntensity = 1.02;
 
   const hullDark = new B.PBRMaterial('cfCruiserHullDarkMat', scene);
-  hullDark.albedoColor = c3('#365677').toLinearSpace();
+  hullDark.albedoColor = c3('#3a5065').toLinearSpace();
   hullDark.metallic = 0.15;
   hullDark.roughness = 0.82;
   hullDark.environmentIntensity = 0.75;
@@ -489,7 +504,7 @@ export function createCruiserMaterials(scene) {
     return material;
   };
   const crimson=redPaint('cfCruiserCrimsonMat','#f35037');
-  const underbody=redPaint('cfCruiserUnderbodyVermilion','#ed593e');
+  const underbody=redPaint('cfCruiserUnderbodyVermilion','#fd683d');
   if (!isNull) {
     const applyPlates = (material, maps, metallic = 1) => {
       material.albedoTexture = maps.albedo;
@@ -512,7 +527,7 @@ export function createCruiserMaterials(scene) {
   }
 
   const white = new B.PBRMaterial('cfCruiserWhiteMat', scene);
-  white.albedoColor = c3('#f2e7ce').toLinearSpace();
+  white.albedoColor = c3('#ead5af').toLinearSpace();
   white.metallic = 0.06;
   white.roughness = 0.82;
 
@@ -531,8 +546,8 @@ export function createCruiserMaterials(scene) {
     material.metadata={armorUV:true};
     return material;
   };
-  const upperArmor=upperFinish('cfCruiserPressedBlue','#6387a5');
-  const upperDark=upperFinish('cfCruiserPressedDark','#486585');
+  const upperArmor=upperFinish('cfCruiserPressedBlue','#596f85');
+  const upperDark=upperFinish('cfCruiserPressedDark','#465a70');
 
   const brass = new B.PBRMaterial('cfCruiserBrassMat', scene);
   brass.albedoColor = c3('#cfa24c');
@@ -646,8 +661,9 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     }
     const donor=new B.PBRMaterial('cfSalvagedPlate',scene);
     donor.albedoTexture=fieldRepairTexture(scene);donor.useAlphaFromAlbedoTexture=true;
+    donor.albedoColor=c3('#9faab5').toLinearSpace();
     donor.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHATEST;donor.backFaceCulling=false;
-    donor.roughness=.76;donor.metallic=.30;
+    donor.roughness=.88;donor.metallic=.20;donor.specularIntensity=.35;
     mergeKit(patchParts,'cfHullRepairs',parent,donor);
     const lettering = new B.DynamicTexture('cfBowLettering',{width:768,height:128},scene,true);
     const ctx = lettering.getContext();
@@ -701,6 +717,8 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
       return new B.Vector3(st.x, y, hullSide(st.x,y,side) ?? side*st.halfBeamTop);
     });
     darkParts.push(B.MeshBuilder.CreateTube('cfSheerStrake', {path:sheer, radius:.21, tessellation:8}, scene));
+    const lip=hullStations.filter(st=>st.x<=-64).map(st=>new B.Vector3(st.x,st.yTop+.015,side*st.halfBeamTop));
+    brassParts.push(B.MeshBuilder.CreateTube('cfForedeckLip',{path:lip,radius:.10,tessellation:6},scene));
     const hawseZ = hullSide(-136, 6.6, side);
     if (hawseZ !== null) {
       const z = hawseZ + side * .12;
@@ -768,19 +786,20 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
  */
 function createGunhouse(scene, name) {
   const B = BABYLON;
-  const outline = [[-6.1,-3.5],[-4.5,-4.85],[5.4,-4.85],[7,-3.5],[7,3.5],[5.4,4.85],[-4.5,4.85],[-6.1,3.5]];
+  const outline = [[-6.5,-3.06],[-4.95,-4.25],[-2.1,-4.73],[3.9,-4.70],[6.02,-3.84],[7,-2.42],
+    [7,2.42],[6.02,3.84],[3.9,4.70],[-2.1,4.73],[-4.95,4.25],[-6.5,3.06]];
   const sections = [
     { height: .16, scale: .91, shift: .12 },
     { height: .64, scale: 1, shift: 0 },
-    { height: 3.15, scale: .98, shift: .16 },
-    { height: 4.34, scale: .78, shift: .88 },
+    { height: 2.89, scale: .94, shift: .12 },
+    { height: 3.86, scale: .75, shift: .79 },
   ];
   const positions = [], indices = [], uvs = [], normals = [];
   const count = outline.length;
   for (const [row, section] of sections.entries()) {
     for (const [i, [x,z]] of outline.entries()) {
       positions.push(x * section.scale + section.shift, section.height, z * section.scale);
-      uvs.push((x + 6.1) / 13.1, (z + 4.85) / 9.7);
+      uvs.push((x + 6.5) / 13.5, (z + 4.73) / 9.46);
       if (row === 0) continue;
       const a = (row - 1) * count + i;
       const b = (row - 1) * count + (i + 1) % count;
@@ -821,7 +840,7 @@ function buildMainBatteryTurrets(scene, parent, mats, shadowGen) {
     const putLocal = (arr, m, lx, ly, lz, rx = 0, ry = 0, rz = 0) => { m.position.set(lx, ly, lz); m.rotation.set(rx, ry, rz); arr.push(m); };
     houseParts.push(createGunhouse(scene, `cfGunHouse_${t.id}`));
     putLocal(armorParts, B.MeshBuilder.CreateCylinder(`cfGunRF_${t.id}`, { diameter: 0.92, height: 12.2, tessellation: 10 }, scene), 3.6, 3.1, 0, Math.PI * 0.5, 0, 0);
-    putLocal(brassParts, B.MeshBuilder.CreateBox(`cfGunSight_${t.id}`, { width: 1.4, height: 0.7, depth: 2.2 }, scene), -1.5, 4.8, 0);
+    putLocal(brassParts, B.MeshBuilder.CreateBox(`cfGunSight_${t.id}`, { width: 1.4, height: 0.7, depth: 2.2 }, scene), -1.5, 4.18, 0);
     for (const bz of [-2.4, 0.0, 2.4]) {
       putLocal(armorParts, B.MeshBuilder.CreateSphere(`cfBlastBag_${t.id}_${bz}`, { diameterX: 2.4, diameterY: 1.6, diameterZ: 1.6, segments: 8 }, scene), -6.6, 2.5, bz);
     }
@@ -887,8 +906,10 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   }
   // Tapered shoulders connect the forecastle with the sheltered midships deck.
   const shoulders = [
-    { x:-67, halfBeamTop:9, halfBeamMid:11, halfBeamKeel:10, yTop:15.1, yMid:11.3, yKeel:8.9 },
-    { x:-59, halfBeamTop:12, halfBeamMid:15, halfBeamKeel:13, yTop:21.1, yMid:14.5, yKeel:8.8 },
+    { x:-70, halfBeamTop:7.8, halfBeamMid:9.5, halfBeamKeel:9.1, yTop:13.5, yMid:11.3, yKeel:9.15 },
+    { x:-66, halfBeamTop:9.1, halfBeamMid:11.25, halfBeamKeel:10.1, yTop:15.1, yMid:12.0, yKeel:8.98 },
+    { x:-61, halfBeamTop:11.3, halfBeamMid:13.8, halfBeamKeel:12.1, yTop:18.9, yMid:13.35, yKeel:8.9 },
+    { x:-55, halfBeamTop:14.2, halfBeamMid:16.45, halfBeamKeel:14, yTop:20.88, yMid:14.7, yKeel:8.8 },
     { x:-49, halfBeamTop:16.4, halfBeamMid:17.5, halfBeamKeel:15, yTop:21.1, yMid:15, yKeel:8.8 },
   ];
   const fairing=createLoftedHull(scene,'cfForecastleShoulders',shoulders,{...mats,underbody:mats.hullDark},parent,shadowGen,{decorate:false});

@@ -595,7 +595,7 @@ if (shotMode && worldMode === 'sky') {
   } else if(shotMode==='arch_channel'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const style=urlParams.get('shore');
-    const view=style==='chalk'?[[.013,50.557],110,[.221,50.740],92]:
+    const view=style==='chalk'?[[.006,50.55],155,[.223,50.738],82]:
       style==='normandy'?[[.05,49.907],80,[.205,49.706],91]:[[-2.60,50.05],690,[-.15,50.34],55];
     const [x,z]=world.channel.toWorld(view[0]),[tx,tz]=world.channel.toWorld(view[2]);
     camera.position.set(x,view[1],z);camera.setTarget(new BABYLON.Vector3(tx,view[3],tz));camera.fov=style?.86:1.10;

@@ -92,9 +92,14 @@ export function fractureGeometry(seed, radius, depth, edge, rock=false){
 export function coastalCliffGeometry(seed,radius,depth,edge,rock){
   const B=BABYLON,count=edge.length,stride=count+1,phase=(seed%1021)*.14;
   const positions=[],colors=[],uvs=[],indices=[],normals=[];
+  const shape={
+    chalk:{taper:.35, ridge:.14, fault:.16, fall:.78, spread:.106, irregularity:.072, leanX:.055, leanZ:.081},
+    granite:{taper:.57, ridge:.24, fault:.29, fall:.85, spread:.32, irregularity:.15, leanX:.18, leanZ:.15},
+    shingle:{taper:.38, ridge:.10, fault:.16, fall:.72, spread:.14, irregularity:.10, leanX:.08, leanZ:.068},
+  }[rock];
   const pigments={
-    chalk:['#fff2db','#a4adab','#708c9f'],
-    granite:['#d9ae99','#987d87','#546881'],
+    chalk:['#f8e7ca','#aca99e','#6e8597'],
+    granite:['#d4a181','#937982','#546780'],
     shingle:['#d1b798','#9b8976','#716f77'],
   }[rock].map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
   const profile=[0,.105,.22,.39,.55,.72,.89,1];
@@ -105,11 +110,11 @@ export function coastalCliffGeometry(seed,radius,depth,edge,rock){
       const ridge=Math.sin(a*4+phase)+.47*Math.sin(a*9-phase*.35);
       const seam=Math.pow(Math.max(0,Math.cos(a*6+phase+t*.66)),6);
       const breakLedge=Math.sin(a*3+t*2.8+phase)*.95+.23*Math.sin(a*11+phase);
-      const width=Math.max(.26,1-t*.58+split*(.19*ridge-.29*seam+.075*breakLedge));
-      const length=.82+.31*Math.sin(a*4-phase)+.14*Math.cos(a*9+phase);
-      const fall=depth*t*(length+.15*Math.sin(a*5-t*2.1));
+      const width=Math.max(.28,1-t**1.36*shape.taper+split*(shape.ridge*ridge-shape.fault*seam+.064*breakLedge));
+      const length=shape.fall+shape.spread*Math.sin(a*4-phase)+.095*Math.cos(a*9+phase);
+      const fall=depth*t*(length+shape.irregularity*Math.sin(a*5-t*2.1));
       const lift=Math.sin(a*7+phase-t*3.0)*depth*.048*split;
-      const px=x*width-.12*radius*t,pz=z*width+.13*radius*t;
+      const px=x*width-shape.leanX*radius*t,pz=z*width+shape.leanZ*radius*t;
       positions.push(px,y-fall+lift,pz);
       uvs.push(j/count*radius/4.9,(y-fall+lift)/21);
       const patina=.32+.22*Math.sin(a*4+phase+t*3.1)+.16*Math.cos(a*13-t*7);
@@ -123,7 +128,7 @@ export function coastalCliffGeometry(seed,radius,depth,edge,rock){
     }
   }
   const center=positions.length/3,last=center-stride;
-  positions.push(-radius*.13,-depth*.92,radius*.10);
+  positions.push(-radius*shape.leanX,-depth*(shape.fall+.055),radius*shape.leanZ);
   colors.push(pigments[2].r,pigments[2].g,pigments[2].b,1);uvs.push(.5,.5);
   for(let j=0;j<count;j++)indices.push(center,last+j,last+j+1);
   orientCliff(positions,indices,normals);
