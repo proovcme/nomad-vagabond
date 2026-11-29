@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+globalThis.BABYLON=createRequire(import.meta.url)('../vendor/babylon.js');
+const [{buildCarrierGroup},{buildGrainTender,buildHarbourShips},
+  {buildHeavyBattleship},{buildPursuitDestroyer},{aimShipFlak}]=await Promise.all([
+    import('../src/props/carrierGroup.js'),import('../src/props/harbourShips.js'),
+    import('../src/props/heavyBattleship.js'),import('../src/props/pursuitDestroyer.js'),
+    import('../src/props/navalFittings.js')
+  ]);
+const B=BABYLON,engine=new B.NullEngine(),scene=new B.Scene(engine);
+try{
+  for(const name of ['Hull','HullDark','White','Crimson','Brass','DeckSteel','DarkSteel','AmberGlow']){
+    new B.PBRMaterial('cfCruiser'+name+'Mat',scene);
+  }
+  const [carrier,torpedoBoat]=buildCarrierGroup(scene).ships;
+  const [coaster,tug]=buildHarbourShips(scene);
+  const tenderMaterials=new Map(['ivory','blue','glass','ochre','alloy','apron']
+    .map(name=>[name,new B.PBRMaterial('testTender'+name,scene)]));
+  const tender=buildGrainTender(scene,tenderMaterials);
+  const destroyer=buildPursuitDestroyer(scene);
+  const battleship=buildHeavyBattleship(scene);
+  const ships=[
+    [carrier,4,[]],[torpedoBoat,2,[2,2]],[destroyer,2,[4]],
+    [battleship,4,[]],[coaster,1,[]],[tug,1,[]],[tender,1,[]]
+  ];
+  for(const [ship,flak,racks] of ships){
+    assert.equal(ship.antiAircraftMounts?.length,flak,ship.name);
+    for(const {pivot} of ship.antiAircraftMounts){
+      assert(pivot.getChildMeshes().some(mesh=>mesh.name.endsWith('Barrels')&&mesh.getTotalVertices()>0),ship.name);
+    }
+    assert.deepEqual((ship.torpedoRacks??[]).map(({count})=>count),racks,ship.name);
+    for(const {rack} of ship.torpedoRacks??[]){
+      assert(rack.getChildMeshes().some(mesh=>mesh.name.endsWith('Noses')&&mesh.getTotalVertices()>0),ship.name);
+    }
+  }
+  for(const ship of [destroyer,battleship]){
+    ship.position.set(56,-3,118);
+    ship.rotation.set(.05,1.4,.15);
+    for(const side of [-1,1]){
+      const mount=ship.antiAircraftMounts.find(item=>item.side===side);
+      const target=B.Vector3.TransformCoordinates(new B.Vector3(-42,44,side*95),ship.computeWorldMatrix(true));
+      const muzzle=aimShipFlak(ship,target);
+      const forward=B.Vector3.TransformNormal(new B.Vector3(-1,0,0),mount.pivot.computeWorldMatrix(true)).normalize();
+      assert(B.Vector3.Dot(forward,target.subtract(muzzle).normalize())>.999,ship.name);
+    }
+  }
+  console.log('Checked seven ship fits and both sides of the moving destroyer and battleship');
+}finally{
+  engine.dispose();
+}
