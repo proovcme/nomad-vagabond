@@ -184,13 +184,32 @@ export function buildChannelCableService(scene,headlands){
   const enamel=new B.StandardMaterial('channelFerryEnamel',scene);
   enamel.diffuseColor=B.Color3.FromHexString('#255f68').toLinearSpace();enamel.emissiveColor=enamel.diffuseColor.scale(.27);
   const ends=stops.map((island,i)=>{
-    const {point}=approach(island,stops[1-i]);
+    const other=stops[1-i],{point,bank}=approach(island,other);
+    const outbound=other.group.position.subtract(island.group.position);
+    outbound.y=0;outbound.normalize();
+    // Set the platforms at the edge. The load clears the coastal slope as it leaves.
+    point.addInPlace(outbound.scale(Math.max(0,bank-9)));
     const local=B.Vector3.TransformCoordinates(point,B.Matrix.Invert(island.group.computeWorldMatrix(true)));
     point.y=island.group.position.y+island.generated.getHeight(local.x,local.z);
     return point;
   });
   const axis=ends[1].subtract(ends[0]);axis.y=0;const distance=axis.length();axis.normalize();
   const right=new B.Vector3(-axis.z,0,axis.x),heading=Math.atan2(-axis.z,axis.x);
+  const sag=u=>4*u*(1-u);
+  const shores=headlands.map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
+  let rise=0;
+  for(let i=0;i<=64;i++){
+    const u=i/64;
+    for(const width of [-4,0,4]){
+      const p=B.Vector3.Lerp(ends[0],ends[1],u).addInPlace(right.scale(width));
+      for(const {island,inverse} of shores){
+        const q=B.Vector3.TransformCoordinates(p,inverse);
+        if(island.generated.contains(q.x,q.z)){
+          rise=Math.max(rise,island.generated.getHeight(q.x,q.z)-q.y+7*sag(u));
+        }
+      }
+    }
+  }
   const box=(root,name,material,[x,y,z],[width,height,depth],solid=false)=>{
     const mesh=B.MeshBuilder.CreateBox(name,{width,height,depth},scene);
     mesh.parent=root;mesh.position.set(x,y,z);mesh.material=material;
@@ -202,10 +221,10 @@ export function buildChannelCableService(scene,headlands){
   for(const [i,ground] of ends.entries()){
     const root=new B.TransformNode('channelCableTerminal'+i,scene);
     root.position.copyFrom(ground);root.rotation.y=heading;
-    box(root,'cableTerminalLanding',timber,[0,3.35,0],[13,1.5,10],true);
-    box(root,'cableStationWinchHouse',enamel,[i?5:-5,7.1,-7.6],[4,6,5],true);
-    for(const side of [-1,1])box(root,'cablePortalColumn',wire,[0,11.5,side*5],[1.6,23,1.45],true);
-    box(root,'cablePortalCrossarm',wire,[0,22.5,0],[2.45,.8,13],true);
+    box(root,'cableTerminalLanding',timber,[0,3.35+rise,0],[13,1.5,10],true);
+    box(root,'cableStationWinchHouse',enamel,[i?5:-5,7.1+rise,-7.6],[4,6,5],true);
+    for(const side of [-1,1])box(root,'cablePortalColumn',wire,[0,(rise+17)*.5,side*5],[1.6,rise+29,1.45],true);
+    box(root,'cablePortalCrossarm',wire,[0,22.5+rise,0],[2.45,.8,13],true);
     {
       const tower=new B.TransformNode('channelWindGenerator'+i,scene);
       tower.parent=root;tower.position.set(2,0,13.7);
@@ -235,14 +254,13 @@ export function buildChannelCableService(scene,headlands){
     }
     if(i===1){
       defense=root;
-      mountShipFlak(root,[0,4.5,-9.5],{scale:.92,twin:true,gallery:true});
-      mountTorpedoRack(root,[1.2,4.62,8],{count:2,scale:1.0,yaw:-Math.PI/2});
-      mountHyperboloid(root,[-5.6,4.08,3.1]);
+      mountShipFlak(root,[0,4.5+rise,-9.5],{scale:.92,twin:true,gallery:true});
+      mountTorpedoRack(root,[1.2,4.62+rise,8],{count:2,scale:1.0,yaw:-Math.PI/2});
+      mountHyperboloid(root,[-5.6,4.08+rise,3.1]);
     }
   }
-  const sag=(u)=>4*u*(1-u);
   const point=(u,z=0,extra=0)=>B.Vector3.Lerp(ends[0],ends[1],u)
-    .addInPlace(right.scale(z)).addInPlaceFromFloats(0,22.2-7*sag(u)+extra,0);
+    .addInPlace(right.scale(z)).addInPlaceFromFloats(0,22.2+rise-7*sag(u)+extra,0);
   const wires=[];
   for(const [offset,y,diameter] of [[-1,0,.22],[1,0,.22],[-5,2,.13],[5,2,.13]]){
     const path=Array.from({length:25},(_,i)=>point(i/24,offset,y));
@@ -266,6 +284,7 @@ export function buildChannelCableService(scene,headlands){
   let lastTime=0,serviceTime=0,event=0,cargo=0,charge=1;
   const fairWind=new B.Vector3(8,0,0);
   const route={ends,cabin,defense,power:1,manifest:'Ящики для Дувра',state:'погрузка',delivered,
+    positionAt:u=>point(u,0,-17.7),
     update(time,wind=fairWind,otherWind=wind){
       const dt=Math.max(0,time-lastTime);
       lastTime=time;
@@ -293,7 +312,7 @@ export function buildChannelCableService(scene,headlands){
       const clock=serviceTime%cycle,returning=clock>=leg;
       const legTime=clock%leg,u=Math.max(0,(legTime-12)/crossing);
       const eased=u*u*(3-2*u);
-      cabin.position.copyFrom(point(returning?1-eased:eased,0,-17.7));
+      cabin.position.copyFrom(route.positionAt(returning?1-eased:eased));
       route.manifest=cargo?`${returning?'Запчасти':'Консервы'} · ${cargo} ящ.`:'Порожний';
       route.state=legTime<6?'разгрузка':legTime<12?'погрузка':'в пути';
       crates.forEach((crate,i)=>crate.setEnabled(i<cargo&&legTime>=6+i*1.4));

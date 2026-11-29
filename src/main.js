@@ -780,9 +780,12 @@ if (shotMode && worldMode === 'sky') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const ferry=world.channel.cableFerry,B=BABYLON;
     ferry.update(24);
-    const center=ferry.cabin.position;
-    camera.position.copyFrom(center).addInPlaceFromFloats(44,36,58);
-    camera.setTarget(center.add(new B.Vector3(0,6,0)));camera.fov=.89;
+    scene.onBeforeRenderObservable.add(()=>{
+      const center=ferry.cabin.position;
+      camera.position.copyFrom(center).addInPlaceFromFloats(44,36,58);
+      camera.setTarget(center.add(new B.Vector3(0,6,0)));
+    });
+    camera.fov=.89;
   } else if (shotMode === 'arch_channel_rail') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,service=world.channel.railways[Number(urlParams.get('rail')==='freight')];

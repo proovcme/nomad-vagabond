@@ -312,6 +312,24 @@ if(process.argv.includes('--hangar')) {
     }
     return {escorts:escorts.length,blocked:3};
   });
+  check('Powered cable ferry clears both coasts and delivers stock in each direction',()=>{
+    const ferry=world.channel.cableFerry;
+    const shores=[...world.channel.headlands,world.industrialIsland,world.forestIsland].map(island=>({
+      island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true)),
+    }));
+    for(let i=0;i<=120;i++){
+      const point=ferry.positionAt(i/120);
+      for(const {island,inverse} of shores){
+        const p=B.Vector3.TransformCoordinates(point,inverse);
+        if(island.generated.contains(p.x,p.z))assert(p.y-island.generated.getHeight(p.x,p.z)>2,`${island.name}, cable step ${i}`);
+      }
+    }
+    ferry.update(300,new B.Vector3(9,0,0));
+    assert(ferry.delivered.every(lots=>lots>0));
+    ferry.update(400,B.Vector3.Zero());
+    assert(ferry.power<.4);
+    return {delivered:ferry.delivered,power:ferry.power};
+  });
   check('Trades use reachable physical contact points and planted boots',()=>{
     const fighter=new B.TransformNode('parkedAircraft_fighter',scene);
     fighter.parent=base.group;
