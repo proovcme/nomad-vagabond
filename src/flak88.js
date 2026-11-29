@@ -11,6 +11,37 @@ function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
 }
 
+function batchDeckMount(parts, shadowGen) {
+  const groups = new Map();
+  for (const {mesh, castShadow} of parts) {
+    const key = `${mesh.parent.uniqueId}/${mesh.material.uniqueId}/${castShadow}`;
+    if (!groups.has(key)) groups.set(key, {meshes:[], castShadow});
+    groups.get(key).meshes.push(mesh);
+  }
+  for (const {meshes, castShadow} of groups.values()) {
+    const [{parent, material}] = meshes;
+    let result = meshes;
+    if (meshes.length > 1) {
+      // Each rigid part stays on its original yaw, pitch, or recoil pivot.
+      const toLocal = BABYLON.Matrix.Invert(parent.computeWorldMatrix(true));
+      const merged = BABYLON.Mesh.MergeMeshes(meshes, true, true);
+      if (merged) {
+        merged.name = `${parent.name}_${material.name}_${castShadow ? 'cast' : 'detail'}`;
+        merged.bakeTransformIntoVertices(toLocal);
+        merged.parent = parent;
+        merged.material = material;
+        merged.isPickable = false;
+        merged.receiveShadows = true;
+        merged.metadata = {visualOnly:true};
+        result = [merged];
+      }
+    }
+    if (castShadow && shadowGen) {
+      for (const mesh of result) shadowGen.addShadowCaster(mesh, false);
+    }
+  }
+}
+
 export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3(0, 0, 0), rotY = 0, shadowGen = null, deckMount = false) {
   const B = BABYLON;
   const root = new B.TransformNode(`${name}_root`, scene);
@@ -58,13 +89,16 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   gaugeMat.emissiveColor = c3('#ffbe55');
   gaugeMat.disableLighting = true;
 
+  const deckParts = [];
   const reg = (mesh, mat, castShadow = true) => {
     mesh.material = mat;
     mesh.receiveShadows = true;
     mesh.isPickable = false;
     mesh.checkCollisions = false;
-    if(deckMount)mesh.metadata={visualOnly:true};
-    if (castShadow && shadowGen) shadowGen.addShadowCaster(mesh, false);
+    if (deckMount) {
+      mesh.metadata = {visualOnly:true};
+      deckParts.push({mesh, castShadow});
+    } else if (castShadow && shadowGen) shadowGen.addShadowCaster(mesh, false);
     return mesh;
   };
 
@@ -267,6 +301,8 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   const muzzleNode = new B.TransformNode(`${name}_muzzle`, scene);
   muzzleNode.parent = recoilNode;
   muzzleNode.position.set(0, 0.02, -6.15);
+
+  if (deckMount) batchDeckMount(deckParts, shadowGen);
 
   return {
     root,

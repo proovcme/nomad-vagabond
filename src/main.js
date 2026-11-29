@@ -50,6 +50,7 @@ function wrapAngle(a) {
 
 const urlParams = new URLSearchParams(window.location.search);
 const shotMode = urlParams.get('shot');
+const profileMenuScene = urlParams.get('profile') === '1';
 let selectedQuality = urlParams.get('quality') || savedSettings.quality || 'medium';
 const LEGACY_SPACE_SHOTS = new Set([
   'space', 'orbit', 'shore', 'before_forest', 'water', 'closeup',
@@ -408,7 +409,9 @@ function initWorld(seedStr, { menuPreview = false, fogMission = false, levelId =
 }
 
 let modalReturnState = 'playing';
-initWorld(seedInput.value, { menuPreview: !shotMode && urlParams.get('qa') !== '1' });
+if (shotMode || urlParams.get('qa') === '1' || profileMenuScene) {
+  initWorld(seedInput.value, { menuPreview: !shotMode && urlParams.get('qa') !== '1' });
+}
 
 // Optional screenshot / inspection presets (?shot=arch_panorama|arch_vagabond|arch_forest|arch_industrial|arch_vista|arch_flight|...)
 if (urlParams.get('bloom') === '0' && world?.graphics?.pipeline) {
@@ -1247,6 +1250,10 @@ window.addEventListener('keydown', (e) => {
 });
 
 function switchDeviceTab(tabName) {
+  if (tabName === 'map') {
+    if (!world && modalReturnState === 'menu') initWorld(seedInput.value, {menuPreview:true});
+    if (world && ship) ui.renderChart(world, ship, asteroidBase, demoState?.freeFlight ? null : demoState?.passage);
+  }
   const panes = { map: 'pane-map', settings: 'pane-settings', controls: 'pane-controls' };
   const tabs = { map: 'tab-map-btn', settings: 'tab-settings-btn', controls: 'tab-controls-btn' };
   const titles = {
@@ -1270,7 +1277,6 @@ function openDeviceModal(tabName = 'map', returnState = 'playing') {
   modalReturnState = returnState;
   gameState = 'map';
   ui.showHUD(false);
-  if (world && ship) ui.renderChart(world, ship, asteroidBase, demoState?.freeFlight ? null : demoState?.passage);
   switchDeviceTab(tabName);
   mapModal.style.display = 'flex';
 }
@@ -2904,7 +2910,8 @@ function checkWinLose() {
 }
 
 engine.runRenderLoop(() => {
-  if (!scene) return;
+  const posterVisible = gameState === 'menu' || (gameState === 'map' && modalReturnState === 'menu');
+  if (!scene || (posterVisible && !profileMenuScene)) return;
   const dt = Math.max(0, Math.min(engine.getDeltaTime() / 1000, 0.05));
 
   if (stormRainEl) {

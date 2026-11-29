@@ -64,8 +64,7 @@ function applyChalkLane(material) {
   return new ChalkLane();
 }
 
-/** Pure seeded geometry, deliberately separate from Babylon and texture loading. */
-export function generateIslandGeometry(options = {}) {
+function islandSurface(options) {
   const seed = seedNumber(options.seed);
   const forest = options.style !== 'industrial';
   const rx = Math.max(15, options.radiusX ?? (forest ? 68 : 54));
@@ -143,6 +142,12 @@ export function generateIslandGeometry(options = {}) {
     h -= smooth(0.96, 1.025, r) * 0.45;
     return r <= 1.025 ? h : topY - depth;
   };
+  return {seed, forest, rx, rz, topY, depth, phase, outline, radial, getHeight};
+}
+
+/** Pure seeded geometry, deliberately separate from Babylon and texture loading. */
+export function generateIslandGeometry(options = {}) {
+  const {seed, forest, rx, rz, topY, depth, phase, outline, radial, getHeight} = islandSurface(options);
   const contains = (x, z, margin = 0) => radial(x, z) <= 1 - margin;
   const segments = options.coast ? 64 : 112, rings = options.coast ? 17 : 30;
   const top = { positions: [0, getHeight(0, 0), 0], indices: [], uvs: [0.5, 0.5], colors: [] };
@@ -274,26 +279,11 @@ function createMaterial(scene, name, tint) {
   return material;
 }
 
-async function bakeTerrainTexture(scene, geometry, material, millFields) {
-  if (typeof document === 'undefined' || scene.getEngine().constructor.name === 'NullEngine') return;
-  const paths = [
-    './assets/benchmark/textures/aerial_grass_rock/Diffuse.jpg',
-    './assets/benchmark/textures/aerial_rocks_02/Diffuse.jpg',
-    './assets/benchmark/textures/coast_sand_01/Diffuse.jpg',
-  ];
-  const images = await Promise.all(paths.map(path => new Promise((resolve, reject) => {
-    const image = new Image(); image.onload = () => resolve(image); image.onerror = reject;
-    image.src = path;
-  })));
-  if (scene.isDisposed) return;
-  const samples = images.map(image => {
-    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
-    const ctx = canvas.getContext('2d', {willReadFrequently: true}); ctx.drawImage(image, 0, 0, 256, 256);
-    return ctx.getImageData(0, 0, 256, 256).data;
-  });
-  const size = 1024;
-  const texture = new BABYLON.DynamicTexture(`generatedTerrainBlend_${geometry.seed}`, {width:size,height:size}, scene, true);
-  const ctx = texture.getContext(), pixels = ctx.createImageData(size, size);
+// Used by the worker so per-pixel painting does not interrupt the render loop.
+export function paintTerrainPixels(options, samples, size) {
+  const {rx, rz, topY, forest, radial, getHeight} = islandSurface(options);
+  const geometry = {radiusX:rx, radiusZ:rz, topY, style:forest ? 'forest' : 'industrial', radial, getHeight};
+  const pixels = new Uint8ClampedArray(size * size * 4);
   // Broad painted ground patches, with photographed microdetail deliberately excluded.
   const field = new Float32Array(128 * 128 * 2);
   for (let z = 0; z < 128; z++) for (let x = 0; x < 128; x++) {
@@ -304,6 +294,12 @@ async function bakeTerrainTexture(scene, geometry, material, millFields) {
     field[at] = Math.max(smooth(0.48, 1.55, slope), smooth(0.72, 1.01, geometry.radial(wx,wz) + .09 * Math.sin(wx*.18 + Math.sin(wz*.22)) + .04 * Math.sin(wz*.34)));
     field[at + 1] = geometry.style === 'forest' ? (1 - smooth(-1, 3.4, h - geometry.topY)) * 0.6 : 0.7;
   }
+  const isInd = geometry.style === 'industrial';
+  const grassDeep = isInd ? [43, 48, 58] : [37, 67, 41];
+  const grassSun = isInd ? [97, 103, 111] : [137, 158, 66];
+  const warmAccent = isInd ? [151, 88, 51] : [186, 142, 69];
+  const sandstoneRim = isInd ? [101, 88, 79] : [166, 125, 86];
+  const pathTone = isInd ? [116, 114, 110] : [206, 176, 134];
   for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
     const at = (z * size + x) * 4;
     const fx = x / (size - 1) * 127, fz = z / (size - 1) * 127;
@@ -335,12 +331,6 @@ async function bakeTerrainTexture(scene, geometry, material, millFields) {
     const texLuma = luma1 * 0.58 + luma2 * 0.42;
     const cliffLuma = ((samples[1][s1] * 0.299 + samples[1][s1 + 1] * 0.587 + samples[1][s1 + 2] * 0.114) / 255) * 0.6
                     + ((samples[1][s2] * 0.299 + samples[1][s2 + 1] * 0.587 + samples[1][s2 + 2] * 0.114) / 255) * 0.4;
-    const isInd = geometry.style === 'industrial';
-    // Distinct, high-contrast regional palettes: deep Adriatic olive + warm terracotta/chalk vs dark iron-slate + copper rust
-    const grassDeep = isInd ? [43, 48, 58] : [37, 67, 41];
-    const grassSun = isInd ? [97, 103, 111] : [137, 158, 66];
-    const warmAccent = isInd ? [151, 88, 51] : [186, 142, 69];
-    const sandstoneRim = isInd ? [101, 88, 79] : [166, 125, 86];
     const tGrass = Math.min(1, Math.max(0, (texLuma - 0.18) * 1.45));
     const warmMix = Math.min(1, Math.max(0, soil * 0.42 + broadZone * 0.32));
     for (let c = 0; c < 3; c++) {
@@ -349,13 +339,75 @@ async function bakeTerrainTexture(scene, geometry, material, millFields) {
       const rimCol = sandstoneRim[c] * (0.73 + cliffLuma * 0.52);
       const scree = smooth(0.12, 0.76, stone + (cliffLuma - 0.43) * .34) * .79;
       const ground = veg * (1 - scree) + rimCol * scree;
-      const pathTone = (isInd ? [116, 114, 110] : [206, 176, 134])[c];
-      pixels.data[at + c] = Math.min(255, Math.max(0, ground * (1 - clearing * 0.52) + pathTone * clearing * 0.52));
+      pixels[at + c] = Math.min(255, Math.max(0, ground * (1 - clearing * 0.52) + pathTone[c] * clearing * 0.52));
     }
-    pixels.data[at + 3] = 255;
+    pixels[at + 3] = 255;
   }
-  ctx.putImageData(pixels, 0, 0);
-  if(millFields)paintMillFields(ctx,size,geometry);
+  return pixels;
+}
+
+const terrainPainters = new WeakMap();
+
+class TerrainPainter {
+  constructor(scene) {
+    // One worker per scene queues island paints without competing for every CPU core.
+    this.worker = new Worker(new URL('./terrainPaintWorker.js', import.meta.url), {type:'module'});
+    this.pending = new Map();
+    this.nextId = 0;
+    this.worker.onmessage = ({data}) => {
+      const job = this.pending.get(data.id);
+      this.pending.delete(data.id);
+      if (data.error) job.reject(new Error(data.error));
+      else job.resolve(data.pixels);
+    };
+    this.worker.onerror = event => {
+      this.worker.terminate();
+      this.error = new Error(event.message || 'Terrain paint worker failed');
+      for (const job of this.pending.values()) job.reject(this.error);
+      this.pending.clear();
+    };
+    scene.onDisposeObservable.addOnce(() => {
+      this.worker.terminate();
+      for (const job of this.pending.values()) job.resolve(null);
+      this.pending.clear();
+    });
+  }
+
+  paint(options, samples, size) {
+    if (this.error) return Promise.reject(this.error);
+    const id = ++this.nextId;
+    return new Promise((resolve, reject) => {
+      this.worker.postMessage({id, options, samples, size}, samples.map(sample => sample.buffer));
+      this.pending.set(id, {resolve, reject});
+    });
+  }
+}
+
+async function bakeTerrainTexture(scene, geometry, material, options) {
+  if (typeof document === 'undefined' || scene.getEngine().constructor.name === 'NullEngine') return;
+  const paths = [
+    './assets/benchmark/textures/aerial_grass_rock/Diffuse.jpg',
+    './assets/benchmark/textures/aerial_rocks_02/Diffuse.jpg',
+  ];
+  const images = await Promise.all(paths.map(path => new Promise((resolve, reject) => {
+    const image = new Image(); image.onload = () => resolve(image); image.onerror = reject;
+    image.src = path;
+  })));
+  if (scene.isDisposed) return;
+  const samples = images.map(image => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d', {willReadFrequently: true}); ctx.drawImage(image, 0, 0, 256, 256);
+    return ctx.getImageData(0, 0, 256, 256).data;
+  });
+  const size = 1024;
+  const {seed, style, radiusX, radiusZ, topY, depth, fractured, chalk, coastSide, river} = options;
+  if (!terrainPainters.has(scene)) terrainPainters.set(scene, new TerrainPainter(scene));
+  const pixels = await terrainPainters.get(scene).paint({seed, style, radiusX, radiusZ, topY, depth, fractured, chalk, coastSide, river}, samples, size);
+  if (!pixels || scene.isDisposed || !scene.materials.includes(material)) return;
+  const texture = new BABYLON.DynamicTexture(`generatedTerrainBlend_${geometry.seed}`, {width:size,height:size}, scene, true);
+  const ctx = texture.getContext();
+  ctx.putImageData(new ImageData(pixels, size, size), 0, 0);
+  if(options.millFields)paintMillFields(ctx,size,geometry);
   texture.update(false);
   texture.wrapU = texture.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
   texture.anisotropicFilteringLevel = 8;
@@ -454,10 +506,10 @@ export function buildGeneratedIsland(scene, options = {}) {
     topMat.albedoTexture=new BABYLON.Texture('./assets/textures/nomad/woodland-floor.webp',scene);
     topMat.albedoTexture.uScale=topMat.albedoTexture.vScale=2.6;
   }
-  const readyPromise = options.lake || options.coast ? Promise.resolve() : bakeTerrainTexture(scene, geometry, topMat, options.millFields).catch(error => console.warn('Terrain texture bake unavailable; keeping vertex-painted PBR terrain.', error));
+  const readyPromise = options.lake || options.coast ? Promise.resolve() : bakeTerrainTexture(scene, geometry, topMat, options).catch(error => console.warn('Terrain texture bake unavailable; keeping vertex-painted PBR terrain.', error));
   return {terrain:meshes[0], rock:meshes[1], getHeight:geometry.getHeight, contains:geometry.contains, bounds:geometry.bounds,
     readyPromise, seed:geometry.seed, geometry,
-    diagnostics:{meshes:2, triangles:(geometry.top.indices.length+geometry.rock.indices.length)/3, vertices:(geometry.top.positions.length+geometry.rock.positions.length)/3, textureSources:3},
+    diagnostics:{meshes:2, triangles:(geometry.top.indices.length+geometry.rock.indices.length)/3, vertices:(geometry.top.positions.length+geometry.rock.positions.length)/3, textureSources:2},
     dispose(){ meshes.forEach(mesh=>mesh.dispose()); topMat.dispose(false,!options.coast); if(!options.fractured)rockMat.dispose(false,true); },
   };
 }
