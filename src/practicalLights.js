@@ -136,7 +136,7 @@ export class PracticalLights {
   }
 
   _syncHangarTargets() {
-    const targets=this.base.group.getChildMeshes().filter(mesh=>mesh.getTotalVertices?.()>0&&(/^hangar/i.test(mesh.name)||/^vagHangar|^vagCarrierRunway$|^vagabondUnifiedRockShell/.test(mesh.name)||(()=>{for(let n=mesh.parent;n;n=n.parent)if(n.name==='vagPowerLever'||/^parkedAircraft_/.test(n.name))return true;return false;})()));
+    const targets=this.base.group.getChildMeshes().filter(mesh=>mesh.getTotalVertices?.()>0&&(/^hangar/i.test(mesh.name)||/^vagHangar|^vagFuel|^vagDeckFuel|^vagDeckConnectedFuelHose$|^vagCarrierRunway$|^vagabondUnifiedRockShell/.test(mesh.name)||(()=>{for(let n=mesh.parent;n;n=n.parent)if(n.name==='vagPowerLever'||/^parkedAircraft_/.test(n.name))return true;return false;})()));
     // A parked aircraft also receives the same practical light. In open air these
     // three local lights are removed from its shader entirely.
     if(this.ship.group&&BABYLON.Vector3.Distance(this.ship.group.position,this.base.group.position)<38){

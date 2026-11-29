@@ -5,6 +5,7 @@ import { dressMillFields, millCultivated, portCottages } from './props/millField
 import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
 import { AirLine } from './props/airLine.js';
 import { buildGroundCrew,poseGroundCrew } from './props/groundCrew.js';
+import {buildCarrierCrewWork,updateCarrierCrewWork} from './props/carrierCrewWork.js';
 import { buildFuelTruck,buildTowTractor,setWheelTravel } from './props/groundVehicles.js';
 import { buildDisplayTank } from './props/lightTank.js';
 import { buildPortMachineWorks } from './props/portMachineWorks.js';
@@ -32,7 +33,7 @@ function c3(hex) {
 }
 
 const SKY_HAZE = {
-  sunset: ['#a8bdc9', .00048],
+  sunset: ['#94b9ce', .00039],
   dawn: ['#bdc7cc', .00026],
   storm: ['#625856', .00048],
   night: ['#162034', .00044],
@@ -148,10 +149,10 @@ function registerSkyShaders() {
         }
         // Deep cyan in openings between clouds; keep the cream paper in sunlit cloud banks.
         float blueInk=smoothstep(.035,.23,min(printed.g,printed.b)-printed.r);
-        vec3 skyArt=mix(printed,printed*vec3(.55,.98,1.03),blueInk*(1.-nightMask));
+        vec3 skyArt=mix(printed,printed*vec3(.50,.83,.96),blueInk*(1.-nightMask));
         // Oblique sunlight washes the cloud bank in ivory and leaves teal openings.
         float cloudPaper=smoothstep(.38,.81,dot(printed,vec3(.30,.55,.15)))*(1.-blueInk);
-        skyArt=mix(skyArt,vec3(1.,.87,.65),cloudPaper*(.12+.25*sunDot)*(1.-nightMask));
+        skyArt=mix(skyArt,vec3(1.,.88,.66),cloudPaper*(.22+.25*sunDot)*(1.-nightMask));
         float artWeight=smoothstep(-.28,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -1042,6 +1043,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   deckHand.root.position.set(13.13,3.38,6.50);
   deckHand.root.rotation.y=.49;
   asteroidBase.serviceCrew={deckMarshal,hangarMechanic,hangarRunner,deckHand};
+  asteroidBase.serviceCrewWork=buildCarrierCrewWork(asteroidBase,grateMat,copperMat,pipeMat,hazardMat);
   for(const person of Object.values(asteroidBase.serviceCrew))person.root.setEnabled(false);
 
   // Yellow-black hazard threshold at the runway bow (x = 55) + aiming chevron ("V") + centerline dashes
@@ -2255,9 +2257,10 @@ export class SkyArchipelagoWorld {
 
   _applyExposureAndContrast(theme) {
     const ipc = this.scene.imageProcessingConfiguration;
-    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.12 : 1.19;
-    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.18;
-    this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .86;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.20 : 1.31;
+    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.13;
+    ipc.vignetteEnabled=theme==='night'||theme==='storm';
+    this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .95;
     const [haze, density] = SKY_HAZE[theme] || SKY_HAZE.sunset;
     this.scene.fogColor = c3(haze);
     this.scene.fogDensity = density;
@@ -2272,7 +2275,7 @@ export class SkyArchipelagoWorld {
     const isDawn = t === 'dawn';
     this.timeOfDay = isNight ? 0.0 : isStorm ? 0.25 : isDawn ? 0.92 : 0.72;
     if (this.sunDirLight) {
-      this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.55 : 3.35;
+      this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.68 : 3.65;
       this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     }
     if (this.hemiLight) {
@@ -2299,7 +2302,7 @@ export class SkyArchipelagoWorld {
     this.sunDir = new BABYLON.Vector3(isDawn ? 0.62 : -0.66, isNight ? 0.36 : 0.28, -0.69).normalize();
     this.sunDirLight = new BABYLON.DirectionalLight('archSunLight', this.sunDir.scale(-1), this.scene);
     this.sunDirLight.position = this.sunDir.scale(220);
-    this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.55 : 3.35;
+    this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.68 : 3.65;
     this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     this.sunDirLight.specular = c3(isNight ? '#9ec0ff' : isStorm ? '#ffb284' : '#ffcb88');
     this._baseSunIntensity = this.sunDirLight.intensity;
@@ -2330,7 +2333,6 @@ export class SkyArchipelagoWorld {
     ipc.toneMappingEnabled = true;
     ipc.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
     this._applyExposureAndContrast(this.theme);
-    ipc.vignetteEnabled = true;
     ipc.vignetteWeight = isNight ? 1.85 : isStorm ? 1.35 : 0.82;
     ipc.vignetteStretch = 0.45;
     ipc.vignetteColor = new BABYLON.Color4(0.04, 0.06, 0.12, 0);
@@ -3061,20 +3063,7 @@ export class SkyArchipelagoWorld {
     }
     if (this.forestIsland) this.forestIsland.update(dt);
     if (this.industrialIsland) this.industrialIsland.update(dt);
-    const deckCrew=this.vagabondBase?.serviceCrew;
-    if(deckCrew){
-      const visible=Boolean(this._skyLifeCtx?.deckCrewActive);
-      for(const person of Object.values(deckCrew)){
-        if(person.root.isEnabled()!==visible)person.root.setEnabled(visible);
-        if(visible&&person!==deckCrew.hangarRunner)poseGroundCrew(person,this.simTime);
-      }
-      if(visible){
-        const circuit=this.simTime*.27,work=deckCrew.hangarRunner;
-        work.root.position.set(-18.1+4.5*Math.sin(circuit),3.38,10.7);
-        work.root.rotation.y=Math.cos(circuit)>0?Math.PI/2:-Math.PI/2;
-        poseGroundCrew(work,this.simTime,Math.abs(Math.cos(circuit)));
-      }
-    }
+    if(this.vagabondBase?.serviceCrew)updateCarrierCrewWork(this.vagabondBase,this.scene,this.simTime,Boolean(this._skyLifeCtx?.deckCrewActive));
     if (this.vagabondBase?.mainTurrets?.length && !this.vagabondBase.missionBatteryControlled) {
       this.vagabondBase.mainTurrets.forEach((t, idx) => {
         t.yawPivot.rotation.y = Math.sin(this.simTime * 0.22 + idx * 0.8) * 0.36;

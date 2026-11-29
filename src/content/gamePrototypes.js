@@ -334,12 +334,13 @@ const objects = [
     "title": "Экипаж ангара и аэродрома",
     "view": "arch_crew",
     "prototype": "Кройдон · аэровокзал и вышка",
-    "article": "У механика синий комбинезон и гаечный ключ, у заправщика фартук и заправочный наконечник. Посыльный носит документы в кожаной сумке. Сигнальщик в форменной фуражке поднимает флажки при рулении. Синие джерси носильщиков взяты из описания Кройдона 1930-х; носильщики выходят с чемоданами после остановки борта.",
+    "article": "Механик подтягивает крепёж на капоте «Осы», опираясь второй рукой на обшивку. Заправщик держит наконечник шланга, подключённого к цистерне. Сигнальщик подаёт знаки флажками при рулении, а двое носильщиков переносят багаж между люком и тележкой. Их синие джерси взяты из описания Кройдона 1930-х.",
     "sourceOverride": {"source":"Historic Croydon Airport · пассажиры и багаж в 1930-х","url":"https://www.historiccroydonairport.org.uk/the-ten-minute-check-in/"},
-    "files": ["src/props/groundCrew.js"],
+    "files": ["src/props/groundCrew.js","src/props/crewMotion.js","src/props/carrierCrewWork.js","src/props/airfieldBaggage.js"],
     "modelViews": [
-      {"file":"plates/ground-crew.webp","caption":"Смена в ангаре «Бродяги»."},
-      {"file":"plates/airfield-service.webp","caption":"Аэродромная бригада у пассажирского самолёта."}
+      {"file":"plates/ground-crew.webp","caption":"Механик у капота «Осы»."},
+      {"file":"plates/airfield-service.webp","caption":"Выгрузка из багажного люка «Ласточки»."},
+      {"file":"plates/deck-crew.webp","caption":"Проверка заправочного шланга на палубе «Бродяги»."}
     ]
   },
   {
@@ -370,12 +371,29 @@ const objects = [
     ]
   },
   {
-    "title": "Служебная автомотриса",
+    "title": "Рельсовый цеппелин «Стриж»",
     "view": "arch_signal_rail",
-    "prototype": "Автомотрисы Renault и Bugatti",
-    "article": "Между соседними обломками ходит короткий инспекционный вагон. Линия нужна сигнальщикам. На больших ветках работают грузовой паровоз и двухвагонный пассажирский состав.",
+    "prototype": "Schienenzeppelin · рельсовый цеппелин",
+    "article": "Обтекаемый двухосный вагон ходит по ветке сигнальной службы. На перегоне его толкает кормовой винт. У каждой конечной есть поворотный круг: вагон останавливается, разворачивается и уходит обратно носом вперёд.",
     "files": ["src/props/railwayTraffic.js"],
-    "modelViews": [{"file":"plates/inspection-railcar.webp","caption":"Служебная автомотриса на пролёте с винтовыми опорами."}]
+    "modelViews": [{"file":"plates/inspection-railcar.webp","caption":"Рельсовый цеппелин на мосту."}]
+  },
+  {
+    "title": "Связной автожир «Чибис»",
+    "view": "arch_autogiro",
+    "prototype": "Pitcairn PCA-2 · автожир",
+    "article": "Связной борт обходит аэродром и сигнальные посты. Носовой винт тянет аппарат вперёд, а встречный поток вращает четырёхлопастный ротор. Как у PCA-2, между кабиной и втулкой видна открытая ферма.",
+    "files": ["src/props/experimentalAircraft.js"],
+    "modelViews": [{"file":"plates/autogiro.webp","caption":"Связной автожир на маршруте между островами."}]
+  },
+  {
+    "title": "Летающая лодка «Океан»",
+    "view": "arch_flying_boat",
+    "prototype": "Dornier Do X · летающий корабль",
+    "article": "Пассажирская лодка проходит над дальним портом. У модели ступенчатое днище, боковые спонсоны и шесть тандемных гондол с двенадцатью винтами над крылом.",
+    "sourceOverride": {"source":"Smithsonian · фотоальбом Dornier Do X","url":"https://sova.si.edu/record/nasm.xxxx.0653"},
+    "files": ["src/props/experimentalAircraft.js"],
+    "modelViews": [{"file":"plates/flying-boat.webp","caption":"Двенадцатимоторная пассажирская лодка над архипелагом."}]
   },
   {
     "title": "Портовая фабрика и склады",

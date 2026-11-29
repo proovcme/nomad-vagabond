@@ -9,6 +9,13 @@ export function trainPosition(time, phase) {
   return 27+105*(t<half?distance:1-distance);
 }
 
+export function propellerTrainHeading(time,phase){
+  const t=((time+phase)%70+70)%70;
+  const u=Math.max(0,Math.min(1,((t%35)-.65)/3.7));
+  const turn=Math.PI*u*u*(3-2*u);
+  return t<35?Math.PI-turn:turn;
+}
+
 export function buildRailService(scene,origin,heading,scale,steam,inspection=false){
   const B=BABYLON;
   const line=new B.TransformNode(inspection?'signalInspectionLine':steam?'valleyGoodsLine':'ridgePassengerLine',scene);
@@ -39,17 +46,38 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     const m=B.Mesh.MergeMeshes(parts,true,true);m.name=name;m.parent=parent;
     m.material=material;m.isPickable=false;parts=[];return m;
   }
-  for(const [start,end,stop] of [[0,36,17],[111,145,125]]){
+  function track(start,end){
     const mid=(start+end)/2,len=end-start;
-    box('#847a65',mid,.28,0,len,.85,3.25);
-    for(let x=start+.55;x<end;x+=1.25)box('#5c4840',x,.76,0,.45,.14,3);
+    for(let x=start+.48;x<end-.25;x+=1.18)box('#5c4840',x,.76,0,.40,.14,2.92);
     for(const z of [-1,1])box(steel,mid,.92,z,len,.20,.16);
-    box('#b6a586',stop,.63,-4.0,18,1.6,3.0);
-    box(cream,stop,1.46,-2.6,18,.12,.27);
-    for(const dx of [-6,0,6])box(metal,stop+dx,3.15,-4.6,.19,3.4,.19);
-    box('#354f55',stop,4.92,-4.25,16,.25,2.45).rotation.x=.08;
+  }
+  const stations=[[0,36,inspection?27:17],[111,145,inspection?132:125]];
+  const turntables=[];
+  for(const [start,end,stop] of stations){
+    for(const [a,b] of inspection?[[start,stop-8.15],[stop+8.15,end]]:[[start,end]]){
+      box('#847a65',(a+b)/2,.28,0,b-a,.85,3.25);
+      track(a,b);
+    }
+    if(inspection)drum('#756e59',stop,.16,0,16.46,15.8,.70);
+    const setBack=inspection?6.8:0;
+    box('#b6a586',stop,.63,-4.0-setBack,18,1.6,3.0);
+    box(cream,stop,1.46,-2.6-setBack,18,.12,.27);
+    for(const dx of [-6,0,6])box(metal,stop+dx,3.15,-4.6-setBack,.19,3.4,.19);
+    box('#354f55',stop,4.92,-4.25-setBack,16,.25,2.45).rotation.x=.08;
   }
   makeSolid(batch('branchLineApproaches',line));
+  if(inspection)for(const [, ,stop] of stations){
+    const table=new B.TransformNode('schienenzeppelinTurntable',scene);
+    table.parent=line;table.position.x=stop;
+    drum('#5c635f',0,.61,0,16.29,16.16,.40);
+    track(-8.15,8.15);
+    for(const z of [-1.72,1.72]){
+      box('#444d49',0,.84,z,15.34,.24,.19);
+      for(let x=-6.5;x<7;x+=1.32)box('#a88b5e',x,.98,z,.078,.105,.40);
+    }
+    makeSolid(batch('schienenzeppelinMovingBridge',table));
+    turntables.push(table);
+  }
   function axle(x,r=.66){
     for(const side of [-1,1]){
       drum(metal,x,r,side,2*r,2*r,.24,'z');
@@ -124,6 +152,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
       }
     }
   }
+  let airscrew=null;
   if(steam){
     box('#753f31',0,1.29,0,8.9,.44,2.9);
     drum('#356352',.72,2.60,0,2.06,2.06,5.65,'x');
@@ -161,16 +190,76 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     }
     for(const x of [-21.35,-16.85])axle(x,.57);
   }else if(inspection){
-    carriage(0,'#4f7870',7.8,true);
-    box(metal,-.96,3.99,0,1.44,.18,.88);
-    for(const z of [-.35,.35])box(gold,-.96,4.15,z,1.32,.12,.13);
-    drum(metal,2.13,4.02,0,.43,.52,.27);
-    drum(cream,2.32,4.15,0,.36,.40,.24,'x');
+    // The two-axle 1931 configuration, with a tapered nose and live pusher propeller.
+    const rings=[[-7.77,.17,1.77,2.05],[-7.20,.74,1.14,3.06],[-6.22,1.27,.89,3.66],[-4.80,1.43,.88,3.92],
+      [3.93,1.43,.87,3.91],[5.4,1.36,.94,3.72],[6.53,1.15,1.05,3.36],[7.24,.77,1.23,2.83],[7.62,.26,1.48,2.29],[7.70,.07,1.82,1.97]];
+    const n=24,positions=[],colors=[],indices=[],uvs=[],normals=[];
+    for(const [ring,[x,width,base,roof]] of rings.entries())for(let j=0;j<n;j++){
+      const a=j*Math.PI*2/n, height=(Math.sin(a)+1)/2;
+      positions.push(x,base+(roof-base)*height,width*Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.64);
+      uvs.push(ring/(rings.length-1),j/n);
+      const color=B.Color3.FromHexString(height<.27?'#244754':height>.91?'#788683':'#ddd0af').toLinearSpace();
+      const tone=.88+.13*height;
+      colors.push(color.r*tone,color.g*tone,color.b*tone,1);
+      if(ring>0){
+        const here=ring*n+j,next=ring*n+(j+1)%n;
+        indices.push(here,next,here-n,next,next-n,here-n);
+      }
+    }
+    const last=(rings.length-1)*n;
+    for(let i=1;i<n-1;i++)indices.push(0,i,i+1,last,last+i+1,last+i);
+    B.VertexData.ComputeNormals(positions,indices,normals);
+    if(normals[(n*4+6)*3+1]<0){
+      for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+      B.VertexData.ComputeNormals(positions,indices,normals);
+    }
+    const skin=new B.Mesh('schienenzeppelinFormedAluminium',scene),vd=new B.VertexData();
+    Object.assign(vd,{positions,colors,indices,uvs,normals});vd.applyToMesh(skin);parts.push(skin);
+    const sample=(x,angle)=>{
+      const r=rings.findIndex(([at])=>at>=x),u=(x-rings[r-1][0])/(rings[r][0]-rings[r-1][0]);
+      const a=angle/(Math.PI*2)*n,j=Math.floor(a),v=a-j;
+      const pt=(row,col)=>B.Vector3.FromArray(positions,(row*n+col)*3);
+      const first=pt(r-1,j),last=pt(r,j+1);
+      return v<u?first.scale(1-u).addInPlace(pt(r,j).scale(u-v)).addInPlace(last.scale(v)):
+        first.scale(1-v).addInPlace(pt(r-1,j+1).scale(v-u)).addInPlace(last.scale(u));
+    };
+    for(const z of [-1,1]){
+      for(let j=0;j<9;j++){
+        const x=-5.10+j*1.03;
+        box(gold,x,2.61,z*1.433,.82,.49,.074);
+        box(glass,x,2.619,z*1.477,.697,.382,.026);
+      }
+      for(const [a,b] of [[5.49,6.30],[6.45,7.12]]){
+        const cells=[a,...rings.map(r=>r[0]).filter(x=>x>a&&x<b),b];
+        const pathArray=cells.map(x=>[.17,Math.PI/12,Math.PI/6,.64].map(angle=>{
+          const p=sample(x,z>0?angle:Math.PI-angle);
+          p.x+=.030;p.z+=z*.025;p.y+=.015;return p;
+        }));
+        tint(B.MeshBuilder.CreateRibbon('schienenzeppelinCabGlass',{pathArray,sideOrientation:B.Mesh.DOUBLESIDE},scene),glass,0,0,0);
+      }
+      box('#bd5134',-.14,1.69,z*1.40,11.02,.086,.044);
+      for(const x of [-3.88,4.06])box('#233a42',x,1.067,z*1.26,1.79,.23,.26);
+      drum(cream,7.38,1.96,z*.32,.186,.225,.144,'x');
+    }
+    axle(-4.14,.47);axle(4.06,.47);
+    drum(metal,-6.72,2.48,0,1.18,1.30,.65,'x');
+    drum(metal,-7.68,2.48,0,.85,1.10,.63,'x');
+    makeSolid(batch('inspectionRollingStock',vehicle));
+    airscrew=new B.TransformNode('schienenzeppelinPusher',scene);airscrew.parent=vehicle;airscrew.position.set(-8.10,2.48,0);
+    drum(gold,-.105,0,0,.32,.44,.25,'x');
+    for(const side of [-1,1]){
+      const blade=tint(B.MeshBuilder.CreateRibbon('pusherBlade',{pathArray:[
+        [[-.11,side*.14,0],[-.12,side*.65,-.22*side],[-.18,side*1.46,-.14*side],[-.20,side*1.92,.04*side]],
+        [[.08,side*.14,.17*side],[.034,side*.65,.22*side],[-.005,side*1.46,.15*side],[-.17,side*1.93,.09*side]],
+      ].map(row=>row.map(p=>B.Vector3.FromArray(p))),sideOrientation:B.Mesh.DOUBLESIDE},scene),'#b88949',0,0,0);
+      blade.isPickable=false;
+    }
+    batch('schienenzeppelinPropellerAssembly',airscrew);
   }else{
     carriage(0,'#8f4136',10.8,true);carriage(-11.65,'#8f4136',10.8,true);
     box(metal,-5.8,1.13,0,1.15,.23,.45);
   }
-  makeSolid(batch(inspection?'inspectionRollingStock':'railwayRollingStock',vehicle));
+  if(parts.length)makeSolid(batch('railwayRollingStock',vehicle));
   let rods;
   if(steam){
     for(const z of [-1.32,1.32])box(steel,-.45,.79,z,4.20,.13,.12);
@@ -191,10 +280,21 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     plume.start();
   }
   const phase=inspection?32:steam?19:43;
+  let priorTime=0;
   function update(time){
     const x=trainPosition(time,phase);vehicle.position.x=x;
     if(rods){rods.position.x=.28*Math.sin(x/.79);rods.position.y=.28*Math.cos(x/.79);}
+    if(airscrew){
+      const t=(time+phase)%70;
+      const yaw=propellerTrainHeading(time,phase);
+      vehicle.rotation.y=yaw;
+      turntables[0].rotation.y=t<5?yaw:0;
+      turntables[1].rotation.y=t>=35&&t<40?yaw:Math.PI;
+      const progress=Math.max(0,(t%35-5)/30);
+      if(t%35>=5)airscrew.rotation.x+=Math.max(0,Math.min(.1,time-priorTime))*Math.sin(progress*Math.PI)*49;
+    }
+    priorTime=time;
   }
   update(0);
-  return {line,vehicle,update};
+  return {line,vehicle,update,turntables,airscrew};
 }

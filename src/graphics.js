@@ -78,20 +78,21 @@ function createPosterFinish(scene, camera, finish) {
       vec3 rgb = clamp(source.rgb, 0.0, 1.0);
       float value = dot(rgb, vec3(.229, .674, .097));
       float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
-      float ink = smoothstep(.025, .94, value);
-      vec3 poster = rgb + (ink - value) * .51;
-      poster += (rgb - vec3(value)) * (.13 + .12 * (1.0 - ink));
+      float press = smoothstep(.025, .96, value);
+      float inkCoverage = smoothstep(.045, .32, chroma);
+      vec3 poster = rgb + (press - value) * .62;
+      poster += (rgb - vec3(value)) * (.095 + .25 * inkCoverage * smoothstep(.10,.49,value));
 
-      // Ochre paper in the lit values, blue ink in the shadows. Preserve warm paint
-      // in shadow and protect the brightest lamps and clouds from palette clipping.
-      float skyPigment = smoothstep(.015, .27, rgb.b - rgb.r) * smoothstep(.025, .13, chroma);
-      float vermilion = smoothstep(.10, .44, rgb.r - max(rgb.g, rgb.b));
-      float paperLight = smoothstep(.44, .91, value);
-      float blueShadow = (1.0 - smoothstep(.07, .51, value)) * (1.0 - vermilion);
-      poster += vec3(-.053, -.006, .031) * blueShadow;
-      poster += vec3(.024, .012, -.041) * paperLight;
-      poster += vec3(-.061, .018, -.022) * skyPigment * smoothstep(.17, .50, value);
-      poster += vec3(.027, -.022, -.019) * vermilion * (1.0 - smoothstep(.70, .99, rgb.r));
+      // Preserve the cool blue openings and boost the warmer pigment along its
+      // own hue. Leave near-neutral cement and skin outside the paint boost.
+      float blue = smoothstep(.06, .27, rgb.b-rgb.r) * smoothstep(.05,.22,rgb.g-rgb.r);
+      float vermilion = smoothstep(.19, .48, rgb.r-max(rgb.g,rgb.b)) * smoothstep(.10,.34,value);
+      float paper = smoothstep(.43, .91, value) * (1.0 - blue);
+      float blueShadow = (1.0 - smoothstep(.08, .46, value)) * (1.0 - vermilion);
+      poster += vec3(-.036, .010, .035) * blueShadow;
+      poster += vec3(.070, .023, -.042) * paper;
+      poster += vec3(-.038, -.060, -.037) * blue * smoothstep(.22,.59,value);
+      poster += vec3(.094,.027,.010)*vermilion*(1.0-smoothstep(.79,1.0,rgb.r));
 
       vec3 finish = mix(rgb, poster, strength);
       if (grainAmount > 0.0) {

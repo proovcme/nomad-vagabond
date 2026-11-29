@@ -1,3 +1,5 @@
+import {buildCrewCloth,plantCrewFeet,reachCrewGrip} from './crewMotion.js';
+
 // The figures face local +Z. Each trade has its own cut, cloth and equipment.
 const wardrobe={
   marshal:{jacket:'#284b56',trousers:'#343e47',cap:'#27444e',collar:'#b29c6e',hem:-.12,hat:'peaked'},
@@ -72,7 +74,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
   }
   function shaped(node,color,x,y,z,profile,sx=1,sz=1){
     const mesh=B.MeshBuilder.CreateLathe('uniformPanel',{
-      shape:profile.map(([r,h])=>new B.Vector3(r,h,0)),tessellation:12
+      shape:profile.map(([r,h])=>new B.Vector3(r,h,0)),tessellation:18
     },scene);
     mesh.scaling.set(sx,1,sz);
     return paint(node,mesh,color,x,y,z);
@@ -130,16 +132,30 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
     shield.rotation.x=-.065;
     cord(torso,boot,[[-.088,.34,.148],[-.069,.522,.091],[0,.557,.075],[.069,.522,.091],[.088,.34,.148]],.013);
   }
-  const neck=joint('Head',torso,0,.585,0);
-  shaped(neck,skin,0,0,0,[[0,-.025],[.058,-.014],[.062,.075],[0,.075]],1,1);
-  shaped(neck,skin,0,.075,.009,[[0,0],[.055,.009],[.081,.045],[.094,.125],[.083,.173],[.053,.211],[0,.222]],1,.87);
-  oval(neck,skin,0,.183,.094,.050,.054,.045);
-  for(const sign of [-1,1]){
-    oval(neck,skin,sign*.087,.181,.010,.038,.066,.035);
-    oval(neck,'#634932',sign*.036,.204,.084,.017,.009,.008);
-    oval(neck,'#624734',sign*.035,.22,.077,.035,.008,.009).rotation.z=sign*.1;
+  const neck=joint('Head',torso,0,.567,0);
+  shaped(neck,skin,0,.003,-.014,[[0,-.032],[.063,-.030],[.057,.021],[.055,.087],[0,.088]],1,.88);
+  const jawWidth=[.93,1.03,1.08,.96][style%4];
+  const face=shaped(neck,skin,0,.066,.002,[[0,0],[.048,.003],[.064,.022],[.079,.049],[.090,.089],
+    [.096,.132],[.089,.175],[.076,.201],[.053,.218],[0,.230]],jawWidth,.91);
+  const faceVertices=face.getVerticesData('position');
+  for(let i=0;i<faceVertices.length;i+=3){
+    const x=faceVertices[i],y=faceVertices[i+1],z=faceVertices[i+2];
+    if(z<=0)continue;
+    const nose=.025*Math.max(0,1-Math.abs(x)*44)*Math.max(0,1-Math.abs(y-.121)*23);
+    const cheek=.009*Math.max(0,1-Math.abs(Math.abs(x)-.054)*55)*Math.max(0,1-Math.abs(y-.104)*27);
+    faceVertices[i+2]=z+(nose+cheek)/.91;
   }
-  oval(neck,'#8e5946',0,.143,.081,.041,.008,.013);
+  const faceNormals=[];
+  B.VertexData.ComputeNormals(faceVertices,face.getIndices(),faceNormals);
+  face.setVerticesData('position',faceVertices);face.setVerticesData('normal',faceNormals);
+  oval(neck,skin,0,.177,.092,.036,.042,.035);
+  for(const sign of [-1,1]){
+    oval(neck,skin,sign*.083*jawWidth,.172,-.004,.027,.052,.032);
+    oval(neck,'#5b4739',sign*.035,.200,.084,.014,.007,.008);
+    oval(neck,'#6c4931',sign*.037,.214,.087,.032,.010,.009).rotation.z=sign*.1;
+  }
+  oval(neck,'#8e5946',0,.135,.078,.033,.006,.012);
+  if(style%4===1)oval(neck,'#563c2a',0,.146,.080,.047,.014,.012);
   shaped(neck,boot,0,.223,-.009,[[.075,-.025],[.094,.011],[.091,.059],[.054,.084],[0,.087]],1,.91);
   if(hat==='peaked'){
     shaped(neck,cap,0,.255,.001,[[.091,-.008],[.104,.029],[.132,.061],[.119,.086],[.073,.095],[0,.096]],1,.93);
@@ -152,17 +168,16 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
   }
 
   const arms=[],legs=[];
-  let baggage=null;
   for(const side of [-1,1]){
     const arm=joint(side<0?'LeftShoulder':'RightShoulder',torso,side*.197,.462,0);
-    const sleeve=shaped(arm,sleeves,0,0,0,[[0,-.268],[.068,-.263],[.073,-.221],[.084,-.18],[.094,-.027],[.065,.05],[0,.058]],1,.91);
-    sleeve.rotation.z=side*.025;
     const elbow=joint(side<0?'LeftElbow':'RightElbow',arm,0,-.247,0);
-    shaped(elbow,sleeves,0,0,0,[[0,-.227],[.052,-.219],[.058,-.178],[.064,-.105],[.071,-.021],[.054,.022],[0,.028]],1,.94);
-    shaped(elbow,collar,0,-.206,0,[[.052,-.01],[.054,.011]],1,.96);
-    oval(elbow,seated||fuel?'#836544':skin,0,-.249,.012,.079,.108,.055);
+    const hand=joint(side<0?'LeftGrip':'RightGrip',elbow,0,-.245,0);
+    const handColor=seated||fuel?'#836544':skin;
+    oval(hand,handColor,0,-.014,-.008,.069,.075,.045);
+    oval(hand,handColor,side*.027,-.019,.011,.021,.043,.024).rotation.z=side*.31;
+    for(let finger=0;finger<4;finger++)oval(hand,handColor,(finger-1.5)*.014,-.039,.009,.016,.036,.027);
     if(fitted){
-      const flag=joint('SignalFlag'+side,elbow,0,-.247,.018);
+      const flag=joint('SignalFlag'+side,hand,0,-.007,.012);
       flag.rotation.x=-.24;
       cord(flag,boot,[[0,.062,0],[0,-.31,0]],.012);
       const ink=side<0?'#ce5236':'#d9ab4e';
@@ -171,31 +186,14 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
         [new B.Vector3(0,-.29,0),new B.Vector3(side*.13,-.267,-.018),new B.Vector3(side*.255,-.239,.008)]
       ],sideOrientation:B.Mesh.DOUBLESIDE},scene);
       paint(flag,fabric,ink,0,0,0);
-    }else if(duty==='mechanic'&&side===1){
-      cord(elbow,'#9b9e8b',[[0,-.259,-.052],[0,-.259,.122]],.016);
-      cord(elbow,'#9b9e8b',[[-.035,-.259,.156],[-.035,-.259,.139],[0,-.259,.118],[.035,-.259,.139],[.035,-.259,.156]],.012);
-    }else if(fuel&&side===1){
-      cord(elbow,brass,[[0,-.261,0],[0,-.261,.112],[0,-.229,.178]],.026);
-      cord(elbow,boot,[[0,-.261,.024],[0,-.304,-.119],[0,-.345,-.178]],.018);
-    }else if(duty==='porter'&&side===1){
-      baggage=joint('Baggage',elbow,0,-.286,.028);
-      const leather='#927348';
-      box(baggage,leather,0,-.17,0,.17,.245,.34);
-      cord(baggage,boot,[[0,-.105,-.061],[0,-.003,-.046],[0,-.003,.046],[0,-.105,.061]],.014);
-      for(const z of [-.098,.098]){
-        box(baggage,boot,0,-.046,z,.174,.013,.023);
-        box(baggage,boot,.087,-.17,z,.012,.24,.023);
-        box(baggage,brass,.095,-.071,z,.010,.023,.026);
-      }
     }
-    arms.push({arm,elbow,side});
+    arms.push({arm,elbow,hand,side});
     const hip=joint(side<0?'LeftHip':'RightHip',root,side*.105,.87,0);
-    shaped(hip,trousers,0,0,0,[[0,-.447],[.071,-.437],[.073,-.37],[.079,-.342],[.086,-.235],[.092,-.046],[.074,.03],[0,.032]],1,1.08);
     const knee=joint(side<0?'LeftKnee':'RightKnee',hip,0,-.422,0);
-    shaped(knee,trousers,0,0,0,[[0,-.315],[.059,-.31],[.070,-.105],[.073,-.003],[0,.015]]);
     const foot=joint(side<0?'LeftBoot':'RightBoot',knee,0,-.342,0);
-    oval(foot,boot,0,-.049,.035,.131,.110,.244);
-    oval(foot,boot,0,-.076,.041,.132,.045,.250);
+    oval(foot,boot,0,-.024,-.018,.123,.134,.158);
+    oval(foot,boot,0,-.053,.056,.134,.093,.229);
+    oval(foot,'#2e2720',0,-.081,.041,.136,.035,.254);
     legs.push({hip,knee,foot,side});
   }
   for(const [group,meshes] of pieces){
@@ -204,44 +202,50 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
     mesh.receiveShadows=true;mesh.isPickable=false;mesh.metadata={visualOnly:true};
   }
   if(!seated)addGroundContact(root,name,.72,.67);
-  const person={root,arms,legs,torso,neck,duty,baggage,seated,phase:.71*style};
+  const person={root,arms,legs,torso,neck,duty,seated,phase:.71*style};
+  person.updateCloth=buildCrewCloth(person,material,{sleeves,trousers});
   poseGroundCrew(person,0);
   return person;
 }
 
-export function poseGroundCrew(person,time,walking=0,working=true){
-  const {arms,legs,torso,neck,duty,baggage,seated,phase}=person;
-  const swing=Math.sin(time*8.1+phase)*walking;
-  const work=Math.sin(time*3.35+phase);
-  const benchWork=(duty==='mechanic'||duty==='fuel')&&working;
-  const handling=baggage&&working&&walking<.1;
-  if(baggage)baggage.setEnabled(working);
-  torso.rotation.x=benchWork?.34+work*.04:handling?.17:.05*walking;
-  torso.rotation.z=.045*swing+(handling?-.065:0);
-  neck.rotation.x=(benchWork||handling) ? .21 : -.055;
-  neck.rotation.y=.22*Math.sin(time*.93+phase);
+export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
+  const {arms,legs,torso,neck,duty,seated,phase}=person;
+  const travel=contact.travel??time*1.18+phase*.07;
+  const swing=Math.sin(travel*Math.PI*2/.73)*walking;
+  const work=Math.sin(time*2.7+phase);
+  const reach=contact.left||contact.right;
+  const crouch=contact.crouch||0;
+  const height=-.12*crouch-.017*walking*(1-Math.abs(swing));
+  torso.position.x=contact.sway||0;
+  torso.position.y=.84+height;
+  torso.rotation.x=(contact.lean??.045*walking)+.008*Math.sin(time*2.1+phase);
+  torso.rotation.z=.045*swing+(contact.roll||0);
+  neck.rotation.x=contact.lookDown??-.045;
+  neck.rotation.y=reach?0:.21*Math.sin(time*.93+phase);
   for(const {arm,elbow,side} of arms){
+    arm.rotationQuaternion=null;elbow.rotationQuaternion=null;
     arm.rotation.z=side*.15;
     arm.rotation.x=swing*side*.43;
     elbow.rotation.x=-.24;
-    if(benchWork){
-      arm.rotation.x=-.85+side*.15+work*.13;
-      elbow.rotation.x=-.72+.19*work*side;
-    }else if(duty==='marshal'&&working&&walking<.1){
-      arm.rotation.z=side*(1.16+.36*Math.sin(time*2.6+side*.7));
-      arm.rotation.x=-.20;
-      elbow.rotation.x=-.28+.26*work;
+    if(duty==='marshal'&&working&&walking<.1){
+      const sweep=.5+.5*Math.sin(time*2.4);
+      arm.rotation.z=side*(.86+(side===(contact.signalSide||1)?1.15:.29)*sweep);
+      arm.rotation.x=side>0?-.45:-.20;
+      elbow.rotation.x=-.37+.17*work;
     }else if(seated){
       arm.rotation.x=-1.09;
       elbow.rotation.x=-.20+.06*work;
-    }else if(baggage&&working&&side>0){
-      arm.rotation.x=handling?-.33:-.10+.12*swing;
-      elbow.rotation.x=handling?-.40:-.12;
     }
   }
   for(const {hip,knee,foot,side} of legs){
-    hip.rotation.x=seated?-1.23:swing*side*.48;
-    knee.rotation.x=seated?1.25:.12*walking+Math.max(0,swing*side)*.54;
-    foot.rotation.x=-hip.rotation.x-knee.rotation.x;
+    hip.position.y=.87+height;
+    if(seated){
+      hip.rotation.x=-1.23;knee.rotation.x=1.25;foot.rotation.x=-.02;
+    }
   }
+  if(!seated&&legs.length)plantCrewFeet(person,walking,travel);
+  if(contact.left)reachCrewGrip(person,-1,contact.left);
+  if(contact.right)reachCrewGrip(person,1,contact.right);
+  person.contacts=reach?{left:contact.left,right:contact.right}:null;
+  person.updateCloth?.();
 }

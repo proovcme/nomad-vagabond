@@ -1,5 +1,7 @@
 import {buildGrainTender} from './harbourShips.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
+import {buildBaggage,updateBaggageTeam} from './airfieldBaggage.js';
+import {easeCrew} from './crewMotion.js';
 import {buildFuelTruck,buildTowTractor,setWheelTravel} from './groundVehicles.js';
 import {paintTerminalConcrete,layPavingUV} from './freightQuays.js';
 import {makeSolid} from '../collisions.js?v=mission1';
@@ -216,8 +218,8 @@ export function buildAirfields(scene, islands, materials) {
     };
     const bed=(ink,x,y,z,w,h,d)=>fitting(B.MeshBuilder.CreateBox('baggage',{width:w,height:h,depth:d},scene),ink,x,y,z);
     bed('ochre',0,.55,0,1.34,.25,2.3);
-    bed('red',-.05,.94,-.47,.91,.54,.74);
-    bed('ivory',.04,.95,.48,.96,.6,.82);
+    bed('ochre',.34,.775,.22,.33,.19,.67);
+    bed('blue',.34,.879,.22,.092,.016,.677);
     bed('blue',0,.42,1.21,.17,.10,.45);
     const cartWheels=[];
     for (const x of [-.62,.62])for(const z of [-.76,.76]){
@@ -235,8 +237,9 @@ export function buildAirfields(scene, islands, materials) {
     tanker.root.position.set(13.35*terminal,0,-12.58*terminal);
     tanker.root.rotation.y=terminal>0?0:Math.PI;
     const workers=['marshal','porter','porter'].map((duty,n)=>buildGroundCrew(root,'groundCrew'+i+'_'+n,i+n,duty));
+    const cases=['red','ochre'].map((ink,n)=>buildBaggage(root,'airfieldCase'+i+'_'+n,materials,ink));
     const pier=buildIslandAccessPier(scene,islands[i],port,side,axis,i,materials.get('apron'));
-    services.push({root,cart,cartWheels,workers,tractor,driver,tanker,hands,cargoHoist,sign:terminal,pier});
+    services.push({root,cart,cartWheels,workers,cases,tractor,driver,tanker,hands,cargoHoist,sign:terminal,pier});
   }
   return {ports,axis,side,services};
 }
@@ -251,7 +254,8 @@ const calls = [
 export function updateShuttle(line, time) {
   const {ports,axis,side} = line.fields;
   const clock=time+26, leg=Math.floor(clock/68), t=clock%68, origin=leg%2, sign=origin?-1:1;
-  const from=ports[origin], to=ports[1-origin], plane=line.planes[1].root;
+  const flight=line.planes[1];
+  const from=ports[origin], to=ports[1-origin], plane=flight.root;
   const length=Math.hypot(to.x-from.x,to.z-from.z);
   const speed=(length-48)/(46-12);
   const point=plane.position;
@@ -276,9 +280,12 @@ export function updateShuttle(line, time) {
   point.set(from.x+axis.x*sign*travel+side.x*lateral,from.y+height+1.83,
     from.z+axis.z*sign*travel+side.z*lateral);
   plane.rotation.set(pitch,Math.atan2(-sign*axis.x,-sign*axis.z)+yawOffset,0);
-  for(const hub of line.planes[1].hubs)hub.rotation.z=time*(t>58||t<6?7:32);
+  const parked=t>=58?t-58:t<6?t+10:-1;
+  if(flight.baggageDoor)flight.baggageDoor.rotation.z=1.63*easeCrew(parked/1.5)*(1-easeCrew((parked-11.25)/1.7));
+  for(const hub of flight.hubs)hub.rotation.z=time*(parked>=0?7:32);
   // The ramp team comes out only after the aircraft has turned and stopped.
-  for(const [index,{cart,cartWheels,workers,tractor,driver,hands,cargoHoist,sign:station}] of line.fields.services.entries()){
+  for(const [index,service] of line.fields.services.entries()){
+    const {cart,cartWheels,workers,tractor,driver,hands,cargoHoist,sign:station}=service;
     const dwell=index===1-origin && t>=58?t-58:index===origin && t<6?t+10:-1;
     if(cargoHoist){
       const {hook,rope,sack,block}=cargoHoist;
@@ -293,30 +300,21 @@ export function updateShuttle(line, time) {
       hands[0].rotation.z=-minutes*Math.PI/360;hands[1].rotation.z=-minutes*Math.PI/30;
     }
     const ramp=dwell<0?0:Math.max(0,Math.min(1,dwell/3,(16-dwell)/4));
-    const z=18+13.2*ramp;
-    tractor.root.position.set(station*14.12,0,station*z);
+    const z=18+13.2*ramp, x=14.12-3.8*ramp;
+    tractor.root.position.set(station*x,0,station*z);
     tractor.root.rotation.y=station>0?0:Math.PI;
     setWheelTravel(tractor,13.2*ramp);
     poseGroundCrew(driver,time);
-    cart.position.set(station*14.12,0,station*(z-2.65));
+    cart.position.set(station*x,0,station*(z-2.65));
     cart.rotation.y=tractor.root.rotation.y;
     for(const axle of cartWheels)axle.rotation.x=13.2*ramp/.295;
-    workers.forEach((person,n)=>{
-      if(person.duty==='marshal'){
-        person.root.position.set(station*11.1,0,station*20.4);
-        person.root.rotation.y=-station*Math.PI/2;
-        const signalling=(index===1-origin&&t>=49&&t<58)||(index===origin&&t>=4&&t<12);
-        poseGroundCrew(person,time,0,signalling);
-        return;
-      }
-      const step=Math.max(0,Math.min(1,(ramp-.08*n)/(1-.08*n)));
-      const moving=step>0&&step<1;
-      person.root.position.set(station*(13.35+n*.29-1.45*step),0,station*(15.2+n*1.02+16*step));
-      const walkingYaw=Math.atan2(-1.45*station,16*station)+(dwell>12?Math.PI:0);
-      person.root.rotation.y=moving?walkingYaw:-station*Math.PI/2;
-      const carrying=dwell>=0&&step>.02&&(n===1?dwell<6:dwell>8);
-      poseGroundCrew(person,time,moving?1:0,carrying);
-    });
+    const marshal=workers[0];
+    marshal.root.position.set(station*11.1,0,station*20.4);
+    marshal.root.rotation.y=-station*Math.PI/2;
+    const arriving=index===1-origin&&t>=49&&t<58;
+    const departing=index===origin&&t>=4&&t<12;
+    poseGroundCrew(marshal,time,0,arriving||departing,{signalSide:arriving?1:-1});
+    if(service.cases)updateBaggageTeam(service,dwell,time);
   }
   const since=line.lastClock??clock;
   for(const [at,who,call,text,clip] of calls){

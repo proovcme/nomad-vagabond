@@ -5,19 +5,19 @@ const require=createRequire(import.meta.url);
 globalThis.BABYLON=require('../vendor/babylon.js');
 const {Vector3}=BABYLON;
 const {updateShuttle}=await import('../src/props/airfields.js');
+const {baggageTransfer}=await import('../src/props/airfieldBaggage.js');
 const node=()=>({position:Vector3.Zero(),rotation:Vector3.Zero()});
 const person=duty=>({
   root:node(),torso:node(),neck:node(),duty,legs:[],phase:0,seated:duty==='driver',
   arms:[{arm:node(),elbow:node(),side:1}],
-  baggage:duty==='porter'?{setEnabled(enabled){this.enabled=enabled;}}:null,
 });
 const services=[-1,1].map(sign=>({
   cart:node(),cartWheels:[node()],workers:['marshal','porter','porter'].map(person),driver:person('driver'),
   tractor:{root:node(),wheels:[{wheel:node(),radius:.4}]},sign
 }));
-const root=node(),calls=[];
+const root=node(),baggageDoor=node(),calls=[];
 const line={fields:{ports:[Vector3.Zero(),new Vector3(0,38,600)],axis:new Vector3(0,0,1),side:new Vector3(1,0,0),services},
-  planes:[null,{root,hubs:[node()]}],onRadio:(_speaker,who,_text,clip)=>calls.push({who,clip})};
+  planes:[null,{root,hubs:[node()],baggageDoor}],onRadio:(_speaker,who,_text,clip)=>calls.push({who,clip})};
 let previous;
 for(let tick=0;tick<=1360;tick++){
   const time=tick/10;
@@ -25,10 +25,9 @@ for(let tick=0;tick<=1360;tick++){
   if(previous)assert.ok(Vector3.Distance(previous,root.position)<2.2,'route discontinuity');
   previous=root.position.clone();
   if(time===24 || time===36 || time===42){
-    const [marshal,unloader,loader]=services[1].workers;
+    const [marshal]=services[1].workers;
     assert.equal(marshal.arms[0].arm.rotation.z>.7,time===24,'east marshal signals during rollout');
-    assert.equal(unloader.baggage.enabled,time===36,'an inbound bag travels when unloading');
-    assert.equal(loader.baggage.enabled,time===42,'an outbound bag travels before departure');
+    assert.equal(baggageDoor.rotation.z>1.5,time!==24,'the hold opens at the stand and stays closed during rollout');
   }
   if(time===36||time===104){
     const east=time===36,port=east?1:0,sign=east?1:-1;
@@ -40,6 +39,12 @@ for(let tick=0;tick<=1360;tick++){
     assert.equal(cart.rotation.y,tractor.root.rotation.y);
     assert.ok(tractor.wheels[0].wheel.rotation.x>0 && cartWheels[0].rotation.x>0);
   }
+}
+assert(baggageTransfer(0,false).stowed&&baggageTransfer(4,false).holding&&baggageTransfer(9,false).onCart);
+assert(baggageTransfer(0,true).onCart&&baggageTransfer(7,true).holding&&baggageTransfer(12,true).stowed);
+for(const outbound of [false,true])for(let t=0;t<15.9;t+=.025){
+  const a=baggageTransfer(t,outbound),b=baggageTransfer(t+.025,outbound);
+  assert(Vector3.Distance(Vector3.FromArray(a.case),Vector3.FromArray(b.case))<.07,'the same case travels continuously');
 }
 assert.equal(calls.length,8);
 assert.deepEqual(calls.filter(c=>c.clip==='civil-cleared').map(c=>c.who),['Восточный аэродром','Западный аэродром']);

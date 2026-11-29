@@ -452,11 +452,12 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(vPos.add(new BABYLON.Vector3(parked.x + .6, 5.05, parked.z)));
       camera.fov = parked.variant === 'fighter' ? .99 : .87;
     }
-  } else if (shotMode === 'arch_hangar' || shotMode === 'arch_crew') {
+  } else if (['arch_hangar','arch_crew','arch_deck_crew'].includes(shotMode)) {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const crew=shotMode==='arch_crew';
-    const eye=crew?[-7.8,5.86,12.55]:[17,8,6];
-    const target=crew?[-13.0,4.26,8.32]:[-12,8,-1];
+    const deck=shotMode==='arch_deck_crew';
+    const eye=crew?[-6.65,5.36,3.65]:deck?[16.4,5.8,3.8]:[17,8,6];
+    const target=crew?[-9.24,4.57,1.01]:deck?[13.1,4.62,7.10]:[-12,8,-1];
     camera.position.copyFrom(vPos).addInPlace(BABYLON.Vector3.FromArray(eye));
     camera.setTarget(vPos.add(BABYLON.Vector3.FromArray(target)));camera.fov=crew?.88:.95;
   } else if (shotMode === 'arch_shipyard') {
@@ -516,11 +517,11 @@ if (shotMode && worldMode === 'sky') {
   } else if (shotMode === 'arch_ramp') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,line=world.airLine,station=line.fields.services[1].root;
-    world.simTime=34.65;
+    world.simTime=34.75;
     line.update(world.simTime);
     const matrix=station.computeWorldMatrix(true);
-    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(8.6,2.2,35.7),matrix));
-    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(13.1,1.02,30.5),matrix));
+    camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(10.3,2.55,35.24),matrix));
+    camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(7.2,1.31,29.48),matrix));
     camera.fov=.88;
   } else if (shotMode === 'arch_airfield') {
     player.boardShip();
@@ -534,6 +535,19 @@ if (shotMode && worldMode === 'sky') {
     camera.position.y += 19;
     camera.setTarget(port.add(new BABYLON.Vector3(0,4,0)));
     camera.fov = .91;
+  } else if (shotMode === 'arch_autogiro' || shotMode === 'arch_flying_boat') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const B=BABYLON,boat=shotMode==='arch_flying_boat';
+    const {root}=world.airLine.experimental[boat?'flyingBoat':'autogiro'];
+    const eye=B.Vector3.FromArray(boat?[43,23,-55]:[12,7,-15]);
+    const target=B.Vector3.FromArray(boat?[0,2,-2]:[0,.65,-.50]);
+    world.simTime=boat?6.5:11;world.airLine.update(world.simTime);
+    camera.fov=boat?.72:.74;
+    scene.onBeforeRenderObservable.add(()=>{
+      const matrix=root.computeWorldMatrix(true);
+      camera.position.copyFrom(B.Vector3.TransformCoordinates(eye,matrix));
+      camera.setTarget(B.Vector3.TransformCoordinates(target,matrix));
+    });
   } else if (shotMode === 'arch_airport' || shotMode === 'arch_airliner') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     if (shotMode === 'arch_airport') {
@@ -682,7 +696,7 @@ if (shotMode && worldMode === 'sky') {
       world.simTime=20;
       scene.onBeforeRenderObservable.add(()=>{
         const matrix=service.vehicle.computeWorldMatrix(true);
-        camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(10,6,-13),matrix));
+        camera.position.copyFrom(B.Vector3.TransformCoordinates(new B.Vector3(-12,6,-13),matrix));
         camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-.5,1.8,0),matrix));
       });
     } else {
@@ -2890,7 +2904,7 @@ engine.runRenderLoop(() => {
       playerPos: controlMode === 'foot' ? player.group.position : ship.group.position,
       camera,
       isPlaying: !freezeCameraForShot,
-      deckCrewActive: (demoState?.powerOn && !demoState?.passage) || shotMode==='arch_crew' || shotMode==='arch_hangar',
+      deckCrewActive: (demoState?.powerOn && !demoState?.passage) || ['arch_crew','arch_hangar','arch_deck_crew'].includes(shotMode),
       ship,
       construction,
       ui,

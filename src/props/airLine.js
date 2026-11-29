@@ -5,6 +5,7 @@ import { PortLedger } from '../portLedger.js';
 import { buildAirfields, updateShuttle } from './airfields.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { installThrustPropellers } from './liftPropellers.js';
+import {buildExperimentalAircraft,updateExperimentalAircraft} from './experimentalAircraft.js';
 // Civil traffic uses -Z as its nose, matching the playable aircraft.
 export class AirLine {
   constructor(scene, industrial, forest, shadowGenerator) {
@@ -53,12 +54,12 @@ export class AirLine {
       const m=part(B.MeshBuilder.CreateCylinder('strut',{diameter:width,height:d.length(),tessellation:7},scene),ink,mid.x,mid.y,mid.z);
       m.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(B.Axis.Y,d.normalize(),new B.Quaternion());
     };
-    const skin=(paths,ink,x=0,y=0,z=0)=>{
+    const skin=(paths,ink,x=0,y=0,z=0,opening=null)=>{
       const n=paths[0].length,points=[],uv=[],indices=[],normals=[];
       for(const [i,ring] of paths.entries()){
         for(let j=0;j<=n;j++){
           points.push(...ring[j%n].asArray());uv.push(i/(paths.length-1),j/n);
-          if(i && j){
+          if(i && j && !opening?.(i,j)){
             const a=i*(n+1)+j,b=a-(n+1);
             indices.push(a,b,b-1,a,b-1,a-1);
           }
@@ -97,7 +98,8 @@ export class AirLine {
     ];
     const feederBody=[
       [-6.76,.33,.37,-.30],[-5.8,.59,.61,-.04],[-4.9,.73,.77,-.01],[-3.5,.95,1.13,.10],
-      [-1.68,.97,1.29,.10],[.1,.87,1.12,.08],[2.65,.65,.82,.12],[4.6,.45,.53,.18],[6.1,.22,.30,.20],[7,.03,.06,.22]
+      [-1.68,.97,1.29,.10],[.1,.87,1.12,.08],[2.02,.702,.895,.111],[3.03,.611,.763,.132],
+      [4.6,.45,.53,.18],[6.1,.22,.30,.20],[7,.03,.06,.22]
     ];
     const shellPoint=(section,angle,padding=0)=>{
       const [z,w,h,y]=section,oval=(angle)=>Math.sign(angle)*Math.abs(angle)**.72;
@@ -124,10 +126,11 @@ export class AirLine {
       const express=i===0,root=new B.TransformNode(express?'passengerExpress':'passengerFeeder',scene);
       const stations=express?expressBody:feederBody,skinRows=express?144:48;
       const sheet=express?'duralumin':'feeder';
-      skin(stations.map(section=>Array.from({length:skinRows},(_,j)=>{
+      const rows=stations.map(section=>Array.from({length:skinRows},(_,j)=>{
         const angle=j*Math.PI*2/skinRows-Math.PI/2;
         return shellPoint(section,angle,express?.013*Math.cos(36*angle):0);
-      })),sheet);
+      }));
+      skin(rows,sheet,0,0,0,express?null:(row,col)=>row===7&&col>6&&col<=15);
       foil(express?25:15.8,express?5.0:3.0,express?1.6:1.13,express?'duralumin':'ivory',0,-.83,-1.76);
       foil(express?9.0:6.05,express?2.95:2.19,1.2,express?'duralumin':'red',0,.15,express?7.48:5.24);
       const fin=foil(express?5.82:4.32,express?3.65:2.77,.83,express?'blue':'red',0,express?1.85:1.28,express?7.7:5.56);
@@ -175,7 +178,22 @@ export class AirLine {
         const airscrew=B.Mesh.MergeMeshes([...blades,boss],true,true);
         airscrew.parent=hub;airscrew.material=materials.get(express?'cowling':'alloy');hubs.push(hub);
       }
-      finish(root,['express','feeder','duralumin','red']);this.planes.push({root,hubs});
+      if(!express)box('cowling',.355,-.115,2.525,.035,.69,1.02);
+      finish(root,['express','feeder','duralumin','red']);
+      let baggageDoor=null;
+      if(!express){
+        baggageDoor=new B.TransformNode('passengerFeederBaggageDoor',scene);
+        baggageDoor.parent=root;
+        baggageDoor.position.copyFrom(rows[6][15]);
+        const panel=rows.slice(6,8).map(row=>row.slice(6,16).map(point=>point.subtract(baggageDoor.position)));
+        // The cabin face is cut out of the formed skin. The original curved panel
+        // swings on its upper longitudinal edge and reveals the dark hold.
+        const door=B.MeshBuilder.CreateRibbon('passengerFeederBaggagePanel',{
+          pathArray:panel,sideOrientation:B.Mesh.DOUBLESIDE,
+        },scene);
+        door.parent=baggageDoor;door.material=materials.get('blue');door.isPickable=false;
+      }
+      this.planes.push({root,hubs,baggageDoor});
     }
     const mast=(island,x,z,name)=>{
       const root=new B.TransformNode(name,scene);root.parent=island.group;
@@ -213,6 +231,7 @@ export class AirLine {
     finish(moored,['envelope','blue']);
     installThrustPropellers(moored,[-6.1,6.1].map(x=>({x,y:-6.3,z:38.51,radius:1.82})),materials.get('cowling'),0);
     moored.parent=this.berths[0];moored.position.y=26.6;this.moored=moored;
+    this.experimental=buildExperimentalAircraft(scene);
     this.update(0);
   }
   update(time){
@@ -239,5 +258,6 @@ export class AirLine {
     this.ledger.update(time);
     updateFreightQuays(this,time);
     updateShuttle(this,time);
+    updateExperimentalAircraft(this.experimental,this.fields,time);
   }
 }

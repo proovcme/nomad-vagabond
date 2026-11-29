@@ -70,6 +70,7 @@ if(process.argv.includes('--hangar')) {
   const {SkyArchipelagoWorld}=await import('../src/skyArchipelago.js');
   const {AsteroidBase}=await import('../src/asteroidBase.js');
   const {NavigatorPlayer}=await import('../src/player.js');
+  const {updateCarrierCrewWork}=await import('../src/props/carrierCrewWork.js');
   const fixture=sceneFixture(),{scene,camera,collision}=fixture;
   const world=new SkyArchipelagoWorld(scene,'COLLISION-QA-742');
   const base=new AsteroidBase(scene,742);
@@ -178,6 +179,51 @@ if(process.argv.includes('--hangar')) {
     assert.equal(collision.lastHit,'skySupplyAirshipHull');
     assert(!scene.meshes.some(mesh=>/skyRelic|relicAstrolabe|ruinCrystal|MonolithCrystal|shatteredMoon/.test(mesh.name)));
     return {solidShips:carrierShips.length+civilShips.length+1,dirigibles:dirigibles.length};
+  });
+  check('Trades use reachable physical contact points and planted boots',()=>{
+    const fighter=new B.TransformNode('parkedAircraft_fighter',scene);
+    fighter.parent=base.group;
+    const {serviceCrew:crew}=base;
+    const east=world.airLine.fields.services[1];
+    const errors={mechanic:[],fuel:[],porter:[]};
+    const measure=(person,key,t)=>{
+      for(const side of ['left','right']){
+        const contact=person.contacts?.[side];
+        if(!contact)continue;
+        const hand=person.arms[side==='left'?0:1].hand;
+        errors[key].push([+B.Vector3.Distance(contact,hand.computeWorldMatrix(true).getTranslation()).toFixed(3),+t.toFixed(2),side]);
+      }
+    };
+    for(let t=0;t<15;t+=.13){
+      updateCarrierCrewWork(base,scene,t,true);
+      world.airLine.update(32+t);
+      measure(crew.hangarMechanic,'mechanic',t);
+      measure(crew.deckHand,'fuel',t);
+      for(const worker of east.workers.slice(1))measure(worker,'porter',t);
+    }
+    const cloth=scene.getMeshByName('vagHangarMechanicContinuousCloth');
+    assert(cloth.getTotalVertices()>400,'sleeves and trousers share the articulated surface');
+    for(const person of [crew.hangarMechanic,crew.deckHand]){
+      for(const {foot} of person.legs){
+        const ankle=foot.computeWorldMatrix(true).getTranslation().y-base.group.position.y;
+        assert.ok(Math.abs(ankle-3.487)<.014,'the mechanic and fuelman keep boots on the deck');
+      }
+    }
+    const maxima=Object.fromEntries(Object.entries(errors).map(([key,samples])=>[key,samples.sort((a,b)=>b[0]-a[0]).slice(0,5)]));
+    assert(Object.values(maxima).every(samples=>samples.length>0&&samples[0][0]<.12),JSON.stringify(maxima));
+    fighter.dispose();return maxima;
+  });
+  check('Experimental vehicles keep their working drive and rail alignment',()=>{
+    const {autogiro,flyingBoat}=world.airLine.experimental;
+    const branch=world.horizonRail.trains[2];
+    assert.equal(flyingBoat.props.length,12);
+    assert(autogiro.rotor.parent===autogiro.head&&autogiro.prop.parent===autogiro.root);
+    assert(flyingBoat.root.getChildMeshes().some(mesh=>mesh.checkCollisions));
+    assert.equal(branch.turntables.length,2);assert(branch.airscrew.parent===branch.vehicle);
+    branch.update(5);assert.equal(branch.turntables[1].rotation.y,branch.vehicle.rotation.y);
+    branch.update(17);assert(Math.abs(branch.vehicle.rotation.y-Math.PI)<.001);
+    branch.update(45);assert(Math.abs(branch.vehicle.rotation.y)<.001);
+    return {propellers:flyingBoat.props.length,rotor:autogiro.rotor.name,turntables:branch.turntables.length};
   });
   if (process.argv.includes('--diagnose')) {
     stair.diagnostics=[];
