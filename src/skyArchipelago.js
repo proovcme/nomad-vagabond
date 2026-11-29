@@ -2704,7 +2704,7 @@ export class SkyArchipelagoWorld {
   *_buildShatteredWorldField(seedValue = 101) {
     // 1. Scenic Satellite Islands balanced across 360° horizon — each with its own Interbellum diorama + multi-tree grove!
     const satelliteIslands = [
-      { id: 'sky_sat_0', style: 'forest',     diorama: 'watchtower', x: -188, y: 58,  z: -182, rx: 42, rz: 33, depth: 47, scaleY: 1.35, rot: [0.06, 0.6, -0.05], tree: 'pine_hero.glb' },
+      { id: 'sky_sat_0', style: 'forest',     diorama: 'watchtower', x: -418, y: 58,  z: -145, rx: 42, rz: 33, depth: 47, scaleY: 1.35, rot: [0.06, 0.6, -0.05], tree: 'pine_hero.glb' },
       { id: 'sky_sat_1', style: 'military',   diorama: 'signal',     x: 163,  y: 52,  z: -178, rx: 33, rz: 28, depth: 40, scaleY: 1.30, rot: [-0.05, 2.1, 0.06], tree: 'coastal_alder.glb' },
       { id: 'sky_sat_2', style: 'forest',     diorama: 'villa',      x: 207,  y: 64,  z: 183,  rx: 42, rz: 33, depth: 48, scaleY: 1.38, rot: [0.05, 1.4, -0.05], tree: 'pine_hero.glb' },
       { id: 'sky_sat_5', style: 'industrial', diorama: 'depot',      x: -265, y: 28,  z: 232,  rx: 43, rz: 32, depth: 49, scaleY: 1.38, rot: [-0.05, 0.4, 0.05], tree: 'fir_medium.glb' },
