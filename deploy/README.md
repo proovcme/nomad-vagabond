@@ -25,6 +25,6 @@ node scripts/validate_surfaces.mjs --self-test
 node scripts/validate_surfaces.mjs --with-glb
 ```
 
-Performance probe: `?shot=arch_vagabond&hud=0&profile=1&quality=medium`. Body `data-profile` exposes rolling frame/CPU/GPU timings after warm-up. GPU timer availability depends on browser hardware. Measure at the same render resolution. Default medium uses a bounded local shadow map and painted sky; volumetric cloud integration and SSAO are reserved for high/ultra. The approved sky artwork and moons are present at every quality.
+Performance probe: `?shot=arch_vagabond&hud=0&profile=1&quality=medium`. The body element's `data-profile` exposes rolling frame, CPU and GPU timings after warm-up. GPU timer availability depends on browser hardware. For engine comparisons, measure at the same render resolution. All presets keep the painted sky and integrate up to two nearby cloud volumes. Low uses one volume, seven integration steps, earlier island detail culling and stronger distance haze. SSAO remains exclusive to ultra. The VPS serves static files, and the browser renders the scene.
 
 Current limitations: desktop keyboard/mouse controls; no touch flight controls. This is a playable development build, not an art-quality acceptance or a cross-device 60 FPS guarantee.
