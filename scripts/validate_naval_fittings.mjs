@@ -19,6 +19,12 @@ try{
   const tender=buildGrainTender(scene,tenderMaterials);
   const destroyer=buildPursuitDestroyer(scene);
   const battleship=buildHeavyBattleship(scene);
+  const hull=scene.getMeshByName('colossusHull').getBoundingInfo().boundingBox;
+  const size=hull.maximum.subtract(hull.minimum);
+  assert(size.x/size.z>6.4,'battleship beam must preserve its narrow silhouette');
+  assert(-hull.minimum.y<16,'battleship keel must preserve its shallow silhouette');
+  const lowestRotor=Math.min(...battleship.liftDrive.rotors.map(({mesh})=>mesh.position.y));
+  assert(hull.minimum.y-lowestRotor<2,'battleship rotors should sit close to the keel');
   const ships=[
     [carrier,4,[]],[torpedoBoat,2,[2,2]],[destroyer,2,[4]],
     [battleship,4,[]],[coaster,1,[]],[tug,1,[]],[tender,1,[]]

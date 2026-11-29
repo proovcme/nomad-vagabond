@@ -570,10 +570,10 @@ if (shotMode && worldMode === 'sky') {
       vessel.position.copyFrom(world.airLine.carrierGroup.root.position).addInPlaceFromFloats(148,-28,72);
       vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
     }
-    const offset=tender?[-13,6.5,-17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-142,11,128]:[-125,68,164];
+    const offset=tender?[-13,6.5,-17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-74,19,192]:[-125,68,164];
     const matrix=vessel.computeWorldMatrix(true);
     camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
-    if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-47,7.5,0),matrix));
+    if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-19,10.5,0),matrix));
     else camera.setTarget(vessel.getAbsolutePosition().add(new B.Vector3(0,tender?1.2:small?3:10,0)));
     camera.fov=battleship?.92:.80;
   } else if(shotMode==='arch_coaster'||shotMode==='arch_tug'){

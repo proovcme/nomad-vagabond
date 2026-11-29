@@ -53,14 +53,14 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
 
   // Raked stem, high flared forecastle and a visibly stepped-down quarterdeck.
   const stations = [
-    [-133,.16,18.1,-1.2],[-127,2.72,17.32,-5.8],[-116,6.28,15.82,-11.4],
-    [-104,10.6,13.18,-15.1],[-90,14.75,11.1,-18.2],[-72,17.9,9.53,-20.0],
-    [-51,20.42,8.73,-21.4],[-25,21.4,8.22,-21.75],[8,21.7,8.22,-21.79],
-    [31,21.53,8.22,-21.0],[52,20.7,8.21,-19.1],[67,19.09,8.2,-17.74],
-    [72,17.88,6.37,-16.3],[84,14.43,6.39,-12.95],[92,10.65,6.58,-9.02],
-    [99,6.09,6.76,-6.89],[102,2.82,6.88,-4.43],[104,.48,6.96,-3.4],
-  ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.91,halfBeamKeel:w*.37,yTop:y,yMid:-1.32,yKeel:k}));
-  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,bowRake:20.7,platedDeck:true});
+    [-133,.12,16.9,-.8],[-127,1.96,16.46,-4.2],[-116,4.75,15.52,-7.6],
+    [-104,8.16,13.03,-10.7],[-90,11.73,11.02,-12.6],[-72,14.8,9.53,-14.35],
+    [-51,17.36,8.73,-15.5],[-25,18.15,8.22,-15.8],[8,18.3,8.22,-15.78],
+    [31,18.2,8.22,-15.39],[52,17.76,8.21,-14.36],[67,16.36,8.2,-13.1],
+    [72,15.33,6.37,-12.2],[84,11.86,6.39,-10.31],[92,8.9,6.58,-8.03],
+    [99,5.12,6.76,-5.6],[102,2.37,6.88,-3.85],[104,.46,6.96,-2.45],
+  ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.80,halfBeamKeel:w*.21,yTop:y,yMid:Math.max(k+.96,-4.8),yKeel:k}));
+  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,bowRake:18.4,platedDeck:true});
 
   const groups = new Map();
   const add = (finish, mesh, x, y, z) => {
@@ -122,13 +122,21 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     return high===low?outer:outer+(inner-outer)*(high-y)/(high-low);
   }
 
-  function sidePlates(finish,side,profile){
-    const armorRows=stations.slice(3,-3);
+  const beltStations=stations.slice(3,-3);
+  const beltProjection=index=>{
+    const row=index-3;
+    if(row<0||row>=beltStations.length)return 0;
+    if(row===0||row===beltStations.length-1)return .024;
+    return Math.min(1,(row+1)*.39,(beltStations.length-row)*.39);
+  };
+
+  function sidePlates(side){
     const positions=[],indices=[],uvs=[],normals=[];
-    for(const [i,station] of armorRows.entries()){
-      const end=i===0||i===armorRows.length-1;
-      const projection=end?.024:Math.min(1,(i+1)*.39,(armorRows.length-i)*.39);
-      for(const [y,offset] of profile(station)){
+    for(const [i,station] of beltStations.entries()){
+      const projection=beltProjection(i+3);
+      const {yTop}=station;
+      const profile=[[yTop-.76,.035],[yTop-1.05,.31],[yTop-4.10,.38],[yTop-4.47,.04]];
+      for(const [y,offset] of profile){
         positions.push(station.x,y,side*(halfBreadth(station,y)+offset*projection));
         uvs.push(station.x/38,y/12);
       }
@@ -144,11 +152,10 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     Object.assign(data,{positions,indices,uvs,normals});
     data.applyToMesh(belt);
     belt.convertToFlatShadedMesh();
-    add(finish,belt,0,0,0);
+    add('Shoulder',belt,0,0,0);
   }
   for(const side of [-1,1]){
-    sidePlates('Shoulder',side,({yTop})=>[[yTop-.73,.09],[yTop-1.32,1.01],[yTop-4.80,1.49],[yTop-6.08,.08]]);
-    sidePlates('ShadowSteel',side,({yMid})=>[[yMid+.27,.06],[yMid-1.65,1.49],[yMid-4.4,1.32],[yMid-6.47,.06]]);
+    sidePlates(side);
   }
 
   // The projecting armored conning tower and the bridge share a single sloped base.
@@ -223,9 +230,10 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       for(let x=start;x<=end;x+=4.3){
         const endIndex=stations.findIndex(station=>station.x>=x);
         const a=stations[endIndex-1],b=stations[endIndex],progress=(x-a.x)/(b.x-a.x);
-        const beam=a.halfBeamTop+(b.halfBeamTop-a.halfBeamTop)*progress;
-        const z=side*(beam*.977+.86);
-        const y=a.yTop+(b.yTop-a.yTop)*progress-2.9;
+        const drop=2.9, y=a.yTop+(b.yTop-a.yTop)*progress-drop;
+        const near=halfBreadth(a,a.yTop-drop), far=halfBreadth(b,b.yTop-drop);
+        const plating=.352*(beltProjection(endIndex-1)*(1-progress)+beltProjection(endIndex)*progress);
+        const z=side*(near+(far-near)*progress+plating+.064);
         const frame=drum('ArmorTrim',x,y,z,.27,.27,.15,1,10);
         frame.rotation.x=Math.PI/2;
         const glass=drum('DarkSteel',x,y,z+side*.081,.18,.18,.05,1,10);
@@ -243,11 +251,11 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       spar('DarkSteel',[x,14.1,side*10.52],[x,12.85,z],.07);
     }
     // Plated hawse cover and a stowed anchor along the forward flare.
-    const hawse=drum('ShadowSteel',-116.8,13.49,side*5.75,.94,.58,.65,1,12);
+    const hawse=drum('ShadowSteel',-116.8,13.49,side*4.41,.94,.58,.46,1,12);
     hawse.rotation.set(Math.PI/2,side*.32,0);
-    spar('Casting',[-116.79,13.14,side*5.71],[-112.33,11.61,side*7.37],.22,.17);
-    spar('Casting',[-114.81,11.29,side*6.75],[-112.58,11.61,side*7.41],.24,.16);
-    spar('Casting',[-112.58,11.61,side*7.41],[-111.37,12.87,side*7.78],.24,.16);
+    spar('Casting',[-116.79,13.14,side*4.42],[-112.33,11.61,side*5.39],.22,.17);
+    spar('Casting',[-114.81,11.29,side*5.02],[-112.58,11.61,side*5.39],.24,.16);
+    spar('Casting',[-112.58,11.61,side*5.39],[-111.37,12.87,side*5.69],.24,.16);
     // Anchor chain follows the steep sheer of the forecastle.
     for(let i=0;i<9;i++){
       const x=-114.9+i*1.65,y=15.58-i*.335,z=side*(1.7+i*.25);
@@ -258,29 +266,29 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
   }
 
   const liftStations=[
-    {x:-62,y:-22.4,offset:18.4,radius:12,anchorY:-10,anchorZ:8.5},
-    {x:0,y:-23.7,offset:20.7,radius:14,anchorY:-11,anchorZ:9.6},
-    {x:65,y:-19.9,offset:16.7,radius:12,anchorY:-9,anchorZ:8.2}
+    {x:-62,y:-16.78,offset:13.10,radius:9.5,anchorY:-7.80,anchorZ:8.05},
+    {x:0,y:-17.35,offset:14.80,radius:10.9,anchorY:-8.10,anchorZ:8.70},
+    {x:65,y:-14.68,offset:12.65,radius:9.15,anchorY:-6.50,anchorZ:7.93}
   ];
   for(const {x,y,offset,anchorY,anchorZ} of liftStations){
     for(const side of [-1,1]){
-      const profile=[[1.10,-.15],[2.42,.32],[3.20,1.66],[3.52,2.58],[3.46,4.52],[2.56,5.84],[1.23,7.04],[0,7.04]];
+      const profile=[[.87,-.16],[1.50,.21],[2.04,.89],[2.32,1.78],[2.30,2.55],[1.60,3.34],[.90,3.61],[0,3.72]];
       const pod=B.MeshBuilder.CreateLathe('colArmoredGearcase',{
         shape:profile.map(([r,h])=>new B.Vector3(r,h,0)),tessellation:18
       },scene);
-      pod.scaling.x=1.72;
+      pod.scaling.x=2.33;
       add('ShadowSteel',pod,x,y+.65,side*offset);
       const support=B.MeshBuilder.CreateTube('colPropulsionSupport',{
-        path:[[x+1,anchorY+3,side*anchorZ],[x+.5,y+9.0,side*(anchorZ+2.8)],[x,y+6.4,side*offset]]
+        path:[[x+1,anchorY+2,side*anchorZ],[x+.5,y+6.2,side*(offset-2.35)],[x,y+3.8,side*offset]]
           .map(v=>B.Vector3.FromArray(v)),
-        radiusFunction:i=>[2.4,2.18,1.22][i],tessellation:10,cap:B.Mesh.CAP_ALL
+        radiusFunction:i=>[1.8,1.47,.89][i],tessellation:10,cap:B.Mesh.CAP_ALL
       },scene);
       add('Hull',support,0,0,0);
       for(const shift of [-3.8,3.8]){
-        spar('ArmorTrim',[x+shift*.8,anchorY+1.9,side*anchorZ],[x+shift,y+5.1,side*offset],.36,.26);
+        spar('ArmorTrim',[x+shift*.8,anchorY+1.6,side*anchorZ],[x+shift,y+2.88,side*offset],.29,.21);
       }
-      for(const height of [3.15,3.51,3.87,4.23]){
-        spar('Casting',[x-1.49,y+height,side*(offset+3.47)],[x+1.49,y+height,side*(offset+3.47)],.104);
+      for(const height of [2.48,2.72,2.96]){
+        spar('Casting',[x-1.36,y+height,side*(offset+2.28)],[x+1.36,y+height,side*(offset+2.28)],.073);
       }
     }
   }
