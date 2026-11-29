@@ -1098,6 +1098,7 @@ export function enhanceVagabondIsland(asteroidBase, scene, shadowGen = null, arc
   hCavernBack.position.set(-35.0, 5.99, 10.0);
   const bulkhead=new BABYLON.PBRMaterial('hangarPaintedBulkhead',scene);
   bulkhead.albedoTexture=new BABYLON.Texture('./assets/textures/nomad/hangar-bulkhead.webp',scene);
+  bulkhead.albedoColor.set(.82,.82,.82);
   bulkhead.bumpTexture=new BABYLON.Texture('./assets/textures/nomad/hangar-bulkhead-normal.webp',scene);
   bulkhead.bumpTexture.level=.68;
   bulkhead.roughness=.79;bulkhead.metallic=.06;

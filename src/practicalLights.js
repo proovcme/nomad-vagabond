@@ -12,8 +12,8 @@ export class PracticalLights {
     this.green=this._emissive('practicalStarboardGreen','#36ba7b',.85);
     this.white=this._emissive('practicalTailWhite','#e7dec4',.20);
     this.beacon=this._emissive('practicalAircraftBeacon','#eee3d0',.10);
-    this.warm=this._emissive('practicalHangarWarm','#ffe2c0',1.6);
-    this.hangarBanks=[this.warm,...[1,2].map(i=>this._emissive('practicalHangarBank'+i,'#ffe2c0',1.6))];
+    this.warm=this._emissive('practicalHangarWarm','#ffe2c0',.68);
+    this.hangarBanks=[this.warm,...[1,2].map(i=>this._emissive('practicalHangarBank'+i,'#ffe2c0',.68))];
     this.generatorGreen=this._emissive('practicalGeneratorPilot','#48b579',.65);
     this.radarAmber=this._emissive('practicalRadarPilot','#dca34a',.70);
     this.ruinRed=this._emissive('practicalRuinWarning','#933327',.42);
@@ -112,14 +112,14 @@ export class PracticalLights {
         }
       }
     }
-    // Actual strip bottoms are y=12.80 in island coordinates. Point sources sit
-    // just below those lenses, rather than inheriting an unrelated legacy parent.
+    // Keep the five sources below their lenses. The warm pools and the cooler
+    // spill by the doors overlap across the aisle, so budget their light together.
     const defs=[
-      {name:'vagHangarFlood',position:[-10,12.7,4],range:28,intensity:640},
-      {name:'baseHangarLamp',position:[-10,12.7,16],range:28,intensity:640},
-      {name:'baseWorkLamp',position:[1,9.4,10],range:38,intensity:660,daylight:true},
-      {name:'hangarInteriorLight_-31',position:[-25,12.7,4],range:28,intensity:560},
-      {name:'hangarInteriorLight_-16',position:[-25,12.7,16],range:28,intensity:560},
+      {name:'vagHangarFlood',position:[-10,12.7,4],range:27,intensity:220},
+      {name:'baseHangarLamp',position:[-10,12.7,16],range:27,intensity:210},
+      {name:'baseWorkLamp',position:[1,9.4,10],range:30,intensity:205,daylight:true},
+      {name:'hangarInteriorLight_-31',position:[-25,12.7,4],range:26,intensity:190},
+      {name:'hangarInteriorLight_-16',position:[-25,12.7,16],range:26,intensity:195},
     ];
     for(const d of defs){
       let light=this.scene.getLightByName(d.name);
@@ -127,7 +127,7 @@ export class PracticalLights {
       else{light=new BABYLON.PointLight(`practical_${d.name}`,new BABYLON.Vector3(...d.position),this.scene);this.newLights.push(light);}
       light.parent=this.base.group;light.position.set(...d.position);
       light.diffuse=BABYLON.Color3.FromHexString(d.daylight?'#d1e6ff':'#fff0d6').toLinearSpace();
-      light.specular=BABYLON.Color3.FromHexString(d.daylight?'#c8dbed':'#e6d3bb').toLinearSpace();
+      light.specular=BABYLON.Color3.FromHexString(d.daylight?'#c8dbed':'#e6d3bb').toLinearSpace().scale(.58);
       light.intensityMode=BABYLON.Light.INTENSITYMODE_LUMINOUSINTENSITY;light.falloffType=BABYLON.Light.FALLOFF_GLTF;
       light.intensity=d.intensity;light.range=d.range;light.shadowEnabled=false;light.renderPriority=20;
       light._nominalIntensity=d.intensity;
@@ -238,7 +238,7 @@ export class PracticalLights {
     const voltage=this.scene.metadata?.hangarVoltage ?? 1;
     if(voltage!==this.lastVoltage){
       const level=i=>Math.max(0,Math.min(1,(voltage-.12-i*.27)*4));
-      this.hangarBanks.forEach((mat,i)=>this._intensity(mat,.03+1.57*level(i)));
+      this.hangarBanks.forEach((mat,i)=>this._intensity(mat,.03+.65*level(i)));
       for(const light of this._hangarLights){
         const bank=light.position.x < -18 ? 2 : light.position.x < -3 ? 1 : 0;
         light.intensity=light._nominalIntensity*(.035+.965*level(bank));
