@@ -65,11 +65,17 @@ async function checkSurfaceViews(base) {
           if (drawn < total/2) throw Error('Frame buffer did not contain the scene');
           return changed/total;
         }
-        const first = await frame(1);
-        const steady = await frame(1);
-        // Near-plane depth changes leave the projected X/Y image intact.
-        const alternate = await frame(.25);
-        const result = {repeat:difference(first,steady),depth:difference(steady,alternate)};
+        let steady, result;
+        for (let attempt=0; attempt<6; attempt++) {
+          const first = await frame(1);
+          // Near-plane depth changes leave the projected X/Y image intact.
+          const alternate = await frame(.25);
+          steady = await frame(1);
+          result = {repeat:difference(first,steady),depth:difference(steady,alternate)};
+          // A newly streamed texture or mesh can change all three renders.
+          // Repeat the measurement once the original camera agrees with itself.
+          if (result.repeat<.003) break;
+        }
         if (shot==='arch_runway') {
           const shadows = scene.getLightByName('archSunLight').getShadowGenerator();
           shadows.normalBias = .18;
