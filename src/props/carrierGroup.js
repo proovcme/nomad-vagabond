@@ -50,18 +50,21 @@ class CarrierDeckPaint extends BABYLON.MaterialPluginBase {
 export function buildCarrierGroup(scene,shadowGenerator){
   const B=BABYLON;
   const material=key=>scene.getMaterialByName('cfCruiser'+key+'Mat');
-  const hull=material('Hull'),dark=material('HullDark'),steel=material('DeckSteel'),white=material('White');
+  const dark=material('HullDark'),steel=material('DeckSteel'),white=material('White');
   const teak=fleetDeckMaterial(scene);
   const flightDeck = teak.clone('carrierFlightDeckPaint');
   new CarrierDeckPaint(flightDeck);
-  const carrierBlue=paintShipSteel(scene,'carrierShellBlue','#517b96',{
+  const carrierBlue=paintShipSteel(scene,'carrierShellBlue','#2e71ad',{
     panels:[12,3.1],repair:[-40,8.85,7],patchSize:[6.9,2.7],tile:3,wear:.74,
   });
-  const escortBlue=paintShipSteel(scene,'torpedoBoatGreenSteel','#346460',{
+  const scoutGreen=paintShipSteel(scene,'torpedoBoatGreenSteel','#287e6a',{
     panels:[5.8,1.45],repair:[-16,1.83,2],patchSize:[3.65,1.18],tile:0,wear:.94,
   });
-  const oxide=paintShipSteel(scene,'fleetHullOxide','#b64f32',{
+  const oxide=paintShipSteel(scene,'fleetHullOxide','#d65a3a',{
     panels:[8.5,2],repair:[12,-1.47,3],patchSize:[2.9,.80],tile:1,wear:.64,
+  });
+  const funnelOchre=paintShipSteel(scene,'fleetFunnelOchre','#dc9a41',{
+    panels:[4.5,2.1],repair:[1.4,7.2,0],patchSize:[1.8,1],tile:1,wear:.4,
   });
   const group=new B.TransformNode('carrierGroup',scene);
   const forms=[['carrier','fleetCarrier',[
@@ -77,7 +80,8 @@ export function buildCarrierGroup(scene,shadowGenerator){
     const carrier=id==='carrier',root=new B.TransformNode(name,scene);
     root.parent=group;
     const stations=form.map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.87,halfBeamKeel:w*.29,yTop:y,yMid:.18,yKeel:k}));
-    const hullMesh=createLoftedHull(scene,name+'Hull',stations,{hull:carrier?carrierBlue:escortBlue,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
+    const hull=carrier?carrierBlue:scoutGreen;
+    const hullMesh=createLoftedHull(scene,name+'Hull',stations,{hull,crimson:oxide,white,deckSteel:steel},root,shadowGenerator,{
       decorate:false,solid:true,platedDeck:true,bowRake:carrier?5:2.25
     });
     hullMesh.isPickable=true;
@@ -200,7 +204,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
       panel(hull,[[-104,12,-1.10],[-104,12,1.10],[-104,18.1,1.33],[-104,18.1,-1.33]],1);
       panel(hull,[[98.25,12,5.15],[98.25,12,-5.15],[98.25,18.1,-7.16],[98.25,18.1,7.16]],1);
       solid(hull,clipped(10,14.8,38.8,8.9,3.25),deckY-.04,21.08);
-      solid(hull,clipped(11,14.6,24,6.8,3),21.08,24.4);
+      solid(white,clipped(11,14.6,24,6.8,3),21.08,24.4);
       solid(white,clipped(2.60,14.5,17.4,7.4,1.68),23.57,26.26);
       solid(dark,clipped(2.58,14.5,18.2,7.91,1.78),26.19,26.67);
       for(let i=0;i<5;i++)slab(dark,-6.13,25.13,12.76+i*.85,.13,.79,.65);
@@ -213,7 +217,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
       }
       shell(steel,-3.5,27.14,14.5,1.3,1.64,2.27,1);
       tube(dark,[[-3.5,27.67,13.29],[-3.5,27.67,15.71]],.066);
-      shell(hull,18.12,25.8,12.96,7.2,5.14,6.46,.70,-.12);
+      shell(funnelOchre,18.12,25.8,12.96,7.2,5.14,6.46,.70,-.12);
       shell(dark,18.57,29.78,12.96,1.27,5.2,5.35,.70,-.12);
       tube(dark,[[3.2,26.27,13.0],[4.63,34.2,13.0],[5.24,39.12,13.0]],.145);
       tube(dark,[[4.63,34.19,9.4],[4.63,34.19,16.65]],.082);
@@ -238,12 +242,12 @@ export function buildCarrierGroup(scene,shadowGenerator){
         mountShipFlak(root,[65,17.62,side*17.18],{scale:1.24,gallery:true});
       }
     }else{
-      solid(dark,clipped(-13,0,13.4,6.1,1.8),3.9,6.7);
+      solid(hull,clipped(-13,0,13.4,6.1,1.8),3.9,6.7);
       solid(white,clipped(-13.5,0,8.5,5.45,1.32),6.72,8.22);
       solid(dark,clipped(-13.5,0,9,5.88,1.43),8.24,8.49);
       for(const z of [-1.33,0,1.33])slab(dark,-17.79,7.74,z,.10,.55,.74);
       for(const side of [-1,1])for(const x of [-14.7,-13.3,-11.9])slab(dark,x,7.73,side*2.76,.91,.54,.10);
-      shell(hull,1.5,6.33,0,6.9,2.83,3.71,.81,-.12);
+      shell(funnelOchre,1.5,6.33,0,6.9,2.83,3.71,.81,-.12);
       shell(dark,1.92,9.96,0,.79,2.95,2.99,.81,-.12);
       tube(dark,[[-16.2,8.48,0],[-14.2,15.2,0],[-13.8,17.1,0]],.117);
       tube(dark,[[-14.4,14.3,-2.42],[-14.4,14.3,2.42]],.065);

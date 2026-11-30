@@ -28,16 +28,16 @@ export function buildHarbourShips(scene,shadowGenerator){
     material.metallic=metallic;
     return material;
   };
-  const slate=paintShipSteel(scene,'harbourCoasterSlate','#537d96',{
+  const brick=paintShipSteel(scene,'harbourCoasterBrick','#a84531',{
     panels:[4.9,1.65],repair:[3.2,.91,3.15],patchSize:[4.1,1.22],tile:3,wear:.96,
   });
-  const green=paintShipSteel(scene,'harbourTugBottleGreen','#437d5d',{
+  const green=paintShipSteel(scene,'harbourTugBottleGreen','#25855b',{
     panels:[3.3,1.52],repair:[-4.8,.82,1.6],patchSize:[2.7,1.05],tile:1,wear:1.04,
   });
-  const oxide=paintShipSteel(scene,'harbourIronOxide','#bb5637',{
+  const oxide=paintShipSteel(scene,'harbourIronOxide','#cf663c',{
     panels:[3.8,1.15],repair:[5.7,-1.56,2],patchSize:[2.25,.76],tile:0,wear:.82,
   });
-  const enamel=paint('IvoryEnamel','#cec2a5',.84);
+  const enamel=paint('IvoryEnamel','#efe0b3',.84);
   const edge=paint('SootedIron','#2a353c',.89,.12);
   const metal=paint('GalvanizedSteel','#77878a',.78,.25);
   const glass=paint('PilotHouseGlazing','#31505c',.34,.17);
@@ -58,11 +58,11 @@ export function buildHarbourShips(scene,shadowGenerator){
   return Object.entries(FORMS).map(([name,form])=>{
     const tug=name==='tug';
     const root=new B.TransformNode(name,scene);
-    const body=tug?green:slate;
+    const body=tug?green:brick;
     const stations=form.map(([x,beam,top,keel])=>({
       x,halfBeamTop:beam,halfBeamMid:beam*.84,halfBeamKeel:beam*.28,yTop:top,yMid:-.36,yKeel:keel
     }));
-    createLoftedHull(scene,name+'Hull',stations,{hull:body,crimson:oxide,white:enamel,deckSteel:deck},root,shadowGenerator,{
+    createLoftedHull(scene,name+'Hull',stations,{hull:body,crimson:tug?oxide:edge,white:enamel,deckSteel:deck},root,shadowGenerator,{
       decorate:false,solid:true,bowRake:tug?1.2:2.1,platedDeck:true,deckHatch:tug?null:COASTER_HATCH
     });
 
@@ -156,11 +156,11 @@ export function buildHarbourShips(scene,shadowGenerator){
       for(let n=0;n<4;n++)box(metal,bridgeX+2.22+n*.26,bridgeDeck+.95-n*.23,wingZ,.26,.12,.47);
     }
     const funnelX=tug?.92:18.05,footY=tug?2.65:4.03,r=tug?.64:.82,h=tug?4.7:3.65;
-    const funnel=shell(body,funnelX,footY,0,[[.96*r,0],[1.06*r,.17],[r,.8],[.84*r,h*.78]]);
+    const funnel=shell(tug?copper:body,funnelX,footY,0,[[.96*r,0],[1.06*r,.17],[r,.8],[.84*r,h*.78]]);
     funnel.rotation.z=-.07;
     const cap=shell(edge,funnelX,footY,0,[[.84*r,h*.78],[.80*r,h],[.88*r,h+.09],[.74*r,h+.13],[.66*r,h-.32],[.62*r,h-.76]]);
     cap.rotation.z=-.07;
-    const band=shell(copper,funnelX,footY,0,[[.917*r,h*.50],[.884*r,h*.63]]);
+    const band=shell(tug?body:copper,funnelX,footY,0,[[.917*r,h*.50],[.884*r,h*.63]]);
     band.rotation.z=-.07;
     tube(copper,[[funnelX-.47,footY,.32],[funnelX-.88,footY+.92,.50],[funnelX-.78,footY+h*.82,.50]],.068);
 
@@ -243,11 +243,11 @@ export function buildHarbourShips(scene,shadowGenerator){
 /** Steel harbour launch carried at the east mill's loading stage. */
 export function buildGrainTender(scene,materials){
   const B=BABYLON,root=new B.TransformNode('eastGrainTender',scene);
-  const hull=paintShipSteel(scene,'grainTenderOchre','#826159',{
+  const hull=paintShipSteel(scene,'grainTenderOchre','#ce8e38',{
     panels:[2.6,.81],repair:[-3.05,.63,.85],patchSize:[1.5,.68],tile:3,wear:.97,
   });
   const deck=scene.getMaterialByName('cfCruiserDeckSteelMat');
-  const oxide=paintShipSteel(scene,'grainTenderOxide','#ac543e',{
+  const keel=paintShipSteel(scene,'grainTenderKeel','#315c72',{
     panels:[2.4,.76],repair:[2.4,-.58,1],patchSize:[1.25,.4],tile:0,wear:.78,
   });
   const stations=[
@@ -255,7 +255,7 @@ export function buildGrainTender(scene,materials){
     [-3.7,1.78,1.16,-1.43],[-.2,1.88,1.06,-1.43],[3.5,1.82,1.06,-1.24],
     [5.8,1.56,1.11,-.96],[7.05,.87,1.17,-.66],[7.36,.22,1.17,-.60]
   ].map(([x,w,top,keel])=>({x,halfBeamTop:w,halfBeamMid:.86*w,halfBeamKeel:.24*w,yTop:top,yMid:.04,yKeel:keel}));
-  createLoftedHull(scene,'tenderHull',stations,{hull,crimson:oxide,white:materials.get('ivory'),deckSteel:deck},root,null,{decorate:false,solid:true,bowRake:1.2,platedDeck:true});
+  createLoftedHull(scene,'tenderHull',stations,{hull,crimson:keel,white:materials.get('ivory'),deckSteel:deck},root,null,{decorate:false,solid:true,bowRake:1.2,platedDeck:true});
   const groups=new Map();
   const place=(mesh,finish,x,y,z)=>{
     mesh.position.set(x,y,z);

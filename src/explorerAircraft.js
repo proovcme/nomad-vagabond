@@ -135,10 +135,10 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           trimTone = vec3(0.88, 0.65, 0.29);
           cowlingTone = vec3(0.22, 0.28, 0.30);
         } else {
-          // BOMBER ('bomber' — Expedition khaki-bronze, deep naval slate band, soot-bronze nacelles)
-          bodyTone = vec3(0.37, 0.52, 0.66);
-          trimTone = vec3(0.76, 0.72, 0.57);
-          cowlingTone = vec3(0.24, 0.26, 0.27);
+          // Oxide-red enamel, buff identification bands and dark engine cowls.
+          bodyTone = vec3(0.65, 0.27, 0.24);
+          trimTone = vec3(0.91, 0.73, 0.44);
+          cowlingTone = vec3(0.28, 0.24, 0.24);
         }
 
         vec3 targetLinear;

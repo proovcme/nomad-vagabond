@@ -30,6 +30,8 @@ export class AirLine {
     }
     paint('apron','#565c59');
     paint('duralumin','#a8b1a9',.32);
+    paint('expressBlue','#235b8b');
+    paint('expressGold','#d8a148');
     paint('cowling','#514e47',.33);
     paint('tyre','#272f33');
     paint('windowFrame','#a29470',.17);
@@ -144,7 +146,7 @@ export class AirLine {
       skin(rows,sheet,0,0,0,express?null:(row,col)=>row===7&&col>6&&col<=15);
       foil(express?25:15.8,express?5.0:3.0,express?1.6:1.13,express?'duralumin':'ivory',0,-.83,-1.76);
       foil(express?9.0:6.05,express?2.95:2.19,1.2,express?'duralumin':'red',0,.15,express?7.48:5.24);
-      const fin=foil(express?5.82:4.32,express?3.65:2.77,.83,express?'blue':'red',0,express?1.85:1.28,express?7.7:5.56);
+      const fin=foil(express?5.82:4.32,express?3.65:2.77,.83,express?'expressBlue':'red',0,express?1.85:1.28,express?7.7:5.56);
       fin.rotation.z=Math.PI/2;fin.scaling.x=.84;
       for(const side of [-1,1]){
         const sideAngle=a=>side>0?a:Math.PI-a;
@@ -156,7 +158,10 @@ export class AirLine {
           paintPanel(stations,sideAngle(.17),sideAngle(.56),z,z+(express?.74:.62),'windowFrame',.027);
           paintPanel(stations,sideAngle(.223),sideAngle(.505),z+.073,z+(express?.66:.54),'glass',.051);
         }
-        if(express)paintPanel(stations,sideAngle(-.24),sideAngle(-.08),-8.0,8.3,'blue',.031);
+        if(express){
+          paintPanel(stations,sideAngle(-.43),sideAngle(-.07),-8.0,8.3,'expressBlue',.031);
+          paintPanel(stations,sideAngle(-.07),sideAngle(-.018),-8.0,8.3,'expressGold',.031);
+        }
         const lat=side*(express?3.36:1.99),gearY=express?-1.67:-1.43;
         beam([lat*.74,-.73,-2.4],[lat,gearY,-1.56],express?.17:.106,'alloy');
         beam([lat*.79,-.73,-.82],[lat,gearY,-1.56],.11,'cowling');
@@ -170,7 +175,7 @@ export class AirLine {
       const hubs=[];
       for(const [x,y,z,r] of express?[[-4.6,-.64,-3.45,1.09],[4.6,-.64,-3.45,1.09],[0,-.22,-10.22,1.00]]:[[0,-.30,-6.57,.79]]){
         const sections=[[-.71,.12*r,.12*r],[-.64,.70*r,.70*r],[-.43,.95*r,.95*r],[.01,1*r,1*r],[.48,.92*r,.92*r],[1.55,.28*r,.31*r],[1.90,.05,.05]];
-        hull(sections,express?'duralumin':'red',x,y,z);
+        hull(sections,express?'expressBlue':'red',x,y,z);
         hull([[-.738,.10*r,.10*r],[-.724,.72*r,.72*r],[-.58,.78*r,.78*r],[-.53,.73*r,.73*r]],'cowling',x,y,z);
         for(let a=0;a<9;a++){
           const angle=a*Math.PI*2/9;
@@ -190,7 +195,7 @@ export class AirLine {
         airscrew.parent=hub;airscrew.material=materials.get(express?'cowling':'alloy');hubs.push(hub);
       }
       if(!express)box('cowling',.355,-.115,2.525,.035,.69,1.02);
-      finish(root,['feeder','duralumin','red']);
+      finish(root,['feeder','duralumin','expressBlue','red']);
       let baggageDoor=null;
       if(!express){
         baggageDoor=new B.TransformNode('passengerFeederBaggageDoor',scene);

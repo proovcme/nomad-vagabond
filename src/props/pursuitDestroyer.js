@@ -7,13 +7,17 @@ import { paintShipSteel } from './serviceFinish.js';
 export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   const B=BABYLON;
   const root=new B.TransformNode(name,scene);
-  const hull=paintShipSteel(scene,'escortBlueGrey','#526e83',{
+  const fleetEscort=name.startsWith('fleetDestroyer');
+  const hull=paintShipSteel(scene,fleetEscort?'escortPetrolBlue':'pursuitSlateBlue',fleetEscort?'#246981':'#3f637c',{
     panels:[8.6,2.5],repair:[-39,3.4,2.7],patchSize:[5.1,1.65],tile:3,
   });
-  const keel=paintShipSteel(scene,'escortIronOxide','#ac482e',{
+  const keel=paintShipSteel(scene,'escortIronOxide','#cd5638',{
     panels:[9.3,2.3],repair:[17,-1.1,4],patchSize:[3.8,1.34],tile:0,wear:.56,
   });
-  const mat=name=>name==='Hull'?hull:scene.getMaterialByName('cfCruiser'+name+'Mat');
+  const deckhouse=paintShipSteel(scene,fleetEscort?'escortSeafoam':'pursuitSteelBlue',fleetEscort?'#88b7ad':'#7198b1',{
+    panels:[5.5,2.3],repair:[-25,9,3],patchSize:[2.3,1.5],tile:3,wear:.52,
+  });
+  const mat=name=>name==='Hull'?hull:name==='Deckhouse'?deckhouse:scene.getMaterialByName('cfCruiser'+name+'Mat');
   const mats={hull,crimson:keel,white:mat('White'),deckSteel:mat('DeckSteel')};
   const stations=[
     [-62,.25,8,-1],[-57,1.9,7.0,-3.7],[-48,3.95,6.2,-5.1],[-36,5.2,6,-5.8],
@@ -61,10 +65,10 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     data.applyToMesh(mesh);mesh.convertToFlatShadedMesh();add(finish,mesh,0,0,0);
   }
   house('Hull',-35,-13,4.45,5.75,8.65,2.5);
-  house('Hull',-26,-13.5,4.15,8.6,11.65,2.25,.95);
+  house('Deckhouse',-26,-13.5,4.15,8.6,11.65,2.25,.95);
   house('DeckSteel',-25.6,-14.1,5.05,11.6,12.12,2.6);
   house('DarkSteel',-24.5,-15.25,3.8,12.1,13.65,1.9);
-  house('Hull',-24.8,-15,4.05,13.62,14.3,2.1);
+  house('Deckhouse',-24.8,-15,4.05,13.62,14.3,2.1);
   drum('HullDark',-17.6,15,0,1.15,1,1.5);
   spar('Hull',[-17.6,15.9,-2.3],[-17.6,15.9,2.3],.55);
   house('Hull',22,39,3.85,3.4,6.6,1.5);
@@ -124,7 +128,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     const base=5.35,shift=y=>x+(y-base)*.12;
     drum('HullDark',x,4.4,0,rx+1,rz+.85,2.2,.93);
     const stack=(f,y,wide,height)=>drum(f,shift(y),y,0,rx*wide,rz*wide,height,1,20,-.119);
-    stack('Hull',(base+top)/2,1,top-base);
+    stack('Deckhouse',(base+top)/2,1,top-base);
     stack('DarkSteel',top-.65,1.02,1.42);
     stack('HullDark',top+.11,1.05,.2);
     stack('DarkSteel',top+.24,.86,.12);

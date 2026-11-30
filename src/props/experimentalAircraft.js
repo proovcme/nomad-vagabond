@@ -16,6 +16,9 @@ function airframe(scene,name,palette){
       if (key==='blueEnamel') applyServiceFinish(mat,{
         kind:'plane',panels:[1.26,.93],repair:[.44,-.04,.32],patchSize:[.76,.48],tile:0,wear:.88,
       });
+      if(key==='oceanIvory'||key==='oceanBlue')applyServiceFinish(mat,{
+        kind:'plane',panels:[2.8,1.6],repair:[2.8,-.58,1.95],patchSize:[3.9,1.55],tile:0,wear:.58,
+      });
       if (key==='yellowFabric') applyServiceFinish(mat,{
         kind:'cloth',panels:[1.51,1.3],repair:[.38,-.18,1.48],patchSize:[.58,.47],tile:2,wear:.41,
       });
@@ -155,7 +158,9 @@ function buildAutogiro(scene){
 }
 
 function buildFlyingBoat(scene){
-  const model=airframe(scene,'doxOceanLiner',palette);
+  const model=airframe(scene,'doxOceanLiner',{
+    ...palette,oceanIvory:'#ead7aa',oceanBlue:'#285f8c',oceanRed:'#bd4730',
+  });
   const {root,body,wing,rod,box,round,shell,finish}=model,B=BABYLON;
   const sections=[[-19.4,.08,-.56,-.64],[-18.9,1.03,-.15,-1.36],[-16.15,2.06,1.24,-2.41],[-12.58,2.72,1.64,-2.92],
     [-8.61,2.93,1.84,-3.13],[-1.8,2.97,1.92,-3.03],[1.4,2.89,1.84,-2.94],[2.3,2.82,1.82,-2.07],
@@ -165,11 +170,11 @@ function buildFlyingBoat(scene){
     [.60*width,keel+.27,z],[0,keel,z],[-.60*width,keel+.27,z],[-width*.98,keel+.81,z],[-width,roof-1.08,z],
     [-.90*width,roof-.49,z],[-.67*width,roof-.12,z]
   ]);
-  shell('bareDuralumin',cabin);
-  body('bareDuralumin',[[-3.9,.24,.13],[-3.45,1.65,.46],[-2.36,2.13,.63],[.42,2.09,.59],[2.80,.97,.28],[3.48,.075,.063]],0,1.68,-11.71,.70);
+  shell('oceanIvory',cabin);
+  body('oceanIvory',[[-3.9,.24,.13],[-3.45,1.65,.46],[-2.36,2.13,.63],[.42,2.09,.59],[2.80,.97,.28],[3.48,.075,.063]],0,1.68,-11.71,.70);
   for(const side of [-1,1]){
     const stripe=sections.slice(2,-2).map(([z,w,roof])=>[side*(w*.998+.017),roof-1.20,z]);
-    for(let i=1;i<stripe.length;i++)rod('blueEnamel',stripe[i-1],stripe[i],.060);
+    for(let i=1;i<stripe.length;i++)rod('oceanRed',stripe[i-1],stripe[i],.075);
     for(let j=0;j<12;j++){
       const z=-10.4+j*1.48,x=side*(z>2.2?Math.max(2.18,2.89-(z-2.2)*.077):2.94);
       box('gaugeGlass',x,.78,z,.102,.51,.78);
@@ -178,27 +183,27 @@ function buildFlyingBoat(scene){
       const window=box('gaugeGlass',side*(z<-13?1.48:1.83),2.09,z,.08,.37,.84);
       window.rotation.y=side*.24;
     }
-    body('bareDuralumin',[[-7.6,.06,.067],[-5.42,.98,.67],[-2.16,1.56,.90],[2.39,1.51,.88],[5.73,.92,.56],[7.25,.04,.08]],side*4.18,-1.82,-.72,.72);
+    body('oceanBlue',[[-7.6,.06,.067],[-5.42,.98,.67],[-2.16,1.56,.90],[2.39,1.51,.88],[5.73,.92,.56],[7.25,.04,.08]],side*4.18,-1.82,-.72,.72);
     rod('bareDuralumin',[side*4.22,-.99,-2.22],[side*9.2,1.52,-2.98],.16);
     rod('bareDuralumin',[side*4.71,-1.40,2.26],[side*11.35,1.66,1.42],.133);
   }
-  wing('bareDuralumin',48,9.8,2.65,0,2.25,-2.76);
-  wing('bareDuralumin',15.1,4.75,2.07,0,2.54,13.95);
-  wing('oxide',11.6,5.65,1.78,0,3.82,14.76).rotation.z=Math.PI/2;
+  wing('oceanBlue',48,9.8,2.65,0,2.25,-2.76);
+  wing('oceanIvory',15.1,4.75,2.07,0,2.54,13.95);
+  wing('oceanRed',11.6,5.65,1.78,0,3.82,14.76).rotation.z=Math.PI/2;
   for(const x of [-13.7,-8.7,-3.76,3.76,8.7,13.7]){
     const y=6.04+Math.abs(x)*.024,z=-2.83+Math.abs(x)*.069;
-    body('bareDuralumin',[[-3.02,.11,.16],[-2.75,.73,.76],[-1.88,.84,.81],[0,.78,.59],[1.8,.84,.81],[2.74,.71,.71],[3.02,.10,.13]],x,y,z,.66);
+    body('oceanIvory',[[-3.02,.11,.16],[-2.75,.73,.76],[-1.88,.84,.81],[0,.78,.59],[1.8,.84,.81],[2.74,.71,.71],[3.02,.10,.13]],x,y,z,.66);
     for(const s of [-1,1]){
       round('rubber',x,y,z+s*2.86,1.07,.17,'z');
       rod('bareDuralumin',[x+s*.49,y-.57,z-1.54],[x+s*.83,3.31,z-2.04],.13);
       rod('bareDuralumin',[x+s*.49,y-.58,z+1.52],[x+s*.68,3.30,z+1.99],.120);
-      rod('oxide',[x+s*.77,y+.14,z-1.07],[x+s*.82,y+.17,z+1.50],.10);
+      rod('oceanRed',[x+s*.77,y+.14,z-1.07],[x+s*.82,y+.17,z+1.50],.10);
     }
   }
   // Low rail and flag at the bow of the upper passenger deck.
   rod('warmTrim',[0,2.58,-9.1],[0,4.76,-9.02],.048);
   const flag=box('oxide',-.31,4.46,-9.05,.64,.31,.040);flag.rotation.y=.28;
-  finish(root,['bareDuralumin','blueEnamel','oxide']);
+  finish(root,['bareDuralumin','oceanIvory','oceanBlue','oceanRed','oxide']);
   const locations=[-13.7,-8.7,-3.76,3.76,8.7,13.7].flatMap(x=>[-1,1].map(side=>[x,6.04+Math.abs(x)*.024,-2.83+Math.abs(x)*.069+side*3.28]));
   return {root,props:airScrew(model,'doxTandemPropeller',locations,1.61)};
 }

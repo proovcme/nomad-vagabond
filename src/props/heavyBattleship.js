@@ -13,7 +13,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
   const B = BABYLON;
   const root = new B.TransformNode('colossusBattleship', scene);
   const mat = name => scene.getMaterialByName('cfCruiser' + name + 'Mat');
-  const armor=paintShipSteel(scene,'colossusArmor','#4b657b',{
+  const armor=paintShipSteel(scene,'colossusArmor','#2b4e79',{
     panels:[14.2,4.8],repair:[-63,1.9,9.6],patchSize:[9.2,3.4],tile:3,wear:.76,
   });
   const armorTexture=scene.getTextureByName('colossusArmorSurface')??new B.Texture('./assets/textures/nomad/colossus-armor.webp',scene);
@@ -28,13 +28,13 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     material.albedoTexture=armorTexture;
     return material;
   }
-  const timber=paint('colossusWeatheredTimber','#b6b1a4',.91,.04);
+  const timber=paint('colossusWeatheredTimber','#cfb992',.91,.04);
   timber.albedoTexture=fleetDeckMaterial(scene).albedoTexture;
-  const keel=paintShipSteel(scene,'colossusOxide','#a64831',{
+  const keel=paintShipSteel(scene,'colossusOxide','#c55235',{
     panels:[13.2,4.0],repair:[24,-8.8,8],patchSize:[7,3.05],tile:0,wear:.7,
   });
-  const shoulder=paint('colossusRolledArmor','#627986',.87,.21);
-  const castArmor=paint('colossusCastArmor','#75848c',.83,.26);
+  const shoulder=paint('colossusRolledArmor','#416c8f',.87,.21);
+  const castArmor=paint('colossusCastArmor','#7498af',.83,.26);
   const shadowSteel=paint('colossusShadowSteel','#414e58',.87,.23);
   let fittings=scene.getMaterialByName('colossusSteelTrim');
   if(!fittings){
