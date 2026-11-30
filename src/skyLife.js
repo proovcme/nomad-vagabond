@@ -250,14 +250,18 @@ export class SkyLife {
       ctx.fillStyle='#fff';ctx.fillRect(0,0,1024,512);
       ctx.fillStyle='#354349';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='bold 25px Arial';
-      // The same longitudinal UV reads in opposite directions on the two sides.
-      ctx.fillText('АЛЬБАТРОС',408,297);
-      ctx.fillText('05',650,297);
+      // A wrapped UV reverses the local up direction on the opposite side.
       ctx.save();
-      ctx.translate(1024,0);
+      ctx.translate(408,297);
+      ctx.scale(1,-1);
+      ctx.fillText('АЛЬБАТРОС',0,0);
+      ctx.fillText('05',242,0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(408,471);
       ctx.scale(-1,1);
-      ctx.fillText('АЛЬБАТРОС',616,471);
-      ctx.fillText('05',374,471);
+      ctx.fillText('АЛЬБАТРОС',0,0);
+      ctx.fillText('05',-242,0);
       ctx.restore();
       lettering.update();
       creamMat.albedoTexture=lettering;

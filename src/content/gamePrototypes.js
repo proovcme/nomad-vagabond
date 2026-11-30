@@ -132,12 +132,12 @@ const sources = {
 };
 
 const objects = [
-  {title:'Выставка техники архипелага',prototype:'exhibition',article:'В верхней части плаката — «Бродяга» и «Оса». Ниже собраны игровые модели авиации, флота, железнодорожной техники и оборонительных установок. У «Чайки», миноносца «Стриж» и двух эсминцев свои карточки. На плакате также есть летающая лодка «Океан» и рельсовый цеппелин с толкающим винтом.',files:['src/props/illustrativeLighting.js'],modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}]},
+  {title:'Выставка техники архипелага',prototype:'exhibition',article:'В верхней части плаката — «Бродяга» и «Оса». Ниже собраны авиация, наземная техника, флот, поезда и оборудование ПВО. Дуврский аэродром и аэродром Булони показаны с терминалами и полосами, а Уайт и Дьеп — с травяными лётными полями. У «Чайки», миноносца «Стриж» и двух эсминцев свои карточки.',files:['src/props/illustrativeLighting.js'],modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}]},
   {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Деревянная полётная палуба лежит на бортах встроенного ангара. На правом борту стоят островная надстройка и бипланы, по оси палубы находятся два авиаподъёмника. Четыре спаренные зенитки стоят на выносных площадках ниже кромки палубы. В охранении «Чайки» два эсминца и миноносец. На палубе работают сигнальщики, бипланы по очереди выходят на воздушный дозор. На карте отмечена запретная зона ордера.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
   {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом и одной трубой. За трубой два двухместных торпедных аппарата с видимыми торпедами. На баке и корме стоят лёгкие зенитки. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js','src/props/navalFittings.js'],view:'arch_torpedo_boat'},
   {title:'Дирижабль снабжения «Альбатрос»',prototype:'ZR-3 Los Angeles · жёсткий дирижабль',article:'Крейсер может пополнить запасы у летучего транспорта. Ремкомплекты прибывают с Западного порта и учитываются в портовой ведомости.',files:['src/skyLife.js']},
   {title:'Местный пассажирский поезд',prototype:'Duchess of Hamilton · обтекаемый паровоз',article:'Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Меловая ветка соединяет Бичи-Хед и Дандженесс. Четыре грузовые линии соединяют мыс Ла-Аг, Барфлёр, Этрету, Дьеп и порт Булони. У платформ поезда останавливаются. Между островами стальные фермы опираются на подъёмные винты.',view:'arch_channel_rail',files:['src/props/railwayTraffic.js','src/props/channelRailway.js']},
-  {title:'Почтовые причалы Ла-Манша',prototype:'coaster',article:'Малые катера заходят на семь береговых островов за почтой и мелкими грузами. От причалов дороги ведут к домам, а на Уайте и в Дьепе можно сесть и заправиться на местном лётном поле.',view:'arch_island_post',files:['src/props/islandStations.js']},
+  {title:'Почтовые причалы Ла-Манша',prototype:'coaster',article:'Малые катера заходят на семь береговых островов за почтой и мелкими грузами. От причалов дороги ведут к домам, а на Уайте и в Дьепе можно сесть и заправиться на местном лётном поле.',view:'arch_island_post',files:['src/props/islandStations.js'],modelViews:[{file:'plates/wight-airstrip.webp',caption:'Травяная полоса Уайта у маяка и почтового причала.'},{file:'plates/dieppe-airstrip.webp',caption:'Полоса Дьепа рядом с железной дорогой.'}]},
   {title:'Зерновая набережная',prototype:'dockSilo',article:'Порт Булони принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay'},
   {title:'Берега Ла-Манша',prototype:'dover',article:'Два берега собраны из парящих участков реальной береговой линии. У Дандженесса низкий галечный мыс, у Этрета и Бичи-Хеда высокие меловые обрывы, на мысе Ла-Аг гранит и вереск.',sourceOverride:{source:'Natural Earth · береговые линии',url:'https://www.naturalearthdata.com/downloads/10m-physical-vectors/'},files:['src/content/channelCoasts.js','src/content/channelGeography.js','scripts/bake_channel_art.py','assets/textures/nomad/channel-chalk.webp','assets/textures/nomad/channel-ground.webp'],view:'arch_channel'},
   {title:'Остовы кораблей',prototype:'dover',article:'Ржавый набор и надломленные края обшивки читаются в разрезе корпуса. Два остова сели на скалы, три секции дрейфуют в проливе.',sourceOverride:{source:'National Trust · остов SS Falcon у Дувра',url:'https://www.nationaltrust.org.uk/visit/kent/the-white-cliffs-of-dover/things-to-see-and-do-at-the-white-cliffs-of-dover'},files:['src/props/channelWrecks.js'],view:'arch_wrecks'},
@@ -324,7 +324,7 @@ const objects = [
   {
     "title": "Аэровокзал и диспетчерская",
     "prototype": "croydon",
-    "article": "Пассажирский зал, часы и приподнятый пост выходят к полосе. Частый переплёт окон даёт зданию человеческий масштаб.",
+    "article": "Дувр и Булонь связывает пассажирская линия «Ласточки». На обоих аэродромах пассажирский зал, часы и диспетчерская обращены к полосе. У Булони к перрону примыкают зерновые силосы и грузовой причал с краном.",
     "files": [
       "assets/buildings/control_tower.glb",
       "src/props/airfields.js",
@@ -333,7 +333,11 @@ const objects = [
       "assets/textures/nomad/aviation-runway-graphite-v1.jpg",
       "assets/textures/nomad/airfield-painted-runway.webp"
     ],
-    "view": "arch_airport"
+    "view": "arch_airfield",
+    "modelViews": [
+      {"file":"plates/dover-airfield.webp","caption":"Дуврский аэродром. Полоса, терминал и диспетчерская."},
+      {"file":"plates/boulogne-airfield.webp","caption":"Аэродром Булони. За перроном видны силосы и грузовой кран."}
+    ]
   },
   {
     "title": "Экипаж ангара и аэродрома",
@@ -354,7 +358,11 @@ const objects = [
     "prototype": "Ford Model AA · рабочий грузовик",
     "article": "Открытый тягач забирает тележку с багажом. Заправщик возит горючее в отдельной цистерне со стальными лентами и наружным рукавом.",
     "files": ["src/props/groundVehicles.js"],
-    "modelViews": [{"file":"plates/airfield-service.webp","caption":"Тягач с водителем на перроне."}]
+    "modelViews": [
+      {"file":"plates/ramp-tug.webp","caption":"Аэродромный тягач с багажной тележкой."},
+      {"file":"plates/fuel-truck.webp","caption":"Грузовик-заправщик с топливной цистерной."},
+      {"file":"plates/airfield-service.webp","caption":"Тягач с водителем на перроне."}
+    ]
   },
   {
     "title": "Трактор у мельницы",
