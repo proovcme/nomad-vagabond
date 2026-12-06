@@ -165,6 +165,16 @@ function registerSkyShaders() {
           * (1.-smoothstep(.66,.86,artValue));
         skyArt=mix(skyArt,skyArt*vec3(.71,.83,.95),cloudShade*(1.-nightMask));
         skyArt=mix(skyArt,vec3(.955,.90,.80),cloudPaper*(.06+.07*sunDot)*(1.-nightMask));
+        #ifdef PRINT_SHAPES
+        // Dark teal openings, a slaty shadow plate and a warm paper plate
+        // preserve the silhouette of the painted cloud banks.
+        float paperLight = smoothstep(.60,.71,artValue);
+        float sunPaper = smoothstep(.76,.87,artValue);
+        vec3 inkCloud = mix(vec3(.44,.55,.62),vec3(.72,.72,.68),paperLight);
+        inkCloud = mix(inkCloud,vec3(.96,.87,.71),sunPaper);
+        vec3 inkSky=mix(vec3(.068,.27,.39),vec3(.32,.54,.65),smoothstep(.35,.68,artValue));
+        skyArt=mix(skyArt,mix(inkCloud,inkSky,blueInk),.76*(1.-nightMask));
+        #endif
         float artWeight=smoothstep(-.41,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -2410,7 +2420,7 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady'], samplers:['uSkyArtwork'], defines:['#define IMAGEPROCESSINGPOSTPROCESS'] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady'], samplers:['uSkyArtwork'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);

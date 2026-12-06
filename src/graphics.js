@@ -56,6 +56,20 @@ function createPosterFinish(scene, camera, finish) {
     uniform float strength;
     uniform float grainAmount;
     uniform float grainPitch;
+    uniform float printShapes;
+    uniform vec2 printTexel;
+
+    const vec3 luma = vec3(.229, .674, .097);
+
+    vec3 samePigment(vec2 offset, vec3 centre) {
+      vec3 sampleInk = texture2D(textureSampler, vUV + offset * printTexel).rgb;
+      float likeness = 1.0 - smoothstep(.032, .135, length(sampleInk - centre));
+      return mix(centre, sampleInk, likeness);
+    }
+
+    float inkStep(float value, float edge, float softness) {
+      return smoothstep(edge - softness, edge + softness, value);
+    }
 
     float inkGrain(vec2 p) {
       vec3 hash = fract(vec3(p.xyx) * .1031);
@@ -76,7 +90,12 @@ function createPosterFinish(scene, camera, finish) {
     void main() {
       vec4 source = texture2D(textureSampler, vUV);
       vec3 rgb = clamp(source.rgb, 0.0, 1.0);
-      float value = dot(rgb, vec3(.229, .674, .097));
+      if (printShapes > 1.0) {
+        vec3 nearby = samePigment(vec2(-2.2, -.8), rgb) + samePigment(vec2(2.2, .8), rgb);
+        nearby += samePigment(vec2(-.8, 2.2), rgb) + samePigment(vec2(.8, -2.2), rgb);
+        rgb = mix(rgb, nearby * .25, .66);
+      }
+      float value = dot(rgb, luma);
       float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
       float blue = smoothstep(.05, .27, rgb.b-rgb.r) * smoothstep(.03,.18,rgb.g-rgb.r);
       float foliage = smoothstep(.025,.20,rgb.g-max(rgb.r*.87,rgb.b));
@@ -100,6 +119,24 @@ function createPosterFinish(scene, camera, finish) {
       float pigmentTone = smoothstep(.12,.32,value)*(1.0-smoothstep(.65,.91,value));
       float coverage = 1.04 + .32*smoothstep(.075,.32,chroma)*smoothstep(.08,.33,value);
       coverage += pigmentTone * (.34*smoothstep(.033,.19,chroma) + .16*foliage);
+      if (printShapes > 0.0) {
+        // Put long runs of similar colour on the same ink plate. Wider
+        // transitions at a silhouette retain motion stability and detail.
+        float feather = .044 + min(.044, fwidth(value) * .65);
+        float plate = .075 + .137*inkStep(value, .12, feather)
+                           + .177*inkStep(value, .29, feather)
+                           + .175*inkStep(value, .48, feather)
+                           + .177*inkStep(value, .67, feather)
+                           + .151*inkStep(value, .84, feather);
+        float daylight = smoothstep(.075,.24,value);
+        printValue = mix(printValue, plate, .77 * daylight);
+        float paperTint = smoothstep(.51,.89,value) * (1.-smoothstep(.12,.31,chroma));
+        ink += vec3(.064,.002,-.071)*paperTint;
+        float redEnamel = smoothstep(.22,.62,rgb.r - max(rgb.g,rgb.b));
+        printValue -= .018*redEnamel*daylight;
+        ink = mix(ink, rgb - vec3(value), redEnamel*.64);
+        coverage *= mix(.74, .88, smoothstep(.19,.62,chroma));
+      }
       float inkLight = max(.001,max(max(ink.r,ink.g),ink.b));
       float inkDark = max(.001,-min(min(ink.r,ink.g),ink.b));
       coverage = min(coverage,min((1.0-printValue)/inkLight,printValue/inkDark));
@@ -120,13 +157,16 @@ function createPosterFinish(scene, camera, finish) {
     }
   `;
   const pass = new BABYLON.PostProcess(
-    'nomadPosterFinish', 'nomadPoster', ['strength', 'grainAmount', 'grainPitch'], null,
+    'nomadPosterFinish', 'nomadPoster', ['strength', 'grainAmount', 'grainPitch', 'printShapes', 'printTexel'], null,
     1, camera, BABYLON.Texture.BILINEAR_SAMPLINGMODE, scene.getEngine()
   );
   pass.onApply = (effect) => {
     effect.setFloat('strength', finish.posterStrength);
-    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .051);
+    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : finish.printShapes ? .032 : .051);
     effect.setFloat('grainPitch', finish.quality === 'ultra' ? 1.45 : 1);
+    effect.setFloat('printShapes', finish.printShapes ? (finish.quality === 'low' ? 1 : 2) : 0);
+    const size = pass.texelSize;
+    effect.setFloat2('printTexel', size.x, size.y);
   };
   return pass;
 }
@@ -235,6 +275,7 @@ export class GraphicsManager {
     this.posterFinish = null;
     this.posterEnabled = true;
     this.posterPaper = true;
+    this.printShapes = Boolean(scene.metadata?.printShapes);
     this.posterStrength = .86;
     this.targetExposure = 1.22;
     this.currentExposure = 1.22;
