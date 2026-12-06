@@ -26,6 +26,24 @@ function registerCloudShaders(B){
         mix(mix(hash(i+vec3(0.,0.,1.)),hash(i+vec3(1.,0.,1.)),f.x),mix(hash(i+vec3(0.,1.,1.)),hash(i+1.),f.x),f.y),f.z);
     }
     float lobe(vec3 p,vec3 c,vec3 scale){return 1.-length((p-c)/scale);}
+    #ifdef PAINTED_CUMULUS
+    float joinCloud(float a,float b){
+      float shoulder=max(.13-abs(a-b),0.)/.13;
+      return max(a,b)+shoulder*shoulder*.0325;
+    }
+    float silhouette(vec3 p){
+      float rise=sin(uPhase*.41)*.12;
+      float lean=cos(uPhase*.67)*.1;
+      float s=lobe(p,vec3(.01,-.30,0.),vec3(.85,.38,.72));
+      s=joinCloud(s,lobe(p,vec3(-.44,.05,.06),vec3(.43,.48,.48)));
+      s=joinCloud(s,lobe(p,vec3(-.15+lean,.35+rise,-.07),vec3(.39,.46,.45)));
+      s=joinCloud(s,lobe(p,vec3(.24,.22-rise*.4,.04),vec3(.36,.43,.42)));
+      s=joinCloud(s,lobe(p,vec3(.54,-.05,-.10-lean),vec3(.36,.40,.48)));
+      s=joinCloud(s,lobe(p,vec3(-.08,-.09,.44),vec3(.52,.36,.38)));
+      s=joinCloud(s,lobe(p,vec3(.15,.16,-.48),vec3(.40,.41,.32)));
+      return s;
+    }
+    #else
     float silhouette(vec3 p){
       float s=lobe(p,vec3(0.,-.22,0.),vec3(.90,.54,.73));
       s=max(s,lobe(p,vec3(-.42,.07,.05),vec3(.49,.59,.63)));
@@ -35,6 +53,7 @@ function registerCloudShaders(B){
       s=max(s,lobe(p,vec3(.08,-.13,.51),vec3(.52,.37,.43)));
       return s;
     }
+    #endif
     void main(){
       vec3 start=(uEye-uCenter)/uRadii;
       vec3 travel=normalize(vPos-uEye)/uRadii;
@@ -55,13 +74,35 @@ function registerCloudShaders(B){
         vec3 p=start+travel*(a+(float(i)+.5)*stepSize);
         vec3 rolling=p*5.+vec3(uPhase,uPhase*.38,uTime*.015);
         float broad=noise3(rolling);
+        #ifdef PAINTED_CUMULUS
+        float edge=noise3(rolling*vec3(1.58,2.21,1.72)+vec3(.23,3.1,1.61));
+        #else
         float edge=noise3(rolling*2.15+vec3(.23,3.1,1.61));
+        #endif
         float shape=silhouette(p);
+        #ifdef PAINTED_CUMULUS
+        // Dense lobe centres give the bank a painted edge; fine folds stay
+        // inside that silhouette instead of dissolving it into mist.
+        float density=smoothstep(-.028,.24,shape+(broad-.49)*.33+(edge-.5)*.117);
+        density*=1.-smoothstep(.83,1.,dot(p,p));
+        float op=1.-exp(-density*stepSize*.068);
+        float sunCover=clamp(silhouette(p+sun*.31),0.,1.);
+        float lightField=.57+p.y*.47-sunCover*.72+(broad-.43)*.26+(edge-.5)*.14;
+        float halfLight=smoothstep(.21,.45,lightField);
+        float fullLight=smoothstep(.54,.77,lightField);
+        vec3 shadow=vec3(.49,.57,.67);
+        vec3 middle=vec3(.70,.73,.75);
+        vec3 cream=vec3(.98,.92,.79);
+        vec3 color=mix(mix(shadow,middle,halfLight),cream,fullLight);
+        color*=.97+.052*broad+.027*edge;
+        float lit=.55*halfLight+.45*fullLight;
+        #else
         float density=smoothstep(-.045,.35,shape+(broad-.46)*.38+(edge-.5)*.14);
         float op=1.-exp(-density*stepSize*.053);
         float sunCover=clamp(silhouette(p+sun*.26),0.,1.);
         float lit=smoothstep(.07,.95,.63+p.y*.45-sunCover*.81+(broad-.25)*.34+edge*.07);
         vec3 color=mix(vec3(.37,.47,.59),vec3(1.,.93,.80),lit);
+        #endif
         color=mix(color,vec3(.17,.24,.39)*(.77+.58*lit),uNight);
         scatter+=remaining*op*color;
         remaining*=1.-op;
@@ -77,18 +118,20 @@ export function addCloudVolume(scene,card,radius,phase){
   const B=BABYLON;
   if(!B.Effect.ShadersStore.nearCumulusVertexShader)registerCloudShaders(B);
   const radii=B.Vector3.FromArray(radius);
+  const painted=scene.metadata?.paintedIllustration===true;
   const node=B.MeshBuilder.CreateSphere(card.name+'_Volume',{diameter:2,segments:12},scene);
   node.scaling.copyFrom(radii);
   node.position.copyFrom(card.position);
   node.isPickable=false;node.checkCollisions=false;
   const material=new B.ShaderMaterial(card.name+'_VolumeInk',scene,{vertex:'nearCumulus',fragment:'nearCumulus'},{
+    defines:painted?['#define PAINTED_CUMULUS']:[],
     attributes:['position'],uniforms:['world','worldViewProjection','uEye','uCenter','uRadii','uSun','uTime','uPhase','uNight','uOpacity','uSteps','uLinear'],needAlphaBlending:true,
   });
   material.backFaceCulling=false;material.disableDepthWrite=true;
   material.setVector3('uRadii',radii);material.setFloat('uPhase',phase*7.43);
   material.onBindObservable.add(()=>material.setFloat('uLinear',Number(scene.imageProcessingConfiguration.applyByPostProcess)));
   node.material=material;node.setEnabled(false);
-  return {node,material,radii};
+  return {node,material,radii,painted};
 }
 
 export function updateNearClouds(clusters,camera,sun,timeOfDay,time,quality){
@@ -124,7 +167,8 @@ export function updateNearClouds(clusters,camera,sun,timeOfDay,time,quality){
     const inside=((camera.x-card.position.x)/radii.x)**2+((camera.y-card.position.y)/radii.y)**2+((camera.z-card.position.z)/radii.z)**2<1;
     material.depthFunction=inside?BABYLON.Constants.ALWAYS:0;
     material.setVector3('uEye',camera);material.setVector3('uCenter',card.position);material.setVector3('uSun',sun);
-    material.setFloat('uOpacity',blend*density*opacity);material.setFloat('uTime',time);
+    const bankOpacity=volume.painted&&!inside&&timeOfDay>=.18 ? .94 : density;
+    material.setFloat('uOpacity',blend*bankOpacity*opacity);material.setFloat('uTime',time);
     material.setFloat('uNight',night);material.setFloat('uSteps',steps);
   }
 }

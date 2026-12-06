@@ -299,7 +299,12 @@ function registerSkyShaders() {
         );
         vec3 litCol = mix(vec3(.94, .90, .81), vec3(0.10, 0.17, 0.32), nightMask);
         vec3 warmRim = mix(vec3(.91, .86, .75), vec3(0.28, 0.44, 0.72), nightMask);
+        #ifdef PAINTED_CUMULUS
+        float paintedLight = .54*smoothstep(.22,.46,lit) + .46*smoothstep(.59,.79,lit);
+        shadowCol=mix(shadowCol,vec3(.35,.47,.61),(1.-nightMask)*.38);
+        #else
         float paintedLight = .60*smoothstep(.19,.56,lit) + .40*smoothstep(.53,.82,lit);
+        #endif
         vec3 col = mix(shadowCol, litCol, mix(paintedLight,smoothstep(.08,.95,lit),nightMask));
         col = mix(col, warmRim, smoothstep(0.38, 0.92, lit) * 0.35 + sunGlint * 0.42);
 
@@ -331,7 +336,11 @@ function registerSkyShaders() {
             float envelope = smoothstep(0.0,.16,altitude) * (1.0-smoothstep(.59,1.0,altitude));
             float thickness = smoothstep(.42,.75,body) * envelope;
             float extinction = 1.0 - exp(-thickness * stepSize * .051);
-            vec3 silver = mix(vec3(.31,.43,.58), vec3(.94,.88,.76), clamp(altitude * 1.44 + (1.0 - thickness) * .23,0.0,1.0));
+            float layerLight=clamp(altitude * 1.44 + (1.0 - thickness) * .23,0.0,1.0);
+            #ifdef PAINTED_CUMULUS
+            layerLight=.56*smoothstep(.23,.48,layerLight)+.44*smoothstep(.58,.82,layerLight);
+            #endif
+            vec3 silver = mix(vec3(.31,.43,.58), vec3(.94,.88,.76), layerLight);
             silver = mix(silver, vec3(.12,.19,.35), nightMask);
             scattered += transmission * extinction * silver;
             transmission *= 1.0 - extinction;
@@ -345,6 +354,9 @@ function registerSkyShaders() {
         vec2 bankUV=vWorldPos.xz*.00032+vec2(uTime*.00018,uTime*.00007);
         vec3 billows=texture2D(cloudRelief,bankUV+vec2(n1,n2)*.08).rgb;
         float crest=clamp(.44+dot(billows.gb-.5,sunXZ)*1.12+(billows.r-.55)*1.15,0.,1.);
+        #ifdef PAINTED_CUMULUS
+        crest=mix(crest,.51*smoothstep(.24,.44,crest)+.49*smoothstep(.58,.76,crest),1.-nightMask);
+        #endif
         vec3 bank=mix(vec3(.37,.48,.63),vec3(.94,.88,.77),crest);
         float bankWeight=(1.-nightMask)*(.45-.35*horizonBlend);
         col=mix(col,bank,bankWeight);
@@ -2434,6 +2446,8 @@ export class SkyArchipelagoWorld {
     ];
     const cloudRelief=new BABYLON.Texture('./assets/textures/nomad/cloud-bank-relief.webp',this.scene);
     cloudRelief.gammaSpace=false;
+    const cloudDefines=['#define IMAGEPROCESSINGPOSTPROCESS'];
+    if(this.scene.metadata?.paintedIllustration)cloudDefines.push('#define PAINTED_CUMULUS');
     seaLayers.forEach((sl, idx) => {
       const plane = BABYLON.MeshBuilder.CreateGround(`archCloudSea_${idx}`, { width: 14000, height: 14000, subdivisions: 2 }, this.scene);
       plane.position.y = sl.y;
@@ -2444,7 +2458,7 @@ export class SkyArchipelagoWorld {
         this.scene,
         { vertex: 'archCloudSea', fragment: 'archCloudSea' },
         {
-          defines:['#define IMAGEPROCESSINGPOSTPROCESS'],
+          defines:cloudDefines,
         attributes: ['position', 'uv'],
           samplers:['cloudRelief'],
           uniforms: ['world','uLinearOutput', 'worldViewProjection', 'uTime', 'uScale', 'uOpacity', 'uCamPos', 'uSunDir', 'uTimeOfDay', 'uCloudVolume'],
