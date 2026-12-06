@@ -199,7 +199,8 @@ const objects = [
     "files": [
       "assets/aircraft/scrapyard_fighter.glb",
       "src/props/openCockpitFighter.js",
-      "assets/textures/nomad/fighter-painted-sheet.webp"
+      "assets/textures/nomad/fighter-painted-sheet.webp",
+      "assets/textures/nomad/oil-brush.webp"
     ]
   },
   {
@@ -246,7 +247,7 @@ const objects = [
     "title": "Крейсер, палуба и ангар",
     "view": "arch_poster",
     "prototype": "Ark Royal · ангарная и верхняя палубы",
-    "article": "Планы показывают связь ангара с полётной палубой. На старом крейсере швы расходятся вокруг разных по цвету ремонтных листов, под иллюминаторами остались потёки, одну трубу перебрали и стянули чужим кожухом. Скосы надстройки и башни имеют собственную UV-развёртку.",
+    "article": "Планы показывают связь ангара с полётной палубой. На старом крейсере швы расходятся вокруг разных по цвету ремонтных листов, под иллюминаторами остались потёки, одну трубу перебрали и стянули чужим кожухом. Скосы надстройки и башни имеют собственную UV-развёртку. В пробной фактуре обшивки крупные масляные мазки следуют вдоль борта, как на выставочном плакате.",
     "modelViews": [
       {"file":"plates/cruiser-flight.webp","caption":"«Бродяга» и самолёт сопровождения в небе."},
       {"file":"plates/cruiser-repairs.webp","caption":"Борт после полевых ремонтов. Заплаты, сварные швы и сток ржавчины."}
@@ -259,6 +260,7 @@ const objects = [
       "assets/textures/nomad/armored-deck-plates.png",
       "assets/textures/nomad/cruiser-service-wear.webp",
       "assets/textures/nomad/cruiser-painted-wear.webp",
+      "assets/textures/nomad/oil-brush.webp",
       "assets/textures/nomad/hangar-bulkhead-normal.webp",
       "assets/textures/nomad/hangar-bulkhead.webp",
       "assets/textures/nomad/service-ensign.webp",

@@ -219,7 +219,12 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   scene = new BABYLON.Scene(engine);
   const paintedIllustration = worldMode === 'sky' && urlParams.get('paint') !== '0';
   const printShapes = paintedIllustration && urlParams.get('print') === '1';
-  scene.metadata = { paintedIllustration, printShapes, brushLighting: printShapes && urlParams.get('brush') !== '0' };
+  scene.metadata = {
+    paintedIllustration,
+    printShapes,
+    brushLighting: printShapes && urlParams.get('brush') !== '0',
+    oilPaint: printShapes && urlParams.get('oil') === '1',
+  };
   scene.useRightHandedSystem = true;
   scene.blockMaterialDirtyMechanism = true;
   if (worldMode === 'sky') {
