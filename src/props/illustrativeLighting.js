@@ -3,7 +3,7 @@
 class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   constructor(material, amount, root) {
     super(material, 'IllustrativeLighting', 225, {
-      ILLUSTRATIVE_LIGHTING:false, ILLUSTRATION_BRUSH:false, ILLUSTRATION_SHIP:false,
+      ILLUSTRATIVE_LIGHTING:false, ILLUSTRATION_BRUSH:false, ILLUSTRATION_SHIP:false, ILLUSTRATION_STROKES:false,
     }, true);
     this.sun = material.getScene().getLightByName('archSunLight');
     this.amount = amount;
@@ -15,6 +15,7 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     defines.ILLUSTRATIVE_LIGHTING = !this.root || mesh?.isDescendantOf(this.root);
     defines.ILLUSTRATION_BRUSH = defines.ILLUSTRATIVE_LIGHTING && scene.metadata?.paintedIllustration === true;
     defines.ILLUSTRATION_SHIP = defines.ILLUSTRATION_BRUSH && Boolean(this.root);
+    defines.ILLUSTRATION_STROKES = defines.ILLUSTRATION_BRUSH && scene.metadata?.brushLighting === true;
   }
 
   getUniforms() {
@@ -73,6 +74,27 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
           float stroke = brushWash(p+vec2(wash*1.72,wash*.73));
           return coverage*((smoothstep(.19,.83,stroke)-.5)*.72+(wash-.5)*.36);
         }
+
+        #ifdef ILLUSTRATION_STROKES
+        // Tapered, staggered strokes have a dry edge and overlap much larger
+        // washes. Model-local coordinates keep them fixed as the camera moves.
+        float dryBrush(vec2 point) {
+          vec2 footprint = fwidth(point);
+          float coverage = 1.-smoothstep(.095,.33,max(footprint.x,footprint.y));
+          // Keep strokes in irregular groups with bare paint between them.
+          coverage *= smoothstep(.32,.68,brushWash(point*vec2(.34,.23)));
+          float row = floor(point.y);
+          float drift = brushHash(vec2(row, 17.));
+          point.x = point.x*(.72+.57*drift)+drift;
+          float pressure = brushHash(vec2(floor(point.x), row));
+          vec2 cell = fract(point);
+          float lengthMask = smoothstep(.015,.23,cell.x)*(1.-smoothstep(.55+.27*pressure,.985,cell.x));
+          float wobble = (brushWash(vec2(point.x*5.,row+7.))-.5)*.27;
+          float offset = abs(cell.y-.49-wobble);
+          float edge = (.09+.21*pressure)*lengthMask;
+          return lengthMask*(1.-smoothstep(edge-.025-footprint.y,edge+.055+footprint.y,offset))*coverage;
+        }
+        #endif
         #endif
       `,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
@@ -88,24 +110,39 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         float inkStrength = illustrationKey.w;
         float illumination = dot(max(diffuseBase,vec3(0.)),vec3(.23,.67,.10)) * vLightingIntensity.x;
         float keyVisibility = smoothstep(.20,.82,illumination);
+        float redPaint = smoothstep(.20,.61,(surfaceAlbedo.r-max(surfaceAlbedo.b,surfaceAlbedo.g))/max(.065,surfaceAlbedo.r));
+        float bluePaint = smoothstep(.18,.55,(surfaceAlbedo.b-surfaceAlbedo.r)/max(.035,surfaceAlbedo.b));
         #ifdef ILLUSTRATION_BRUSH
         #ifdef ILLUSTRATION_SHIP
+        #ifdef ILLUSTRATION_STROKES
+        vec2 brushPoint = vec2(illustrationPoint.x*.22 + illustrationPoint.y*.06, illustrationPoint.y*.66 + illustrationPoint.z*.23);
+        #else
         vec2 brushPoint = vec2(illustrationPoint.x*.65, illustrationPoint.y*1.53+illustrationPoint.z*.96);
+        #endif
+        #elif defined(ILLUSTRATION_STROKES)
+        vec2 brushPoint = vec2(illustrationPoint.z*1.84 + illustrationPoint.x*.28, illustrationPoint.x*3.25 + illustrationPoint.y*3.68);
         #else
         vec2 brushPoint = vec2(illustrationPoint.z*3.1, illustrationPoint.x*7.2+illustrationPoint.y*5.2);
         #endif
         float laidPigment = brushPigment(brushPoint);
+        #ifdef ILLUSTRATION_STROKES
+        float stroke = dryBrush(brushPoint);
+        float wash = brushWash(brushPoint*vec2(.28,.28))-.5;
+        float paintedFacing = inkFacing + wash*mix(.34,.17,redPaint) + laidPigment*.07;
+        float transition = mix(.029,.059,redPaint) + min(.11, fwidth(paintedFacing)*.75);
+        float middle = smoothstep(.13-transition,.13+transition,paintedFacing)*keyVisibility;
+        float sunFace = smoothstep(.47-transition,.47+transition,paintedFacing)*keyVisibility;
+        float rubbedEdge = (1.-smoothstep(.030,.18,abs(paintedFacing-.43)))*keyVisibility;
+        #else
         float paintedFacing = inkFacing + laidPigment*.10;
         float transition = min(.12,fwidth(paintedFacing));
         float middle = smoothstep(.04-transition,.15+transition,paintedFacing)*keyVisibility;
         float sunFace = smoothstep(.38-transition,.49+transition,paintedFacing)*keyVisibility;
+        #endif
         #else
         float middle = smoothstep(.025,.19,inkFacing) * keyVisibility;
         float sunFace = smoothstep(.35,.59,inkFacing) * keyVisibility;
         #endif
-        float redPaint = smoothstep(.20,.61,(surfaceAlbedo.r-max(surfaceAlbedo.b,surfaceAlbedo.g))/max(.065,surfaceAlbedo.r));
-        float bluePaint = smoothstep(.18,.55,(surfaceAlbedo.b-surfaceAlbedo.r)/max(.035,surfaceAlbedo.b));
-
         // Each material has a shadow, a half-tone, and a sunlit ink. Modulate
         // the original albedo so the rivet pattern, livery and weathering survive.
         vec3 shaded = mix(vec3(.39,.48,.66),vec3(.27,.43,.77),bluePaint);
@@ -114,6 +151,15 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         turned = mix(turned,vec3(1.01,.43,.36),redPaint);
         vec3 sunlit = mix(vec3(1.32,1.15,.84),vec3(1.42,1.39,1.23),bluePaint);
         sunlit = mix(sunlit,vec3(1.23,1.28,.82),redPaint);
+        #ifdef ILLUSTRATION_STROKES
+        // Cooler opaque shadow paint and warm diffuse highlights. Specular
+        // reflection is suppressed separately to keep the value steps matte.
+        shaded = mix(vec3(.43,.58,.77),vec3(.31,.53,.88),bluePaint);
+        shaded = mix(shaded,vec3(.54,.30,.39),redPaint);
+        turned = mix(turned,vec3(.80,.98,1.20),bluePaint);
+        sunlit = mix(sunlit,vec3(1.55,1.52,1.25),bluePaint);
+        sunlit = mix(sunlit,vec3(1.27,1.62,1.04),redPaint);
+        #endif
         vec3 ramp = mix(mix(shaded,turned,middle),sunlit,sunFace);
 
         // Paint the diffuse component directly. A shadowed face carries no
@@ -122,6 +168,10 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         float amount = inkStrength*mix(.43,.95,exterior);
         float keyWeight = smoothstep(.07,.78,illumination);
         float lightDetail = clamp(illumination*.21+.85,.88,1.38);
+        #ifdef ILLUSTRATION_STROKES
+        amount = inkStrength*mix(.49,1.08,exterior);
+        lightDetail = 1.05 + wash*.25 + stroke*.14;
+        #endif
         vec3 paintedDiffuse = surfaceAlbedo*ramp*keyWeight*lightDetail*ambientOcclusionForDirectDiffuse;
         finalDiffuse = mix(finalDiffuse,paintedDiffuse,amount);
         #ifdef REFLECTION
@@ -138,10 +188,18 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         float warmEdge = (smoothstep(.10,.23,inkFacing)-smoothstep(.30,.52,inkFacing))*keyVisibility;
         float rimLight = rim*smoothstep(.10,.56,inkFacing)*keyVisibility;
         vec3 edgeInk = mix(vec3(1.47,1.27,.90),vec3(1.36,.78,.50),redPaint);
+        #ifdef ILLUSTRATION_STROKES
+        finalDiffuse += surfaceAlbedo*edgeInk*inkStrength*(.18*rimLight+.14*warmEdge);
+        #else
         finalDiffuse += surfaceAlbedo*edgeInk*inkStrength*(.69*rimLight+.21*warmEdge);
+        #endif
         #ifdef ILLUSTRATION_BRUSH
         vec3 sunStroke = mix(surfaceAlbedo,toLinearSpace(vec3(.89,.74,.50)),.32);
+        #ifdef ILLUSTRATION_STROKES
+        finalDiffuse += sunStroke*inkStrength*(.09*rimLight + rubbedEdge*stroke*mix(.25,.086,redPaint));
+        #else
         finalDiffuse += sunStroke*inkStrength*rimLight*(.32+laidPigment*.16);
+        #endif
         #endif
         #endif
 
@@ -159,8 +217,15 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         vec3 strokeTint = mix(vec3(.48,.66,1.),vec3(1.13,.91,.58),sunFace);
         pigment *= vec3(1.) + strokeTint * laidPigment * inkStrength*.23;
         finalDiffuse += surfaceAlbedo*strokeTint*laidPigment*strokeWeight*.17;
+        #ifdef ILLUSTRATION_STROKES
+        pigment *= vec3(1.)+strokeTint*(wash*.22+(stroke-.12)*mix(.19,.064,redPaint))*inkStrength;
+        #endif
         #ifdef SPECULARTERM
+        #ifdef ILLUSTRATION_STROKES
+        finalSpecularScaled *= 1.-inkStrength*.87;
+        #else
         finalSpecularScaled *= 1.-inkStrength*.51;
+        #endif
         #endif
         #endif
         finalDiffuse *= pigment;
