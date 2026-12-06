@@ -1494,6 +1494,7 @@ export class ExplorerAircraft {
       flame.position.set(rx, -0.04, 2.34);
       flame.material = flameMat;
       flame.parent = this.visual;
+      flame.isVisible = !this.scene.metadata?.skyLighting;
       this.rocketFlames.push(flame);
 
       const nozzle = new BABYLON.TransformNode(`acNozzle_${idx}`, this.scene);

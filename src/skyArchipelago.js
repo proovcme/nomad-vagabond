@@ -1480,7 +1480,7 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   // Real CC0 props inside the Hangar Apron (skipped 31k-tri Lantern_01 for fast Vagabond rendering)
   instantiateGLBInto(scene, './assets/benchmark/models/Barrel_01/', 'Barrel_01_1k.gltf', asteroidBase.group, new BABYLON.Vector3(-2.5, 3.38, -7.8), 1.1, 0.4, shadowGen);
   instantiateGLBInto(scene, './assets/benchmark/models/old_military_crate/', 'old_military_crate_1k.gltf', asteroidBase.group, new BABYLON.Vector3(1.8, 3.38, 5.8), 1.2, 0.8, shadowGen);
-  decorateVagabondCarrier(asteroidBase, scene, shadowGen);
+  decorateVagabondCarrier(asteroidBase, scene, shadowGen, hullKit.funnelOutlet);
   finishRockHangar(scene, asteroidBase, shadowGen, rockMasses);
   const hangarSurface=asteroidBase.getLocalSurfaceY,hangarClamp=asteroidBase.clampWalkPos;
   const galleryAt=(x,z)=>waistDecks.find(({side})=>Math.abs(x-waistX)<=2.12&&z*side>=8.7&&z*side<=12.7||Math.hypot(x-waistX,z-side*15.4)<=3.12);

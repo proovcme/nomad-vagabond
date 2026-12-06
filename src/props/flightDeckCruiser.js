@@ -892,9 +892,8 @@ function buildMainBatteryTurrets(scene, parent, mats, shadowGen) {
 }
 
 /**
- * Module 3: Authentic 1930s Cruiser Superstructure (Zero Pile-of-Boxes!).
- * Curved/octagonal conning tower, wrap-around compass bridge wings with splinter shields,
- * tall tripod foremast with diagonal wire rigging, and twin oval raked funnels with steam pipes.
+ * Cruiser superstructure with a rounded liner bridge, stepped observation decks,
+ * a short rigged foremast and two raked funnels.
  */
 function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   const B = BABYLON;
@@ -949,132 +948,148 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailL', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6, -17.0);
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailR', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6,  17.0);
 
-  // Sculpted 1930s US Navy Cruiser Conning Tower & Wrap-Around Compass Bridge (curved octagonal tiers, zero boxes!)
+  // Three low, enclosed observation levels share the rounded profile of a liner.
   const bx = -54.0, bz = 0.0;
-  const bridgeIvory=[];
-  // Tiered chart rooms behind the bridge. Each has semicircular ends and a
-  // straight window gallery, like the enclosed promenades of ocean liners.
-  function galleryBand(parts,name,x,y,z,length,width,height){
-    const shell=B.MeshBuilder.CreateCylinder(name,{diameter:width,height,tessellation:32},scene);
-    const vertices=shell.getVerticesData(B.VertexBuffer.PositionKind);
-    for(let i=0;i<vertices.length;i+=3){
-      if(Math.hypot(vertices[i],vertices[i+2])>.001)vertices[i]+=(vertices[i]>=0?1:-1)*(length-width)/2;
+  const bridgeIvory = [], panes = [];
+  const curvedEndSteps = 12;
+  const wrap = (length, width) => [-1, 1].flatMap(end => {
+    const offset = end * (length - width) / 2;
+    return Array.from({length: curvedEndSteps + 1}, (_, i) => {
+      const angle = Math.PI * (i / curvedEndSteps + (end === -1 ? .5 : -.5));
+      return [offset + Math.cos(angle) * width / 2, Math.sin(angle) * width / 2];
+    });
+  });
+  const ribbon = (name, x, bands, closed = false) => {
+    const positions = [], indices = [], normals = [], uvs = [];
+    const count = (curvedEndSteps + 1) * 2;
+    for (const [row, [y, length, width]] of bands.entries()) {
+      wrap(length, width).forEach(([px, z], i) => {
+        positions.push(x + px, y, z);
+        uvs.push(i / count, y * .21);
+        if (!row) return;
+        const a = (row - 1) * count + i, b = (row - 1) * count + (i + 1) % count;
+        indices.push(a, b, a + count, b, b + count, a + count);
+      });
     }
-    shell.setVerticesData(B.VertexBuffer.PositionKind,vertices);
-    put(parts,shell,x,y,z);
-  }
-  for(const [x,y,length,width] of [[-34,21.12,36,10],[-36,25.12,28,8]]){
-    const z=-6;
-    galleryBand(bridgeIvory,'cfGalleryCoaming',x,y+.83,z,length,width,1.66);
-    galleryBand(darkParts,'cfGalleryWindowRibbon',x,y+2.49,z,length-.44,width-.42,1.66);
-    galleryBand(bridgeIvory,'cfGalleryCanopy',x,y+3.66,z,length+.75,width+.8,.68);
-    for(const side of [-1,1])for(let dx=-(length-width)/2;dx<=(length-width)/2;dx+=2.3){
-      put(bridgeIvory,B.MeshBuilder.CreateBox('cfGalleryWindowPost',{width:.24,height:1.72,depth:.32},scene),x+dx,y+2.49,z+side*(width-.42)/2);
+    if (closed) {
+      const [y, length, width] = bands.at(-1), rim = positions.length / 3;
+      for (const [px, z] of wrap(length, width)) {
+        positions.push(x + px, y, z); uvs.push(px / length + .5, z / width + .5);
+      }
+      for (let i = 1; i < count - 1; i++) indices.push(rim, rim + i, rim + i + 1);
+    }
+    B.VertexData.ComputeNormals(positions, indices, normals);
+    const mesh = new B.Mesh(name, scene);
+    Object.assign(new B.VertexData(), {positions, indices, normals, uvs}).applyToMesh(mesh);
+    return mesh;
+  };
+  for (const [x, base, length, width, sill, glassHeight, eyebrow] of [
+    [-42.5, 21.06, 37, 19.6, 2.77, 2.13, 1.06],
+    [-48.0, 27.02, 25, 16.4, 1.14, 2.16, 1.04],
+    [-51.0, 31.36, 17, 12.5, 1.00, 1.76, 1.24],
+  ]) {
+    const bottom = base + sill, top = bottom + glassHeight;
+    bridgeIvory.push(ribbon('cfBridgeCoaming', x, [
+      [base, length - 1.2, width - .95], [base + .32, length, width],
+      [bottom - .19, length, width], [bottom, length + .21, width + .21],
+    ]));
+    panes.push(ribbon('cfBridgeGlazing', x, [[bottom, length - .26, width - .26], [top, length - .26, width - .26]]));
+    bridgeIvory.push(ribbon('cfBridgeEyebrow', x, [
+      [top, length + .44, width + .44], [top + eyebrow * .53, length + .30, width + .30],
+      [top + eyebrow, length - .62, width - .62],
+    ], true));
+
+    const post = (px, z, angle) => put(bridgeIvory,
+      B.MeshBuilder.CreateBox('cfBridgeMullion', {width: .32, height: glassHeight + .12, depth: .23}, scene),
+      x + px, (bottom + top) * .5, z, 0, -angle);
+    const radius = (width - .10) * .5, span = (length - width) * .5;
+    for (const end of [-1, 1]) {
+      for (let i = 0; i <= 8; i++) {
+        const angle = Math.PI * (i / 8 + (end < 0 ? .5 : -.5));
+        post(end * span + radius * Math.cos(angle), radius * Math.sin(angle), angle);
+      }
+    }
+    const posts = Math.ceil(span * 2 / 2.10);
+    for (let i = 1; i < posts; i++) {
+      const px = -span + (i / posts) * span * 2;
+      for (const side of [-1, 1]) post(px, side * radius, side * Math.PI / 2);
     }
   }
-  // Base octagonal armored conning tower
-  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfConningBase', { diameterTop: 13.5, diameterBottom: 15.2, height: 6.4, tessellation: 8 }, scene), bx, 24.4, bz, 0, Math.PI / 8);
-  // Wrap-around curved Admiral's Bridge & Compass Bridge decks with splinter shields
-  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfBridgeDeck1', { diameter: 16.5, height: 1.2, tessellation: 12 }, scene), bx - 1.2, 28.0, bz, 0, 0, 0, 0.82, 1.0, 1.28);
-  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfBridgeLowerBand', { diameterTop: 11.7, diameterBottom: 12.4, height: 1.45, tessellation: 12 }, scene), bx - .6, 29.25, bz);
-  put(darkParts, B.MeshBuilder.CreateCylinder('cfBridgeGlazingRecess', { diameter: 10.7, height: 2.65, tessellation: 12 }, scene), bx - .6, 31.2, bz);
-  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfBridgeDeck2', { diameter: 12.6, height: 1.1, tessellation: 12 }, scene), bx - 1.0, 33.8, bz, 0, 0, 0, 0.80, 1.0, 1.35);
-  // Open bridge wings with braced undersides and railings around each lookout.
-  for (const flank of [-1,1]) {
-    const outline=[[-3.9,6.3],[-3.45,10.8],[-1.35,12.0],[1.6,11.75],[2.8,10.3],[3.1,6.5]];
-    const railPath=h=>outline.map(([x,z])=>new B.Vector3(bx+x,h,bz+flank*z));
-    for (const [height,radius] of [[27.98,.28],[28.65,.07],[29.24,.105]]) {
-      darkParts.push(B.MeshBuilder.CreateTube('cfBridgeWingRail',{path:railPath(height),radius,tessellation:6},scene));
-    }
-    const wing=B.MeshBuilder.CreateCylinder('cfBridgeLookout',{diameter:6.6,height:.48,tessellation:12},scene);
-    put(hullParts,wing,bx-.22,27.93,flank*8.9,0,0,0,1,.99,1.01);
-    for (const [x,z] of outline) put(darkParts,B.MeshBuilder.CreateCylinder('cfWingStanchion',{diameter:.15,height:1.26,tessellation:6},scene),bx+x,28.62,flank*z);
-    for(const x of [-2.0,1.3]) darkHullParts.push(B.MeshBuilder.CreateTube('cfWingBracket',{path:[new B.Vector3(bx+x,24.4,flank*5.7),new B.Vector3(bx+x,27.79,flank*10.75)],radius:.24,tessellation:6},scene));
-  }
-  // Armored Fire-Control Director Tower atop the bridge
-  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfDirectorBase', { diameterTop: 5.8, diameterBottom: 7.4, height: 4.8, tessellation: 10 }, scene), bx, 36.6, bz);
-  put(brassParts, B.MeshBuilder.CreateBox('cfDirectorRangefinder', { width: 1.0, height: 0.95, depth: 8.6 }, scene), bx - 0.6, 39.2, bz);
-  // Individual panes sit within a continuous dark recess. Mullions and the canopy cast shadows.
-  const panes = [], paneCount = 12, paneRadius = 5.6;
-  for (let i = 0; i < paneCount; i++) {
-    const angle = Math.PI * 2 * i / paneCount;
-    const middle = angle + Math.PI / paneCount;
-    put(darkHullParts, B.MeshBuilder.CreateBox(`cfBridgeMullion_${i}`, { width:.27, height:2.7, depth:.28 }, scene),
-      bx - .6 + paneRadius * Math.cos(angle), 31.2, bz + paneRadius * Math.sin(angle), 0, -angle);
-    const inset = paneRadius * Math.cos(Math.PI / paneCount) - .09;
-    put(panes, B.MeshBuilder.CreateBox(`cfBridgePane_${i}`, { width:.08, height:1.87, depth:2.54 }, scene),
-      bx - .6 + inset * Math.cos(middle), 31.2, bz + inset * Math.sin(middle), 0, -middle);
-  }
+  // The rangefinder and foremast grow out of the upper roof.
+  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfDirectorBase', {diameterTop: 3.65, diameterBottom: 5.2, height: 2.85, tessellation: 24}, scene), bx, 36.72, bz);
+  put(brassParts, B.MeshBuilder.CreateBox('cfDirectorRangefinder', {width: .86, height: .58, depth: 6.7}, scene), bx - .27, 38.25, bz);
+
   const glass = new B.PBRMaterial('cfBridgeGlass', scene);
-  glass.albedoColor = c3('#648387').toLinearSpace();
-  glass.emissiveColor = c3('#bd814c').toLinearSpace().scale(.075);
-  if (!(scene.getEngine() instanceof B.NullEngine)) {
-    const panesTex=new B.DynamicTexture('cfBridgeWindowReflection',{width:128,height:128},scene,true);
-    const ctx=panesTex.getContext(), tint=ctx.createLinearGradient(0,0,0,128);
-    tint.addColorStop(0,'#bed4cf');tint.addColorStop(.49,'#759aa1');
-    tint.addColorStop(.53,'#455e66');tint.addColorStop(1,'#324a51');
-    ctx.fillStyle=tint;ctx.fillRect(0,0,128,128);panesTex.update();glass.albedoTexture=panesTex;
-  }
-  glass.metallic = .34;
-  glass.roughness = .31;
+  glass.albedoColor = c3('#30464b').toLinearSpace();
+  glass.emissiveColor = c3('#bd814c').toLinearSpace().scale(.028);
+  glass.metallic = .06;
+  glass.roughness = .83;
+  glass.environmentIntensity = .48;
   mergeKit(panes, 'cfBridgePanoramicGlazing', parent, glass);
-  // Searchlight platforms on bridge wings
+  // Searchlights sit just above the lower roof on the outboard bridge wings.
   for (const sz of [-9.2, 9.2]) {
-    put(darkHullParts, B.MeshBuilder.CreateCylinder(`cfSlPod_${sz}`, { diameter: 2.6, height: 1.0, tessellation: 10 }, scene), bx - 1.0, 34.4, sz);
-    put(brassParts, B.MeshBuilder.CreateCylinder(`cfSlDrum_${sz}`, { diameter: 1.35, height: 1.6, tessellation: 10 }, scene), bx - 1.8, 35.4, sz, 0, 0, Math.PI * 0.5);
-    put(glowParts, B.MeshBuilder.CreateDisc(`cfSlLens_${sz}`, { radius: 0.6, tessellation: 8 }, scene), bx - 2.65, 35.4, sz, 0, -Math.PI * 0.5, 0);
+    put(darkHullParts, B.MeshBuilder.CreateCylinder(`cfSlPod_\${sz}`, {diameter: 2.6, height: .72, tessellation: 16}, scene), -46, 27.25, sz);
+    put(brassParts, B.MeshBuilder.CreateCylinder(`cfSlDrum_\${sz}`, {diameter: 1.35, height: 1.6, tessellation: 16}, scene), -46.6, 28.1, sz, 0, 0, Math.PI * .5);
+    put(glowParts, B.MeshBuilder.CreateDisc(`cfSlLens_\${sz}`, {radius: .6, tessellation: 16}, scene), -47.43, 28.1, sz, 0, -Math.PI * .5, 0);
   }
 
-  // Graceful 1930s Tapered Tripod Foremast rising to y = 60m with spotting top, yardarms & rigging!
-  put(darkParts, B.MeshBuilder.CreateCylinder('cfMastMain', { diameterTop: 0.38, diameterBottom: 1.45, height: 22.5, tessellation: 10 }, scene), bx, 49.5, bz);
-  put(darkParts, B.MeshBuilder.CreateCylinder('cfMastLegL', { diameterTop: 0.28, diameterBottom: 0.72, height: 18.0, tessellation: 8 }, scene), bx + 3.4, 46.2, -2.6, -0.18, 0, 0.24);
-  put(darkParts, B.MeshBuilder.CreateCylinder('cfMastLegR', { diameterTop: 0.28, diameterBottom: 0.72, height: 18.0, tessellation: 8 }, scene), bx + 3.4, 46.2,  2.6,  0.18, 0, 0.24);
-  put(bridgeIvory, B.MeshBuilder.CreateCylinder('cfSpottingTop', { diameterTop: 5.2, diameterBottom: 4.4, height: 2.0, tessellation: 12 }, scene), bx, 47.4, bz, 0, 0, 0, 0.85, 1.0, 1.15);
-  put(darkParts, B.MeshBuilder.CreateBox('cfYardMain', { width: 0.28, height: 0.28, depth: 18.5 }, scene), bx, 53.0, bz);
-  put(darkParts, B.MeshBuilder.CreateBox('cfYardUpper', { width: 0.20, height: 0.20, depth: 11.5 }, scene), bx, 56.8, bz);
-  mountServiceEnsign(scene, parent, new B.Vector3(bx, 60.5, bz), 10.5, 3.5);
-  // Sweeping naval wire rigging stays (Babylon.js CreateTube!) from foremast top to bow & bridge wings
+  put(darkParts, B.MeshBuilder.CreateCylinder('cfMastMain', {diameterTop: .23, diameterBottom: 1.12, height: 16.0, tessellation: 10}, scene), bx, 45.75, bz);
+  put(darkParts, B.MeshBuilder.CreateBox('cfYardMain', {width: .21, height: .19, depth: 15.0}, scene), bx, 48.8, bz);
+  put(darkParts, B.MeshBuilder.CreateBox('cfYardUpper', {width: .16, height: .15, depth: 8.5}, scene), bx, 51.45, bz);
+  mountServiceEnsign(scene, parent, new B.Vector3(bx, 53.55, bz), 7.8, 2.6);
   const riggingSpans = [
-    [new B.Vector3(bx, 57.5, 0), new B.Vector3(-148, 12.2, 0)],
-    [new B.Vector3(bx, 53.0, -8.8), new B.Vector3(-29.5, 36.0, -16.8)],
-    [new B.Vector3(bx, 53.0,  8.8), new B.Vector3(-25.0, 22.0,  16.8)],
+    [new B.Vector3(bx, 51.45, 0), new B.Vector3(-148, 12.2, 0)],
+    [new B.Vector3(bx, 48.8, -7.3), new B.Vector3(-29.5, 30.0, -16.3)],
+    [new B.Vector3(bx, 48.8, 7.3), new B.Vector3(-25.0, 22.0, 16.8)],
   ];
-  riggingSpans.forEach(([a, b], rIdx) => {
-    const mid = B.Vector3.Lerp(a, b, 0.5); mid.y -= 1.2;
-    darkParts.push(B.MeshBuilder.CreateTube(`cfRigging_${rIdx}`, { path: [a, mid, b], radius: 0.085, tessellation: 6 }, scene));
+  riggingSpans.forEach(([a, b], i) => {
+    const mid = B.Vector3.Lerp(a, b, .5); mid.y -= 1.1;
+    darkParts.push(B.MeshBuilder.CreateTube(`cfRigging_\${i}`, {path: [a, mid, b], radius: .075, tessellation: 6}, scene));
   });
 
-  // TWO Sleek Oval 1930s Raked Cruiser Funnels (elliptical cross-section, vertical steam pipes, crimson bands, black caps!)
-  const jackets=[];
-  for (const [fx, fz] of [[-41.0, -16.8], [-29.5, -16.8]]) {
-    put(jackets, B.MeshBuilder.CreateCylinder(`cfFunnel_${fx}`, { diameterTop: 4.4, diameterBottom: 5.2, height: 15.2, tessellation: 16 }, scene), fx, 28.6, fz, 0, 0, -0.18, 1.28, 1.0, 0.82);
-    const lip = B.MeshBuilder.CreateLathe(`cfFunnelCap_${fx}`, {
-      shape:[[2.23,-1.2],[2.37,.84],[2.44,1.12],[2.42,1.26],[2.10,1.26],[2.02,-.85]].map(([r,h])=>new B.Vector3(r,h,0)),
-      tessellation:24,sideOrientation:B.Mesh.DOUBLESIDE,
-    },scene);
-    put(darkParts,lip,fx+1.4,36.2,fz,0,0,-.18,1.28,1,.82);
-    for(const dx of [-1.32,0,1.32]) {
-      const length=2*.82*Math.sqrt(2.1**2-(dx/1.28)**2);
-      put(darkParts,B.MeshBuilder.CreateCylinder('cfFunnelGrate',{diameter:.16,height:length,tessellation:6},scene),
-        fx+1.6+dx,37.30-dx*.18,fz,Math.PI/2);
+  // Shared turned profiles keep the red collar and black lip flush with the stack.
+  const jackets = [], funnelCaps = [];
+  const firstStack = [-38.5, 17.4];
+  const stackBase = 20.94, stackRake = .125, stackZ = -13.35;
+  for (const [x, height] of [firstStack, [-25.5, 15.5]]) {
+    const stack = (parts, name, sections) => {
+      const shape = sections.map(([r, y]) => new B.Vector3(r, y * height, 0));
+      put(parts, B.MeshBuilder.CreateLathe(name, {shape, tessellation: 36}, scene),
+        x, stackBase, stackZ, 0, 0, -stackRake, 1.13, 1, .84);
+    };
+    stack(darkHullParts, 'cfFunnelFoot', [[4.40, 0], [4.23, .11], [3.92, .13]]);
+    stack(jackets, 'cfFunnelOchreShell', [[3.92, .13], [3.82, .25], [3.54, .69], [3.51, .745]]);
+    stack(crimsonParts, 'cfFunnelRedCollar', [[3.51, .745], [3.48, .806]]);
+    stack(jackets, 'cfFunnelCrown', [[3.48, .806], [3.44, .848]]);
+    stack(funnelCaps, 'cfFunnelLip', [[3.44, .848], [3.49, .927], [3.56, .969], [3.51, 1], [3.19, 1], [3.08, .93], [2.95, .75], [0, .74]]);
+    for (const side of [-1, 1]) {
+      const pipe = [
+        new B.Vector3(x - 3.53, 21.16, stackZ + side * 1.84),
+        new B.Vector3(x - 3.70, 24.9, stackZ + side * 1.86),
+        new B.Vector3(x - 2.76, stackBase + height * .64, stackZ + side * 1.66),
+      ];
+      brassParts.push(B.MeshBuilder.CreateTube('cfFunnelSteamPipe', {path: pipe, radius: .16, tessellation: 8}, scene));
     }
-    put(crimsonParts, B.MeshBuilder.CreateCylinder(`cfFunnelRed_${fx}`, { diameterTop: 4.65, diameterBottom: 4.82, height: 2.2, tessellation: 16 }, scene), fx + 0.7, 32.8, fz, 0, 0, -0.18, 1.28, 1.0, 0.82);
-    if(fx===-41){
-      put(darkParts,B.MeshBuilder.CreateCylinder('cfFunnelSalvagedCollar',{
-        diameterTop:4.97,diameterBottom:5.05,height:1.12,tessellation:16
-      },scene),fx-.52,25.15,fz,0,0,-.18,1.29,1,.835);
-    }
-    put(brassParts, B.MeshBuilder.CreateTorus(`cfFunnelRing_${fx}`, { diameter: 4.85, thickness: 0.18, tessellation: 16 }, scene), fx + 0.5, 31.6, fz, 0, 0, -0.18, 1.28, 1.0, 0.82);
-    // Vertical brass steam siren pipe along front of each funnel
-    put(brassParts, B.MeshBuilder.CreateCylinder(`cfSteamPipe_${fx}`, { diameter: 0.34, height: 13.5, tessellation: 8 }, scene), fx - 2.9, 28.4, fz, 0, 0, -0.18);
   }
 
-  const buff=new B.PBRMaterial('cfFunnelOchre',scene);
-  buff.metallic=.08;
-  buff.roughness=.76;
-  buff.albedoColor=c3('#f6b74e').toLinearSpace();
-  mergeKit(bridgeIvory,'cfIvoryBridgeGalleries',parent,mats.white,shadowGen);
-  mergeKit(jackets,'cfFunnelJackets',parent,buff,shadowGen);
+  const buff = new B.PBRMaterial('cfFunnelOchre', scene);
+  buff.metallic = .035;
+  buff.roughness = .91;
+  buff.albedoColor = c3('#c58a3d').toLinearSpace();
+  const funnelMetal = new B.PBRMaterial('cfFunnelCapMetal', scene);
+  funnelMetal.albedoColor = c3('#45413d').toLinearSpace();
+  funnelMetal.metallic = .10;
+  funnelMetal.roughness = .86;
+  const ivory = new B.PBRMaterial('cfBridgeIvory', scene);
+  ivory.albedoColor = c3('#d8bf98').toLinearSpace();
+  ivory.metallic = .025;
+  ivory.roughness = .93;
+  ivory.environmentIntensity = .78;
+  mergeKit(bridgeIvory, 'cfIvoryBridgeGalleries', parent, ivory, shadowGen);
+  mergeKit(jackets, 'cfFunnelJackets', parent, buff, shadowGen);
+  mergeKit(funnelCaps, 'cfFunnelCaps', parent, funnelMetal, shadowGen);
+  applyIllustrativeLighting(ivory, .62, parent);
+  applyIllustrativeLighting(buff, .71, parent);
   mergeKit(hullParts, 'cfSuperstructureHull', parent, mats.upperArmor, shadowGen);
   mergeKit(darkHullParts, 'cfSuperstructureArmor', parent, mats.upperDark, shadowGen);
   mergeKit(darkParts, 'cfSuperstructureDark', parent, mats.darkSteel, null);
@@ -1082,6 +1097,8 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   mergeKit(brassParts, 'cfSuperstructureBrass', parent, mats.brass, null);
   mergeKit(glowParts, 'cfSuperstructureGlow', parent, mats.amberGlow, null);
   mergeKit(deckParts, 'cfSuperstructureDeck', parent, mats.deckSteel, shadowGen);
+  const [x, height] = firstStack;
+  return new B.Vector3(x + height * Math.sin(stackRake), stackBase + height * Math.cos(stackRake), stackZ);
 }
 
 function hullDarkPartsSafe(arr) { return arr; }
@@ -1271,7 +1288,7 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
   const mats = createCruiserMaterials(scene);
   buildCruiserHull(scene, asteroidBase.group, mats, shadowGen);
   asteroidBase.mainTurrets = buildMainBatteryTurrets(scene, asteroidBase.group, mats, shadowGen);
-  buildMidshipsSuperstructure(scene, asteroidBase.group, mats, shadowGen);
+  const funnelOutlet = buildMidshipsSuperstructure(scene, asteroidBase.group, mats, shadowGen);
   buildWideAftFlightDeck(scene, asteroidBase.group, mats, shadowGen);
   buildHangarOuterPlating(scene, asteroidBase.group, mats);
   asteroidBase.liftDrive=installLiftPropellers(asteroidBase.group,[
@@ -1286,7 +1303,7 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     wear.wrapU=wear.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
     wear.anisotropicFilteringLevel=4;
     const shellEnamels = new Set([mats.hull,mats.crimson,mats.underbody]);
-    for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
+    for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody,mats.white,scene.getMaterialByName('cfBridgeIvory'),scene.getMaterialByName('cfFunnelOchre')]) {
       new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody,shellEnamels.has(material));
     }
     for (const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody]) {
@@ -1294,5 +1311,5 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     }
     applyIllustrativeLighting(mats.white,.38,asteroidBase.group);
   }
-  return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat: createFlightDeckPaint(scene, mats.deckSteel), mainTurrets: asteroidBase.mainTurrets };
+  return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat: createFlightDeckPaint(scene, mats.deckSteel), mainTurrets: asteroidBase.mainTurrets, funnelOutlet };
 }

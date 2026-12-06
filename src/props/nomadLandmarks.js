@@ -85,7 +85,7 @@ function mergeGroup(meshes, name, parent, material, shadowGen = null) {
  * - Warm illuminated cabin portholes carved into the carrier flanks
  * - Gentle funnel smoke plume (only on real GPU)
  */
-export function decorateVagabondCarrier(asteroidBase, scene, shadowGen = null) {
+export function decorateVagabondCarrier(asteroidBase, scene, shadowGen, funnelOutlet) {
   if (!asteroidBase?.group || !scene) return null;
   const pal = getNomadPalette(scene);
   const steelParts = [];
@@ -160,7 +160,7 @@ export function decorateVagabondCarrier(asteroidBase, scene, shadowGen = null) {
   if (!(scene.getEngine() instanceof BABYLON.NullEngine) && typeof document !== 'undefined') {
     const emitter = new BABYLON.TransformNode('vagFunnelSmokeEmitter', scene);
     emitter.parent = asteroidBase.group;
-    emitter.position.set(-39.6, 37.6, -16.8);
+    emitter.position.copyFrom(funnelOutlet);
     const ps = new BABYLON.ParticleSystem('vagFunnelSmokePS', 28, scene);
     const tex = new BABYLON.DynamicTexture('vagFunnelSmokeTex', { width: 64, height: 64 }, scene, false);
     const ctx = tex.getContext();
