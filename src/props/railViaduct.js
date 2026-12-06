@@ -1,6 +1,6 @@
 import { makeSolid } from '../collisions.js?v=mission1';
 import { installLiftPropellers } from './liftPropellers.js';
-import { applyCliffLight, paintedCliffTexture } from '../terrainMaterials.js?v=mission1';
+import { applyCliffLight, paintedCliffTexture } from './cliffPaint.js';
 
 // A continuous rim joins the turf to stepped, fissured rock. Both pieces go into the horizon batches.
 export function cliffMaterial(scene,rock=false){
