@@ -475,12 +475,19 @@ export function buildGeneratedIsland(scene, options = {}) {
       texture.name='channelGroundGrain';texture.uScale=texture.vScale=3.4;
       texture.anisotropicFilteringLevel=8;topMat.albedoTexture=texture;
     }
-    const colours={
+    const painted = scene.metadata?.paintedIllustration;
+    const groundPalette = painted ? {
+      downs:['#4b724c','#93a56b','#c9bb8c'],
+      shingle:['#9f8c6c','#cab691','#ded1b2'],
+      heath:['#53634a','#967752','#b09b87'],
+      fields:['#4c7a46','#d1ac51','#c6b184'],
+    } : {
       downs:['#48764a','#9baa68','#e1d19b'],
       shingle:['#9f8c6c','#cab691','#ded1b2'],
       heath:['#53634a','#9c7850','#b09b87'],
       fields:['#4f7c42','#e9b745','#c9b587'],
-    }[options.coast].map(hex=>BABYLON.Color3.FromHexString(hex).toLinearSpace());
+    };
+    const colours=groundPalette[options.coast].map(hex=>BABYLON.Color3.FromHexString(hex).toLinearSpace());
     const {positions,colors}=geometry.top;
     for(let i=0,j=0;i<positions.length;i+=3,j+=4){
       const [x,z]=[positions[i],positions[i+2]];
@@ -488,7 +495,7 @@ export function buildGeneratedIsland(scene, options = {}) {
         ? .25+.68*smooth(-.19,.13,Math.sin(x*.039+z*.080)+.31*Math.cos(z*.13))
         : .50+.29*Math.sin(x*.081+z*.030)+.19*Math.cos(z*.12-x*.024);
       const crown=BABYLON.Color3.Lerp(colours[0],colours[1],rolling);
-      const edge=smooth(.80,1,Math.hypot(x/geometry.radiusX,z/geometry.radiusZ))*.84;
+      const edge=smooth(.80,1,Math.hypot(x/geometry.radiusX,z/geometry.radiusZ))*(painted?.72:.84);
       const tone=BABYLON.Color3.Lerp(crown,colours[2],edge);
       colors[j]=tone.r;colors[j+1]=tone.g;colors[j+2]=tone.b;
     }

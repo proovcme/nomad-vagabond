@@ -3,17 +3,18 @@ import { makeSolid } from '../collisions.js';
 
 // A coarse fracture outline gives each fragment planar faces and an offset keel.
 function buildCrag(scene,seed){
-  const B=BABYLON,n=9,vertices=[],indices=[],normals=[],uvs=[],colors=[];
+  const B=BABYLON,n=11,vertices=[],indices=[],normals=[],uvs=[],colors=[];
   const granite=seed===71;
   const strata=(granite ? ['#ffefe1','#fff6e9','#f9e6dc','#efdee1','#dfccd0'] : ['#c7bf9b','#edba78','#ad7961','#7e7981','#936954']).map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
-  const profile=[[.54,.58],[1,.31],[.97,-.08],[.81,-.46],[.30,-.77]];
+  const profile=[[.47,.56],[1,.30],[.96,-.09],[.72,-.45],[.26,-.77]];
   for(const [level,[reach,height]] of profile.entries()){
     for(let j=0;j<=n;j++){
-      const a=2*Math.PI*(j%n)/n,ledge=.90+.17*Math.sin(3*a+seed);
-      const split=Math.max(0,Math.cos(a-seed))*.36;
-      const x=Math.cos(a)*ledge*reach+height*.34;
-      const z=Math.sin(a)*reach*(.69+.13*Math.sin(5*a+seed));
-      const y=height+x*.22+z*.12-.11*Math.sin(a*3+seed)-split*Math.abs(height);
+      const a=2*Math.PI*(j%n)/n;
+      const fissure=Math.max(0,Math.cos(2*a+seed+.56*height))**5;
+      const ledge=.90+.15*Math.sin(3*a+seed)-.19*fissure;
+      const x=Math.cos(a)*ledge*reach+height*.37;
+      const z=Math.sin(a)*ledge*reach*(.78+.12*Math.sin(3*a-seed))-height*.12;
+      const y=height+x*.19+z*.22-.14*Math.sin(a*3+seed)-fissure*Math.abs(height)*.21;
       vertices.push(x,y,z);uvs.push(j/n*2,level*.35);
       const c=strata[level],v=.91+.09*Math.cos(a+seed);colors.push(c.r*v,c.g*v,c.b*v,1);
       if(level&&j){const k=vertices.length/3-1,b=k-n-1;indices.push(k,b-1,b,k,k-1,b-1);}

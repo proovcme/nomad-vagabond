@@ -1,5 +1,6 @@
 import { makeSolid } from '../collisions.js?v=mission1';
 import { installLiftPropellers } from './liftPropellers.js';
+import { applyCliffLight, paintedCliffTexture } from '../terrainMaterials.js?v=mission1';
 
 // A continuous rim joins the turf to stepped, fissured rock. Both pieces go into the horizon batches.
 export function cliffMaterial(scene,rock=false){
@@ -8,11 +9,15 @@ export function cliffMaterial(scene,rock=false){
   const existing=scene.getMaterialByName(name);
   if(existing)return existing;
   const mat=new B.PBRMaterial(name,scene);
-  mat.albedoTexture=new B.Texture('./assets/textures/nomad/'+(chalk?'channel-chalk.webp':granite?'rose-granite.webp':'viaduct-rock.webp'),
-    scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
+  const painted=scene.metadata?.paintedIllustration;
+  mat.albedoTexture=painted ? paintedCliffTexture(scene)
+    : new B.Texture('./assets/textures/nomad/'+(chalk?'channel-chalk.webp':granite?'rose-granite.webp':'viaduct-rock.webp'),
+      scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
   mat.albedoTexture.anisotropicFilteringLevel=8;
-  mat.albedoColor=B.Color3.FromHexString(chalk?'#ffffff':granite?'#f1e7e4':'#fff1da').toLinearSpace();
-  mat.roughness=.98;mat.metallic=0;mat.specularIntensity=.25;return mat;
+  mat.albedoColor=B.Color3.FromHexString(chalk?(painted?'#f8e9d4':'#ffffff'):granite?'#f1e7e4':'#fff1da').toLinearSpace();
+  mat.roughness=.98;mat.metallic=0;mat.specularIntensity=.25;
+  applyCliffLight(mat,scene);
+  return mat;
 }
 
 function orientCliff(positions,indices,normals){
