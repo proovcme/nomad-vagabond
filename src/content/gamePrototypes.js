@@ -198,7 +198,8 @@ const objects = [
     "article": "Низкое крыло и пропорции одномоторной машины служат ориентиром для ангара. Открытая кабина игровой модификации — отдельная компоновка.",
     "files": [
       "assets/aircraft/scrapyard_fighter.glb",
-      "src/props/openCockpitFighter.js"
+      "src/props/openCockpitFighter.js",
+      "assets/textures/nomad/fighter-painted-sheet.webp"
     ]
   },
   {
@@ -257,6 +258,7 @@ const objects = [
       "src/hangar.js",
       "assets/textures/nomad/armored-deck-plates.png",
       "assets/textures/nomad/cruiser-service-wear.webp",
+      "assets/textures/nomad/cruiser-painted-wear.webp",
       "assets/textures/nomad/hangar-bulkhead-normal.webp",
       "assets/textures/nomad/hangar-bulkhead.webp",
       "assets/textures/nomad/service-ensign.webp",

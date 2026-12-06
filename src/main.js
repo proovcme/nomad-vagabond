@@ -217,6 +217,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   seedInput.value = currentSeed;
 
   scene = new BABYLON.Scene(engine);
+  scene.metadata = { paintedIllustration: worldMode === 'sky' && urlParams.get('paint') !== '0' };
   scene.useRightHandedSystem = true;
   scene.blockMaterialDirtyMechanism = true;
   if (worldMode === 'sky') {

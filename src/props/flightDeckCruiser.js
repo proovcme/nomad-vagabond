@@ -407,15 +407,20 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
 // A non-repeating port/starboard atlas. Red carries oxide, green carries soot
 // and runoff, blue separates fresh repair panels from sun-bleached paint.
 class CruiserServiceWear extends BABYLON.MaterialPluginBase {
-  constructor(material,texture,warmPaint=false) {
-    super(material,'CruiserServiceWear',216,{CF_SERVICE_WEAR:false,CF_WARM_PAINT:false},true);
+  constructor(material,texture,warmPaint=false,hullEnamel=false) {
+    super(material,'CruiserServiceWear',216,{
+      CF_SERVICE_WEAR:false,CF_WARM_PAINT:false,CF_PAINTED_STEEL:false,CF_PAINTED_SHELL:false,
+    },true);
     this.texture=texture;
     this.warmPaint=warmPaint;
+    this.hullEnamel=hullEnamel;
     this._enable(true);
   }
   prepareDefines(defines,scene,mesh) {
     defines.CF_SERVICE_WEAR=!!mesh?.name.startsWith('cf') && !mesh.name.startsWith('cfTurret');
     defines.CF_WARM_PAINT=defines.CF_SERVICE_WEAR&&this.warmPaint;
+    defines.CF_PAINTED_STEEL=defines.CF_SERVICE_WEAR&&scene.metadata?.paintedIllustration===true;
+    defines.CF_PAINTED_SHELL=defines.CF_PAINTED_STEEL&&this.hullEnamel&&mesh.name.startsWith('cfLoftedMainHull');
   }
   getSamplers(list) {list.push('cfWearAtlas');}
   bindForSubMesh(buffer) {buffer.setTexture('cfWearAtlas',this.texture);}
@@ -433,7 +438,18 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
         cfWear=texture2D(cfWearAtlas,wearUV).rgb;
         float oxidation=smoothstep(.14,.84,cfWear.r);
         vec3 rust=toLinearSpace(mix(vec3(.35,.17,.09),vec3(.70,.39,.18),cfWear.r));
-        #ifdef CF_WARM_PAINT
+        #if defined(CF_PAINTED_STEEL)
+        // The hull chart carries the long strakes and butt joints in ship coordinates.
+        #ifdef CF_PAINTED_SHELL
+        surfaceAlbedo *= mix(.35,.75,cfWear.b);
+        surfaceAlbedo = mix(surfaceAlbedo,rust*.48,oxidation*.49);
+        surfaceAlbedo *= 1.-.68*cfWear.g;
+        #else
+        surfaceAlbedo *= mix(.86,1.13,cfWear.b);
+        surfaceAlbedo = mix(surfaceAlbedo,rust*.51,oxidation*.28);
+        surfaceAlbedo *= 1.-.19*cfWear.g;
+        #endif
+        #elif defined(CF_WARM_PAINT)
         surfaceAlbedo=mix(surfaceAlbedo*.88,surfaceAlbedo*1.20+vec3(.015,.014,.011),cfWear.b);
         surfaceAlbedo=mix(surfaceAlbedo,rust,oxidation*.76);
         surfaceAlbedo*=1.-.62*cfWear.g;
@@ -455,6 +471,7 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
 export function createCruiserMaterials(scene) {
   const B = BABYLON;
   const isNull = scene.getEngine() instanceof B.NullEngine;
+  const painted = scene.metadata?.paintedIllustration;
 
   const hull = new B.PBRMaterial('cfCruiserHullMat', scene);
   hull.albedoColor = c3('#4c769b').toLinearSpace();
@@ -489,8 +506,8 @@ export function createCruiserMaterials(scene) {
     material.metallic=.06;material.roughness=.91;material.environmentIntensity=1.06;
     return material;
   };
-  const crimson=redPaint('cfCruiserCrimsonMat','#f35037');
-  const underbody=redPaint('cfCruiserUnderbodyVermilion','#ed593e');
+  const crimson=redPaint('cfCruiserCrimsonMat',painted?'#e34432':'#f35037');
+  const underbody=redPaint('cfCruiserUnderbodyVermilion',painted?'#d94433':'#ed593e');
   if (!isNull) {
     const applyPlates = (material, maps, metallic = 1) => {
       material.albedoTexture = maps.albedo;
@@ -507,6 +524,15 @@ export function createCruiserMaterials(scene) {
     for (const material of [hull, hullDark]) applyPlates(material, plates);
     applyPlates(crimson, plates, .16);
     applyPlates(underbody,plates,.11);
+    if(painted){
+      for(const material of [hull,crimson,underbody]){
+        material.albedoTexture=null;
+        material.metallicTexture=null;
+        material.bumpTexture=null;
+        material.metallic=.06;
+        material.roughness=.91;
+      }
+    }
     const deckPlates = createNavalHullTextures(scene, true);
     deckPlates.normal.level = .37;
     applyPlates(deckSteel, deckPlates);
@@ -649,6 +675,12 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     donor.albedoTexture=fieldRepairTexture(scene);donor.useAlphaFromAlbedoTexture=true;
     donor.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHATEST;donor.backFaceCulling=false;
     donor.roughness=.76;donor.metallic=.30;
+    if(scene.metadata?.paintedIllustration){
+      donor.albedoColor=c3('#e9deca').toLinearSpace();
+      donor.roughness=.93;
+      donor.metallic=.11;
+      applyIllustrativeLighting(donor,.43,parent);
+    }
     mergeKit(patchParts,'cfHullRepairs',parent,donor);
     const lettering = new B.DynamicTexture('cfBowLettering',{width:768,height:128},scene,true);
     const ctx = lettering.getContext();
@@ -1241,12 +1273,14 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     {x:43,y:-14,offset:18,radius:14,anchorY:-4,anchorZ:9},
   ],{mount:mats.hullDark,blade:mats.white});
   if (!(scene.getEngine() instanceof BABYLON.NullEngine)) {
-    const wear=new BABYLON.Texture('./assets/textures/nomad/cruiser-service-wear.webp',scene);
+    const wearFile=scene.metadata?.paintedIllustration?'cruiser-painted-wear.webp':'cruiser-service-wear.webp';
+    const wear=new BABYLON.Texture('./assets/textures/nomad/'+wearFile,scene);
     wear.gammaSpace=false;
     wear.wrapU=wear.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
     wear.anisotropicFilteringLevel=4;
+    const shellEnamels = new Set([mats.hull,mats.crimson,mats.underbody]);
     for(const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody,mats.white,scene.getMaterialByName('cfFunnelOchre')]) {
-      new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody);
+      new CruiserServiceWear(material,wear,material===mats.crimson||material===mats.underbody,shellEnamels.has(material));
     }
     for (const material of [mats.hull,mats.hullDark,mats.upperArmor,mats.upperDark,mats.crimson,mats.underbody]) {
       applyIllustrativeLighting(material,.88,asteroidBase.group);

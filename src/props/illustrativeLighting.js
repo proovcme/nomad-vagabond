@@ -2,7 +2,9 @@
 // before fog and tone mapping, so this works in flight and under local lamps.
 class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   constructor(material, amount, root) {
-    super(material, 'IllustrativeLighting', 225, {ILLUSTRATIVE_LIGHTING:false}, true);
+    super(material, 'IllustrativeLighting', 225, {
+      ILLUSTRATIVE_LIGHTING:false, ILLUSTRATION_BRUSH:false, ILLUSTRATION_SHIP:false,
+    }, true);
     this.sun = material.getScene().getLightByName('archSunLight');
     this.amount = amount;
     this.root = root;
@@ -11,6 +13,8 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
 
   prepareDefines(defines, scene, mesh) {
     defines.ILLUSTRATIVE_LIGHTING = !this.root || mesh?.isDescendantOf(this.root);
+    defines.ILLUSTRATION_BRUSH = defines.ILLUSTRATIVE_LIGHTING && scene.metadata?.paintedIllustration === true;
+    defines.ILLUSTRATION_SHIP = defines.ILLUSTRATION_BRUSH && Boolean(this.root);
   }
 
   getUniforms() {
@@ -29,8 +33,48 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   }
 
   getCustomCode(type) {
+    if (type === 'vertex') return {
+      CUSTOM_VERTEX_DEFINITIONS: `
+        #ifdef ILLUSTRATION_BRUSH
+        varying vec3 illustrationPoint;
+        #endif
+      `,
+      CUSTOM_VERTEX_UPDATE_POSITION: `
+        #ifdef ILLUSTRATION_BRUSH
+        illustrationPoint = positionUpdated;
+        #endif
+      `,
+    };
     if (type !== 'fragment') return null;
     return {
+      CUSTOM_FRAGMENT_DEFINITIONS: `
+        #ifdef ILLUSTRATION_BRUSH
+        varying vec3 illustrationPoint;
+
+        float brushHash(vec2 p) {
+          vec3 q = fract(vec3(p.xyx)*.1031);
+          q += dot(q,q.yzx+33.33);
+          return fract((q.x+q.y)*q.z);
+        }
+
+        float brushWash(vec2 p) {
+          vec2 cell = floor(p);
+          vec2 t = smoothstep(vec2(0.),vec2(1.),fract(p));
+          return mix(mix(brushHash(cell),brushHash(cell+vec2(1.,0.)),t.x),
+                     mix(brushHash(cell+vec2(0.,1.)),brushHash(cell+1.),t.x),t.y);
+        }
+
+        // Long, irregular pigment deposits run along the airframe. Use a
+        // second, broader wash to vary their width, ends and value.
+        float brushPigment(vec2 p) {
+          vec2 footprint = fwidth(p);
+          float coverage = 1.-smoothstep(.22,.62,max(footprint.x,footprint.y));
+          float wash = brushWash(p*vec2(.57,.34));
+          float stroke = brushWash(p+vec2(wash*1.72,wash*.73));
+          return coverage*((smoothstep(.19,.83,stroke)-.5)*.72+(wash-.5)*.36);
+        }
+        #endif
+      `,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #if defined(ILLUSTRATIVE_LIGHTING) && !defined(UNLIT)
         // The geometric normal keeps the broad ink bands steady. Normal maps
@@ -44,8 +88,21 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         float inkStrength = illustrationKey.w;
         float illumination = dot(max(diffuseBase,vec3(0.)),vec3(.23,.67,.10)) * vLightingIntensity.x;
         float keyVisibility = smoothstep(.20,.82,illumination);
+        #ifdef ILLUSTRATION_BRUSH
+        #ifdef ILLUSTRATION_SHIP
+        vec2 brushPoint = vec2(illustrationPoint.x*.65, illustrationPoint.y*1.53+illustrationPoint.z*.96);
+        #else
+        vec2 brushPoint = vec2(illustrationPoint.z*3.1, illustrationPoint.x*7.2+illustrationPoint.y*5.2);
+        #endif
+        float laidPigment = brushPigment(brushPoint);
+        float paintedFacing = inkFacing + laidPigment*.10;
+        float transition = min(.12,fwidth(paintedFacing));
+        float middle = smoothstep(.04-transition,.15+transition,paintedFacing)*keyVisibility;
+        float sunFace = smoothstep(.38-transition,.49+transition,paintedFacing)*keyVisibility;
+        #else
         float middle = smoothstep(.025,.19,inkFacing) * keyVisibility;
         float sunFace = smoothstep(.35,.59,inkFacing) * keyVisibility;
+        #endif
         float redPaint = smoothstep(.20,.61,(surfaceAlbedo.r-max(surfaceAlbedo.b,surfaceAlbedo.g))/max(.065,surfaceAlbedo.r));
         float bluePaint = smoothstep(.18,.55,(surfaceAlbedo.b-surfaceAlbedo.r)/max(.035,surfaceAlbedo.b));
 
@@ -82,6 +139,10 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         float rimLight = rim*smoothstep(.10,.56,inkFacing)*keyVisibility;
         vec3 edgeInk = mix(vec3(1.47,1.27,.90),vec3(1.36,.78,.50),redPaint);
         finalDiffuse += surfaceAlbedo*edgeInk*inkStrength*(.69*rimLight+.21*warmEdge);
+        #ifdef ILLUSTRATION_BRUSH
+        vec3 sunStroke = mix(surfaceAlbedo,toLinearSpace(vec3(.89,.74,.50)),.32);
+        finalDiffuse += sunStroke*inkStrength*rimLight*(.32+laidPigment*.16);
+        #endif
         #endif
 
         // Opaque pigment grades the whole lit surface, including scattered light.
@@ -92,6 +153,16 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         vec3 bodyInk = mix(vec3(1.),blueBody,bluePaint);
         bodyInk = mix(bodyInk,redBody,redPaint);
         vec3 pigment = mix(vec3(1.),bodyInk,inkStrength);
+        #ifdef ILLUSTRATION_BRUSH
+        // Let pigment remain visible on large shadow shapes as well as lit plates.
+        float strokeWeight = inkStrength*smoothstep(.03,.46,illumination);
+        vec3 strokeTint = mix(vec3(.48,.66,1.),vec3(1.13,.91,.58),sunFace);
+        pigment *= vec3(1.) + strokeTint * laidPigment * inkStrength*.23;
+        finalDiffuse += surfaceAlbedo*strokeTint*laidPigment*strokeWeight*.17;
+        #ifdef SPECULARTERM
+        finalSpecularScaled *= 1.-inkStrength*.51;
+        #endif
+        #endif
         finalDiffuse *= pigment;
         finalAmbient *= pigment;
         #ifdef REFLECTION

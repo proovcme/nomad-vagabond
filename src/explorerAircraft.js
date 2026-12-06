@@ -30,13 +30,13 @@ const NOSE_ART_ORDER = [0, 3, 2, 1];
 // Refinish the imported livery using its original seam, paint and metal data.
 class NomadAviationPaint extends BABYLON.MaterialPluginBase {
   constructor(material, variant = 'cargo') {
-    super(material, 'NomadAviationPaint', 212, {NOMAD_AVIATION_PAINT:false}, true);
+    super(material, 'NomadAviationPaint', 212, {
+      NOMAD_AVIATION_PAINT:false, NOMAD_PAINTED_FIGHTER:false,
+    }, true);
+    this.scene = material.getScene();
     this.setVariant(variant);
     this.repairAtlas=fieldRepairTexture(material.getScene());
-    const scene = material.getScene();
-    const sheetPath = './assets/textures/nomad/airframe-sheet.webp';
-    this.sheet = scene.getTextureByName(sheetPath) || new BABYLON.Texture(sheetPath, scene);
-    this.sheet.gammaSpace = false;
+    const scene = this.scene;
     this.artTexture = material.getScene().getTextureByName('squadronNoseArt');
     if (!this.artTexture) {
       this.artTexture = new BABYLON.Texture('./assets/textures/nomad/squadron-nose-art.webp', material.getScene());
@@ -47,9 +47,22 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
   }
   setVariant(variant) {
     this.variantCode = variant === 'fighter' ? 1.0 : variant === 'attacker' ? 2.0 : variant === 'bomber' ? 3.0 : 0.0;
+    const painted = variant === 'fighter' && this.scene.metadata?.paintedIllustration === true;
+    const file = painted ? 'fighter-painted-sheet.webp' : 'airframe-sheet.webp';
+    const path = './assets/textures/nomad/' + file;
+    this.sheet = this.scene.getTextureByName(path) || new BABYLON.Texture(path, this.scene);
+    this.sheet.gammaSpace = false;
+    if (painted) this.sheet.anisotropicFilteringLevel = 4;
+    if (painted !== this.painted) {
+      this.painted = painted;
+      this.markAllDefinesAsDirty();
+    }
   }
   getClassName() {return 'NomadAviationPaint';}
-  prepareDefines(defines) {defines.NOMAD_AVIATION_PAINT=true;}
+  prepareDefines(defines) {
+    defines.NOMAD_AVIATION_PAINT=true;
+    defines.NOMAD_PAINTED_FIGHTER=this.painted;
+  }
   getUniforms() {return {ubo:[{name:'aircraftLiveryParams',size:4,type:'vec4'}],fragment:'uniform vec4 aircraftLiveryParams;'};}
   getSamplers(samplers) { samplers.push('aviationNoseArt','aviationRepairAtlas','aviationSheet'); }
   getActiveTextures(textures) { textures.push(this.artTexture,this.repairAtlas,this.sheet); }
@@ -111,7 +124,11 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         #if defined(NOMAD_AVIATION_PAINT) && defined(ALBEDO)
         // Preserve the authored rivets, seams and markings under the new enamel.
         float rawLum = dot(surfaceAlbedo, vec3(0.2126, 0.7152, 0.0722));
+        #ifdef NOMAD_PAINTED_FIGHTER
+        float panelDetail = clamp(pow(max(rawLum, 0.006) / 0.19, 0.29), 0.64, 1.30);
+        #else
         float panelDetail = clamp(pow(max(rawLum, 0.006) / 0.19, 0.46), 0.39, 1.45);
+        #endif
         float oxideHint = smoothstep(0.06, 0.22, surfaceAlbedo.r - surfaceAlbedo.b);
         vec2 uv = vAlbedoUV;
         float vBand = fract(uv.y);
@@ -186,6 +203,9 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         // Paint fades towards the upper panels while the lower return keeps a deeper pigment.
         float upturn = smoothstep(-.33,.78,n.y);
         float finish = .50+.80*sheet.b+.18*upturn+.075*ribs*linen;
+        #ifdef NOMAD_PAINTED_FIGHTER
+        finish = .49+.79*sheet.b+.11*upturn+.044*ribs*linen;
+        #endif
         surfaceAlbedo *= mix(1.,finish,skin);
         // The undersides retain the cool, broad ink mass of the aircraft silhouette.
         float lowerReturn = (1.-smoothstep(-.84,-.26,n.y))*skin;

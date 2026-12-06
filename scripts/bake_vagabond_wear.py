@@ -54,3 +54,47 @@ for index, spots in enumerate(profiles):
 data = (np.clip(np.vstack(rows), 0, 1)*255).astype(np.uint8)
 target = Path(__file__).resolve().parents[1] / 'assets/textures/nomad/cruiser-service-wear.webp'
 Image.fromarray(data).save(target, quality=91, method=5)
+
+
+def bake_painted_hull():
+    """Port and starboard paint maps. R oxide, G seams and run-off, B enamel value."""
+    paint = np.random.default_rng(1937)
+    charts = []
+    for spots in profiles:
+        rows = [40, 35, 29, 23, 18, 12, 8.6, 5.3, 2.1, -1.6, -5.3, -9.1, -12.9, -16.3]
+        enamel = np.full((half, width), .53, dtype=np.float32)
+        engrave = np.zeros_like(enamel)
+        for top, bottom in zip(rows, rows[1:]):
+            row = (y <= top) & (y > bottom)
+            lap = np.exp(-((y-top)/.075)**2) + .21*np.exp(-((y-top+.22)/.17)**2)
+            seam = np.broadcast_to(lap*.44, enamel.shape).copy()
+            joints = np.r_[-172., -154. + np.cumsum(paint.uniform(8.7, 18.5, 23)), 172.]
+            for left, right in zip(joints, joints[1:]):
+                panel = (x >= left) & (x < right)
+                value = paint.uniform(.39, .66)
+                enamel = np.where(row & panel, value + .074*(y-bottom)/(top-bottom), enamel)
+                seam += np.exp(-((x-left)/.085)**2)*.38
+                inset = np.exp(-((x-left-.28)/.16)**2)
+                rivet = np.exp(-((np.mod(y-top+.19,.44)-.22)/.095)**2)*inset
+                seam += rivet*.25
+            engrave = np.where(row, seam, engrave)
+        # Two directions of dry paint with very different scales.
+        enamel += .042*(noise(52, 102)-.5) + .029*(noise(18, 45)-.5)
+        enamel += .024*(noise(230, 155)-.5)
+
+        oxide = np.zeros_like(enamel)
+        for cx, cy, length, _, value in spots:
+            for _ in range(7):
+                tx = cx + paint.uniform(-length*.38,length*.38)
+                ty = cy + paint.uniform(-1.6,1.2)
+                smear = cloud(tx, ty, paint.uniform(.22,1.15), paint.uniform(.15,.55)) * value
+                tail = cloud(tx+.17, ty-1.1, paint.uniform(.12,.28), paint.uniform(.7,1.7))
+                oxide = np.maximum(oxide, smear + tail*.26)
+                engrave += tail*.084
+        oxide *= .58 + noise(92, 83)*.42
+        charts.append(np.stack((oxide, engrave, enamel), axis=-1))
+    packed = np.uint8(np.clip(np.vstack(charts), 0, 1)*255)
+    Image.fromarray(packed).save(target.with_name('cruiser-painted-wear.webp'), lossless=True, method=5)
+
+
+bake_painted_hull()

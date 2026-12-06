@@ -41,6 +41,22 @@ def bake_skin():
         exposed, .55+panel_tone+.16*tone+.07*cloud(3, 3)+grain-.49*pit-.24*dirt], axis=-1))
 
 
+def bake_fighter_skin():
+    # R shallow lap and flush screw heads, G edge abrasion, B brush and enamel value.
+    row, across = y % 256, (x + (y//256)*119) % 512
+    along = np.minimum(row, 256-row)
+    cross = np.minimum(across, 512-across)
+    lap = np.exp(-(along/1.76)**2) + .66*np.exp(-(cross/1.57)**2)
+    screw = np.exp(-(((across+22)%44-22)**2 + (row-5)**2)/3.2)
+    brush = .039*cloud(11, 58) + .032*cloud(16, 29)
+    grit = rng.normal(0, .011, x.shape)
+    enamel = .61 + np.where(y<256,.035,-.028) + brush + grit - .18*lap - .042*screw
+    wear = np.maximum(0, cloud(38, 40)-.32) * (.27*lap+.19*screw)
+    channels = np.stack((.50-.14*lap+.20*screw+grit,wear,enamel), axis=-1)
+    Image.fromarray(np.uint8(np.clip(channels, 0, 1)*255)).save(
+        OUT/"fighter-painted-sheet.webp", lossless=True, method=5)
+
+
 def bake_brick():
     row = y//32
     bx = (x+(row%2)*32)%64
@@ -145,3 +161,4 @@ if __name__ == "__main__":
     bake_brick()
     bake_bulkhead()
     bake_airfield_runway()
+    bake_fighter_skin()
