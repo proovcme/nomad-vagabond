@@ -1,5 +1,6 @@
 import { fitOpenCockpitFighter } from './openCockpitFighter.js';
 import { fieldRepairTexture } from './repairTexture.js';
+import { attachIllustrationShape } from './illustrativeLighting.js';
 const PROFILES = {
   cargo: { color: '#baa27b', spinner: [[.38,.14],[.41,-.10],[.34,-.26],[.21,-.40],[.045,-.48]] },
   fighter: { color: '#a34232', spinner: [[.24,.11],[.25,-.04],[.19,-.16],[.05,-.24]] },
@@ -250,6 +251,17 @@ export function fitInterbellumAircraft(meshes, scene, variant, shadowGenerator =
   if (variant === 'fighter') {
     slimFighter(meshes);
     fitOpenCockpitFighter(meshes,scene,finishMaterial,occupied);
+    attachIllustrationShape(meshes.find(mesh => mesh.name === 'airframe'), (x, y, z, normalY) => {
+      // The leading half of the wing catches light. A swept division and
+      // the lift toward the tip follow the existing taper and dihedral.
+      const span = Math.min(1, Math.max(0, (Math.abs(x) - 1.65) / 3.49));
+      const shadowLine = -1.62 + 1.15 * span**1.38;
+      const edgeLine = -2.05 + 1.42 * span**1.55;
+      const underside = 1 - Math.min(1, Math.max(0, (normalY + .50) / .79));
+      const wing = Math.min(1, Math.max(0, (Math.abs(x) - 1.38) / .64));
+      const chord = Math.min(1, Math.max(0, (1.38 - z) / .54));
+      return [(shadowLine - z) / .33 - underside * 5, (edgeLine - z) / .20 - underside * 4, wing * chord];
+    });
   }
   fitTailwheelHubs(meshes, scene, variant === 'cargo' || variant === 'bomber');
   const frameMesh = meshes.find(m => m.name === 'airframe');

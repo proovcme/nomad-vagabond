@@ -2,7 +2,7 @@ import { installLiftPropellers } from './liftPropellers.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
 import { fieldRepairTexture } from './repairTexture.js';
-import { applyIllustrativeLighting } from './illustrativeLighting.js';
+import { applyIllustrativeLighting, attachIllustrationShape } from './illustrativeLighting.js';
 /**
  * Authentic 235-Meter 1930s Interbellum Flight-Deck Cruiser (CF) «Бродяга».
  * Modular naval architecture:
@@ -610,6 +610,15 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
   });
   hullStations.splice(2, 0, ...paintStations);
   const hull = createLoftedHull(scene, 'cfLoftedMainHull', hullStations, mats, parent, shadowGen, { bowRake: 14.5 });
+  attachIllustrationShape(hull, (x, y) => {
+    // Let the shadow climb toward the stem. The narrower top band follows
+    // the sheer of the forecastle and rolls into open light aft.
+    const bow = Math.min(1, Math.max(0, (-x - 64) / 88));
+    const shadowLine = .5 + 6.4 * bow**1.36 + .42 * Math.sin(bow * Math.PI);
+    const edgeLine = 8.38 + 2.67 * bow;
+    const weight = Math.min(1, Math.max(0, (-x - 52) / 31));
+    return [(y - shadowLine) / 2.1, (y - edgeLine) / .70, weight];
+  });
   const hullWorld = hull.computeWorldMatrix(true);
   const toLocal = B.Matrix.Invert(hullWorld);
 

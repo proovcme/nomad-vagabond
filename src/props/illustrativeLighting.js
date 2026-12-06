@@ -1,13 +1,29 @@
 // Keep the scene lights and shadows. Shape their existing PBR diffuse term
 // before fog and tone mapping, so this works in flight and under local lamps.
+const shapeAttribute = 'nomadLightShape';
+
+export function attachIllustrationShape(mesh, field) {
+  if (!mesh?.getScene().metadata?.authoredLight) return;
+  const positions = mesh.getVerticesData('position');
+  const normals = mesh.getVerticesData('normal');
+  if (!positions || !normals) return;
+  const values = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 3) {
+    values.set(field(positions[i], positions[i + 1], positions[i + 2], normals[i + 1]), i);
+  }
+  mesh.setVerticesData(shapeAttribute, values, false, 3);
+}
+
 class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   constructor(material, amount, root) {
     super(material, 'IllustrativeLighting', 225, {
       ILLUSTRATIVE_LIGHTING:false, ILLUSTRATION_BRUSH:false, ILLUSTRATION_SHIP:false, ILLUSTRATION_STROKES:false,
+      ILLUSTRATION_SHAPE:false,
     }, true);
     this.sun = material.getScene().getLightByName('archSunLight');
     this.amount = amount;
     this.root = root;
+    this.authoredShape = !root || material.name === 'cfCruiserHullMat';
     this._enable(true);
   }
 
@@ -16,6 +32,13 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     defines.ILLUSTRATION_BRUSH = defines.ILLUSTRATIVE_LIGHTING && scene.metadata?.paintedIllustration === true;
     defines.ILLUSTRATION_SHIP = defines.ILLUSTRATION_BRUSH && Boolean(this.root);
     defines.ILLUSTRATION_STROKES = defines.ILLUSTRATION_BRUSH && scene.metadata?.brushLighting === true;
+    defines.ILLUSTRATION_SHAPE = defines.ILLUSTRATION_BRUSH && this.authoredShape && !!mesh?.isVerticesDataPresent(shapeAttribute);
+  }
+
+  getAttributes(attributes, scene, mesh) {
+    if (scene.metadata?.authoredLight && this.authoredShape && mesh?.isVerticesDataPresent(shapeAttribute)) {
+      attributes.push(shapeAttribute);
+    }
   }
 
   getUniforms() {
@@ -36,11 +59,18 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   getCustomCode(type) {
     if (type === 'vertex') return {
       CUSTOM_VERTEX_DEFINITIONS: `
+        #ifdef ILLUSTRATION_SHAPE
+        attribute vec3 nomadLightShape;
+        varying vec3 illustrationShape;
+        #endif
         #ifdef ILLUSTRATION_BRUSH
         varying vec3 illustrationPoint;
         #endif
       `,
       CUSTOM_VERTEX_UPDATE_POSITION: `
+        #ifdef ILLUSTRATION_SHAPE
+        illustrationShape = nomadLightShape;
+        #endif
         #ifdef ILLUSTRATION_BRUSH
         illustrationPoint = positionUpdated;
         #endif
@@ -49,6 +79,9 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     if (type !== 'fragment') return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
+        #ifdef ILLUSTRATION_SHAPE
+        varying vec3 illustrationShape;
+        #endif
         #ifdef ILLUSTRATION_BRUSH
         varying vec3 illustrationPoint;
 
@@ -112,7 +145,22 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         float keyVisibility = smoothstep(.20,.82,illumination);
         float redPaint = smoothstep(.20,.61,(surfaceAlbedo.r-max(surfaceAlbedo.b,surfaceAlbedo.g))/max(.065,surfaceAlbedo.r));
         float bluePaint = smoothstep(.18,.55,(surfaceAlbedo.b-surfaceAlbedo.r)/max(.035,surfaceAlbedo.b));
+        #ifdef ILLUSTRATION_SHAPE
+        // Signed distances interpolate around the model. The same curves
+        // then control both the daylight threshold and the large pigment masses.
+        float inkWidth = max(.13, fwidth(illustrationShape.x)*.80);
+        float shapeLit = smoothstep(-inkWidth,inkWidth,illustrationShape.x);
+        float edgeWidth = max(.22,fwidth(illustrationShape.y)*.86);
+        float shapedEdge = smoothstep(-edgeWidth,edgeWidth,illustrationShape.y);
+        float shapeWeight = illustrationShape.z*inkStrength*mix(.44,1.,keyVisibility);
+        inkFacing += (shapeLit-.5)*.49*illustrationShape.z;
+        #endif
         #ifdef ILLUSTRATION_BRUSH
+        #ifdef ILLUSTRATION_SHAPE
+        float brushDetail = 1.-shapeWeight*.87;
+        #else
+        float brushDetail = 1.;
+        #endif
         #ifdef ILLUSTRATION_SHIP
         #ifdef ILLUSTRATION_STROKES
         vec2 brushPoint = vec2(illustrationPoint.x*.22 + illustrationPoint.y*.06, illustrationPoint.y*.66 + illustrationPoint.z*.23);
@@ -124,10 +172,10 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         #else
         vec2 brushPoint = vec2(illustrationPoint.z*3.1, illustrationPoint.x*7.2+illustrationPoint.y*5.2);
         #endif
-        float laidPigment = brushPigment(brushPoint);
+        float laidPigment = brushPigment(brushPoint)*brushDetail;
         #ifdef ILLUSTRATION_STROKES
-        float stroke = dryBrush(brushPoint);
-        float wash = brushWash(brushPoint*vec2(.28,.28))-.5;
+        float stroke = dryBrush(brushPoint)*brushDetail;
+        float wash = (brushWash(brushPoint*vec2(.28,.28))-.5)*brushDetail;
         float paintedFacing = inkFacing + wash*mix(.34,.17,redPaint) + laidPigment*.07;
         float transition = mix(.029,.059,redPaint) + min(.11, fwidth(paintedFacing)*.75);
         float middle = smoothstep(.13-transition,.13+transition,paintedFacing)*keyVisibility;
@@ -211,6 +259,16 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         vec3 bodyInk = mix(vec3(1.),blueBody,bluePaint);
         bodyInk = mix(bodyInk,redBody,redPaint);
         vec3 pigment = mix(vec3(1.),bodyInk,inkStrength);
+        #ifdef ILLUSTRATION_SHAPE
+        #ifdef ILLUSTRATION_SHIP
+        vec3 shapeInk = mix(vec3(.68,.75,.93),vec3(1.05,1.10,1.12),shapeLit);
+        shapeInk = mix(shapeInk,vec3(1.47,1.37,1.18),shapedEdge*.91);
+        #else
+        vec3 shapeInk = mix(vec3(.79,.48,.56),vec3(1.07,1.19,1.21),shapeLit);
+        shapeInk = mix(shapeInk,vec3(1.16,1.43,1.30),shapedEdge*.72);
+        #endif
+        pigment *= mix(vec3(1.),shapeInk,shapeWeight);
+        #endif
         #ifdef ILLUSTRATION_BRUSH
         // Let pigment remain visible on large shadow shapes as well as lit plates.
         float strokeWeight = inkStrength*smoothstep(.03,.46,illumination);
