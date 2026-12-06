@@ -1,26 +1,13 @@
 // Keep the scene lights and shadows. Shape their existing PBR diffuse term
 // before fog and tone mapping, so this works in flight and under local lamps.
-const oilTexturePath = './assets/textures/nomad/oil-brush.webp';
-
 class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   constructor(material, amount, root) {
     super(material, 'IllustrativeLighting', 225, {
       ILLUSTRATIVE_LIGHTING:false, ILLUSTRATION_BRUSH:false, ILLUSTRATION_SHIP:false, ILLUSTRATION_STROKES:false,
-      ILLUSTRATION_OIL:false,
     }, true);
     this.sun = material.getScene().getLightByName('archSunLight');
     this.amount = amount;
     this.root = root;
-    const scene = material.getScene();
-    if (scene.metadata?.oilPaint) {
-      this.oilTexture = scene.getTextureByName(oilTexturePath);
-      if (!this.oilTexture) {
-        this.oilTexture = new BABYLON.Texture(oilTexturePath, scene, false, true, BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
-        this.oilTexture.gammaSpace = false;
-        this.oilTexture.wrapU = this.oilTexture.wrapV = BABYLON.Texture.MIRROR_ADDRESSMODE;
-        this.oilTexture.anisotropicFilteringLevel = 4;
-      }
-    }
     this._enable(true);
   }
 
@@ -29,21 +16,12 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     defines.ILLUSTRATION_BRUSH = defines.ILLUSTRATIVE_LIGHTING && scene.metadata?.paintedIllustration === true;
     defines.ILLUSTRATION_SHIP = defines.ILLUSTRATION_BRUSH && Boolean(this.root);
     defines.ILLUSTRATION_STROKES = defines.ILLUSTRATION_BRUSH && scene.metadata?.brushLighting === true;
-    defines.ILLUSTRATION_OIL = defines.ILLUSTRATION_BRUSH && Boolean(this.oilTexture);
-  }
-
-  getSamplers(samplers) {
-    if (this.oilTexture) samplers.push('illustrationOil');
-  }
-
-  getActiveTextures(textures) {
-    if (this.oilTexture) textures.push(this.oilTexture);
   }
 
   getUniforms() {
     return {
-      ubo:[{name:'illustrationKey',size:4,type:'vec4'}, {name:'illustrationOilReady',size:1,type:'float'}],
-      fragment:'uniform vec4 illustrationKey;\nuniform float illustrationOilReady;',
+      ubo:[{name:'illustrationKey',size:4,type:'vec4'}],
+      fragment:'uniform vec4 illustrationKey;',
     };
   }
 
@@ -53,10 +31,6 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     const daylight = direction ? Math.min(1, Math.max(0, (sun.intensity-.55)/2.25)) : 0;
     buffer.updateFloat4('illustrationKey', -(direction?.x ?? 0), -(direction?.y ?? 1),
       -(direction?.z ?? 0), this.amount*daylight);
-    if (this.oilTexture) {
-      buffer.setTexture('illustrationOil', this.oilTexture);
-      buffer.updateFloat('illustrationOilReady', Number(this.oilTexture.isReady() && !this.oilTexture.loadingError));
-    }
   }
 
   getCustomCode(type) {
@@ -77,11 +51,6 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: `
         #ifdef ILLUSTRATION_BRUSH
         varying vec3 illustrationPoint;
-
-        #ifdef ILLUSTRATION_OIL
-        uniform sampler2D illustrationOil;
-        float oilRelief;
-        #endif
 
         float brushHash(vec2 p) {
           vec3 q = fract(vec3(p.xyx)*.1031);
@@ -126,37 +95,6 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
           return lengthMask*(1.-smoothstep(edge-.025-footprint.y,edge+.055+footprint.y,offset))*coverage;
         }
         #endif
-        #endif
-      `,
-      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
-        #ifdef ILLUSTRATION_OIL
-        // The hull is brushed along the strakes. The shorter airframe
-        // chart follows the chord of the wings and the length of the fuselage.
-        vec3 oilPoint = illustrationPoint;
-        #ifdef ILLUSTRATION_SHIP
-        vec2 oilUV = vec2(oilPoint.x*.008 + oilPoint.y*.003, oilPoint.y*.043 + oilPoint.z*.012);
-        #else
-        vec2 oilUV = vec2(oilPoint.z*.19 + oilPoint.x*.028, oilPoint.y*.49 + oilPoint.x*.31);
-        #endif
-        vec2 oilSample = (texture2D(illustrationOil, oilUV).rg - .5) * illustrationOilReady;
-        float warmPigment = smoothstep(.02,.20,surfaceAlbedo.r-surfaceAlbedo.b);
-        vec3 coat = mix(vec3(.79,1.08,1.25),vec3(1.16,.85,.66),warmPigment);
-        surfaceAlbedo *= vec3(1.) + coat*(oilSample.x*.92 + oilSample.y*.16);
-        oilRelief = oilSample.y;
-        #endif
-      `,
-      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
-        #if defined(ILLUSTRATION_OIL) && defined(NORMAL)
-        vec3 oilDx = dFdx(vPositionW), oilDy = dFdy(vPositionW);
-        vec3 oilTangent = cross(oilDy, normalW), oilBitangent = cross(normalW, oilDx);
-        float oilArea = dot(oilDx, oilTangent);
-        vec3 bristles = (oilTangent*dFdx(oilRelief) + oilBitangent*dFdy(oilRelief))*sign(oilArea)/max(abs(oilArea),.00001);
-        #ifdef ILLUSTRATION_SHIP
-        const float reliefDepth = .041;
-        #else
-        const float reliefDepth = .006;
-        #endif
-        normalW = normalize(normalW - bristles*min(reliefDepth,.105/max(length(bristles),.001)));
         #endif
       `,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
