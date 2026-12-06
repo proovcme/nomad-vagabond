@@ -441,9 +441,15 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
         #if defined(CF_PAINTED_STEEL)
         // The hull chart carries the long strakes and butt joints in ship coordinates.
         #ifdef CF_PAINTED_SHELL
+        #ifdef CF_WARM_PAINT
+        surfaceAlbedo *= mix(.47,.67,cfWear.b);
+        surfaceAlbedo = mix(surfaceAlbedo,rust*.48,oxidation*.28);
+        surfaceAlbedo *= 1.-.40*cfWear.g;
+        #else
         surfaceAlbedo *= mix(.35,.75,cfWear.b);
         surfaceAlbedo = mix(surfaceAlbedo,rust*.48,oxidation*.49);
         surfaceAlbedo *= 1.-.68*cfWear.g;
+        #endif
         #else
         surfaceAlbedo *= mix(.86,1.13,cfWear.b);
         surfaceAlbedo = mix(surfaceAlbedo,rust*.51,oxidation*.28);
@@ -474,13 +480,13 @@ export function createCruiserMaterials(scene) {
   const painted = scene.metadata?.paintedIllustration;
 
   const hull = new B.PBRMaterial('cfCruiserHullMat', scene);
-  hull.albedoColor = c3('#4c769b').toLinearSpace();
+  hull.albedoColor = c3(painted ? '#3d5577' : '#4c769b').toLinearSpace();
   hull.metallic = 0.12;
   hull.roughness = 0.83;
   hull.environmentIntensity = 1.02;
 
   const hullDark = new B.PBRMaterial('cfCruiserHullDarkMat', scene);
-  hullDark.albedoColor = c3('#365677').toLinearSpace();
+  hullDark.albedoColor = c3(painted ? '#344969' : '#365677').toLinearSpace();
   hullDark.metallic = 0.15;
   hullDark.roughness = 0.82;
   hullDark.environmentIntensity = 0.75;
@@ -507,7 +513,7 @@ export function createCruiserMaterials(scene) {
     return material;
   };
   const crimson=redPaint('cfCruiserCrimsonMat',painted?'#e34432':'#f35037');
-  const underbody=redPaint('cfCruiserUnderbodyVermilion',painted?'#d94433':'#ed593e');
+  const underbody=redPaint('cfCruiserUnderbodyVermilion',painted?'#cd4235':'#ed593e');
   if (!isNull) {
     const applyPlates = (material, maps, metallic = 1) => {
       material.albedoTexture = maps.albedo;
@@ -558,8 +564,8 @@ export function createCruiserMaterials(scene) {
     material.metadata={armorUV:true};
     return material;
   };
-  const upperArmor=upperFinish('cfCruiserPressedBlue','#6387a5');
-  const upperDark=upperFinish('cfCruiserPressedDark','#486585');
+  const upperArmor=upperFinish('cfCruiserPressedBlue',painted?'#506b8b':'#6387a5');
+  const upperDark=upperFinish('cfCruiserPressedDark',painted?'#3d526e':'#486585');
 
   const brass = new B.PBRMaterial('cfCruiserBrassMat', scene);
   brass.albedoColor = c3('#cfa24c');
@@ -581,11 +587,11 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
   const B = BABYLON;
   const hullStations = [
     // Sharp flared clipper bow (-X = forward)
-    { x: -152, halfBeamTop: 0.7,  halfBeamMid: 0.45, halfBeamKeel: 0.2,  yTop: 12.0, yMid: 4.5,  yKeel: -2.8 },
-    { x: -136, halfBeamTop: 6.4,  halfBeamMid: 4.4,  halfBeamKeel: 1.6,  yTop: 11.0, yMid: 2.6,  yKeel: -6.8 },
-    { x: -116, halfBeamTop: 11.6, halfBeamMid: 9.4,  halfBeamKeel: 4.4,  yTop: 10.2, yMid: 1.0,  yKeel: -9.8 },
-    { x:  -92, halfBeamTop: 15.6, halfBeamMid: 13.8, halfBeamKeel: 7.4,  yTop: 9.6,  yMid: -0.2, yKeel: -11.6 },
-    { x:  -64, halfBeamTop: 18.6, halfBeamMid: 17.2, halfBeamKeel: 10.0, yTop: 9.2,  yMid: -1.2, yKeel: -12.6 },
+    { x: -152, halfBeamTop: 0.7,  halfBeamMid: 0.45, halfBeamKeel: 0.2,  yTop: 12.0, yMid: 4.5,  yKeel: -4.8 },
+    { x: -136, halfBeamTop: 6.4,  halfBeamMid: 4.4,  halfBeamKeel: 1.6,  yTop: 11.0, yMid: 2.6,  yKeel: -8.7 },
+    { x: -116, halfBeamTop: 11.6, halfBeamMid: 9.4,  halfBeamKeel: 4.4,  yTop: 10.2, yMid: 1.0,  yKeel: -11.6 },
+    { x:  -92, halfBeamTop: 15.6, halfBeamMid: 13.8, halfBeamKeel: 7.4,  yTop: 9.6,  yMid: -0.2, yKeel: -12.5 },
+    { x:  -64, halfBeamTop: 18.6, halfBeamMid: 17.2, halfBeamKeel: 10.0, yTop: 9.2,  yMid: -1.2, yKeel: -12.9 },
     // Midships & Aft hull cleanly supporting the wide 28m x 80m flat flight deck (yTop=2.25 below runway!)
     { x:  -40, halfBeamTop: 19.6, halfBeamMid: 18.4, halfBeamKeel: 11.0, yTop: 2.35, yMid: -2.0, yKeel: -13.0 },
     { x:  -10, halfBeamTop: 19.6, halfBeamMid: 18.4, halfBeamKeel: 10.8, yTop: 2.25, yMid: -2.2, yKeel: -12.8 },
@@ -603,11 +609,11 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     ]));
   });
   hullStations.splice(2, 0, ...paintStations);
-  const hull = createLoftedHull(scene, 'cfLoftedMainHull', hullStations, mats, parent, shadowGen);
+  const hull = createLoftedHull(scene, 'cfLoftedMainHull', hullStations, mats, parent, shadowGen, { bowRake: 14.5 });
   const hullWorld = hull.computeWorldMatrix(true);
   const toLocal = B.Matrix.Invert(hullWorld);
 
-  const brassParts = [], darkParts = [], glowParts = [];
+  const brassParts = [], darkParts = [], glowParts = [], lipParts = [];
   const put = (arr, m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); arr.push(m); };
 
   const hullSide = (x, y, side) => {
@@ -735,7 +741,7 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     });
     darkParts.push(B.MeshBuilder.CreateTube('cfSheerStrake', {path:sheer, radius:.21, tessellation:8}, scene));
     const lip=hullStations.filter(st=>st.x<=-64).map(st=>new B.Vector3(st.x,st.yTop+.015,side*st.halfBeamTop));
-    brassParts.push(B.MeshBuilder.CreateTube('cfForedeckLip',{path:lip,radius:.10,tessellation:6},scene));
+    lipParts.push(B.MeshBuilder.CreateTube('cfForedeckLip',{path:lip,radius:.16,tessellation:6},scene));
     const hawseZ = hullSide(-136, 6.6, side);
     if (hawseZ !== null) {
       const z = hawseZ + side * .12;
@@ -793,6 +799,7 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
   put(brassParts, B.MeshBuilder.CreateCylinder('cfBowCapstan', { diameterTop: 1.5, diameterBottom: 2.0, height: 1.3, tessellation: 10 }, scene), -134, 11.0, 0);
 
   mergeKit(brassParts, 'cfHullBrassKit', parent, mats.brass, null);
+  mergeKit(lipParts, 'cfForedeckEdge', parent, mats.white, null);
   mergeKit(darkParts, 'cfHullFittings', parent, mats.darkSteel, null);
   mergeKit(glowParts, 'cfHullPortholes', parent, mats.amberGlow, null);
 }

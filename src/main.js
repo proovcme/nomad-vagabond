@@ -683,20 +683,20 @@ if (shotMode && worldMode === 'sky') {
     camera.fov=.84;
   } else if (shotMode === 'arch_poster') {
     // Frame the escort over open air, looking back toward the inhabited archipelago.
-    vPos.set(-520,144,-65);
+    vPos.set(-520,187,-65);
     asteroidBase.prevPos.copyFrom(vPos);
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-194,-35,-108));
-    const target = vPos.add(new BABYLON.Vector3(-58, 9, 0));
+    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-189,-41,-105));
+    const target = vPos.add(new BABYLON.Vector3(-56, 8, 0));
     camera.setTarget(target);
-    camera.fov = .76;
+    camera.fov = .70;
     const forward = target.subtract(camera.position).normalize();
     const right = BABYLON.Vector3.Cross(forward, BABYLON.Axis.Y).normalize();
     ship.undockFromAsteroid({force:true});
-    ship.group.position.copyFrom(camera.position).addInPlace(forward.scale(21))
-      .addInPlace(right.scale(7.4)).y -= 5.6;
+    ship.group.position.copyFrom(camera.position).addInPlace(forward.scale(22))
+      .addInPlace(right.scale(6.15)).y -= 4.65;
     ship.group.rotationQuaternion = aircraftHeading(forward.scale(1.95).subtract(right).normalize())
-      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .32));
+      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .24));
   } else if (shotMode === 'arch_city') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON, city=world.satelliteNodes.get('sky_sat_2').node;

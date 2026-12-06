@@ -160,7 +160,12 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
 
         vec3 targetLinear;
         if (vBand < 0.25) {
+          #ifdef NOMAD_PAINTED_FIGHTER
+          // The hull-side pinstripes are painted separately in model space.
+          float stripe = 0.0;
+          #else
           float stripe = smoothstep(0.095, 0.105, vBand) * (1.0 - smoothstep(0.130, 0.140, vBand));
+          #endif
           vec3 baseCol = mix(bodyTone, trimTone, stripe);
           baseCol = mix(baseCol, vec3(0.26, 0.22, 0.19), oxideHint * 0.42);
           targetLinear = toLinearSpace(baseCol) * panelDetail;

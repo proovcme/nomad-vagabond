@@ -1319,7 +1319,7 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   const towerBeaconMat = new BABYLON.StandardMaterial('vagTowerBeaconMat', scene);
   towerBeaconMat.emissiveColor = c3('#ffd078');
   towerBeaconMat.disableLighting = true;
-  towerBeaconMat.alpha = 0.28;
+  towerBeaconMat.alpha = 0.02;
   towerBeaconMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
   towerBeaconMat.backFaceCulling = false;
   towerBeaconMat.depthWrite = false;
@@ -3144,7 +3144,7 @@ export class SkyArchipelagoWorld {
     if (this.vagabondBase?._towerBeaconRig) {
       this.vagabondBase._towerBeaconRig.rotation.y += dt * 1.15;
       if (this.vagabondBase._towerBeaconMat) {
-        this.vagabondBase._towerBeaconMat.alpha = this.timeOfDay < 0.35 ? 0.58 : 0.24;
+        this.vagabondBase._towerBeaconMat.alpha = this.timeOfDay < 0.35 ? 0.58 : 0.02;
       }
     }
 
