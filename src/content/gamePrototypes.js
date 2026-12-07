@@ -495,7 +495,7 @@ const objects = [
   {
     "title": "Плакат, небо и панно воздушной почты",
     "prototype": "cassandre",
-    "article": "Крупная диагональ и ограниченное число печатных красок связывают изображение с транспортным плакатом. Облака и грузовая сцена нарисованы для архипелага.",
+    "article": "Крупная диагональ и ограниченное число печатных красок связывают изображение с транспортным плакатом. Две светлые гряды обрамляют «Бродягу» и оставляют синее небо за носом.",
     "files": [
       "scripts/bake_terminal_panel.py",
       "assets/textures/nomad/airmail-poster.webp",
@@ -503,6 +503,8 @@ const objects = [
       "assets/textures/nomad/airmail-cloud-horizon.webp",
       "assets/textures/nomad/cloud-bank-relief.webp",
       "assets/textures/nomad/ivory-cloud-bank-v1.webp",
+      "assets/textures/nomad/poster-cloud-high.webp",
+      "assets/textures/nomad/poster-cloud-low.webp",
       "assets/textures/nomad/shattered-world-sky.png",
       "assets/textures/nomad/shattered-world-sky.webp"
     ]

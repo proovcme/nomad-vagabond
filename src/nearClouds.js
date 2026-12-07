@@ -139,8 +139,8 @@ export function updateNearClouds(clusters,camera,sun,timeOfDay,time,quality){
   const density=timeOfDay<.18?.35:.90;
   const night=1-Math.max(0,Math.min(1,(timeOfDay-.04)/.18));
   const steps=quality==='ultra'?15:quality==='high'?12:quality==='low'?7:9;
-  const far=quality==='low'?340:460;
-  const near=quality==='low'?135:200;
+  const defaultFar=quality==='low'?340:460;
+  const defaultNear=quality==='low'?135:200;
   const candidates=[];
   for(const entry of clusters){
     if(!entry.volume)continue;
@@ -150,7 +150,7 @@ export function updateNearClouds(clusters,camera,sun,timeOfDay,time,quality){
     const {x,y,z}=volume.radii;
     const ellipsoid=Math.hypot(dx/x,dy/y,dz/z);
     const distance=ellipsoid>1?length*(1-1/ellipsoid):0;
-    if(distance<far)candidates.push({entry,distance,priority:distance+(entry.opacity===undefined?0:105)});
+    if(distance<(entry.fadeFar??defaultFar))candidates.push({entry,distance,priority:distance+(entry.opacity===undefined?0:105)});
   }
   candidates.sort((a,b)=>a.priority-b.priority);
   const active=new Map(candidates.slice(0,quality==='low'?1:2).map(({entry,distance})=>[entry,distance]));
@@ -160,6 +160,7 @@ export function updateNearClouds(clusters,camera,sun,timeOfDay,time,quality){
     const distance=active.get(entry),enabled=distance!==undefined;
     if(enabled!==volume.node.isEnabled(false))volume.node.setEnabled(enabled);
     if(!enabled){card.visibility=1;continue;}
+    const far=entry.fadeFar??defaultFar, near=entry.fadeNear??defaultNear;
     const u=Math.max(0,Math.min(1,(far-distance)/(far-near))),blend=u*u*(3-2*u);
     volume.node.position.copyFrom(card.position);
     card.visibility=1-blend;

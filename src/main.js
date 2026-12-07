@@ -224,6 +224,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
     printShapes,
     brushLighting: printShapes && urlParams.get('brush') !== '0',
     authoredLight: printShapes && urlParams.get('light') === '1',
+    posterClouds: paintedIllustration && urlParams.get('clouds') !== '0',
   };
   scene.useRightHandedSystem = true;
   scene.blockMaterialDirtyMechanism = true;
@@ -691,6 +692,7 @@ if (shotMode && worldMode === 'sky') {
   } else if (shotMode === 'arch_poster') {
     // Frame the escort over open air, looking back toward the inhabited archipelago.
     vPos.set(-520,187,-65);
+    world.placeCruiserClouds(vPos);
     asteroidBase.prevPos.copyFrom(vPos);
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-189,-41,-105));

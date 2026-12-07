@@ -69,6 +69,7 @@ function registerSkyShaders() {
       uniform sampler2D uSkyArtwork;
       uniform float uArtworkReady;
       uniform float uVolumetricClouds;
+      uniform float uCruiserVista;
 
       float hash21(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -175,6 +176,13 @@ function registerSkyShaders() {
         vec3 inkSky=mix(vec3(.068,.27,.39),vec3(.32,.54,.65),smoothstep(.35,.68,artValue));
         skyArt=mix(skyArt,mix(inkCloud,inkSky,blueInk),.76*(1.-nightMask));
         #endif
+        // The bank shapes in the cruiser sector come from nearby world
+        // layers. Reserve clear blue between them in the distant panorama.
+        float noseDirection = dot(d.xz,vec2(.675,.738))/max(length(d.xz),.001);
+        float fairWeather = smoothstep(.71,.89,noseDirection)
+          * smoothstep(-.32,-.05,h) * (1.-smoothstep(.76,.97,h));
+        vec3 blueOpening = mix(vec3(.105,.32,.43),vec3(.045,.205,.31),smoothstep(.00,.67,h));
+        skyArt=mix(skyArt,blueOpening,uCruiserVista*fairWeather*(1.-nightMask));
         float artWeight=smoothstep(-.41,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
 
@@ -2420,12 +2428,13 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady'], samplers:['uSkyArtwork'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista'], samplers:['uSkyArtwork'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);
     this.skyMat.setVector3('uCameraPosition', this.scene.activeCamera.position);
     this.skyMat.setFloat('uArtworkReady',0);
+    this.skyMat.setFloat('uCruiserVista',0);
     if (!(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       const placeholder = BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128,160,192,255]),1,1,this.scene,false,false);
       this.skyMat.setTexture('uSkyArtwork',placeholder);
@@ -2578,6 +2587,42 @@ export class SkyArchipelagoWorld {
       const volume=addCloudVolume(this.scene,bank,[width*.52,height*.64,width*.30],index);
       this.cloudClusters.push({node:bank,speed:1.1+(index%3)*.33,volume});
     }
+  }
+
+  placeCruiserClouds(origin) {
+    const B = BABYLON;
+    if (!this.scene.metadata?.posterClouds || this.scene.getEngine() instanceof B.NullEngine) return;
+    if (!this.cruiserClouds) {
+      // Height and depth are world-space distances. The higher bank recedes
+      // behind the forecastle, while the nearer bank climbs from below.
+      const placements = [
+        ['high', [301,309,220], 760, 221, 88, .53],
+        ['low', [181,-35,365], 590, 216, 104, .74],
+      ];
+      this.cruiserClouds = placements.map(([name,offset,width,height,depth,speed], index) => {
+        const texture = new B.Texture(`./assets/textures/nomad/poster-cloud-${name}.webp`, this.scene);
+        texture.hasAlpha = true;
+        texture.wrapU = texture.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+        const material = new B.StandardMaterial(`cruiserCloudPaint_${name}`, this.scene);
+        material.emissiveTexture = texture;
+        material.opacityTexture = texture;
+        material.diffuseColor = B.Color3.Black();
+        material.specularColor = B.Color3.Black();
+        material.disableLighting = true;
+        material.disableDepthWrite = true;
+        material.backFaceCulling = false;
+        const node = B.MeshBuilder.CreatePlane(`cruiserCloud_${name}`, {width,height}, this.scene);
+        node.billboardMode = B.Mesh.BILLBOARDMODE_Y;
+        node.isPickable = false;
+        node.material = material;
+        const volume = addCloudVolume(this.scene,node,[width*.44,height*.56,depth],index+20);
+        const cloud = {node,volume,speed,offset:B.Vector3.FromArray(offset),fadeNear:82,fadeFar:245,anchored:true};
+        this.cloudClusters.push(cloud);
+        return cloud;
+      });
+    }
+    this.cruiserCloudCenter = origin.clone();
+    for (const {node,offset} of this.cruiserClouds) node.position.copyFrom(origin).addInPlace(offset);
   }
 
   *_buildIslands() {
@@ -2928,6 +2973,7 @@ export class SkyArchipelagoWorld {
   }
 
   *buildVagabondDetails() {
+    this.placeCruiserClouds(this.vagabondBase.group.position);
     yield* buildVagabondIsland(this.vagabondBase,this.scene,this.shadowGenerator,this.shatteredFieldRoot);
     this.vagabondAirWing=buildVagabondAirWing(this.vagabondBase.group);
     yield;
@@ -3031,6 +3077,7 @@ export class SkyArchipelagoWorld {
     for (const cl of this.cloudClusters) {
       cl.node.position.subtractInPlace(shift);
     }
+    this.cruiserCloudCenter?.subtractInPlace(shift);
     return true;
   }
 
@@ -3145,6 +3192,10 @@ export class SkyArchipelagoWorld {
       this.skyMat.setFloat('uTime', this.simTime);
       if (cameraPos) this.skyMat.setVector3('uCameraPosition', cameraPos);
       this.skyMat.setFloat('uTimeOfDay', this.timeOfDay);
+      if (cameraPos && this.cruiserCloudCenter) {
+        const distance = BABYLON.Vector3.Distance(cameraPos,this.cruiserCloudCenter);
+        this.skyMat.setFloat('uCruiserVista',Math.max(0,Math.min(1,(1180-distance)/620)));
+      }
     }
     if (this._sunFlareMesh && cameraPos) {
       const sDir = new BABYLON.Vector3(this.sunDir.x, 0.125, this.sunDir.z).normalize();
@@ -3207,8 +3258,13 @@ export class SkyArchipelagoWorld {
       this.cloudBankMaterial.alpha = this.timeOfDay < .1 ? .17 : this.timeOfDay < .4 ? .57 : .95;
     }
     for (const cl of this.cloudClusters) {
-      cl.node.position.x += cl.speed * dt;
-      if (cl.node.position.x > 1150) cl.node.position.x = -1150;
+      if (cl.anchored) {
+        cl.node.position.x = this.cruiserCloudCenter.x + cl.offset.x + 40*Math.sin(this.simTime*cl.speed/40);
+        cl.node.material.alpha = this.timeOfDay < .1 ? .23 : this.timeOfDay < .4 ? .52 : 1;
+      } else {
+        cl.node.position.x += cl.speed * dt;
+        if (cl.node.position.x > 1150) cl.node.position.x = -1150;
+      }
     }
     updateNearClouds(this.cloudClusters,cameraPos,this.sunDir,this.timeOfDay,this.simTime,this.scene.metadata?.graphicsQuality);
     if (this.floatingOrbiters) {
