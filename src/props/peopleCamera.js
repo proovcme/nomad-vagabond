@@ -10,7 +10,7 @@ export function peopleCamera(scene,camera,player,base) {
     camera.fov = fov;
   }
   return dt => {
-    if (!player.skeletalRoot || !base.serviceCrew) return;
+    if (!player.skeletalRoot?.isEnabled() || !base.serviceCrew) return;
     time = (time+dt)%20;
     const u = time%4/4;
     const {deckMarshal,hangarMechanic} = base.serviceCrew;

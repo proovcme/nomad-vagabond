@@ -377,10 +377,8 @@ export class NavigatorPlayer {
           m.material.environmentIntensity = 0.82;
         }
       }
-      this.skeletalRoot = root;
       if (isNomadHero) this.heroLook=styleNomadHero(this.scene,res,root);
       if (this.jetFlame) this.jetFlame.parent = this.group;
-      if (this.visual) this.visual.setEnabled(false);
 
       this.animGroups = {};
       this._animWeights = {};
@@ -393,13 +391,34 @@ export class NavigatorPlayer {
         }
         // Only register unique locomotion clips; keep A_TPose and utility clips permanently stopped
         if (!allowedNames.has(ag.name) || this.animGroups[ag.name]) continue;
-        ag.enableBlending = true;
-        ag.blendingSpeed = 0.14;
+        // Locomotion already crossfades by weight in _animateCharacter.
+        // Avoid blending from the rig's bind pose on a cold load.
+        ag.enableBlending = false;
         const isIdle = ag.name === 'Idle_Loop' || ag.name === 'Idle';
         ag.start(true, 1.0, ag.from, ag.to, false);
+        if (isIdle) ag.goToFrame(ag.from);
         ag.setWeightForAllAnimatables(isIdle ? 1.0 : 0.0);
         this.animGroups[ag.name] = ag;
         this._animWeights[ag.name] = isIdle ? 1.0 : 0.0;
+      }
+      // Skinned shaders can compile later than the bag and straps. Switch
+      // the entire outfit together, keeping the previous visual until then.
+      this.skeletalRoot = root;
+      const parts = res.meshes.filter(m => m.skeleton && m.getTotalVertices());
+      const ready = () => parts.every(m => m.isReady(true));
+      const reveal = () => {
+        if (root.isDisposed()) return;
+        root.setEnabled(true);
+        this.visual?.setEnabled(false);
+      };
+      if (ready()) reveal();
+      else {
+        root.setEnabled(false);
+        const observer = this.scene.onBeforeRenderObservable.add(() => {
+          if (!root.isDisposed() && !ready()) return;
+          this.scene.onBeforeRenderObservable.remove(observer);
+          reveal();
+        });
       }
     };
 

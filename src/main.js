@@ -479,6 +479,15 @@ if (shotMode && worldMode === 'sky') {
 
   if (shotMode === 'arch_hero' || shotMode === 'arch_people') {
     player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-12,21.73,1));controlMode='foot';ui.setMode('foot');
+    // Keep the deck in view while the portrait is loading. Only show the
+    // procedural fallback in a close-up if all model imports failed.
+    if (player.readyPromise && !player.skeletalRoot) {
+      const subject = player;
+      subject.visual.setEnabled(false);
+      subject.readyPromise.then(() => {
+        if (!subject.skeletalRoot && !subject.visual.isDisposed()) subject.visual.setEnabled(true);
+      });
+    }
     const close = urlParams.has('close');
     const eye = close ? [-12.44,23.32,-.14] : [-12,23.0,-2.4];
     camera.position.copyFrom(vPos).addInPlace(BABYLON.Vector3.FromArray(eye));
