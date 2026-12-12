@@ -78,7 +78,7 @@ check('Cargo cowling reuses the original shell faces and imported winding',()=>{
  root.dispose();
 });
 let lastRoot=null;
-for(const [variant,file]of [['cargo','scrapyard_plane.glb'],['fighter','scrapyard_fighter.glb'],['bomber','scrapyard_bomber.glb'],['attacker','scrapyard_attacker.glb']]){
+for(const [variant,file]of [['cargo','scrapyard_plane.glb'],['fighter','osa.glb'],['bomber','scrapyard_bomber.glb'],['attacker','scrapyard_attacker.glb']]){
  check(`${variant}: navigation fittings touch actual wing/tail/roof faces and rebind to the loaded variant`,()=>{
   const oldFixtures=[...practical.aircraftFixtures];if(lastRoot)lastRoot.dispose();
   const root=new B.TransformNode(`acGlbRoot_${variant}`,scene);root.parent=ship.group;root.position.y=-.72;ship.group.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(.8,.2,-.1);

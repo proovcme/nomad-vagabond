@@ -56,15 +56,64 @@
 
 Кадр `?shot=arch_poster&hud=0` показывает «Бродягу» и самолёт сопровождения. Добавьте `&paper=0`, чтобы сравнить фактуру бумаги при той же цветокоррекции, или `&poster=0`, чтобы отключить весь проход. На низком качестве зерно отключено. На крупном плане `?shot=arch_wear&hud=0` можно рассмотреть ремонтные листы и UV-швы надстройки.
 
-Параметр `?print=1` включает пробный вариант с крупными полутонами, приглушёнными бликами и более чёткими тенями на облаках. Его можно открыть с обычного меню или добавить к обзорному кадру для сравнения с прежним видом. На низком качестве используются только цветовые изменения без дополнительных выборок из буфера кадра.
+В небе архипелага по умолчанию включена палитра плаката из меню. Крупные пятна света, тёмно-синие тени и тонкие светлые кромки видны в полёте и в ангаре. На низком качестве обработка кадра сохраняет палитру и полутона, но пропускает прорисовку контуров и зерно. Параметр `?print=0` возвращает прежний вид.
 
-В этом варианте неровный край тени и сухие мазки на «Бродяге» и «Осе» рассчитываются в координатах модели. Добавьте `&brush=0`, чтобы сравнить освещение при той же обработке кадра и той же палитре неба.
+На «Бродяге» и «Осе» неровный край тени и сухие мазки рассчитываются в координатах модели. Добавьте `&brush=0`, чтобы сравнить освещение при той же обработке кадра и той же палитре неба. Вершины носа крейсера и крыла «Осы» хранят расстояния до границы тени и светлой кромки. Параметр `&light=0` отключает эту форму света. Её хорошо видно в ракурсах `arch_poster`, `arch_wear` и `arch_airframe&airframe=fighter`.
 
-Добавьте `&light=1` к `?print=1` для пробы с заданной формой света. Вершины носа «Бродяги» и крыла «Осы» хранят расстояния до границы тени и до светлой кромки. Вариант доступен в обычном полёте и в обзорных ракурсах `arch_poster`, `arch_wear` и `arch_airframe&airframe=fighter`.
+В районе старта «Бродяги» две гряды на разной высоте обрамляют крейсер. С дальнего расстояния видны рисованные силуэты, вблизи проявляется объём. Параметр `clouds=0` отключает обе гряды.
 
-В районе старта «Бродяги» две гряды на разной высоте обрамляют крейсер. С дальнего расстояния видны рисованные силуэты, вблизи проявляется объём. Сравнить облака в том же ракурсе можно с `?shot=arch_poster&hud=0&print=1&light=1&clouds=0`.
+Пробный режим `?shot=arch_poster&hud=0&clouds=3d` показывает объёмные гряды с фиксированной ориентацией. Добавьте `&flyby=1` для облёта и прохода за «Осой» сквозь верхнюю гряду. В обычной игре режим включается через `?clouds=3d`. Он загружает дополнительно около 2,9 МБ. Если браузер не поддерживает WebGL 2 или DecompressionStream, остаётся стандартный вариант.
 
-На «Бродяге» и «Осе» рисованный свет работает вместе с картами окраски. Мазки привязаны к модели и плавно исчезают вдали. Бортовая карта крейсера хранит в RGB окислы, швы с потёками и тон краски. Карта «Осы» использует эти каналы для рельефа, потёртостей и тона обшивки. Карты пересобираются скриптами `bake_vagabond_wear.py` и `bake_workshop_surfaces.py`. Параметр `&paint=0` возвращает прежние материалы и свет на обеих камерах.
+У «Осы» цвета обшивки, эмблем и отделки хранятся в слое `Livery` в Blender. Бортовая карта крейсера хранит в RGB окислы, швы с потёками и тон краски. Её пересобирает скрипт `scripts/bake_vagabond_wear.py`.
+
+### Модели Blender
+
+[«Оса»](workshop/blender/Osa.blend) и [«Бродяга»](workshop/blender/Brodyaga.blend) подготовлены в Blender 5.3.1. Единица длины равна метру. Скрипт переводит оси в glTF при экспорте. Для сборки из корня проекта выполните
+
+```sh
+blender -b workshop/blender/Osa.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Brodyaga.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Dover.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Boulogne.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Bellevue.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Northlight.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Navigator.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Crew.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Channel1938.blend --python-exit-code 1 -P workshop/blender/export.py
+blender -b workshop/blender/Flotilla.blend --python-exit-code 1 -P workshop/blender/export.py
+```
+
+В восьми сценах с цветовым слоем `Unshaded` он хранит исходную краску. После правок геометрии или краски пересчитайте контактные тени командой `blender -b workshop/blender/Dover.blend --python-exit-code 1 -P workshop/blender/bake_relief.py`, подставив нужное имя сцены. Скрипт перезапишет слой `Livery`, сохранит сцену и соберёт GLB. Для города канал U развёртки `Masonry` равен единице на кладке и кровле, нулю на ткани, стекле и вывесках. Развёртка деревьев хранит смещения от ствола.
+
+[Флотилия](workshop/blender/Flotilla.blend) содержит восемь вариантов корпусов для семи типов кораблей. Имена объектов и локальные начала координат связывают их с игровыми палубами, винтами и экипажем. Облёт кораблей можно посмотреть по адресу `?shot=arch_flotilla&hud=0`. Параметр `&ships=0` возвращает исходные корпуса. Крейсер «Бродяга» хранится в отдельной сцене.
+
+[Плакат выставки](assets/encyclopedia/brodyaga-interbellum-poster.webp) собирается командой `node workshop/poster/print.cjs` из иллюстрации для меню и игровых изображений. Для исходной вёрстки нужны Chromium из Playwright и шрифт DIN Condensed Bold с кириллицей. Переменная `CHROMIUM_PATH` позволяет указать путь к браузеру.
+
+[Техника Ла-Манша](workshop/blender/Channel1938.blend) собрана в одной сцене. [Источники и игровые допущения](workshop/blender/Channel1938.md) приведены отдельно. Положение объектов в мастерской можно менять. В игре важны их имена, локальные начала координат, применённые повороты и масштаб, а также цветовой слой `Livery`. Все маршруты используют одну копию геометрии каждого образца. Винты самолётов, люк почтовой машины, колёса наземной техники и тяги паровоза остаются в игровых узлах.
+
+Для обзора откройте `?shot=arch_transport&hud=0`. Параметр `subject` фиксирует одну сцену из списка `goods`, `rail`, `tanker`, `tractor`, `turret`, `radar`, `feeder`, `express`. Для сравнения с прежними моделями добавьте `&transport=0`.
+
+В [Дувре](workshop/blender/Dover.blend) и [Булони](workshop/blender/Boulogne.blend) геометрия скал и кварталов из Blender подстраивается под игровой рельеф. Откройте `?shot=arch_ports&hud=0` для облёта обоих городов. Для отдельного города выберите `arch_dover_port` или `arch_boulogne_port`. Сравнить с прежним видом можно через `&ports=0`.
+
+Верхний обод `Strata` состоит из 112 вершин на нулевой высоте. Радиусы эллипсов равны 102 × 66 м в Дувре и 118 × 87 м в Булони. У каждого квартала есть скрытая оболочка с суффиксом ` proxy`. Перемещайте её вместе со зданиями. Вертикальная координата начала объекта задаёт высоту террасы над самой высокой точкой участка. У деревьев `Promenade Gardens` смещения вершин относительно ствола хранятся в первом UV-слое. Проверить стык берегов и свободное место для посадки можно командой `node scripts/validate_ports.mjs`.
+
+В плакатном режиме два малых острова загружаются из Blender. [Бельвю](workshop/blender/Bellevue.blend) — город с аркадой и смотровой башней. [Северный огонь](workshop/blender/Northlight.blend) — деревня с маяком и колокольней. Скала `Strata` и скрытая оболочка зданий `Envelope` участвуют в проверке столкновений. При изменении домов поправьте и оболочку. Сохраните имена объектов, слой цвета `Livery` и начало координат. Острова вращаются вместе с застройкой. До завершения загрузки и при ошибке остаётся процедурная версия.
+
+Облёт обеих сцен доступен по `?shot=arch_islands&hud=0`. У ракурсов `?shot=arch_bellevue&hud=0` и `?shot=arch_northlight&hud=0` есть параметры `angle` в градусах и `close=1` для фасадов. Для сравнения с прежними островами добавьте `&islands=0`.
+
+[Пилот](workshop/blender/Navigator.blend) использует скелет из 65 костей и 19 клипов исходной модели. При экспорте сохраняйте имена костей и действий. В игре шарф и сумка следуют за скелетом. [Фотографии и музейные описания лётной одежды 1930-х](workshop/blender/Flightwear.md) поясняют выбор деталей. [Команда и прохожие](workshop/blender/Crew.blend) собраны из восьми пар объектов с суффиксами `head` и `coat`. Их центры совпадают с суставами шеи и корпуса. В игре положение рук, ног и складки рукавов зависят от движения. Для сравнения с прежними моделями добавьте `&people=0`.
+
+Обзор персонажей запускается через `?shot=arch_people&hud=0`. Портрет пилота доступен через `?shot=arch_hero&close=1&hud=0`. В [просмотрщике](character_viewer.html) можно отдельно проверить движения героя.
+
+Облачные гряды собраны в [Clouds.blend](workshop/blender/Clouds.blend). В коллекциях `High` и `Low` перемещайте, поворачивайте и масштабируйте единичные сферы в объектном режиме без применения трансформаций. Параметр `blend_m` задаёт ширину слияния в метрах. Скрипт использует трансформации объектов и запекает расстояние до поверхности и освещённость в два канала трёхмерной текстуры. Для пересборки файлов `assets/models/cloud-*.bin` выполните
+
+```sh
+blender -b workshop/blender/Clouds.blend --python-exit-code 1 -P workshop/blender/bake_clouds.py
+```
+
+В GLB попадает коллекция `Game`. Сохраняйте имена объектов, материалов и центры вращения. В файле самолёта `airframe` определяет места навигационных огней, `propeller_L` задаёт ось винта, `gear_L`, `gear_R` и `gear_tail` определяют контакт с палубой. Игра скрывает `Osa pilot` на стоянке. Игровая модель лежит в `assets/aircraft/osa.glb`. В других ролях, включая разведчик, используется прежняя модель.
+
+В файле крейсера коллекция `Deck · game fittings` показывает расположение палубных деталей при моделировании. Игра собирает их отдельно, включая подвижные винты. Оболочка `assets/models/brodyaga.glb` заменяет видимые части корпуса и надстройки после загрузки. У игровой палубы и коллизий своя геометрия, поэтому большие изменения габаритов требуют сверки с `src/props/flightDeckCruiser.js`. Если загрузка прервётся, останется встроенная модель.
 
 Для проверки материалов в обычных сценах используйте `?shot=arch_city&hud=0` для городского пролёта и `?shot=arch_ramp&hud=0` для пассажирского перрона. На перроне и грузовой набережной рисунок бетона привязан к метрам модели.
 
@@ -132,7 +181,7 @@ B открывает вид сверху. ЛКМ выбирает свободн
 ### Four-aircraft hangar
 The menu’s «Ангар · свободный вылет» starts in the powered hangar with all four original aircraft. Walk to a plane and press E; the ground crew moves it onto the runway. Press I or click the panel switch to start or stop the engine at rest. Holding W also starts it and then accelerates, Up/Space rotates, S brakes. Each variant has its own acceleration, rotation/liftoff speeds, mass and turn response. Cargo: hover and hold F to winch three crates, then land at home. Fighter: intercept two scouts. Attacker: destroy two flak positions. Bomber: bomb two fuel depots with F. The first tutorial mission remains a separate menu entry.
 
-The period airframes use the original GLBs with fitted canopy frames, variant-specific propeller spinners and period liveries. The original four pin-up designs in `assets/textures/nomad/squadron-nose-art.webp` were generated for this project and normalized into one alpha atlas. Preview with `?shot=arch_airframe&airframe=fighter&hud=0` or use `cargo`, `attacker` and `bomber`.
+The cargo, attacker and bomber use the original GLBs with fitted canopy frames, variant-specific propeller spinners and period liveries. The original four pin-up designs in `assets/textures/nomad/squadron-nose-art.webp` were generated for this project and normalized into one alpha atlas. Preview with `?shot=arch_airframe&airframe=fighter&hud=0` or use `cargo`, `attacker` and `bomber`.
 
 Pre-release artifact gate: `node scripts/validate_artifacts.mjs`. Packaging runs it automatically.
 
@@ -191,4 +240,4 @@ Engine and glTF loader are self-hosted, pinned to Babylon.js8.56.2; provenance a
 
 Два берега Ла-Манша собраны из островов, расставленных по участкам береговой линии Natural Earth. На листе север наверху. Пунктир показывает берег до разлома. Остров Уайт и Бичи-Хед выделяются белой краской и пастбищами, Дандженесс низкий и галечный, у мыса Ла-Аг обнажён гранит, над меловыми обрывами Этрета лежат поля. Общий вид открывается через `?shot=arch_channel&hud=0`. У Бичи-Хеда и Этрета лежат остовы, ещё три секции дрейфуют в проливе. Камеры `?shot=arch_wrecks&hud=0` и `?shot=arch_wrecks&drift=1&hud=0` показывают их вблизи.
 
-Атлас интербеллума открывается из главного меню. Раздел «Техника „Бродяги“» включает цветные ракурсы и ортогональные проекции, снятые с игровых мешей в Babylon.js. Исторические листы, авторы и лицензии описаны в `src/content/references.js`. Выставочный плакат доступен из атласа. Верхняя иллюстрация создана встроенным ImageGen по игровому кадру крейсера и «Осы». Нижние карточки составлены из игровых рендеров. Ориентир оформления — [плакаты Imperial Airways в собрании Smithsonian](https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000).
+Атлас интербеллума открывается из главного меню и из паузы. В разделе [«Острова и порты»](https://locia.work/nomad/src/content/atlas.html?islands) собраны виды берегов, пристаней, аэродромов и городов. В разделе [«Люди»](https://locia.work/nomad/src/content/atlas.html?people) можно рассмотреть пилота, механиков и палубную службу. Поиск учитывает подписи к игровым видам. В отдельной вкладке можно скопировать адрес выбранной статьи. Раздел «Техника „Бродяги“» включает цветные ракурсы и ортогональные проекции, снятые с игровых мешей в Babylon.js. Исторические листы, авторы и лицензии описаны в `src/content/references.js`. Выставочный плакат доступен из атласа. Верхняя иллюстрация создана встроенным ImageGen по игровому кадру крейсера и «Осы». Нижние карточки составлены из игровых рендеров. Ориентир оформления — [плакаты Imperial Airways в собрании Smithsonian](https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000).

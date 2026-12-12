@@ -4,8 +4,8 @@ const handReach=.245;
 const thighLength=.422;
 const shinLength=.342;
 const arc=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
-const sleeves=[[0,.083],[.15,.088],[.32,.077],[.45,.067],[.53,.070],[.62,.065],[.78,.060],[.92,.055],[1,.050]];
-const trousers=[[0,.093],[.15,.095],[.36,.083],[.48,.074],[.55,.079],[.68,.070],[.84,.064],[.94,.060],[1,.057]];
+const sleeves=[[-.125,.014],[-.103,.045],[-.046,.072],[.032,.078],[.10,.079],[.24,.071],[.39,.062],[.44,.066],[.46,.061],[.49,.065],[.52,.059],[.57,.064],[.71,.059],[.85,.052],[.89,.054],[.91,.048],[.93,.048],[.986,.046],[1,.041]];
+const trousers=[[-.106,.004],[-.068,.078],[0,.093],[.15,.095],[.36,.083],[.48,.074],[.55,.079],[.68,.070],[.84,.064],[.94,.060],[1,.057]];
 export const easeCrew=t=>{const u=Math.max(0,Math.min(1,t));return u*u*(3-2*u);};
 
 function segmentRotation(node,direction){
@@ -68,8 +68,12 @@ export function buildCrewCloth(person,material,ink){
     const rgb=B.Color3.FromHexString(color).toLinearSpace();
     for(let ring=0;ring<kind.length;ring++)for(let j=0;j<arc.length;j++){
       const at=first+ring*arc.length+j;
-      const shade=.82+.13*(arc[j][0]*.5+.5)+.05*Math.cos(ring*1.45+j*.24);
-      colors.set([rgb.r*shade,rgb.g*shade,rgb.b*shade,1],at*4);
+      const cuff=kind===sleeves && ring>=15;
+      const crease=kind===sleeves && (ring===8 || ring===10);
+      const shade=(.85+.11*arc[j][0]+.065*Math.cos(ring*1.45+j*.24))*
+        (cuff?.62:crease?.76:1);
+      if(cuff && ring===16 && person.duty==='marshal')colors.set([.77,.44,.12,1],at*4);
+      else colors.set([rgb.r*shade,rgb.g*shade,rgb.b*shade,1],at*4);
       if(ring===kind.length-1)continue;
       const next=first+ring*arc.length+(j+1)%arc.length;
       indices.push(at,at+arc.length,next,next,at+arc.length,next+arc.length);
@@ -96,7 +100,7 @@ export function buildCrewCloth(person,material,ink){
       lateral.normalize();
       for(const [t,radius] of kind){
         const mid=t<.5?B.Vector3.Lerp(start,joint,t*2):B.Vector3.Lerp(joint,end,t*2-1);
-        if(t===0)mid.subtractInPlace(a.scale(.061));
+
         const axis=B.Vector3.Lerp(a,b,easeCrew((t-.30)/.40)).normalize();
         const side=B.Vector3.Cross(axis,lateral).normalize();
         for(const [cos,sin] of arc){

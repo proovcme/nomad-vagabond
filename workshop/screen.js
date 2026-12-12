@@ -18,7 +18,7 @@ async function setup(){
    for(const node of loaded.meshes.filter(m=>!m.parent))node.parent=plane;
    shotCam=new B.FreeCamera('shot',B.Vector3.Zero(),scene);scene.activeCamera=shotCam;
  }else if(mode==='characters'){
-   const result=await B.SceneLoader.ImportMeshAsync('','../assets/character/','nomad_hero.glb',scene);
+   const result=await B.SceneLoader.ImportMeshAsync('','../assets/character/','navigator.glb',scene);
    const bounds=result.meshes[0].getHierarchyBoundingVectors(true);
    camera.setTarget(bounds.min.add(bounds.max).scale(.5));camera.radius=bounds.max.subtract(bounds.min).length()*1.45;
    result.animationGroups.forEach(g=>g.stop());send('animations',{names:result.animationGroups.map(g=>g.name)});

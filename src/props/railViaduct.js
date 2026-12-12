@@ -93,7 +93,7 @@ export function fractureGeometry(seed, radius, depth, edge, rock=false){
 }
 
 // One continuous wall from the broken turf lip to the feet. Faults run down
-// the face. There are no separate bands with different colours or normals.
+// the face. Narrow pairs of rings pick out the projecting lips of softer beds.
 export function coastalCliffGeometry(seed,radius,depth,edge,rock){
   const B=BABYLON,count=edge.length,stride=count+1,phase=(seed%1021)*.14;
   const positions=[],colors=[],uvs=[],indices=[],normals=[];
@@ -107,7 +107,8 @@ export function coastalCliffGeometry(seed,radius,depth,edge,rock){
     granite:['#d4a181','#937982','#546780'],
     shingle:['#d1b798','#9b8976','#716f77'],
   }[rock].map(hex=>B.Color3.FromHexString(hex).toLinearSpace());
-  const profile=[0,.105,.22,.39,.55,.72,.89,1];
+  const profile=[0,.032,.055,.15,.166,.28,.36,.38,.50,.61,.628,.76,.80,.91,1];
+  const beds=[0,.26,-.5,.65,-.42,0,.4,-.54,0,.61,-.58,.36,-.16,0,0];
   for(const [row,t] of profile.entries()){
     const split=Math.sin(t*Math.PI*.72);
     for(let j=0;j<=count;j++){
@@ -115,17 +116,22 @@ export function coastalCliffGeometry(seed,radius,depth,edge,rock){
       const ridge=Math.sin(a*4+phase)+.47*Math.sin(a*9-phase*.35);
       const seam=Math.pow(Math.max(0,Math.cos(a*6+phase+t*.66)),6);
       const breakLedge=Math.sin(a*3+t*2.8+phase)*.95+.23*Math.sin(a*11+phase);
-      const width=Math.max(.28,1-t**1.36*shape.taper+split*(shape.ridge*ridge-shape.fault*seam+.064*breakLedge));
+      const flutes=Math.sin(23*a+phase+t*1.7)+.63*Math.cos(39*a-phase+t*3.1);
+      const cleft=Math.pow(Math.max(0,Math.sin(17*a+phase+.55*Math.sin(7*a)+t)),4);
+      const lip=beds[row]*(.55+.45*Math.sin(5*a+phase+8*t));
+      const cut=Math.min(1,t*18)*(.021*flutes-.047*cleft+.036*lip);
+      const width=Math.max(.28,1-t**1.36*shape.taper+split*(shape.ridge*ridge-shape.fault*seam+.064*breakLedge)+cut);
       const length=shape.fall+shape.spread*Math.sin(a*4-phase)+.095*Math.cos(a*9+phase);
       const fall=depth*t*(length+shape.irregularity*Math.sin(a*5-t*2.1));
-      const lift=Math.sin(a*7+phase-t*3.0)*depth*.048*split;
+      const lift=(Math.sin(a*7+phase-t*3.0)*.048+.012*Math.sin(16*a+phase+t*4))*depth*split;
       const px=x*width-shape.leanX*radius*t,pz=z*width+shape.leanZ*radius*t;
       positions.push(px,y-fall+lift,pz);
       uvs.push(j/count*radius/4.9,(y-fall+lift)/21);
       const patina=.32+.22*Math.sin(a*4+phase+t*3.1)+.16*Math.cos(a*13-t*7);
       const c=B.Color3.Lerp(pigments[0],pigments[1],patina);
       const tone=B.Color3.Lerp(c,pigments[2],.32*seam*(.41+.59*t));
-      colors.push(tone.r,tone.g,tone.b,1);
+      const shade=.96-.23*t-.34*cleft+.077*flutes+.32*lip;
+      colors.push(tone.r*shade,tone.g*(shade+.04*t),tone.b*(shade+.15*t),1);
       if(row&&j){
         const k=row*stride+j,b=k-stride;
         indices.push(k,b-1,b,k,k-1,b-1);

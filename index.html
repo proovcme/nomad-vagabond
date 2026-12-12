@@ -407,7 +407,7 @@
       background: linear-gradient(#080d16 0 7%, transparent 7% 73%, rgba(5,10,17,.7) 90%, #080d16 93%); }
     #prologue.loading {
       background: linear-gradient(0deg, #080d16 2%, #080d1617 60%),
-        #223b46 url('./assets/encyclopedia/brodyaga-interbellum-poster.webp') right top / max(100vw, 198dvh) auto no-repeat;
+        #223b46 url('./assets/encyclopedia/brodyaga-squadron.webp') right center / cover no-repeat;
     }
     .prologue-copy { position: absolute; bottom: 12%; left: 8%; right: 8%; max-width: 800px; }
     #prologue-title { color: #e3bd79; font-size: clamp(12px, 1.3vw, 17px); font-weight: 650; letter-spacing: .22em; margin-bottom: 13px; }
@@ -787,7 +787,7 @@
     #menu-overlay {--poster-height:100dvh;background:#f3dfbb;}
     #menu-overlay::before {
       content:'';position:absolute;inset:0 0 auto;height:var(--poster-height);pointer-events:none;
-      background:url('./assets/encyclopedia/brodyaga-interbellum-poster.webp') right top / max(100vw,calc(var(--poster-height) * 1.98)) auto no-repeat;
+      background:url('./assets/encyclopedia/brodyaga-squadron.webp') right center / cover no-repeat;
     }
     #menu-overlay .menu-col {position:relative;width:min(390px,38vw);padding:clamp(24px,4vw,70px);box-sizing:content-box;background:linear-gradient(90deg,#f4dfb8 0%,#f4dfb8f5 79%,#f4dfb800);}
     #menu-overlay .menu-col::before {content:'ВОЗДУШНЫЕ ЛИНИИ АРХИПЕЛАГА';color:#304e54;letter-spacing:.14em;font-weight:700;}
@@ -804,6 +804,24 @@
       background:#193e47f5!important;border-color:#e9ce9c!important;box-shadow:none!important;
     }
     @media(max-height:820px){#menu-overlay #mission-preview-card{display:none!important;}}
+    @media(min-width:721px){
+      #menu-overlay::before {
+        background-image:linear-gradient(90deg, #05293ef0 0%, #052c40d6 19%, #052c407a 29%, transparent 43%),url('./assets/encyclopedia/brodyaga-squadron.webp');
+      }
+      #menu-overlay .menu-col {background:none;width:min(350px,30vw);}
+      #menu-overlay .menu-col::before {color:#ffd697;font-size:clamp(10px,.83vw,14px);}
+      #menu-overlay .menu-emblem {filter:none;}
+      #menu-overlay .menu-title {color:#ffedc5;-webkit-text-fill-color:currentColor;font-size:clamp(42px,5.08vw,88px)!important;}
+      #menu-overlay .menu-subtitle {color:#ffca76;}
+      #menu-overlay .menu-rule {background:#d66135!important;}
+      #menu-overlay .menu-item {color:#fff3d4;text-shadow:0 1px 3px #002638;}
+      #menu-overlay .menu-item:is(.selected,:hover,:focus-visible) {background:#f2d197;color:#122f40;box-shadow:inset 4px 0 #e45832;text-shadow:none;}
+      #menu-overlay .menu-bottom {background:#052b40c7;color:#fce5b6;left:4vw;}
+    }
+    @media(min-width:721px) and (max-aspect-ratio:3/2){
+      #menu-overlay::before {background-position:center,74% center;}
+      #menu-overlay .menu-col {width:34vw;}
+    }
     @media(max-width:720px){
       #menu-overlay {--poster-height:min(46dvh,50.4vw);padding-top:calc(var(--poster-height) + 18px);box-sizing:border-box;align-items:flex-start;overflow-y:auto;}
       #menu-overlay .menu-col {width:100%;padding:14px 23px 30px;background:linear-gradient(0deg,#f3dfbb 88%,#f3dfbb00);box-sizing:border-box;}

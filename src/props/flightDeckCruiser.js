@@ -1,3 +1,4 @@
+import { dressChannel } from './channel1938.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
@@ -138,7 +139,12 @@ function createNavalHullTextures(scene, deck = false) {
   return { albedo, normal, surface };
 }
 
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false } = {}) {
+const fleetPaint = {
+  coasterHull:'Petrel', tugHull:'Harbour', tenderHull:'Packet', fleetCarrierHull:'Seagull',
+  fleetTorpedoBoatHull:'Swift', colossusHull:'Colossus',
+};
+
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false, skin = fleetPaint[name] } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
@@ -260,6 +266,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   mesh.isPickable = false;
   if (solid) makeSolid(mesh);
   if (shadowGen) shadowGen.addShadowCaster(mesh, false);
+  if (skin && !brokenStern) dressChannel([[parent,skin,[mesh]]],shadowGen,'flotilla');
   return mesh;
 }
 
@@ -409,7 +416,7 @@ function mergeKit(meshes, name, parent, material, shadowGen = null) {
 class CruiserServiceWear extends BABYLON.MaterialPluginBase {
   constructor(material,texture,warmPaint=false,hullEnamel=false) {
     super(material,'CruiserServiceWear',216,{
-      CF_SERVICE_WEAR:false,CF_WARM_PAINT:false,CF_PAINTED_STEEL:false,CF_PAINTED_SHELL:false,
+      CF_SERVICE_WEAR:false,CF_WARM_PAINT:false,CF_PAINTED_STEEL:false,CF_PAINTED_SHELL:false,CF_PRINT_SHELL:false,
     },true);
     this.texture=texture;
     this.warmPaint=warmPaint;
@@ -421,6 +428,7 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
     defines.CF_WARM_PAINT=defines.CF_SERVICE_WEAR&&this.warmPaint;
     defines.CF_PAINTED_STEEL=defines.CF_SERVICE_WEAR&&scene.metadata?.paintedIllustration===true;
     defines.CF_PAINTED_SHELL=defines.CF_PAINTED_STEEL&&this.hullEnamel&&mesh.name.startsWith('cfLoftedMainHull');
+    defines.CF_PRINT_SHELL=defines.CF_PAINTED_SHELL&&scene.metadata.printShapes;
   }
   getSamplers(list) {list.push('cfWearAtlas');}
   bindForSubMesh(buffer) {buffer.setTexture('cfWearAtlas',this.texture);}
@@ -449,6 +457,15 @@ class CruiserServiceWear extends BABYLON.MaterialPluginBase {
         surfaceAlbedo *= mix(.35,.75,cfWear.b);
         surfaceAlbedo = mix(surfaceAlbedo,rust*.48,oxidation*.49);
         surfaceAlbedo *= 1.-.68*cfWear.g;
+        #endif
+        #ifdef CF_PRINT_SHELL
+        // Pick out the atlas's staggered joints with a dark line and a
+        // narrower sunward edge. Both use the same mip chain as the paint.
+        float seam = smoothstep(.015,.23,cfWear.g);
+        float lip = texture2D(cfWearAtlas,wearUV-vec2(.13/240.,.14/112.)).g;
+        float glint = max(0.,lip-cfWear.g);
+        surfaceAlbedo *= clamp(.96+1.4*(cfWear.b-.53),.61,1.3)*(1.-.56*seam);
+        surfaceAlbedo += vec3(.115,.078,.041)*glint;
         #endif
         #else
         surfaceAlbedo *= mix(.86,1.13,cfWear.b);
@@ -610,15 +627,7 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
   });
   hullStations.splice(2, 0, ...paintStations);
   const hull = createLoftedHull(scene, 'cfLoftedMainHull', hullStations, mats, parent, shadowGen, { bowRake: 14.5 });
-  attachIllustrationShape(hull, (x, y) => {
-    // Let the shadow climb toward the stem. The narrower top band follows
-    // the sheer of the forecastle and rolls into open light aft.
-    const bow = Math.min(1, Math.max(0, (-x - 64) / 88));
-    const shadowLine = .5 + 6.4 * bow**1.36 + .42 * Math.sin(bow * Math.PI);
-    const edgeLine = 8.38 + 2.67 * bow;
-    const weight = Math.min(1, Math.max(0, (-x - 52) / 31));
-    return [(y - shadowLine) / 2.1, (y - edgeLine) / .70, weight];
-  });
+  attachIllustrationShape(hull, bowLight);
   const hullWorld = hull.computeWorldMatrix(true);
   const toLocal = B.Matrix.Invert(hullWorld);
 
@@ -1288,6 +1297,76 @@ function buildHangarOuterPlating(scene, parent, mats) {
   if (trimMesh) trimMesh.metadata = { visualOnly: true };
 }
 
+function bowLight(x, y) {
+  // Let the shadow climb toward the stem. The narrower top band follows
+  // the sheer of the forecastle and rolls into open light aft.
+  const bow = Math.min(1, Math.max(0, (-x - 64) / 88));
+  const shadowLine = .5 + 6.4 * bow**1.36 + .42 * Math.sin(bow * Math.PI);
+  const edgeLine = 8.38 + 2.67 * bow;
+  const weight = Math.min(1, Math.max(0, (-x - 52) / 31));
+  return [(y - shadowLine) / 2.1, (y - edgeLine) / .70, weight];
+}
+
+// Fixed collision meshes, the working deck and animated fittings remain in
+// carrier space. Replace only the matching visual parts once the GLB is ready.
+async function installLinerExterior(scene, parent, mats, shadowGen) {
+  if (scene.getEngine() instanceof BABYLON.NullEngine) return;
+  const replaced = new Set([
+    'cfLoftedMainHull', 'cfForecastleShoulders', 'cfBridgePanoramicGlazing', 'cfIvoryBridgeGalleries',
+    'cfFunnelJackets', 'cfFunnelCaps', 'cfSuperstructureCrimson', 'liftGearboxes',
+  ]);
+  const proxies = parent.getChildMeshes().filter(mesh => replaced.has(mesh.name));
+  let kit;
+  try {
+    kit = await BABYLON.SceneLoader.LoadAssetContainerAsync('./assets/models/', 'brodyaga.glb', scene);
+    if (scene.isDisposed || parent.isDisposed()) { kit.dispose(); return; }
+    const paints = new Map([
+      ['Topsides', mats.hull], ['Belt', mats.underbody], ['Flash', mats.crimson],
+      ['Ivory', mats.white], ['Foredeck', mats.deckSteel],
+    ]);
+    const required = [...paints.keys(), 'Breakwater', 'Promenade', 'Pilothouse', 'Twin funnels', 'Six lift nacelles'];
+    for (const name of required) {
+      if (!kit.meshes.some(mesh => mesh.name === name && mesh.getTotalVertices())) {
+        throw new Error('Missing exterior part: ' + name);
+      }
+    }
+    const root = kit.meshes.find(mesh => !mesh.parent);
+    root.name = 'Brodyaga exterior';
+    root.parent = parent;
+    for (const mesh of kit.meshes) {
+      if (!mesh.getTotalVertices()) continue;
+      mesh.metadata = {...mesh.metadata, visualOnly:true};
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+      const paint = paints.get(mesh.name);
+      if (paint) {
+        // In the game the hull gets the same service-wear atlas and authored
+        // lighting as the rest of the carrier. Blender has its own swatches.
+        mesh.removeVerticesData('color');
+        if (paint === mats.deckSteel) applyCruiserDeckMaterial(mesh, paint);
+        else mesh.material = paint;
+        if (paint === mats.hull) attachIllustrationShape(mesh, bowLight);
+        mesh.name = 'cfLoftedMainHull_' + mesh.name;
+      } else {
+        mesh.material.environmentIntensity = .65;
+        mesh.material.specularIntensity = .42;
+        applyIllustrativeLighting(mesh.material, .58, parent);
+      }
+    }
+    kit.addAllToScene();
+    for (const mesh of kit.meshes) {
+      if (mesh.getTotalVertices()) shadowGen?.addShadowCaster(mesh, false);
+    }
+    for (const proxy of proxies) {
+      proxy.visibility = 0;
+      shadowGen?.removeShadowCaster(proxy, false);
+    }
+  } catch (error) {
+    kit?.dispose();
+    if (!scene.isDisposed) console.warn('Using built-in cruiser exterior', error);
+  }
+}
+
 /**
  * Builds all 5 modular subsystems of the 234-meter 1930s Flight-Deck Cruiser (CF) «Бродяга».
  */
@@ -1320,5 +1399,6 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     }
     applyIllustrativeLighting(mats.white,.38,asteroidBase.group);
   }
+  asteroidBase.exteriorReady = installLinerExterior(scene, asteroidBase.group, mats, shadowGen);
   return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat: createFlightDeckPaint(scene, mats.deckSteel), mainTurrets: asteroidBase.mainTurrets, funnelOutlet };
 }

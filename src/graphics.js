@@ -61,8 +61,7 @@ function createPosterFinish(scene, camera, finish) {
 
     const vec3 luma = vec3(.229, .674, .097);
 
-    vec3 samePigment(vec2 offset, vec3 centre) {
-      vec3 sampleInk = texture2D(textureSampler, vUV + offset * printTexel).rgb;
+    vec3 samePigment(vec3 sampleInk, vec3 centre) {
       float likeness = 1.0 - smoothstep(.032, .135, length(sampleInk - centre));
       return mix(centre, sampleInk, likeness);
     }
@@ -90,10 +89,28 @@ function createPosterFinish(scene, camera, finish) {
     void main() {
       vec4 source = texture2D(textureSampler, vUV);
       vec3 rgb = clamp(source.rgb, 0.0, 1.0);
+      float keyLine = 0.0;
+      float catchLight = 0.0;
+      float fineLine = 0.0;
       if (printShapes > 1.0) {
-        vec3 nearby = samePigment(vec2(-2.2, -.8), rgb) + samePigment(vec2(2.2, .8), rgb);
-        nearby += samePigment(vec2(-.8, 2.2), rgb) + samePigment(vec2(.8, -2.2), rgb);
-        rgb = mix(rgb, nearby * .25, .66);
+        // Use the same four taps to simplify paint and draw the dark side of
+        // a boundary. A sliver of bare paper catches on its upper, lit side.
+        vec2 dx = printTexel * vec2(1.38, .32);
+        vec2 dy = printTexel * vec2(-.32, 1.38);
+        vec3 left = texture2D(textureSampler, vUV - dx).rgb;
+        vec3 right = texture2D(textureSampler, vUV + dx).rgb;
+        vec3 above = texture2D(textureSampler, vUV + dy).rgb;
+        vec3 below = texture2D(textureSampler, vUV - dy).rgb;
+        vec3 nearby = samePigment(left,rgb) + samePigment(right,rgb)
+                    + samePigment(above,rgb) + samePigment(below,rgb);
+        float local = dot(rgb, luma);
+        float across = max(dot(left+above,luma),dot(right+below,luma))*.5;
+        keyLine = smoothstep(.055,.25,across-local);
+        catchLight = smoothstep(.14,.46,local-dot(above,luma))
+                   * (1.-smoothstep(.06,.32,abs(local-dot(below,luma))));
+        // Keep fine window bars and hull lettering between the broad print shapes.
+        fineLine = clamp(local-dot(nearby*.25,luma),-.08,.08);
+        rgb = mix(rgb, nearby * .25, .22);
       }
       float value = dot(rgb, luma);
       float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
@@ -129,7 +146,7 @@ function createPosterFinish(scene, camera, finish) {
                            + .177*inkStep(value, .67, feather)
                            + .151*inkStep(value, .84, feather);
         float daylight = smoothstep(.075,.24,value);
-        printValue = mix(printValue, plate, .77 * daylight);
+        printValue = mix(printValue, plate, .65 * daylight);
         float paperTint = smoothstep(.51,.89,value) * (1.-smoothstep(.12,.31,chroma));
         ink += vec3(.064,.002,-.071)*paperTint;
         float redEnamel = smoothstep(.22,.62,rgb.r - max(rgb.g,rgb.b));
@@ -141,8 +158,26 @@ function createPosterFinish(scene, camera, finish) {
       float inkDark = max(.001,-min(min(ink.r,ink.g),ink.b));
       coverage = min(coverage,min((1.0-printValue)/inkLight,printValue/inkDark));
       vec3 poster = vec3(printValue) + ink*coverage;
+      if (printShapes > 0.0) {
+        // Mix a limited set of press colours. Hue masks leave navigation
+        // lights, markings and small differences within a plate intact.
+        vec3 navy = vec3(.064,.102,.159);
+        vec3 ivory = vec3(1.,.895,.704);
+        float scarlet = smoothstep(.045,.29,rgb.r-rgb.g)
+                      * (1.-smoothstep(.28,.65,(rgb.g-rgb.b)/max(.12,rgb.r-rgb.b)));
+        vec3 oxide = mix(vec3(.20,.055,.064),vec3(.69,.135,.083),smoothstep(.025,.31,value));
+        oxide = mix(oxide,vec3(.96,.248,.096),smoothstep(.29,.55,value));
+        oxide = mix(oxide,ivory,smoothstep(.57,.91,value));
+        poster = mix(poster,oxide,scarlet*.77);
+        vec3 olive = mix(vec3(.09,.19,.19),vec3(.65,.67,.29),printValue);
+        poster = mix(poster,olive,foliage*.53);
+        poster = mix(poster,navy,(1.-smoothstep(.0,.24,value))*(.74-.55*scarlet));
+        poster = mix(poster,ivory,paper*.42);
+        poster = mix(poster,navy,keyLine*.52);
+        poster = mix(poster,ivory,catchLight*.64);
+      }
 
-      vec3 finish = mix(rgb, poster, strength);
+      vec3 finish = mix(rgb, poster, strength) + fineLine*.34*strength;
       if (grainAmount > 0.0) {
         // Irregular paper pores and finer pigment specks, held in display space.
         vec2 paperPoint = gl_FragCoord.xy / grainPitch;
@@ -162,7 +197,7 @@ function createPosterFinish(scene, camera, finish) {
   );
   pass.onApply = (effect) => {
     effect.setFloat('strength', finish.posterStrength);
-    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : finish.printShapes ? .032 : .051);
+    effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .051);
     effect.setFloat('grainPitch', finish.quality === 'ultra' ? 1.45 : 1);
     effect.setFloat('printShapes', finish.printShapes ? (finish.quality === 'low' ? 1 : 2) : 0);
     const size = pass.texelSize;

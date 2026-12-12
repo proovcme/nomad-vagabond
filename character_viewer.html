@@ -55,11 +55,12 @@
     import { createTwilightEnvironmentTexture } from './src/graphics.js';
     import { AsteroidBase } from './src/asteroidBase.js';
     import { ForestIsland, IndustrialIsland, enhanceVagabondIsland } from './src/skyArchipelago.js';
+    import { styleNomadHero } from './src/nomadHeroLook.js';
     import { attachHeroAviatorGear } from './src/player.js';
 
     const params = new URLSearchParams(window.location.search);
     const viewMode = params.get('view') || 'front';
-    const modelFile = params.get('model') || 'assets/character/nomad_hero.glb';
+    const modelFile = params.get('model') || 'assets/character/navigator.glb';
     const hideUI = params.get('ui') === '0';
     if (hideUI) document.getElementById('ui-bar').style.display = 'none';
 
@@ -115,7 +116,8 @@
     const file = modelFile.slice(splitIdx + 1);
     const res = await BABYLON.SceneLoader.ImportMeshAsync('', './' + dir, file, scene);
     const root = res.meshes[0];
-    attachHeroAviatorGear(scene, res);
+    if (file === 'navigator.glb') styleNomadHero(scene,res,root);
+    else attachHeroAviatorGear(scene, res);
 
     for (const m of res.meshes) {
       m.receiveShadows = true;

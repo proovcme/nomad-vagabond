@@ -1,3 +1,4 @@
+import {dressChannel} from './channel1938.js';
 /**
  * Sculpted 1930s Interbellum / Dieselpunk Military Structures (Zero-Cube Geometry):
  * - Würzburg-Riese style Parabolic Lattice Radar (CreateLathe + CreateTorus + CreateTube + CreateSphere)
@@ -132,6 +133,7 @@ export function buildSculptedRadar(scene, name, parent, pos = new BABYLON.Vector
   mergeInto(`${name}_brassMesh`, brassParts, rotor, brassMat, null);
   mergeInto(`${name}_copperMesh`, copperParts, rotor, copperMat, null);
 
+  dressChannel([[root,'Watch station',[ped]], [rotor,'Sky lattice',rotor.getChildMeshes(true)]],shadowGen);
   return { root, rotor };
 }
 

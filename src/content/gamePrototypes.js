@@ -1,7 +1,11 @@
 import {fleetIllustrations} from './atlasPlates.js';
 import { references } from './references.js';
 
+const channelModels = ['assets/models/channel1938.glb','src/props/channel1938.js','src/props/transportCamera.js'];
 const sources = {
+  pClass:{source:'Bluebell Railway · SE&CR P Class № 323',date:'1910',url:'https://bluebell-railway.co.uk/bluebell/locos/p-appeal.html'},
+  gwr:{source:'British United Traction · Diesel Rail Power',date:'автомотрисы 1930-х',url:'https://www.railcar.co.uk/assets/builders-and-suppliers/british-united-traction-diesel-rail-power.pdf#page=5'},
+  foden:{source:'Science Museum Group · Foden',date:'1931',url:'https://collection.sciencemuseumgroup.org.uk/objects/co8065508/foden-6-ton-diesel-lorry'},
   spica:{source:'Marina Militare · Torpediniere classe Spica',date:'1930-е',url:'https://www.marina.difesa.it/noi-siamo-la-marina/pilastro-operativo/mezzi/mezzi-storici/Pagine/torpediniere/spica_classe.aspx'},
   exhibition:{source:'Smithsonian · Imperial Airways Travel in Comfort',date:'1930-е',url:'https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000'},
   dockSilo:{source:'Historic England · Silo D, Royal Victoria Dock',url:'https://historicengland.org.uk/listing/the-list/list-entry/1245030',date:'портовая архитектура'},
@@ -14,10 +18,10 @@ const sources = {
     "date": "ботанический образец",
     "url": "https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/english-oak"
   },
-  "earhart": {
-    "source": "Smithsonian · лётное пальто Амелии Эрхарт",
-    "date": "1920–1930-е",
-    "url": "https://airandspace.si.edu/collection-objects/coat-flying-amelia-earhart-civilian/nasm_A19610155000"
+  "mkIIIa": {
+    "source": "Australian War Memorial · лётные очки Mk IIIa",
+    "date": "около 1935–1939",
+    "url": "https://www.awm.gov.au/collection/C146631"
   },
   "simoun": {
     "source": "Музей Ле-Бурже · Caudron C.635 Simoun",
@@ -55,9 +59,9 @@ const sources = {
     "url": "https://batterseapowerstation.co.uk/news/battersea-power-station-unveils-newly-restored-control-room-a/"
   },
   "radar": {
-    "source": "RAF Museum · история британского радара",
+    "source": "Historic England · башня Chain Home",
     "date": "1930-е",
-    "url": "https://www.rafmuseum.org.uk/our-collection/supporting-research/online-exhibitions/radar-the-battle-winner/"
+    "url": "https://historicengland.org.uk/listing/the-list/list-entry/1456445"
   },
   "aa": {
     "source": "Museum för rörligt kustartilleri · 40 mm автоматическая установка m/1936",
@@ -132,14 +136,36 @@ const sources = {
 };
 
 const objects = [
-  {title:'Выставка техники архипелага',prototype:'exhibition',article:'В верхней части плаката — «Бродяга» и «Оса». Ниже собраны авиация, наземная техника, флот, поезда и оборудование ПВО. Дуврский аэродром и аэродром Булони показаны с терминалами и полосами, а Уайт и Дьеп — с травяными лётными полями. У «Чайки», миноносца «Стриж» и двух эсминцев свои карточки.',files:['src/props/illustrativeLighting.js'],modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}]},
+  {
+    title:'Выставка техники архипелага', prototype:'exhibition', view:'arch_flotilla',
+    article:'Над маяком Северного огня проходит «Бродяга» с красной «Осой». В восьми разделах плаката собраны 47 экспонатов. Сравните эсминцы № 27 и № 21, найдите почтовую «Ласточку» и загляните в ангар к механику. По ссылке «Посмотреть в игре» можно облететь восемь кораблей от «Чайки» до «Колосса».',
+    files:['src/props/illustrativeLighting.js','src/props/transportCamera.js','assets/encyclopedia/brodyaga-squadron.webp','assets/encyclopedia/brodyaga-interbellum-poster.webp'],
+    modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}],
+  },
   {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Деревянная полётная палуба лежит на бортах встроенного ангара. На правом борту стоят островная надстройка и бипланы, по оси палубы находятся два авиаподъёмника. Четыре спаренные зенитки стоят на выносных площадках ниже кромки палубы. В охранении «Чайки» два эсминца и миноносец. На палубе работают сигнальщики, бипланы по очереди выходят на воздушный дозор. На карте отмечена запретная зона ордера.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
   {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом и одной трубой. За трубой два двухместных торпедных аппарата с видимыми торпедами. На баке и корме стоят лёгкие зенитки. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js','src/props/navalFittings.js'],view:'arch_torpedo_boat'},
   {title:'Дирижабль снабжения «Альбатрос»',prototype:'ZR-3 Los Angeles · жёсткий дирижабль',article:'Крейсер может пополнить запасы у летучего транспорта. Ремкомплекты прибывают с Западного порта и учитываются в портовой ведомости.',files:['src/skyLife.js']},
-  {title:'Местный пассажирский поезд',prototype:'Duchess of Hamilton · обтекаемый паровоз',article:'Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Меловая ветка соединяет Бичи-Хед и Дандженесс. Четыре грузовые линии соединяют мыс Ла-Аг, Барфлёр, Этрету, Дьеп и порт Булони. У платформ поезда останавливаются. Между островами стальные фермы опираются на подъёмные винты.',view:'arch_channel_rail',files:['src/props/railwayTraffic.js','src/props/channelRailway.js']},
-  {title:'Почтовые причалы Ла-Манша',prototype:'coaster',article:'Малые катера заходят на семь береговых островов за почтой и мелкими грузами. От причалов дороги ведут к домам, а на Уайте и в Дьепе можно сесть и заправиться на местном лётном поле.',view:'arch_island_post',files:['src/props/islandStations.js'],modelViews:[{file:'plates/wight-airstrip.webp',caption:'Травяная полоса Уайта у маяка и почтового причала.'},{file:'plates/dieppe-airstrip.webp',caption:'Полоса Дьепа рядом с железной дорогой.'}]},
-  {title:'Зерновая набережная',prototype:'dockSilo',article:'Порт Булони принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay'},
-  {title:'Берега Ла-Манша',prototype:'dover',article:'Два берега собраны из парящих участков реальной береговой линии. У Дандженесса низкий галечный мыс, у Этрета и Бичи-Хеда высокие меловые обрывы, на мысе Ла-Аг гранит и вереск.',sourceOverride:{source:'Natural Earth · береговые линии',url:'https://www.naturalearthdata.com/downloads/10m-physical-vectors/'},files:['src/content/channelCoasts.js','src/content/channelGeography.js','src/props/cliffPaint.js','scripts/bake_channel_art.py','scripts/bake_painted_cliff.py','assets/textures/nomad/channel-chalk.webp','assets/textures/nomad/painted-cliff.webp','assets/textures/nomad/channel-ground.webp'],view:'arch_channel'},
+  {title:'Местный пассажирский поезд',prototype:'gwr',article:'За образец для обтекаемых кабин взяли британские автомотрисы GWR. Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Меловая ветка соединяет Бичи-Хед и Дандженесс. Четыре грузовые линии соединяют мыс Ла-Аг, Барфлёр, Этрету, Дьеп и порт Булони. У платформ поезда останавливаются. Между островами стальные фермы опираются на подъёмные винты.',view:'arch_transport',viewParams:{subject:'rail'},files:[...channelModels,'src/props/railwayTraffic.js','src/props/channelRailway.js']},
+  {title:'Берега Ла-Манша',prototype:'dover',article:'Два берега собраны из парящих участков реальной береговой линии. У Дандженесса низкий галечный мыс, у Этрета и Бичи-Хеда высокие меловые обрывы, на мысе Ла-Аг гранит и вереск.',sourceOverride:{source:'Natural Earth · береговые линии',url:'https://www.naturalearthdata.com/downloads/10m-physical-vectors/'},files:['src/content/channelCoasts.js','src/content/channelGeography.js','src/props/channelFields.js','src/props/cliffPaint.js','scripts/bake_channel_art.py','scripts/bake_painted_cliff.py','assets/textures/nomad/channel-chalk.webp','assets/textures/nomad/painted-cliff.webp','assets/textures/nomad/channel-ground.webp'],view:'arch_channel',family:'Острова и порты',modelViews:[
+    {file:'plates/etretat.webp',caption:'Этрета. Из-за мелового уступа на поля выходит железнодорожный мост.'},
+    {file:'plates/wight.webp',caption:'Остров Уайт. На гребне за изгородями виден аэродром.'},
+    {file:'plates/normandy-fields.webp',caption:'Нормандия. За платформой стоят фермы, по краям полей растут тополя.'},
+  ]},
+  {title:'Почтовые причалы Ла-Манша',family:'Острова и порты',prototype:'coaster',article:'Малые катера заходят на семь береговых островов за почтой и мелкими грузами. От причалов дороги ведут к домам, а на Уайте и в Дьепе можно сесть и заправиться на местном лётном поле.',view:'arch_island_post',files:['src/props/islandStations.js'],modelViews:[
+    {file:'plates/wight-quay.webp',caption:'На причале Уайта. Почтовый катер у настила, груз подготовлен к отправке.'},
+    {file:'plates/wight-airstrip.webp',caption:'Травяная полоса Уайта у маяка и почтового причала.'},{file:'plates/dieppe-airstrip.webp',caption:'Полоса Дьепа рядом с железной дорогой.'}]},
+  {title:'Зерновая набережная',family:'Острова и порты',prototype:'dockSilo',article:'Порт Булони принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay',modelViews:[{file:'plates/mill-quay.webp',caption:'Сухогруз у силосов Булони. За портовым краном видна посадочная полоса.'}]},
+  {title:'Дувр · город над портом',family:'Острова и порты',prototype:'dover',article:'За светлыми фасадами Морского променада видны башни замка. На востоке у часовой башни улица сворачивает к заводским трубам и причалам. В игре меловые уступы продолжаются под островом.',sourceOverride:{date:'исторический вид набережной',source:'Historic England · Waterloo Crescent, Marine Parade and Dover Castle',url:'https://historicengland.org.uk/images-books/photos/item/TUP01/01/0396'},files:['src/props/portTowns.js','assets/models/dover.glb'],view:'arch_dover_port',modelViews:[
+    {file:'plates/dover-town.webp',caption:'Дувр со стороны меловых утёсов.'},
+    {file:'plates/dover-clock.webp',caption:'Часовая башня над гостиницей, чайной и почтой.'},
+    {file:'plates/dover-pier.webp',caption:'Кассы паромной линии у Морского променада.'},
+    {file:'plates/dover-castle.webp',caption:'Замок и террасы Морского променада.'},
+  ]},
+  {title:'Булонь · верхний город и рыбный рынок',family:'Острова и порты',prototype:'dover',article:'От полосатых навесов рынка улицы поднимаются к куполу верхнего города. За кварталом Сен-Пьер начинаются поля. Между мельницей и пристанью сохранилась старая дорога.',sourceOverride:{date:'старая открытка',source:'Cartorum · Le Quai Gambetta et le Quartier Saint-Pierre',url:'https://cartorum.fr/carte-postale/321433/boulogne-sur-mer-boulogne-sur-mer-le-quai-gambetta-et-le-quartier-saint-pierre'},files:['src/props/portTowns.js','assets/models/boulogne.glb'],view:'arch_boulogne_port',modelViews:[
+    {file:'plates/boulogne-town.webp',caption:'От торговых рядов к куполу верхнего города.'},
+    {file:'plates/boulogne-market.webp',caption:'Рыбный рынок Булони. На вывесках над полосатыми навесами предлагают устриц, мидий и крабов.'},
+    {file:'plates/boulogne-cliff.webp',caption:'Скалы и железнодорожный мост на подступах к Булони.'},
+  ]},
   {title:'Остовы кораблей',prototype:'dover',article:'Ржавый набор и надломленные края обшивки читаются в разрезе корпуса. Два остова сели на скалы, три секции дрейфуют в проливе.',sourceOverride:{source:'National Trust · остов SS Falcon у Дувра',url:'https://www.nationaltrust.org.uk/visit/kent/the-white-cliffs-of-dover/things-to-see-and-do-at-the-white-cliffs-of-dover'},files:['src/props/channelWrecks.js'],view:'arch_wrecks'},
   {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
   {"title": "Портовый буксир", "prototype": "tug", "article": "Игра · портовая служба. Короткий широкий корпус, высокая труба, открытая рабочая корма с буксирной дугой и кранцы вдоль борта. Курсирует у промышленного причала. На баке стоит лёгкая зенитка.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
@@ -155,9 +181,13 @@ const objects = [
   },
   {
     "title": "Пилот и полётная сумка",
-    "prototype": "earhart",
-    "article": "Кожа, мягкие складки и крупная застёжка задают характер дорожной одежды. Сумка с картой и охристый шарф принадлежат нашему пилоту.",
+    "family": "Люди",
+    "modelViews": [{"file":"plates/crew-pilot.webp","caption":"Пилот почтовой линии в кожаном шлеме и зимней куртке с овчинным воротником."}],
+    "prototype": "mkIIIa",
+    "article": "У очков Mk IIIa тёмная металлическая оправа и кожаная перемычка. Пилот носит их на лётном шлеме. Куртку с широким овчинным воротником сшили по образцу британской Irvin. Красный шарф и сумка с картой принадлежат самому пилоту.",
     "files": [
+      "assets/character/navigator.glb",
+      "src/props/peopleCamera.js",
       "assets/character/nomad_hero.glb",
       "src/nomadHeroLook.js",
       "assets/benchmark/models/character/explorer.glb"
@@ -167,9 +197,10 @@ const objects = [
   {
     "title": "Почтовый моноплан",
     "prototype": "simoun",
+    "view": "arch_mail",
     "article": "Закрытая кабина, низкое крыло и обтекатели неподвижных колёс связывают силуэт с почтовой авиацией 1930-х. Раскраска принадлежит островной линии.",
     "files": [
-      "src/props/airLine.js",
+      ...channelModels, "src/props/airLine.js",
       "assets/textures/nomad/airline-feeder.webp"
     ]
   },
@@ -178,7 +209,7 @@ const objects = [
     "prototype": "junkers",
     "article": "Фюзеляж с гофрированной обшивкой, три радиальных мотора и открытое неподвижное шасси. Экспресс обслуживает дальнюю гражданскую линию архипелага.",
     "files": [
-      "src/props/airLine.js",
+      ...channelModels, "src/props/airLine.js",
       "assets/textures/nomad/airline-express.webp"
     ],
     "view": "arch_airliner"
@@ -194,10 +225,13 @@ const objects = [
   },
   {
     "title": "Истребитель",
+    "view": "arch_poster",
     "prototype": "hurricane",
-    "article": "Низкое крыло и пропорции одномоторной машины служат ориентиром для ангара. Открытая кабина игровой модификации — отдельная компоновка.",
+    "article": "Низкое крыло и пропорции одномоторной машины служат ориентиром для ангара. У красной «Осы» открытая кабина, кремовая полоса по борту и обтекатели колёс.",
     "files": [
+      "assets/aircraft/osa.glb",
       "assets/aircraft/scrapyard_fighter.glb",
+      "src/props/interbellumAircraft.js",
       "src/props/openCockpitFighter.js",
       "assets/textures/nomad/fighter-painted-sheet.webp"
     ]
@@ -253,6 +287,7 @@ const objects = [
     ],
     "files": [
       "src/props/flightDeckCruiser.js",
+      "assets/models/brodyaga.glb",
       "src/props/nomadLandmarks.js",
       "src/props/serviceEnsign.js",
       "src/hangar.js",
@@ -317,14 +352,19 @@ const objects = [
   {
     "title": "Поезд и железнодорожная станция",
     "view": "arch_train",
-    "prototype": "Duchess of Hamilton · обтекаемый паровоз",
-    "article": "Контраст окрашенного корпуса, колёсной группы и тонкой линии вдоль борта. Местный паровоз имеет открытый котёл.",
+    "modelViews": [
+      {"file":"plates/etretat-station.webp","caption":"Этрета. За вагоном видны станционная вывеска и навес платформы."},
+      {"file":"plates/freight-viaduct.webp","caption":"Паровоз на виадуке. Красная ферма идёт под рельсами."}
+    ],
+    "prototype": "pClass",
+    "article": "На портовые линии вышел небольшой танк-паровоз с боковыми баками, круглой парой окон и красными спицованными колёсами. Подобные паровозы P Class работали в британских доках.",
     "files": [
-      "src/props/railwayTraffic.js"
+      ...channelModels, "src/props/railwayTraffic.js"
     ]
   },
   {
     "title": "Аэровокзал и диспетчерская",
+    "family": "Острова и порты",
     "prototype": "croydon",
     "article": "Дувр и Булонь связывает пассажирская линия «Ласточки». На обоих аэродромах пассажирский зал, часы и диспетчерская обращены к полосе. У Булони к перрону примыкают зерновые силосы и грузовой причал с краном.",
     "files": [
@@ -343,12 +383,15 @@ const objects = [
   },
   {
     "title": "Экипаж ангара и аэродрома",
+    "family": "Люди",
     "view": "arch_crew",
     "prototype": "Кройдон · аэровокзал и вышка",
     "article": "Механик подтягивает крепёж на капоте «Осы», опираясь второй рукой на обшивку. Заправщик держит наконечник шланга, подключённого к цистерне. Сигнальщик подаёт знаки флажками при рулении, а двое носильщиков переносят багаж между люком и тележкой. Их синие джерси взяты из описания Кройдона 1930-х.",
     "sourceOverride": {"source":"Historic Croydon Airport · пассажиры и багаж в 1930-х","url":"https://www.historiccroydonairport.org.uk/the-ten-minute-check-in/"},
-    "files": ["src/props/groundCrew.js","src/props/crewMotion.js","src/props/carrierCrewWork.js","src/props/airfieldBaggage.js"],
+    "files": ["assets/character/crew.glb","src/props/groundCrew.js","src/props/crewMotion.js","src/props/carrierCrewWork.js","src/props/airfieldBaggage.js"],
     "modelViews": [
+      {"file":"plates/crew-deck.webp","caption":"Палубный сигнальщик в тёмно-синем кителе и фуражке."},
+      {"file":"plates/crew-hangar.webp","caption":"Синий рабочий комбинезон механика ангара."},
       {"file":"plates/ground-crew.webp","caption":"Механик у капота «Осы»."},
       {"file":"plates/airfield-service.webp","caption":"Выгрузка из багажного люка «Ласточки»."},
       {"file":"plates/deck-crew.webp","caption":"Проверка заправочного шланга на палубе «Бродяги»."}
@@ -361,17 +404,25 @@ const objects = [
     "article": "Открытый тягач забирает тележку с багажом. Заправщик возит горючее в отдельной цистерне со стальными лентами и наружным рукавом.",
     "files": ["src/props/groundVehicles.js"],
     "modelViews": [
-      {"file":"plates/ramp-tug.webp","caption":"Аэродромный тягач с багажной тележкой."},
+      {"file":"plates/ramp-tug.webp","caption":"Водитель за рулём аэродромного тягача."},
       {"file":"plates/fuel-truck.webp","caption":"Грузовик-заправщик с топливной цистерной."},
-      {"file":"plates/airfield-service.webp","caption":"Тягач с водителем на перроне."}
+      {"file":"plates/airfield-service.webp","caption":"Почтовый самолёт и тягач с водителем на перроне."}
     ]
+  },
+  {
+    "title": "Аэродромная автоцистерна",
+    "view": "arch_tanker",
+    "prototype": "foden",
+    "article": "У грузовика высокий радиатор, круглые фары и отдельные крылья. Для островной почты к шасси добавили светлую цистерну с полосой и крылатой эмблемой. Машины дежурят на двух аэродромах и в ангаре крейсера.",
+    "files": [...channelModels,"src/props/groundVehicles.js"],
+    "modelViews": [{"file":"plates/quay-tanker.webp","caption":"Цистерна на стоянке у терминала."}]
   },
   {
     "title": "Трактор у мельницы",
     "view": "arch_tractor",
     "prototype": "Fordson · полевой трактор",
     "article": "Короткая сельская машина с открытым местом тракториста и крупными задними колёсами ходит по дороге вдоль поля. Обороты колёс связаны с пройденным расстоянием.",
-    "files": [],
+    "files": [...channelModels,"src/props/groundVehicles.js"],
     "modelViews": [{"file":"plates/mill-tractor.webp","caption":"Хозяйственная дорога между мельницей и полями."}]
   },
   {
@@ -437,27 +488,47 @@ const objects = [
   {
     "title": "Радиопост и радар",
     "prototype": "radar",
-    "article": "Ранние британские станции дают ориентир для решётчатых опор и отдельного поста оператора. Вращающаяся антенна и ракетная установка — игровая техника.",
+    "view": "arch_radar",
+    "article": "Очертания мачты навеяны стальными башнями Chain Home конца 1930-х. Небольшой круглый пост со смотровыми окнами и вращающаяся рама придуманы для крейсера.",
     "files": [
-      "assets/buildings/radar_array.glb",
+      ...channelModels, "assets/buildings/radar_array.glb",
       "src/props/dieselpunkStructures.js"
     ]
   },
   {
     "title": "Зенитная установка",
     "prototype": "aa",
-    "article": "Открытое рабочее место расчёта и отдельный пост наблюдения дают ориентир для силуэта игровой установки.",
+    "view": "arch_turret",
+    "article": "На борту «Бродяги» палубные установки получили окраску островного флота. На тёмно-зелёной эмали видны красная полоса и крылатая роза ветров.",
     "files": [
-      "assets/buildings/flak_turret.glb",
+      ...channelModels, "assets/buildings/flak_turret.glb",
       "src/flak88.js"
     ]
   },
   {
+    title:'Бельвю и Северный огонь',family:'Острова и порты',prototype:'aerofilms',view:'arch_islands',
+    article:'На Бельвю дома с мансардами стоят вдоль террас. Над крышами поднимается бельведер. У Северного огня ориентир другой. Красная полоса на белой башне маяка видна издалека, ещё до того, как из облаков покажутся крыши посёлка.',
+    files:['src/props/posterIslands.js','assets/models/bellevue.glb','assets/models/northlight.glb'],
+    modelViews:[
+      {file:'plates/bellevue.webp',caption:'Бельвю. Городские террасы и бельведер над скалами.'},
+      {file:'plates/northlight.webp',caption:'Северный огонь. Маяк на краю посёлка.'},
+    ],
+  },
+  {
     "title": "Посёлки, мельницы и поля",
+    "family": "Острова и порты",
+    "view": "arch_mill",
+    "modelViews": [
+      {"file":"plates/mill.webp","caption":"Мельница у Булони. Мимо озера и ржаного поля дорога идёт к пристани."},
+      {"file":"plates/normandy-fields.webp","caption":"Фермы у Этрета. Живые изгороди отделяют пастбища от пашни."}
+    ],
     "prototype": "aerofilms",
     "article": "Аэрофотографии позволяют сравнить размеры полей, участков и поселений. Леса и озёра расположены по географии игрового архипелага.",
     "files": [
       "src/props/europeIslands.js",
+      "src/props/posterIslands.js",
+      "assets/models/bellevue.glb",
+      "assets/models/northlight.glb",
       "src/props/millFields.js",
       "src/props/woodlandLakes.js",
       "assets/textures/nomad/woodland-floor.webp",
@@ -505,6 +576,8 @@ const objects = [
       "assets/textures/nomad/ivory-cloud-bank-v1.webp",
       "assets/textures/nomad/poster-cloud-high.webp",
       "assets/textures/nomad/poster-cloud-low.webp",
+      "assets/models/cloud-high.bin",
+      "assets/models/cloud-low.bin",
       "assets/textures/nomad/shattered-world-sky.png",
       "assets/textures/nomad/shattered-world-sky.webp"
     ]
@@ -633,10 +706,13 @@ const objects = [
 ];
 
 const historicalAliases={croydon:'Кройдон · аэровокзал и вышка'};
-export const gamePrototypes = objects.map(({title,prototype,article,files,view,modelViews,sourceOverride})=>{
+const flotillaViews = new Set(['arch_flotilla','arch_carrier','arch_torpedo_boat','arch_grain_tender','arch_destroyer','arch_coaster','arch_tug','arch_colossus']);
+export const gamePrototypes = objects.map(({title,prototype,article,files,view,viewParams,modelViews,sourceOverride,family})=>{
+  if (flotillaViews.has(view)) files = [...files, 'assets/models/flotilla.glb'];
   const historical=references.find(entry=>entry.title===(historicalAliases[prototype]||prototype));
   const record=sources[prototype] || historical;
   if(!record) throw new Error('Нет источника для '+title);
-  return {...record, ...fleetIllustrations(title), category:'Прототипы игры', title, article, files, view, modelViews, paragraphs:[],historicalPrototype:historical?.title,
+  const illustrations=family ? {family,models:modelViews} : fleetIllustrations(title);
+  return {...record, ...illustrations, category:'Прототипы игры', title, article, files, view, viewParams, modelViews:family?undefined:modelViews, paragraphs:[],historicalPrototype:historical?.title,
     note:article, source:sources[prototype]?.source || prototype+' · '+record.source, ...sourceOverride};
 });

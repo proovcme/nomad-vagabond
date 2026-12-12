@@ -38,11 +38,18 @@ export function fleetIllustrations(title) {
   if(!primary && !equipment[title])return null;
   const modelIds=primary?[primary]:equipment[title];
   if(primary==='airship')modelIds.push('mast');
+  if(primary==='destroyer')modelIds.push('escort');
+  const label=id=>id==='destroyer'?'Эсминец № 27':id==='escort'?'Эсминец № 21':id==='mast'?'Причальная мачта':'Вид игровой модели';
   const models=modelIds.map(id=>({
-    file:'plates/'+id+'.webp',caption:id==='mast'?'Причальная мачта · в игре':'Вид игровой модели',
+    file:'plates/'+id+'.webp',caption:label(id),
   }));
-  const plans=primary && primary!=='cruiser' ? [{
-    file:'plates/'+primary+'-views.webp',caption:'Проекции игровой модели · вид сбоку и сверху',
-  }] : [];
+  if(primary==='tug')models.push({file:'plates/tug-deck.webp',caption:'Портовый буксир. Трап и кранцы вдоль борта.'});
+  if(primary==='express')models.push({file:'plates/express-flight.webp',caption:'Пассажирский экспресс над городом.'});
+  const plans=primary && primary!=='cruiser' ? modelIds.filter(id=>id!=='mast').map(id=>({
+    file:'plates/'+id+'-views.webp',caption:label(id)+' · сбоку и сверху',
+  })) : [];
+  for(const id of modelIds)if(id==='freight'||id==='railcar'){
+    plans.push({file:'plates/'+id+'-views.webp',caption:'Состав сбоку и сверху'});
+  }
   return {family:plane?'Классы самолётов':ship?'Типы кораблей':'Оборудование',models,plans};
 }

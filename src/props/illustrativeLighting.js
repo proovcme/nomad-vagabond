@@ -18,9 +18,10 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   constructor(material, amount, root) {
     super(material, 'IllustrativeLighting', 225, {
       ILLUSTRATIVE_LIGHTING:false, ILLUSTRATION_BRUSH:false, ILLUSTRATION_SHIP:false, ILLUSTRATION_STROKES:false,
-      ILLUSTRATION_SHAPE:false,
+      ILLUSTRATION_SHAPE:false, PRINT_MASONRY:false, PRINT_MASK:false, PRINT_ROCK:false, PRINT_PLATE:false, PRINT_VEHICLE:false,
     }, true);
     this.sun = material.getScene().getLightByName('archSunLight');
+    this.finishName = material.name;
     this.amount = amount;
     this.root = root;
     this.authoredShape = !root || material.name === 'cfCruiserHullMat';
@@ -32,10 +33,19 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     defines.ILLUSTRATION_BRUSH = defines.ILLUSTRATIVE_LIGHTING && scene.metadata?.paintedIllustration === true;
     defines.ILLUSTRATION_SHIP = defines.ILLUSTRATION_BRUSH && Boolean(this.root);
     defines.ILLUSTRATION_STROKES = defines.ILLUSTRATION_BRUSH && scene.metadata?.brushLighting === true;
+    const detail = defines.ILLUSTRATION_BRUSH && scene.metadata.graphicsQuality !== 'low';
+    const name = mesh?.name || '';
+    const town = detail && (mesh?.metadata?.portTown || /^(bellevue|northlight)_/.test(name));
+    defines.PRINT_ROCK = !!town && name.endsWith('Strata');
+    defines.PRINT_MASONRY = !!town && !/Strata|Gardens|Joinery|Envelope/.test(name);
+    defines.PRINT_MASK = defines.PRINT_MASONRY && mesh.isVerticesDataPresent('nomadMasonry');
+    defines.PRINT_PLATE = detail && /^(flotilla enamel|Liner plate|Liner enamel)$/.test(this.finishName);
+    defines.PRINT_VEHICLE = detail && /^(channel1938 enamel|Osa enamel)$/.test(this.finishName);
     defines.ILLUSTRATION_SHAPE = defines.ILLUSTRATION_BRUSH && this.authoredShape && !!mesh?.isVerticesDataPresent(shapeAttribute);
   }
 
   getAttributes(attributes, scene, mesh) {
+    if (mesh?.isVerticesDataPresent('nomadMasonry')) attributes.push('nomadMasonry');
     if (scene.metadata?.authoredLight && this.authoredShape && mesh?.isVerticesDataPresent(shapeAttribute)) {
       attributes.push(shapeAttribute);
     }
@@ -59,6 +69,10 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
   getCustomCode(type) {
     if (type === 'vertex') return {
       CUSTOM_VERTEX_DEFINITIONS: `
+        #ifdef PRINT_MASK
+        attribute float nomadMasonry;
+        varying float masonryWeight;
+        #endif
         #ifdef ILLUSTRATION_SHAPE
         attribute vec3 nomadLightShape;
         varying vec3 illustrationShape;
@@ -68,6 +82,9 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         #endif
       `,
       CUSTOM_VERTEX_UPDATE_POSITION: `
+        #ifdef PRINT_MASK
+        masonryWeight = nomadMasonry;
+        #endif
         #ifdef ILLUSTRATION_SHAPE
         illustrationShape = nomadLightShape;
         #endif
@@ -79,6 +96,9 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
     if (type !== 'fragment') return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
+        #ifdef PRINT_MASK
+        varying float masonryWeight;
+        #endif
         #ifdef ILLUSTRATION_SHAPE
         varying vec3 illustrationShape;
         #endif
@@ -97,6 +117,59 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
           return mix(mix(brushHash(cell),brushHash(cell+vec2(1.,0.)),t.x),
                      mix(brushHash(cell+vec2(0.,1.)),brushHash(cell+1.),t.x),t.y);
         }
+
+        #if defined(PRINT_MASONRY) || defined(PRINT_PLATE) || defined(PRINT_VEHICLE) || defined(PRINT_ROCK)
+        // Model-space projection keeps the engraving attached to moving parts.
+        float etchedSurface(vec3 point, vec3 base) {
+          vec3 axis = abs(cross(dFdx(point),dFdy(point)));
+          bool topFace = axis.y > max(axis.x,axis.z);
+          vec2 uv = topFace ? point.xz : (axis.x > axis.z ? point.zy : point.xy);
+          #ifdef PRINT_ROCK
+            float rise = point.y + point.x*.15 + point.z*.064 + 1.7*brushWash(point.xz*.08);
+            float bed = rise*.35 + .38*brushWash(point.xy*.22);
+            float grain = brushHash(vec2(floor(bed),2.));
+            float crack = 1.-smoothstep(.012,.06+fwidth(bed),abs(fract(bed)-.5));
+            return topFace ? 1. : 1.+(.25*(grain-.5)-.28*crack)*(1.-smoothstep(.15,.55,fwidth(bed)));
+          #else
+            #ifdef PRINT_MASONRY
+              vec2 pitch = topFace ? vec2(.64,.39) : vec2(.54,.235);
+              float ink = topFace ? .92 : .24+.48*smoothstep(.04,.31,base.r-base.g);
+              #ifdef PRINT_MASK
+              ink *= masonryWeight;
+              #endif
+            #elif defined(PRINT_PLATE)
+              vec2 pitch = topFace ? vec2(3.2,.38) : vec2(3.95,1.28);
+              float ink = .7;
+            #else
+              vec2 pitch = vec2(1.12,.64);
+              float ink = .55;
+            #endif
+            vec2 grid = uv/pitch;
+            vec2 footprint = max(fwidth(grid),vec2(.0001));
+            float fade = 1.-smoothstep(.22,.62,max(footprint.x,footprint.y));
+            grid.x += mod(floor(grid.y),2.)*.5;
+            vec2 cell = fract(grid);
+            vec2 gap = min(cell,1.-cell)*pitch;
+            vec2 width = footprint*pitch;
+            float line = min(gap.x,gap.y);
+            float blur = max(width.x,width.y);
+            #ifdef PRINT_MASONRY
+              float cut = .018;
+            #else
+              float cut = pitch.y*.015;
+            #endif
+            float joint = 1.-smoothstep(cut*.32,cut+blur,line);
+            float light = 1.-smoothstep(0.,cut+blur,abs(cell.y*pitch.y-cut*1.6));
+            float tone = (light*.54-joint*.78)*min(1.,cut*2./blur);
+            #if defined(PRINT_PLATE) || defined(PRINT_VEHICLE)
+              float stepSize = pitch.x/12.;
+              vec2 head = vec2((fract(grid.x*12.)-.5)*stepSize, gap.y-cut*3.1);
+              tone += (1.-smoothstep(cut*.6,cut*1.39+blur,length(head)))*min(1.,cut/blur)*.93;
+            #endif
+            return 1.+fade*ink*(tone+.21*(brushHash(floor(grid))-.5));
+          #endif
+        }
+        #endif
 
         // Long, irregular pigment deposits run along the airframe. Use a
         // second, broader wash to vary their width, ends and value.
@@ -245,6 +318,16 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         vec3 sunStroke = mix(surfaceAlbedo,toLinearSpace(vec3(.89,.74,.50)),.32);
         #ifdef ILLUSTRATION_STROKES
         finalDiffuse += sunStroke*inkStrength*(.09*rimLight + rubbedEdge*stroke*mix(.25,.086,redPaint));
+        #ifndef ILLUSTRATION_SHIP
+        // A broken ivory stroke on the sun-facing crown of the cowling.
+        // Keep it thin where the cylinder turns away from the viewer.
+        float crown = abs(inkFacing-.76);
+        float feather = max(.018,fwidth(inkFacing));
+        float gleam = 1.-smoothstep(.012,.036+feather,crown);
+        float roundBody = 1.-smoothstep(.54,.89,abs(illustrationPoint.x));
+        finalDiffuse += vec3(.55,.36,.19)*gleam*roundBody*redPaint*keyVisibility
+                      * inkStrength*(.67+wash)*min(1.,.048/feather);
+        #endif
         #else
         finalDiffuse += sunStroke*inkStrength*rimLight*(.32+laidPigment*.16);
         #endif
@@ -259,6 +342,9 @@ class IllustrativeLighting extends BABYLON.MaterialPluginBase {
         vec3 bodyInk = mix(vec3(1.),blueBody,bluePaint);
         bodyInk = mix(bodyInk,redBody,redPaint);
         vec3 pigment = mix(vec3(1.),bodyInk,inkStrength);
+        #if defined(PRINT_MASONRY) || defined(PRINT_PLATE) || defined(PRINT_VEHICLE) || defined(PRINT_ROCK)
+        pigment *= etchedSurface(illustrationPoint,surfaceAlbedo);
+        #endif
         #ifdef ILLUSTRATION_SHAPE
         #ifdef ILLUSTRATION_SHIP
         vec3 shapeInk = mix(vec3(.68,.75,.93),vec3(1.05,1.10,1.12),shapeLit);

@@ -159,7 +159,7 @@ function islandSurface(options) {
 export function generateIslandGeometry(options = {}) {
   const {seed, forest, rx, rz, topY, depth, phase, outline, radial, getHeight} = islandSurface(options);
   const contains = (x, z, margin = 0) => radial(x, z) <= 1 - margin;
-  const segments = options.coast ? 64 : 112, rings = options.coast ? 17 : 30;
+  const segments = options.coast ? (rx > 100 ? 144 : 64) : 112, rings = options.coast ? 17 : 30;
   const top = { positions: [0, getHeight(0, 0), 0], indices: [], uvs: [0.5, 0.5], colors: [] };
   for (let ring = 1; ring <= rings; ring++) {
     const fraction = ring / rings;

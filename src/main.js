@@ -1,3 +1,7 @@
+import {portCamera} from './props/portTowns.js';
+import { transportCamera, flotillaCamera } from './props/transportCamera.js';
+import { peopleCamera } from './props/peopleCamera.js';
+import { islandCamera } from './props/posterIslands.js';
 import {buildHeavyBattleship,mountBattleshipExhaust} from './props/heavyBattleship.js';
 import {buildPursuitDestroyer} from './props/pursuitDestroyer.js';
 import {aimHyperboloid,aimShipFlak,releaseShipTorpedo} from './props/navalFittings.js';
@@ -218,12 +222,18 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
 
   scene = new BABYLON.Scene(engine);
   const paintedIllustration = worldMode === 'sky' && urlParams.get('paint') !== '0';
-  const printShapes = paintedIllustration && urlParams.get('print') === '1';
+  const printShapes = paintedIllustration && urlParams.get('print') !== '0';
   scene.metadata = {
     paintedIllustration,
     printShapes,
     brushLighting: printShapes && urlParams.get('brush') !== '0',
-    authoredLight: printShapes && urlParams.get('light') === '1',
+    authoredLight: printShapes && urlParams.get('light') !== '0',
+    flotilla: paintedIllustration && urlParams.get('ships') !== '0',
+    channel1938: paintedIllustration && urlParams.get('transport') !== '0',
+    posterPeople: paintedIllustration && urlParams.get('people') !== '0',
+    posterPorts: paintedIllustration && urlParams.get('islands') !== '0' && urlParams.get('ports') !== '0',
+    posterIslands: paintedIllustration && urlParams.get('islands') !== '0',
+    sculptedClouds: urlParams.get('clouds') === '3d',
     posterClouds: paintedIllustration && urlParams.get('clouds') !== '0',
   };
   scene.useRightHandedSystem = true;
@@ -453,6 +463,9 @@ if (urlParams.get('bloom') === '0' && world?.graphics?.pipeline) {
   world.graphics.pipeline.grainEnabled = false;
 }
 let freezeCameraForShot = false;
+let updateCloudFlyby = null;
+let updateIslandShot = null;
+let updatePortraitShot = null;
 if (shotMode && worldMode === 'sky') {
   menuOverlay.style.display = 'none';
   ui.showHUD(true);
@@ -464,9 +477,19 @@ if (shotMode && worldMode === 'sky') {
   const iPos = world.industrialIsland.group.position;
   const vPos = asteroidBase.group.position;
 
-  if (shotMode === 'arch_hero') {
+  if (shotMode === 'arch_hero' || shotMode === 'arch_people') {
     player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-12,21.73,1));controlMode='foot';ui.setMode('foot');
-    camera.position.copyFrom(vPos).addInPlace(new BABYLON.Vector3(-12,23.0,-2.4));camera.setTarget(vPos.add(new BABYLON.Vector3(-12,22.7,1)));camera.fov=.7;
+    const close = urlParams.has('close');
+    const eye = close ? [-12.44,23.32,-.14] : [-12,23.0,-2.4];
+    camera.position.copyFrom(vPos).addInPlace(BABYLON.Vector3.FromArray(eye));
+    camera.setTarget(vPos.add(new BABYLON.Vector3(-12,close?23.26:22.7,1)));
+    camera.fov=close ? .63 : .7;
+    if (shotMode === 'arch_people') updatePortraitShot = peopleCamera(scene,camera,player,asteroidBase);
+  } else if (['arch_transport','arch_turret','arch_radar','arch_train','arch_tanker','arch_mail'].includes(shotMode)) {
+    player.boardShip(); controlMode='aircraft'; ui.setMode('aircraft');
+    const subject = {arch_turret:'turret',arch_radar:'radar',arch_train:'goods',arch_tanker:'tanker',arch_mail:'feeder'}[shotMode];
+    demoState.powerOn=true;
+    updatePortraitShot = transportCamera(scene,camera,world,subject || urlParams.get('subject'));
   } else if(shotMode==='arch_cloud'){
     const B=BABYLON,card=scene.getMeshByName('archCloudBank_4');
     const angle=(Number(urlParams.get('angle'))||0)*Math.PI/180;
@@ -477,12 +500,11 @@ if (shotMode && worldMode === 'sky') {
   } else if (shotMode === 'arch_sky') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     camera.position.set(1000,120,-300);camera.setTarget(camera.position.add(new BABYLON.Vector3(-900,280,-180)));camera.fov=.95;
-  } else if (['arch_turret','arch_radar','arch_fleet','arch_crane','arch_runway'].includes(shotMode)) {
+  } else if (['arch_fleet','arch_crane','arch_runway'].includes(shotMode)) {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    const poses={arch_runway:{at:[22,3.4,0],from:[43,17,21]},arch_turret:{at:[16,17,25],from:[30,22,40]},arch_radar:{at:[14,20,-26],from:[31,25,-44]},arch_fleet:{at:[-24,5.5,11],from:[.4,9.1,10.9]},arch_crane:{at:[16,18,-10],from:[60,32,40]}};
+    const poses={arch_runway:{at:[22,3.4,0],from:[43,17,21]},arch_fleet:{at:[-24,5.5,11],from:[.4,9.1,10.9]},arch_crane:{at:[16,18,-10],from:[60,32,40]}};
     const p=poses[shotMode],origin=shotMode==='arch_crane'?iPos:vPos;camera.position.copyFrom(origin.add(new BABYLON.Vector3(...p.from)));camera.setTarget(origin.add(new BABYLON.Vector3(...p.at)));camera.fov=shotMode==='arch_fleet'?1.1:.85;
     if(shotMode==='arch_fleet'){world.fleet?.setActiveVariant(null);ship.group.setEnabled(false);}
-    if(shotMode==='arch_radar')demoState.powerOn=true;
   } else if (shotMode === 'arch_airframe') {
     player.boardShip(); controlMode = 'aircraft'; ui.setMode('aircraft');
     const parked = world.fleet?.records.find(entry => entry.variant === urlParams.get('airframe')) || world.fleet?.records.find(entry => entry.variant === 'fighter');
@@ -658,10 +680,10 @@ if (shotMode && worldMode === 'sky') {
     const cameraLocal=inspect?[-76,13,-25]:[-101,26,-43];
     camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(BABYLON.Vector3.FromArray(cameraLocal),dock));
     camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(inspect?-47:-39,inspect?6:4,inspect?-5:2),dock));camera.fov=.86;
-  } else if(['arch_carrier','arch_torpedo_boat','arch_colossus','arch_destroyer','arch_grain_tender'].includes(shotMode)){
+  } else if(['arch_flotilla','arch_carrier','arch_torpedo_boat','arch_colossus','arch_destroyer','arch_grain_tender'].includes(shotMode)){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON,small=shotMode==='arch_torpedo_boat',tender=shotMode==='arch_grain_tender';
-    const battleship=shotMode==='arch_colossus',destroyer=shotMode==='arch_destroyer';
+    const battleship=shotMode==='arch_colossus'||shotMode==='arch_flotilla',destroyer=shotMode==='arch_destroyer';
     let vessel=tender?scene.getTransformNodeByName('eastGrainTender'):world.airLine.carrierGroup.ships[Number(small)];
     if(battleship){
       vessel=buildHeavyBattleship(scene,world.shadowGenerator);
@@ -674,11 +696,15 @@ if (shotMode && worldMode === 'sky') {
       vessel.rotation.y=world.airLine.carrierGroup.root.rotation.y;
     }
     const offset=tender?[-13,6.5,17]:small?[-50,41,59]:destroyer?[-69,48,87]:battleship?[-74,19,192]:[-181,110,224];
-    const matrix=vessel.computeWorldMatrix(true);
-    camera.position.copyFrom(B.Vector3.TransformCoordinates(B.Vector3.FromArray(offset),matrix));
-    if(battleship)camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(-19,10.5,0),matrix));
-    else camera.setTarget(vessel.getAbsolutePosition().add(new B.Vector3(0,tender?1.2:small?3:10,0)));
+    const eye=B.Vector3.FromArray(offset);
+    const focus=battleship?new B.Vector3(-19,10.5,0):new B.Vector3(0,tender?1.2:small?3:10,0);
+    updatePortraitShot=shotMode==='arch_flotilla'?flotillaCamera(scene,camera,world.airLine,vessel):()=>{
+      const matrix=vessel.computeWorldMatrix(true);
+      camera.position.copyFrom(B.Vector3.TransformCoordinates(eye,matrix));
+      camera.setTarget(B.Vector3.TransformCoordinates(focus,matrix));
+    };
     camera.fov=!tender&&!small&&!destroyer?.94:.80;
+    updatePortraitShot(0);
   } else if(shotMode==='arch_coaster'||shotMode==='arch_tug'){
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const tug=shotMode==='arch_tug',line=world.airLine,vessel=line.harbourShips[tug?1:0];
@@ -703,9 +729,59 @@ if (shotMode && worldMode === 'sky') {
     const right = BABYLON.Vector3.Cross(forward, BABYLON.Axis.Y).normalize();
     ship.undockFromAsteroid({force:true});
     ship.group.position.copyFrom(camera.position).addInPlace(forward.scale(22))
-      .addInPlace(right.scale(6.15)).y -= 4.65;
+      .addInPlace(right.scale(6.65)).y -= 5.18;
     ship.group.rotationQuaternion = aircraftHeading(forward.scale(1.95).subtract(right).normalize())
-      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .24));
+      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, .42))
+      .multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X, -.065));
+    if (scene.metadata.sculptedClouds && urlParams.get('flyby') === '1') {
+      const B = BABYLON, aircraft = ship.group;
+      const start = camera.position.clone(), escort = aircraft.position.clone();
+      const attitude = aircraft.rotationQuaternion.clone();
+      let elapsed = 0;
+      updateCloudFlyby = dt => {
+        const bank = world.cruiserClouds?.[0]?.sculpted?.node;
+        if (!bank) return;
+        const point = (x,y,z) => B.Vector3.TransformCoordinates(new B.Vector3(x,y,z),bank.computeWorldMatrix());
+        elapsed = (elapsed+dt)%15.5;
+        aircraft.setEnabled(elapsed < 2.5 || elapsed >= 9.5);
+        if (elapsed < 2.5) {
+          const u = elapsed/2.5;
+          camera.fov = .70;
+          camera.position.copyFrom(start.add(right.scale(9*u)));
+          camera.setTarget(target.add(right.scale(6*u)));
+          aircraft.position.copyFrom(escort.add(right.scale(8*u)));
+          aircraft.rotationQuaternion.copyFrom(attitude);
+        } else if (elapsed < 9.5) {
+          // Follow the rising edge around to the far side.
+          const u = (elapsed-2.5)/7, angle = 2.42*u-.12;
+          camera.fov = .84;
+          camera.position.copyFrom(point(80+500*Math.sin(angle),32+64*u,568*Math.cos(angle)));
+          camera.setTarget(point(65,-2,0));
+        } else {
+          // Cross the shoulder of the bank with the ship in view on exit.
+          const u = (elapsed-9.5)/6, z = -235+526*u;
+          camera.fov = .90;
+          camera.position.copyFrom(point(136-.33*z,30-.35*z,z));
+          camera.setTarget(vPos);
+          const dir = vPos.subtract(camera.position).normalize();
+          const side = B.Vector3.Cross(dir,B.Axis.Y).normalize();
+          aircraft.position.copyFrom(camera.position).addInPlace(dir.scale(24))
+            .addInPlace(side.scale(-4-1.6*Math.cos(u*Math.PI))).y -= 4.6;
+          aircraft.rotationQuaternion = aircraftHeading(dir)
+            .multiply(B.Quaternion.RotationAxis(B.Axis.Z,.23*Math.cos(1.5*Math.PI*u)));
+        }
+      };
+    }
+  } else if (['arch_ports','arch_dover_port','arch_boulogne_port'].includes(shotMode)) {
+    player.boardShip(); controlMode='aircraft'; ui.setMode('aircraft');
+    ship.group.setEnabled(false);
+    updatePortraitShot=portCamera(world,camera,shotMode);
+    updatePortraitShot(0);
+  } else if (['arch_islands','arch_bellevue','arch_northlight'].includes(shotMode)) {
+    player.boardShip(); controlMode='aircraft'; ui.setMode('aircraft');
+    ship.group.setEnabled(false);
+    updateIslandShot = islandCamera(world,camera,shotMode,urlParams);
+    updateIslandShot(0);
   } else if (shotMode === 'arch_city') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const B=BABYLON, city=world.satelliteNodes.get('sky_sat_2').node;
@@ -811,11 +887,6 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(B.Vector3.TransformCoordinates(new B.Vector3(x,x*service.grade,0),matrix));
     }
     camera.fov=.88;
-  } else if (shotMode === 'arch_train') {
-    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    const track=world.horizonRail.trains[0].line.computeWorldMatrix(true);
-    camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(94,16,-43),track));
-    camera.setTarget(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(73,2.6,0),track));camera.fov=.85;
   } else if (shotMode === 'arch_viaduct' || shotMode === 'arch_rotorbridge') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const view=world.horizonRail.views[shotMode==='arch_viaduct'?0:1];
@@ -3217,7 +3288,7 @@ engine.runRenderLoop(() => {
       playerPos: controlMode === 'foot' ? player.group.position : ship.group.position,
       camera,
       isPlaying: !freezeCameraForShot,
-      deckCrewActive: (demoState?.powerOn && !demoState?.passage) || ['arch_crew','arch_hangar','arch_deck_crew'].includes(shotMode),
+      deckCrewActive: (demoState?.powerOn && !demoState?.passage) || ['arch_crew','arch_hangar','arch_deck_crew','arch_people'].includes(shotMode),
       ship,
       construction,
       ui,
@@ -3238,6 +3309,8 @@ engine.runRenderLoop(() => {
       if(phase==='landing')ui.showRadio('pilot','«Бродяга», возвращаюсь. Прошу держать курс.',3400,'Буревестник');
       if(phase==='parked')ui.showRadio('pilot','Сел. Борт снова на стоянке.',3000,'Буревестник');
     });
+    updateIslandShot?.(dt);
+    updateCloudFlyby?.(dt);
     world.update(
       dt,
       () => {
@@ -3273,6 +3346,9 @@ engine.runRenderLoop(() => {
       asteroidBase.prevPos.copyFrom(asteroidBase.group.position);
     }
 
+    if (shotMode === 'arch_poster' || shotMode === 'arch_city') {
+      ship.updateFlybyPropeller(dt);
+    }
     if (!freezeCameraForShot && !construction?.isOpen) {
       ship.nearAsteroid = asteroidBase;
       const inIntroCutscene = demoState && demoState.stage === 'intro_cutscene';
@@ -4670,13 +4746,14 @@ engine.runRenderLoop(() => {
     document.body.classList.toggle('is-building', Boolean(construction?.isOpen));
     document.body.classList.toggle('in-prologue', introActive);
   }
+  updatePortraitShot?.(dt);
   if(urlParams.get('profile')==='1' && !scene.metadata.performanceProbe)scene.metadata.performanceProbe=new PerformanceProbe(scene);
   if (demoState?.doverMission?.markerLayer) demoState.doverMission.markerLayer.hidden = gameState !== 'playing';
   if (worldMode === 'sky') {
     const closeView = !freezeCameraForShot && (controlMode === 'foot' || controlMode === 'turret' ||
       activeFlakRig || ship?.cockpitView || ship?.dockedAsteroid || construction?.isOpen);
     // Keep depth precision in the long flight views while retaining the near cockpit and foot view.
-    camera.minZ = closeView ? .2 : 1;
+    camera.minZ = closeView || shotMode === 'arch_hero' || shotMode === 'arch_people' ? .2 : 1;
   }
   scene.render();
   scene.metadata.performanceProbe?.record();

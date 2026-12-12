@@ -1,3 +1,4 @@
+import {dressChannel} from './channel1938.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 
 // Each train shuttles between two termini. The clock describes a full round trip,
@@ -275,7 +276,22 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     carriage(0,'#8f4136',10.8,true);carriage(-11.65,'#8f4136',10.8,true);
     box(metal,-5.8,1.13,0,1.15,.23,.45);
   }
-  if(parts.length)makeSolid(batch('railwayRollingStock',vehicle));
+  const drivers=[];
+  if(parts.length){
+    const stock=batch('railwayRollingStock',vehicle);
+    makeSolid(stock);
+    const parts1938=[[vehicle,steam?'Dock engine':'Coast railcar',[stock]]];
+    if (steam && scene.metadata?.channel1938) {
+      for (const x of [-2.48,-.45,1.58]) {
+        const axle=new B.TransformNode('drivingAxle',scene);
+        axle.parent=vehicle;
+        axle.position.set(x,.79,0);
+        drivers.push(axle);
+        parts1938.push([axle,'Express wheels']);
+      }
+    }
+    dressChannel(parts1938);
+  }
   let rods;
   if(steam){
     for(const z of [-1.32,1.32])box(steel,-.45,.79,z,4.20,.13,.12);
@@ -301,7 +317,12 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
   function update(time){
     const x=trainPosition(time,phase,route??undefined);vehicle.position.x=x;
     if(route)vehicle.position.y=1.02+x*route.grade;
-    if(rods){rods.position.x=.28*Math.sin(x/.79);rods.position.y=.28*Math.cos(x/.79);}
+    if(rods){
+      const angle=x/.79;
+      rods.position.x=.28*Math.sin(angle);
+      rods.position.y=.28*Math.cos(angle);
+      for(const axle of drivers) axle.rotation.z=-angle;
+    }
     if(airscrew){
       const t=(time+phase)%70;
       const yaw=propellerTrainHeading(time,phase);

@@ -2,6 +2,7 @@ import {buildCrewCloth,plantCrewFeet,reachCrewGrip} from './crewMotion.js';
 
 // The figures face local +Z. Each trade has its own cut, cloth and equipment.
 const wardrobe={
+  traveller:{jacket:'#b43b25',trousers:'#374956',cap:'#b43b25',collar:'#ffe59f',hem:-.085,hat:'flat'},
   marshal:{jacket:'#284b56',trousers:'#343e47',cap:'#27444e',collar:'#b29c6e',hem:-.12,hat:'peaked'},
   mechanic:{jacket:'#416473',trousers:'#416473',cap:'#3c5059',collar:'#698389',hem:-.045,hat:'flat'},
   fuel:{jacket:'#676447',trousers:'#474938',cap:'#655239',collar:'#9a8058',hem:-.065,hat:'flat'},
@@ -34,12 +35,60 @@ export function addGroundContact(parent,name,width,height){
   shadow.metadata={visualOnly:true};shadow.isPickable=false;
 }
 
+// The Blender wardrobe is laid out in a row for editing. Each part's local
+// origin coincides with its joint, so only its geometry is shared in game.
+const wardrobes = new WeakMap();
+async function fitUniform(scene,person) {
+  const B = BABYLON;
+  if (!scene.metadata?.posterPeople || scene.getEngine() instanceof B.NullEngine) return;
+  if (!wardrobes.has(scene)) {
+    const load = B.SceneLoader.LoadAssetContainerAsync('./assets/character/','crew.glb',scene)
+      .then(kit => {
+        // One set of eyelids per shared head, staggered across occupations.
+        const blinks=kit.meshes.map(m=>m.morphTargetManager?.getTargetByName('Blink')).filter(Boolean);
+        let seconds=0;
+        scene.onBeforeRenderObservable.add(()=>{
+          seconds+=Math.min(.08,scene.getEngine().getDeltaTime()/1000);
+          blinks.forEach((target,i)=>{
+            const t=(seconds+i*.79)%(3.21+i*.23);
+            target.influence=Math.max(.0001,1-Math.abs(t-.09)/.09);
+          });
+        });
+        scene.onDisposeObservable.addOnce(()=>kit.dispose());
+        return new Map(kit.meshes.map(m=>[m.name,m]));
+      })
+      .catch(error => { console.warn('Using built-in crew models',error); return null; });
+    wardrobes.set(scene,load);
+  }
+  const parts = await wardrobes.get(scene);
+  if (!parts || scene.isDisposed || person.root.isDisposed()) return;
+  const jointParts = [[person.neck,'head'],[person.torso,'coat']].map(([joint,label])=>[
+    joint.getChildMeshes(true)[0],parts.get(person.duty+' '+label),
+  ]);
+  if (jointParts.some(([mesh,source])=>!mesh || !source?.geometry)) return;
+  person.neck.position.y -= .046;
+  person.neck.position.z += .019;
+  for (const [mesh,source] of jointParts) {
+    source.geometry.applyToMesh(mesh);
+    if(source.morphTargetManager)mesh.morphTargetManager=source.morphTargetManager;
+    mesh.releaseSubMeshes();
+    new B.SubMesh(0,0,mesh.getTotalVertices(),0,mesh.getTotalIndices(),mesh);
+    mesh.sideOrientation = source.sideOrientation;
+    mesh.metadata.posterCrew = true;
+  }
+}
+
 export function buildGroundCrew(parent,name,style=0,duty='porter'){
   const B=BABYLON,scene=parent.getScene();
   const root=new B.TransformNode(name,scene);
   root.parent=parent;
   const {jacket,trousers,cap,collar,hem,hat,sleeves=jacket}=wardrobe[duty];
   const skin=faces[style%faces.length];
+  const cloth = scene.metadata?.posterPeople ? {
+    marshal:['#244361','#274057'], mechanic:['#367088','#365b76'],
+    fuel:['#727049','#414e44'], porter:['#315674','#37495b'],
+    dispatch:['#a96431','#444d56'], driver:['#815039','#444758'],
+  }[duty] : null;
   const fitted=duty==='marshal',overalls=duty==='mechanic',fuel=duty==='fuel';
   const seated=duty==='driver'||duty==='farmer';
   const boot='#3c3029',canvas='#b8a17c',brass='#a9854b';
@@ -169,13 +218,13 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
 
   const arms=[],legs=[];
   for(const side of [-1,1]){
-    const arm=joint(side<0?'LeftShoulder':'RightShoulder',torso,side*.197,.462,0);
+    const arm=joint(side<0?'LeftShoulder':'RightShoulder',torso,side*.185,.444,.006);
     const elbow=joint(side<0?'LeftElbow':'RightElbow',arm,0,-.247,0);
     const hand=joint(side<0?'LeftGrip':'RightGrip',elbow,0,-.245,0);
     const handColor=seated||fuel?'#836544':skin;
-    oval(hand,handColor,0,-.014,-.008,.069,.075,.045);
-    oval(hand,handColor,side*.027,-.019,.011,.021,.043,.024).rotation.z=side*.31;
-    for(let finger=0;finger<4;finger++)oval(hand,handColor,(finger-1.5)*.014,-.039,.009,.016,.036,.027);
+    oval(hand,handColor,0,-.014,-.008,.077,.091,.058);
+    oval(hand,handColor,side*.029,-.021,.014,.026,.057,.032).rotation.z=side*.31;
+    for(let finger=0;finger<4;finger++)oval(hand,handColor,(finger-1.5)*.016,-.048+.004*Math.abs(finger-1.2),.012,.018,.052,.033);
     if(fitted){
       const flag=joint('SignalFlag'+side,hand,0,-.007,.012);
       flag.rotation.x=-.24;
@@ -203,8 +252,9 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
   }
   if(!seated)addGroundContact(root,name,.72,.67);
   const person={root,arms,legs,torso,neck,duty,seated,phase:.71*style};
-  person.updateCloth=buildCrewCloth(person,material,{sleeves,trousers});
+  person.updateCloth=buildCrewCloth(person,material,cloth ? {sleeves:cloth[0],trousers:cloth[1]} : {sleeves,trousers});
   poseGroundCrew(person,0);
+  person.ready = fitUniform(scene,person);
   return person;
 }
 
@@ -220,8 +270,14 @@ export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
   torso.position.y=.84+height;
   torso.rotation.x=(contact.lean??.045*walking)+.008*Math.sin(time*2.1+phase);
   torso.rotation.z=.045*swing+(contact.roll||0);
-  neck.rotation.x=contact.lookDown??-.045;
-  neck.rotation.y=reach?0:.21*Math.sin(time*.93+phase);
+  const glance=Math.sin(time*.93+phase);
+  neck.rotation.x=contact.lookDown??(.025+.039*Math.cos(time*.76+phase));
+  neck.rotation.y=reach?0:.19*glance;
+  neck.rotation.z=reach?0:.036*Math.sin(time*.64+phase);
+  if(!seated&&!reach){
+    torso.rotation.y=.048*swing+.029*glance;
+    torso.rotation.z+=.017*Math.sin(time*.88+phase);
+  }else torso.rotation.y=0;
   for(const {arm,elbow,side} of arms){
     arm.rotationQuaternion=null;elbow.rotationQuaternion=null;
     arm.rotation.z=side*.15;

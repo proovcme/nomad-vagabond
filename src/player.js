@@ -403,7 +403,14 @@ export class NavigatorPlayer {
       }
     };
 
-    this.readyPromise = BABYLON.SceneLoader.ImportMeshAsync('', './assets/character/', 'nomad_hero.glb', this.scene)
+    const loadNomad = file => BABYLON.SceneLoader.ImportMeshAsync('', './assets/character/', file, this.scene);
+    this.readyPromise = (this.scene.metadata?.posterPeople
+      ? loadNomad('navigator.glb').catch(error => {
+          if (this.scene.isDisposed) return;
+          console.warn('Using original navigator',error);
+          return loadNomad('nomad_hero.glb');
+        })
+      : loadNomad('nomad_hero.glb'))
       .then((res) => setupLoaded(res, true))
       .catch(() => this.scene.isDisposed ? undefined :
         BABYLON.SceneLoader.ImportMeshAsync('', './assets/benchmark/models/character/', 'explorer.glb', this.scene)

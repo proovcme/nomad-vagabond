@@ -1,3 +1,4 @@
+import {dressChannel} from './props/channel1938.js';
 import {makeSolid} from './collisions.js?v=mission1';
 
 /**
@@ -303,6 +304,7 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   muzzleNode.position.set(0, 0.02, -6.15);
 
   if (deckMount) batchDeckMount(deckParts, shadowGen);
+  dressChannel([[yawNode,'Deck pennant']],shadowGen);
 
   return {
     root,

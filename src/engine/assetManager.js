@@ -7,12 +7,16 @@
 export const ASSET_MANIFEST = Object.freeze({
   // Aircraft
   aircraft_cargo:     { dir: './assets/aircraft/', file: 'scrapyard_plane.glb', castShadow: true },
-  aircraft_fighter:   { dir: './assets/aircraft/', file: 'scrapyard_fighter.glb', castShadow: true },
+  aircraft_fighter:   { dir: './assets/aircraft/', file: 'osa.glb', castShadow: true },
   aircraft_attacker:  { dir: './assets/aircraft/', file: 'scrapyard_attacker.glb', castShadow: true },
   aircraft_bomber:    { dir: './assets/aircraft/', file: 'scrapyard_bomber.glb', castShadow: true },
   // Character
-  hero_nomad:         { dir: './assets/character/', file: 'nomad_hero.glb', castShadow: true },
+  hero_nomad:         { dir: './assets/character/', file: 'navigator.glb', castShadow: true },
   // Buildings & Props
+  dover:              { dir: './assets/models/', file: 'dover.glb', castShadow: true },
+  boulogne:           { dir: './assets/models/', file: 'boulogne.glb', castShadow: true },
+  flotilla:           { dir: './assets/models/', file: 'flotilla.glb', castShadow: true },
+  channel_1938:       { dir: './assets/models/', file: 'channel1938.glb', castShadow: false },
   control_tower:      { dir: './assets/buildings/', file: 'control_tower.glb', castShadow: true },
   ether_generator:    { dir: './assets/buildings/', file: 'ether_generator.glb', castShadow: true },
   prop_barrel:        { dir: './assets/benchmark/models/Barrel_01/', file: 'Barrel_01_1k.gltf', castShadow: false },

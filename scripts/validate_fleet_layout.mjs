@@ -8,7 +8,7 @@ globalThis.BABYLON=require('../vendor/babylon.js');
 const B=BABYLON;
 const {HANGAR_FLEET_BAYS,HANGAR_BOUNDS}=await import('../src/hangar.js');
 const {HANGAR_FLEET}=await import('../src/hangarFleet.js');
-const files={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',bomber:'scrapyard_bomber.glb',fighter:'scrapyard_fighter.glb',attacker:'scrapyard_attacker.glb'};
+const files={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',bomber:'scrapyard_bomber.glb',fighter:'osa.glb',attacker:'scrapyard_attacker.glb'};
 function readAsset(file){
  const bytes=fs.readFileSync(new URL(`../assets/aircraft/${file}`,import.meta.url));
  assert.equal(bytes.toString('ascii',0,4),'glTF');assert.equal(bytes.readUInt32LE(4),2);

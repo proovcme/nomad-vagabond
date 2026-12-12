@@ -1,3 +1,4 @@
+import {dressChannel} from './channel1938.js';
 import {buildCarrierGroup} from './carrierGroup.js';
 import {buildFreightQuays,updateFreightQuays} from './freightQuays.js';
 import {buildHarbourShips} from './harbourShips.js';
@@ -196,6 +197,7 @@ export class AirLine {
       }
       if(!express)box('cowling',.355,-.115,2.525,.035,.69,1.02);
       finish(root,['feeder','duralumin','expressBlue','red']);
+      dressChannel([[root,express?'Skyliner':'Post courier',root.getChildMeshes(true)]]);
       let baggageDoor=null;
       if(!express){
         baggageDoor=new B.TransformNode('passengerFeederBaggageDoor',scene);

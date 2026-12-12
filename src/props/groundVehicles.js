@@ -1,3 +1,4 @@
+import {dressChannel} from './channel1938.js';
 import {addGroundContact} from './groundCrew.js';
 // Fictional ground equipment with a 1930s upright radiator, steel wings and separate wheels.
 const iron='#3e4139', rubber='#292d28', brass='#b99050', alloy='#81867b', canvas='#a8946d';
@@ -179,6 +180,7 @@ function buildVehicle(parent,name,kind,color){
     finished.name=node.name+'Geometry';finished.parent=node;finished.material=paint;
     finished.isPickable=false;finished.receiveShadows=true;finished.metadata={visualOnly:true};
   }
+  dressChannel([[root,truck?'Quay tanker':'Orchard tractor',root.getChildMeshes(true)]]);
   addGroundContact(root,name,truck?2.85:1.95,truck?5.88:3.20);
   return {root,wheels};
 }

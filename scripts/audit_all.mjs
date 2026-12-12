@@ -82,6 +82,7 @@ const validators = [
   'scripts/validate_aircraft_takeoff.mjs',
   'scripts/validate_instruments.mjs',
   'scripts/validate_fleet_layout.mjs',
+  'scripts/validate_ports.mjs',
   'scripts/validate_construction.mjs',
 ];
 for (const v of validators) {

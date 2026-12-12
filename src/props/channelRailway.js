@@ -11,6 +11,31 @@ const SERVICES = [
   {name:'picardyRail', stations:['Дьеп','Булонь-сюр-Мер'], freight:true, phase:80},
 ];
 
+const stationSigns={
+  'Бичи-Хед':'BEACHY HEAD','Дандженесс':'DUNGENESS','Этрета':'ÉTRETAT','Дьеп':'DIEPPE',
+  'Мыс Ла-Аг':'LA HAGUE','Барфлёр':'BARFLEUR','Булонь-сюр-Мер':'BOULOGNE',
+};
+
+function stationPlaque(scene,line,station,stop,grade){
+  const B=BABYLON;
+  const key='stationPlaque_'+station;
+  let paint=scene.getMaterialByName(key);
+  if(!paint){
+    paint=new B.StandardMaterial(key,scene);
+    const texture=new B.DynamicTexture(key,{width:512,height:96},scene,true);
+    const ctx=texture.getContext();
+    ctx.fillStyle='#15364b';ctx.fillRect(0,0,512,96);
+    ctx.strokeStyle=ctx.fillStyle='#ffedb9';ctx.lineWidth=4;ctx.strokeRect(6,6,500,84);
+    if(scene.useRightHandedSystem){ctx.translate(512,0);ctx.scale(-1,1);}
+    ctx.font='bold 64px Georgia';ctx.textAlign='center';ctx.fillText(stationSigns[station],256,70,464);
+    texture.update();paint.diffuseTexture=texture;paint.specularColor.setAll(.09);paint.emissiveColor.setAll(.39);
+  }
+  const sign=B.MeshBuilder.CreatePlane(key,{width:4.7,height:.88},scene);
+  sign.parent=line;sign.position.set(stop,4.27+stop*grade,-3.04);
+  sign.rotation.set(0,Math.PI,-Math.atan(grade));
+  sign.material=paint;sign.isPickable=false;
+}
+
 function approach(island, other) {
   const B = BABYLON;
   const matrix = island.group.computeWorldMatrix(true);
@@ -152,10 +177,31 @@ export function buildChannelRailways(scene, headlands) {
       const p=at(stop,-4.0), ground=end.ground(p.x,p.z) ?? end.point.y;
       const footing=Math.max(.62,a.point.y+stop*grade+1.38-ground);
       beam(limestone,stop,1.38-footing*.5,-4.22,23,footing,3.4);
-      beam(canopy,stop,4.55,-4.63,18.2,.27,2.92,.07+Math.atan(grade));
+      beam(canopy,stop,4.55,-4.63,18.2,.27,2.92);
       for(const dx of [-8.4,0,8.4]){
         beam(iron,stop+dx,2.9,-5.48,.20,2.99,.20);
         if(dx)beam(lamp,stop+dx,4.08,-3.51,.32,.18,.31);
+      }
+      if(scene.metadata?.paintedIllustration && !(scene.getEngine() instanceof B.NullEngine)){
+        // Glazed ticket office, valance, benches and platform coping.
+        beam(iron,stop,4.39,-3.15,18.3,.28,.16);
+        beam(oxide,stop,4.56,-3.14,18.4,.11,.14);
+        beam(limestone,stop,1.43,-2.62,23,.105,.28);
+        for(let i=-8;i<=8;i++)beam(iron,stop+i,4.735,-4.62,.063,.12,3);
+        beam(limestone,stop,2.84,-5.24,5.94,2.93,1.77);
+        beam(oxide,stop,1.68,-4.32,6.1,.55,.13);
+        beam(iron,stop,3.18,-4.33,5.58,1.33,.16);
+        beam(timber,stop,2.55,-4.14,5.84,.13,.48);
+        for(let i=-3;i<=3;i++)beam(limestone,stop+i*.91,3.18,-4.2,.085,1.48,.10);
+        beam(limestone,stop,3.48,-4.18,5.62,.071,.11);
+        for(const dir of [-1,1]){
+          const x=stop+dir*5.7;
+          beam(timber,x,1.88,-4.95,3.25,.13,.69);
+          beam(timber,x,2.29,-5.24,3.25,.41,.13);
+          for(const d of [-1,1])beam(iron,x+d*1.35,1.63,-4.95,.13,.51,.59);
+          spar(iron,stop+dir*8.4,3.42,stop+dir*7.35,4.36,-5.48,.16);
+        }
+        stationPlaque(scene,line,stations[index],stop,grade);
       }
       const signal=stop+(index?-13.0:13.0);
       beam(iron,signal,1.75,3.08,.18,3.21,.18);

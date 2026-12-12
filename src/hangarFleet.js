@@ -6,7 +6,7 @@ export const HANGAR_FLEET=Object.freeze([
  {variant:'diver',name:'Пикировщик «Поморник»',role:'Палубный моноплан · воздушный тормоз',file:'fleet_diver.glb',x:-2.4,z:0},
  {variant:'cargo',name:'Грузовой «Бродяга»',role:'Доставка припасов',file:'scrapyard_plane.glb',x:-29,z:0},
  {variant:'bomber',name:'Бомбардировщик «Молот»',role:'Бомбометание по складам',file:'scrapyard_bomber.glb',x:-29,z:20},
- {variant:'fighter',name:'Истребитель «Оса»',role:'Воздушный перехват',file:'scrapyard_fighter.glb',x:-13,z:0},
+ {variant:'fighter',name:'Истребитель «Оса»',role:'Воздушный перехват',file:'osa.glb',x:-13,z:0},
  {variant:'attacker',name:'Штурмовик «Клык»',role:'Подавление наземных орудий',file:'scrapyard_attacker.glb',x:-13,z:20},
 ]);
 /** Four real Gemini airframes. Active aircraft is controlled by ExplorerAircraft, not duplicated. */

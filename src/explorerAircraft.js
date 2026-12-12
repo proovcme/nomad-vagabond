@@ -31,7 +31,7 @@ const NOSE_ART_ORDER = [0, 3, 2, 1];
 class NomadAviationPaint extends BABYLON.MaterialPluginBase {
   constructor(material, variant = 'cargo') {
     super(material, 'NomadAviationPaint', 212, {
-      NOMAD_AVIATION_PAINT:false, NOMAD_PAINTED_FIGHTER:false,
+      NOMAD_AVIATION_PAINT:false, NOMAD_PAINTED_FIGHTER:false, NOMAD_PRINT_FIGHTER:false,
     }, true);
     this.scene = material.getScene();
     this.setVariant(variant);
@@ -62,6 +62,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
   prepareDefines(defines) {
     defines.NOMAD_AVIATION_PAINT=true;
     defines.NOMAD_PAINTED_FIGHTER=this.painted;
+    defines.NOMAD_PRINT_FIGHTER=this.painted && this.scene.metadata.printShapes;
   }
   getUniforms() {return {ubo:[{name:'aircraftLiveryParams',size:4,type:'vec4'}],fragment:'uniform vec4 aircraftLiveryParams;'};}
   getSamplers(samplers) { samplers.push('aviationNoseArt','aviationRepairAtlas','aviationSheet'); }
@@ -144,6 +145,9 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
         } else if (aircraftLiveryParams.x < 1.5) {
           // FIGHTER ('fighter' — Porco Rosso Savoia/Curtiss: weathered Adriatic crimson-terracotta, warm cream band, charcoal nose)
           bodyTone = vec3(0.93, 0.27, 0.13);
+          #ifdef NOMAD_PRINT_FIGHTER
+          bodyTone = vec3(.81,.196,.112);
+          #endif
           trimTone = vec3(0.84, 0.78, 0.64);
           cowlingTone = vec3(0.21, 0.24, 0.26);
         } else if (aircraftLiveryParams.x < 2.5) {
@@ -292,8 +296,24 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
           float side=smoothstep(.62,.91,abs(n.x))*(1.-smoothstep(.84,1.14,abs(p.x)));
           float lengthMask=smoothstep(-2.43,-2.32,p.z)*(1.-smoothstep(2.65,3.05,p.z));
           float stripeHeight=2.11-.097*(p.z+1.5);
+          #ifdef NOMAD_PRINT_FIGHTER
+          // A tapered ivory sash and a navy return below the fuselage.
+          float border = p.y-stripeHeight+.055;
+          float breadth = mix(.168,.065,smoothstep(-1.9,3.2,p.z));
+          float aa = max(.009,fwidth(border)*.64);
+          float stripe = 1.-smoothstep(breadth-aa,breadth+aa,abs(border));
+          float belly = 1.-smoothstep(-breadth-aa,-breadth+aa,border);
+          surfaceAlbedo=mix(surfaceAlbedo,toLinearSpace(vec3(.115,.19,.27))*panelDetail,belly*side*lengthMask);
+          // Short fabric bays across the wings and hoops around the cowling.
+          float bay = mix(p.z*1.35,abs(p.x)*1.57,step(1.45,abs(p.x)));
+          float width = max(.016,fwidth(bay));
+          float joint = abs(fract(bay+.5)-.5);
+          float tape = (1.-smoothstep(.0,width,joint))*min(1.,.035/width);
+          surfaceAlbedo *= 1.-.56*tape*max(upperWing,side*lengthMask);
+          #else
           float stripe=1.-smoothstep(.035,.053,abs(p.y-stripeHeight));
           stripe=max(stripe,.84*(1.-smoothstep(.009,.021,abs(p.y-stripeHeight+.094))));
+          #endif
           surfaceAlbedo=mix(surfaceAlbedo,toLinearSpace(vec3(.98,.86,.62))*clamp(panelDetail,.78,1.05),side*stripe*lengthMask);
         }
         if (!pursuit) {
@@ -327,6 +347,13 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
 
 export function configureImportedAircraftMaterial(material, engine, variant = 'cargo') {
   if (!material || material.getClassName?.() !== 'PBRMaterial') return false;
+  if (material.name === 'Osa enamel') {
+    // Blender stores the enamel in COLOR_0, including the painted wing tapes.
+    material.environmentIntensity = .62;
+    material.specularIntensity = .36;
+    applyIllustrativeLighting(material, .78);
+    return true;
+  }
   if (/glass|canopy|window/i.test(material.name)) {
     material.albedoColor.set(0.18, 0.28, 0.36);
     material.metallic = 0;
@@ -411,6 +438,43 @@ export function deriveAircraftLightSockets(meshes, modelRoot, variant = 'cargo')
   return {root: modelRoot, variant, source: 'airframe-surface-extrema', bounds: {min: min.asArray(), max: max.asArray()},
     port: socket(port, [-1, 0, 0]), starboard: socket(starboard, [1, 0, 0]),
     tail: socket(tail, [0, 0, 1]), beacon: socket(roof, [0, 1, 0])};
+}
+
+function drawPropellerSweep(ctx, printed) {
+  if (printed) {
+    // Tapered amber arcs suggest the sweep of the blade tips.
+    ctx.save();
+    for (let i=0; i<10; i++) {
+      const start = .46 + .12*i;
+      ctx.strokeStyle = i%3 === 0 ? '#fff1bb' : '#ffc460';
+      ctx.globalAlpha = .97-.068*i;
+      ctx.lineWidth = i%3 === 0 ? 1.6 : 3.2;
+      for (const phase of [0, Math.PI]) {
+        ctx.beginPath();
+        ctx.arc(64,64,61-i*2.9,start+phase,2.88+phase-.048*i);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    return;
+  }
+  const radGrad = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  radGrad.addColorStop(0.0, 'rgba(30,26,22,0.0)');
+  radGrad.addColorStop(0.22, 'rgba(36,32,28,0.42)');
+  radGrad.addColorStop(0.84, 'rgba(42,38,34,0.28)');
+  radGrad.addColorStop(0.93, 'rgba(235,205,130,0.48)');
+  radGrad.addColorStop(1.0, 'rgba(235,205,130,0.0)');
+  ctx.fillStyle = radGrad;
+  ctx.beginPath(); ctx.arc(64, 64, 62, 0, Math.PI * 2); ctx.fill();
+  // Subtle 3-blade motion streaks
+  for (let b = 0; b < 3; b++) {
+    ctx.save();
+    ctx.translate(64, 64);
+    ctx.rotate((b * Math.PI * 2) / 3);
+    ctx.fillStyle = 'rgba(20,18,16,0.22)';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 58, -0.26, 0.26); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
 }
 
 // Tuned propeller-shaft limits and pitch travel per turn for the fictional fleet.
@@ -649,7 +713,7 @@ export class ExplorerAircraft {
     const fileMap = {
       torpedo:'fleet_biplane.glb', diver:'fleet_diver.glb',
       cargo: 'scrapyard_plane.glb',
-      fighter: 'scrapyard_fighter.glb',
+      fighter: 'osa.glb',
       bomber: 'scrapyard_bomber.glb',
       attacker: 'scrapyard_attacker.glb',
     };
@@ -717,31 +781,16 @@ export class ExplorerAircraft {
           if (!this._propBlurMat || this._propBlurMat.isDisposed) {
             const pTex = new BABYLON.DynamicTexture('acPropBlurTex', { width: 128, height: 128 }, this.scene, false);
             const ctx = pTex.getContext();
-            ctx.clearRect(0, 0, 128, 128);
-            const radGrad = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
-            radGrad.addColorStop(0.0, 'rgba(30,26,22,0.0)');
-            radGrad.addColorStop(0.22, 'rgba(36,32,28,0.42)');
-            radGrad.addColorStop(0.84, 'rgba(42,38,34,0.28)');
-            radGrad.addColorStop(0.93, 'rgba(235,205,130,0.48)');
-            radGrad.addColorStop(1.0, 'rgba(235,205,130,0.0)');
-            ctx.fillStyle = radGrad;
-            ctx.beginPath(); ctx.arc(64, 64, 62, 0, Math.PI * 2); ctx.fill();
-            // Subtle 3-blade motion streaks
-            for (let b = 0; b < 3; b++) {
-              ctx.save();
-              ctx.translate(64, 64);
-              ctx.rotate((b * Math.PI * 2) / 3);
-              ctx.fillStyle = 'rgba(20,18,16,0.22)';
-              ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 58, -0.26, 0.26); ctx.closePath(); ctx.fill();
-              ctx.restore();
-            }
+            const printed = this.scene.metadata?.printShapes;
+            drawPropellerSweep(ctx, printed);
             pTex.update();
             pTex.hasAlpha = true;
             const bm = new BABYLON.StandardMaterial('acPropBlurMat', this.scene);
             bm.diffuseTexture = pTex;
             bm.diffuseTexture.hasAlpha = true;
             bm.useAlphaFromDiffuseTexture = true;
-            bm.emissiveColor = c3('#302a24');
+            bm.emissiveColor = printed ? BABYLON.Color3.White() : c3('#302a24');
+            if (printed) bm.emissiveTexture = pTex;
             bm.specularColor = new BABYLON.Color3(0, 0, 0);
             bm.disableLighting = true;
             bm.backFaceCulling = false;
@@ -754,6 +803,8 @@ export class ExplorerAircraft {
             const disc = BABYLON.MeshBuilder.CreateDisc(`acPropBlurDisc_${variant}_${idx}`, { radius: discRadius, tessellation: 24 }, this.scene);
             disc.parent = prop;
             disc.position.set(0, 0, -0.04);
+            // Hold the painted arcs in the engine frame to avoid strobing.
+            if (this.scene.metadata?.printShapes) disc.setParent(prop.parent);
             disc.material = this._propBlurMat;
             disc.isPickable = false;
             disc.checkCollisions = false;
@@ -934,7 +985,7 @@ export class ExplorerAircraft {
       addMuzzleSocket('acBomberNoseMuzzleL',   -0.26, 1.52, -5.85);
       addMuzzleSocket('acBomberNoseMuzzleR',    0.26, 1.52, -5.85);
     } else if (variant === 'fighter') {
-      // Authored wing-mounted cannon barrels on scrapyard_fighter.glb
+      // Authored wing-mounted cannon barrels on osa.glb
       addMuzzleSocket('acFighterWingMuzzleL', -2.15, 1.56, -3.15);
       addMuzzleSocket('acFighterWingMuzzleR',  2.15, 1.56, -3.15);
     } else if (variant === 'attacker') {
@@ -2052,12 +2103,19 @@ export class ExplorerAircraft {
     this._propRpm=target+(previous-target)*Math.exp(-dt/p.response);
     const turns=this._propRpm/60;
     this._spinPropellers(dt*turns*2*Math.PI);
-    if(this._propBlurMat)this._propBlurMat.alpha=.45*clamp((this._propRpm/p.ratedRpm-.25)/.7,0,1);
+    if (this._propBlurMat) {
+      const opacity = this.scene.metadata?.printShapes ? .93 : .45;
+      this._propBlurMat.alpha = opacity * clamp((this._propRpm/p.ratedRpm-.25)/.7,0,1);
+    }
     this.engineSpeedRatio=this._propRpm/p.ratedRpm;
     // Forward inflow unloads the blades. Above pitch speed the disc adds drag.
     const slip=turns*p.pitchMetres-inflow;
     const loading=this.engineSpeedRatio*slip/(p.ratedRpm*p.pitchMetres/60);
     return clamp(loading,-.3,1.55);
+  }
+
+  updateFlybyPropeller(dt) {
+    this._stepPropeller(dt, 32, .88, 'running');
   }
 
   _spinPropellers(angle) {

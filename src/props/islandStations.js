@@ -6,7 +6,7 @@ function finishes(scene) {
   if (scene.metadata.islandStationFinishes) return scene.metadata.islandStationFinishes;
   const materials = new Map();
   for (const [name, colour] of Object.entries({
-    ivory:'#f1dfaa', blue:'#274b5d', red:'#ae4b33', glass:'#294450',
+    ivory:'#f1dfaa', blue:'#274b5d', red:'#ae4b33', glass:scene.metadata?.paintedIllustration?'#668c92':'#294450',
     alloy:'#7f8b88', ochre:'#c6974e', apron:'#63584b', grass:'#98a974',
     timber:'#957252', lamp:'#f6be63',
   })) {
@@ -75,6 +75,25 @@ export function buildIslandStations(scene, island, spec) {
   box('ivory',4.1,1.6,2,3.4,3.25,4.7,true);
   box('red',4.1,3.28,2,4.2,.33,5.3);
   box('glass',4.1,2.05,4.37,2.45,.88,.12);
+  if(scene.metadata?.paintedIllustration){
+    for(const side of [-1,1]){
+      box('blue',side*8.4,.18,21.8,1.17,.36,1.17);
+      box('alloy',side*8.4,.54,21.8,.66,.48,.66);
+      box('blue',side*8.4,.85,21.8,.94,.18,.94);
+      for(let j=0;j<4;j++)box('timber',side*12.32,.42,14+j*2.35,.19,1.14,.17);
+      box('ivory',side*12.32,1,17.54,.18,.16,7.36);
+      box('blue',4.1+side*.53,2.05,4.46,.11,.95,.07);
+      box('blue',4.1+side*1.52,1.53,4.39,.17,3.09,.16);
+    }
+    box('blue',4.1,2.69,4.61,3.69,.13,.71);
+    for(let i=0;i<5;i++){
+      const u=-4.7+(i%3)*1.58,h=.65+Math.floor(i/3)*1.31;
+      box('ochre',u,h,16.3,1.53,1.29,1.46);
+      for(const d of [-.54,.54])box('timber',u,h+d,16.3,1.54,.107,1.48);
+      box('ivory',u,h+.13,17.04,.52,.34,.044);
+      for(const d of [-.54,.54])box('blue',u+d,h,16.3,.08,1.33,1.52);
+    }
+  }
   finish('islandPacketQuay',quay);
   island.quay={root:quay,berth:new B.Vector3(0,0,28)};
   island.biomeLabel+=' · причал';
@@ -103,7 +122,23 @@ export function buildIslandStations(scene, island, spec) {
   box('blue',15,3.61,-width*.5-7.8,11.9,.30,6.25);
   box('glass',15,1.98,-width*.5-4.99,6.9,.91,.14);
   box('red',-8,2.8,-width*.5-5.8,.21,5.60,.19);
-  box('ochre',-6.9,5.23,-width*.5-5.8,2.25,.61,.58).rotation.z=-.28;
+  const wall=-width*.5-4.99;
+  if(scene.metadata?.paintedIllustration){
+    for(let i=-3;i<=3;i++)box('blue',15+i*1.1,1.98,wall+.11,.11,1.01,.12);
+    for(const side of [-1,1]){
+      box('blue',15+side*5.35,1.75,wall,.18,3.5,.15);
+      box('glass',15+side*5.54,2.07,wall-2.65,.12,1.16,3.58);
+    }
+    box('red',10.63,1.27,wall+.02,1.25,2.54,.15);
+    box('glass',10.63,1.86,wall+.12,1,.85,.10);
+    box('blue',15,2.73,wall+.23,11.44,.15,.86);
+    box('red',15,.28,wall,11,.42,.14);
+    box('ivory',15,3.91,wall-2.79,11.6,.33,5.7);
+    for(let j=0;j<5;j++){
+      const d=.79-.092*j;
+      box(j%2?'ivory':'red',-7.73+j*.54,5.52-.145*j,-width*.5-5.8,.57,d,d).rotation.z=-.26;
+    }
+  }else box('ochre',-6.9,5.23,-width*.5-5.8,2.25,.61,.58).rotation.z=-.28;
   finish('islandGrassRunway',strip);
   const axis=new B.Vector3(Math.cos(group.rotation.y),0,-Math.sin(group.rotation.y));
   island.landingZone={localPos:strip.position.clone(),radius:width*.46,heading:axis};

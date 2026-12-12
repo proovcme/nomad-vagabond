@@ -8,7 +8,7 @@ const {CollisionWorld,makeSolid}=await import('../src/collisions.js');
 const {SkyArchipelagoWorld}=await import('../src/skyArchipelago.js');
 const {AsteroidBase}=await import('../src/asteroidBase.js');
 const {NavigatorPlayer}=await import('../src/player.js');
-const FILES={cargo:'scrapyard_plane.glb',fighter:'scrapyard_fighter.glb',bomber:'scrapyard_bomber.glb',attacker:'scrapyard_attacker.glb'};
+const FILES={cargo:'scrapyard_plane.glb',fighter:'osa.glb',bomber:'scrapyard_bomber.glb',attacker:'scrapyard_attacker.glb'};
 const report={checks:[]};let failures=0;const audio=new Proxy({},{get:()=>()=>{}});const engines=[];
 function check(name,fn){try{const evidence=fn();report.checks.push({name,status:'pass',evidence});}catch(error){failures++;report.checks.push({name,status:'fail',error:error.message});}}
 function bare(){const engine=new B.NullEngine({renderWidth:800,renderHeight:600});engines.push(engine);const scene=new B.Scene(engine);scene.useRightHandedSystem=true;const camera=new B.FreeCamera('camera',new B.Vector3(10,10,10),scene);camera.setTarget(B.Vector3.Zero());scene.collisionWorld=new CollisionWorld(scene);return {engine,scene,camera};}

@@ -2,3 +2,5 @@
 artifacts/
 node_modules/
 *.log
+workshop/blender/__pycache__/
+workshop/blender/*.blend[0-9]*

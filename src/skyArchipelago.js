@@ -1,3 +1,4 @@
+import { installPortTown } from './props/portTowns.js';
 import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodlandLakes.js';
 import { addDriftingCrags } from './props/driftingCrags.js';
 import { animateLiftPropellers } from './props/liftPropellers.js';
@@ -6,6 +7,8 @@ import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
 import { AirLine } from './props/airLine.js';
 import { ArchipelagoFlightRoutes } from './flightRoutes.js';
 import { buildVagabondAirWing } from './props/fleetFittings.js';
+import { installPosterIsland } from './props/posterIslands.js';
+import {installCloudField,updateCloudField} from './sculptedClouds.js';
 import {addCloudVolume,updateNearClouds} from './nearClouds.js';
 import { buildGroundCrew,poseGroundCrew } from './props/groundCrew.js';
 import {buildCarrierCrewWork,updateCarrierCrewWork} from './props/carrierCrewWork.js';
@@ -33,6 +36,7 @@ import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
 import { channelHeadlands, channelPorts, projectChannel } from './content/channelGeography.js';
 import { placeChannelWrecks } from './props/channelWrecks.js';
 import { buildChannelCableService, buildChannelRailways } from './props/channelRailway.js';
+import { dressHeadland } from './props/channelFields.js';
 import { buildIslandStations, buildIslandPacketRoutes } from './props/islandStations.js';
 
 function c3(hex) {
@@ -179,9 +183,26 @@ function registerSkyShaders() {
         // The bank shapes in the cruiser sector come from nearby world
         // layers. Reserve clear blue between them in the distant panorama.
         float noseDirection = dot(d.xz,vec2(.675,.738))/max(length(d.xz),.001);
-        float fairWeather = smoothstep(.71,.89,noseDirection)
-          * smoothstep(-.32,-.05,h) * (1.-smoothstep(.76,.97,h));
+        #ifdef PRINT_SHAPES
+        float fairWeather = smoothstep(.52,.77,noseDirection);
+        // Slanted sweeps of light across the sky, fixed to the dome. Taper
+        // each streak independently so it ends before the next cloud bank.
+        float along = dot(d.xz,vec2(-.62,.785));
+        float across = h - .28*along;
+        vec3 blueOpening = mix(vec3(.43,.58,.63),vec3(.037,.232,.315),smoothstep(-.085,.36,across));
+        float streak = smoothstep(-.54,-.22,along)*(1.-smoothstep(-.20,.12,along));
+        float taper = smoothstep(-.02,.52,along);
+        float edge = across + .006*noise2(vec2(along*37.,across*130.));
+        float longCloud = 1.-smoothstep(.004*streak,.004*streak+.002,abs(edge-.118-.064*along));
+        float wisp = 1.-smoothstep(.007*taper,.007*taper+.0015,abs(edge-.112+.045*along));
+        float highCloud = 1.-smoothstep(.013*taper,.013*taper+.002,abs(edge-.453+.094*along));
+        blueOpening = mix(blueOpening,vec3(.91,.82,.67),
+                          .29*longCloud*streak + (.55*wisp+.41*highCloud)*taper);
+        #else
+        float fairWeather = smoothstep(.71,.89,noseDirection);
         vec3 blueOpening = mix(vec3(.105,.32,.43),vec3(.045,.205,.31),smoothstep(.00,.67,h));
+        #endif
+        fairWeather *= smoothstep(-.32,-.05,h) * (1.-smoothstep(.76,.97,h));
         skyArt=mix(skyArt,blueOpening,uCruiserVista*fairWeather*(1.-nightMask));
         float artWeight=smoothstep(-.41,-.06,h)*(1.-smoothstep(.88,1.,h));
         col=mix(col,skyArt*mix(1.,.08,nightMask),uArtworkReady*artWeight*mix(.94,.25,nightMask));
@@ -719,12 +740,14 @@ function buildMarchingRockCluster(scene, name, masses, { step = 2.2, seed = 101,
  * Builds a genuine organic floating island fragment using buildGeneratedIsland
  * PLUS a multi-root Marching-Tetrahedra underside cluster so it never looks like a single cone.
  */
-function buildSatelliteIsland(scene, { id = 'sat', seed = 101, radiusX = 24, radiusZ = 19, depth = 30, scaleY = 1.18, style = 'forest', parent = null, pos = [0, 0, 0], rot = [0.08, 0.4, -0.06], trees = [], shadowGen = null } = {}) {
+function buildSatelliteIsland(scene, { id = 'sat', model = null, seed = 101, radiusX = 24, radiusZ = 19, depth = 30, scaleY = 1.18, style = 'forest', parent = null, pos = [0, 0, 0], rot = [0.08, 0.4, -0.06], trees = [], shadowGen = null } = {}) {
   const node = new BABYLON.TransformNode(`satelliteIslandNode_${id}`, scene);
   if (parent) node.parent = parent;
   node.position.set(pos[0], pos[1], pos[2]);
   node.rotation.set(rot[0], rot[1], rot[2]);
   node.scaling.y = scaleY;
+  const original = model ? new BABYLON.TransformNode(id+'_original',scene) : node;
+  if (model) original.parent = node;
 
   const isl = buildGeneratedIsland(scene, {
     seed,
@@ -734,7 +757,7 @@ function buildSatelliteIsland(scene, { id = 'sat', seed = 101, radiusX = 24, rad
     depth,
     style: style === 'military' ? 'forest' : style,
     fractured:true, granite: style==='military' || seed==='FOR-SAT-1',
-    parent: node,
+    parent: original,
     shadowGenerator: shadowGen,
   });
   // Rename so offline static-irradiance bake only targets the main hero islands
@@ -745,9 +768,9 @@ function buildSatelliteIsland(scene, { id = 'sat', seed = 101, radiusX = 24, rad
   for (const t of trees) {
     const tx = t.x ?? 0, tz = t.z ?? 0;
     const ty = isl.getHeight(tx, tz);
-    instantiateGLBInto(scene, './assets/benchmark/models/trees/', t.file, node, new BABYLON.Vector3(tx, ty - 0.15, tz), t.s ?? 1.15, t.r ?? 0.5, shadowGen);
+    instantiateGLBInto(scene, './assets/benchmark/models/trees/', t.file, original, new BABYLON.Vector3(tx, ty - 0.15, tz), t.s ?? 1.15, t.r ?? 0.5, shadowGen);
   }
-  return { node, island: isl };
+  return { node, original, island: isl };
 }
 function applyWorldRockUVs(mesh, ox, oy, oz, sx, sz, tileSize = 12.0) {
   const pos = mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind);
@@ -1629,6 +1652,7 @@ export class ForestIsland {
       { step: 3.1, seed: this.seedNum + 19, material: this.generated.rock.material, parent: this.group, shadowGen }
     );
     makeSolid(forestRootCluster);
+    this.lowerRocks=forestRootCluster;
 
     // Organic satellite island fragments flanking ForestIsland in the mid/background vista
     const forestSatellites = [
@@ -1946,6 +1970,7 @@ export class IndustrialIsland {
       { step: 3.0, seed: this.seedNum + 37, material: this.generated.rock.material, parent: this.group, shadowGen }
     );
     makeSolid(indRootCluster);
+    this.lowerRocks=indRootCluster;
 
     // Organic satellite quarry islands flanking IndustrialIsland in the mid/background vista
     const indSatellites = [
@@ -2617,6 +2642,9 @@ export class SkyArchipelagoWorld {
         node.material = material;
         const volume = addCloudVolume(this.scene,node,[width*.44,height*.56,depth],index+20);
         const cloud = {node,volume,speed,offset:B.Vector3.FromArray(offset),fadeNear:82,fadeFar:245,anchored:true};
+        if (this.scene.metadata.sculptedClouds) {
+          installCloudField(this.scene,cloud,name).catch(error => console.warn('Using painted cloud',error));
+        }
         this.cloudClusters.push(cloud);
         return cloud;
       });
@@ -2642,6 +2670,16 @@ export class SkyArchipelagoWorld {
     this.industrialIsland = new IndustrialIsland(this.scene, new BABYLON.Vector3(...indPos), seedValue + 201, this.shadowGenerator, this.theme === 'night');
     yield;
     this.islands.push(this.forestIsland, this.industrialIsland);
+    this.portsReady=Promise.all([
+      installPortTown(this.industrialIsland,'dover',this.shadowGenerator),
+      installPortTown(this.forestIsland,'boulogne',this.shadowGenerator),
+    ]).then(towns=>{
+      // Routes may have been built while the GLBs were still downloading.
+      if(towns.some(Boolean) && !this.scene.isDisposed && this.flightRoutes){
+        this.flightRoutes=new ArchipelagoFlightRoutes(this);
+        this.airLine.setNavigation(this.flightRoutes);
+      }
+    });
     this.shatteredFieldRoot = new BABYLON.TransformNode('shatteredWorldFieldRoot', this.scene);
     this.islandSeed = seedValue;
     if (!this.deferDistant) yield* this.buildDistantIslands();
@@ -2658,6 +2696,12 @@ export class SkyArchipelagoWorld {
     this.channel.railways=buildChannelRailways(this.scene,ports);
     this.channel.cableFerry=buildChannelCableService(this.scene,ports);
     yield;
+    if(this.scene.metadata?.paintedIllustration && !(this.scene.getEngine() instanceof BABYLON.NullEngine)){
+      for(const [i,island] of this.channel.headlands.entries()){
+        dressHeadland(this.scene,island,channelHeadlands[i],this.channel);
+        yield;
+      }
+    }
     this.biomeIslands = [];
     for (const [bIdx, bSpec] of (this.levelConfig?.archipelago?.extraIslands || []).entries()) {
       const bi = buildBiomeIsland(this.scene, {
@@ -2687,7 +2731,7 @@ export class SkyArchipelagoWorld {
           mat && (mat.alpha < 0.85 || mat.depthWrite === false || mat.diffuseTexture?.hasAlpha || mat.needAlphaBlending?.())
         );
         if (
-          mesh.isVisible &&
+          mesh.isVisible && !mesh.metadata?.visualOnly &&
           mesh.visibility > 0.1 &&
           !isTransparentEffect &&
           !/Leaf|Vine|Flame|Lamp|Light|Screen|Steam|Smog|Haze|Cloud|Plume|Dust|Vapor|Rotor|LiftRail|Sign|Glow|Trail|Smoke|Particle|Atmosphere|Lake|River|Waterfall|Mist|Ring|Coil|Cable|Wire/i.test(mesh.name)
@@ -2794,7 +2838,10 @@ export class SkyArchipelagoWorld {
         { file: 'pine_hero.glb',     x:  sat.rx * 0.38, z:  sat.rz * 0.34, s: 1.12, r: 1.1 + sIdx },
         { file: 'fir_medium.glb',    x: -sat.rx * 0.14, z: -sat.rz * 0.50, s: 0.96, r: 3.4 + sIdx },
       ];
+      const model = this.scene.metadata?.posterIslands && !(this.scene.getEngine() instanceof BABYLON.NullEngine)
+        ? {watchtower:'northlight',villa:'bellevue'}[sat.diorama] : null;
       const builtSat = buildSatelliteIsland(this.scene, {
+        model,
         id: sat.id,
         seed: `WORLD-${seedValue}-${sat.id}`,
         radiusX: sat.rx,
@@ -2810,14 +2857,15 @@ export class SkyArchipelagoWorld {
       });
       // Populate each satellite island as a recognizable Fragment of Interbellum Europe!
       if (sat.diorama === 'watchtower') {
-        buildDoverCliffVillage(this.scene, builtSat.node, builtSat.island, sat.rx, sat.rz);
+        buildDoverCliffVillage(this.scene, builtSat.original, builtSat.island, sat.rx, sat.rz);
       } else if (sat.diorama === 'villa') {
-        buildContinentalSkyCity(this.scene, builtSat.node, builtSat.island);
+        buildContinentalSkyCity(this.scene, builtSat.original, builtSat.island);
       } else if (sat.diorama === 'aqueduct') {
-        buildGothicRuinsDiorama(this.scene, builtSat.node, builtSat.island);
+        buildGothicRuinsDiorama(this.scene, builtSat.original, builtSat.island);
       } else {
-        populateSatelliteIslandDiorama(this.scene, builtSat.node, builtSat.island, sat.diorama, sat.rx, sat.rz);
+        populateSatelliteIslandDiorama(this.scene, builtSat.original, builtSat.island, sat.diorama, sat.rx, sat.rz);
       }
+      if (model) builtSat.ready = installPosterIsland(this.scene,builtSat,model);
       this.satelliteNodes ||= new Map();
       this.satelliteNodes.set(sat.id, builtSat);
       this.floatingOrbiters ||= [];
@@ -2947,7 +2995,9 @@ export class SkyArchipelagoWorld {
       const ly = satBuilt.island?.getHeight ? satBuilt.island.getHeight(lx, lz) : 1.6;
       const mount = new BABYLON.TransformNode(`shatteredWreckMount_${idx}`, this.scene);
       mount.parent = satBuilt.node;
-      mount.position.set(lx, ly + 0.15, lz);
+      satBuilt.wreck = mount;
+      if (satBuilt.model) mount.position.set(6,2.15,-17);
+      else mount.position.set(lx, ly + 0.15, lz);
       mount.rotation.set(...wp.rot);
       instantiateGLBInto(this.scene, wp.dir, wp.file, mount, new BABYLON.Vector3(0, 0, 0), wp.scale, 0, this.shadowGenerator);
     });
@@ -3261,6 +3311,7 @@ export class SkyArchipelagoWorld {
       if (cl.anchored) {
         cl.node.position.x = this.cruiserCloudCenter.x + cl.offset.x + 40*Math.sin(this.simTime*cl.speed/40);
         cl.node.material.alpha = this.timeOfDay < .1 ? .23 : this.timeOfDay < .4 ? .52 : 1;
+        if (cl.sculpted && cameraPos) updateCloudField(cl,cameraPos,this.timeOfDay);
       } else {
         cl.node.position.x += cl.speed * dt;
         if (cl.node.position.x > 1150) cl.node.position.x = -1150;

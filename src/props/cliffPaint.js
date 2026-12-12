@@ -51,6 +51,15 @@ export function applyCliffLight(material,scene) {
         vec3 halfInk = vec3(.91,.91,.93);
         vec3 sunlightInk = vec3(1.02,.97,.86);
         vec3 faceInk = mix(mix(shadowInk,halfInk,turning),sunlightInk,exposed);
+        // Long, intermittent seams in the sediment. Let subpixel seams
+        // dissolve into the larger shadow wash on distant silhouettes.
+        vec3 p = vPositionW * vec3(.064,.12,.064);
+        float layer = p.y+.18*p.x-.21*p.z+.23*sin(p.x*1.6+p.z)+.061*sin(p.x*4.3-p.z*3.1);
+        float blur = fwidth(layer);
+        float coverage = (1.-smoothstep(.10,.48,blur))*(1.-abs(cliffNormal.y));
+        float vein = 1.-smoothstep(.009,.051+blur,abs(fract(layer)-.5));
+        float bed = sin(floor(layer)*4.91+p.z*.46+p.x*.86);
+        faceInk *= 1.+coverage*(bed*.09-vein*(.16+bed*.16));
         finalDiffuse *= mix(vec3(1.),faceInk,cliffSun.w);
         finalAmbient *= mix(vec3(1.),faceInk,cliffSun.w*.86);
         #ifdef REFLECTION

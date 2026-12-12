@@ -247,6 +247,18 @@ function fitCargoCowling(frame, scene) {
 export function fitInterbellumAircraft(meshes, scene, variant, shadowGenerator = null, occupied = false) {
   if (variant === 'torpedo' || variant === 'diver') return;
   const B = BABYLON, profile = PROFILES[variant] || PROFILES.cargo;
+  const pilot = meshes.find(mesh => mesh.name === 'Osa pilot');
+  if (variant === 'fighter' && pilot) {
+    // This GLB already includes the cockpit, spinner, wheels and cowling.
+    pilot.setEnabled(occupied);
+    attachIllustrationShape(meshes.find(mesh => mesh.name === 'airframe'), (x,y,z,ny) => {
+      const span = Math.abs(x) / 5.45;
+      const weight = Math.min(1, Math.max(0, (Math.abs(x)-.54)*1.6));
+      const leading = -2.61 + 1.32*span;
+      return [(leading+.83-z)/.28, (leading+.19-z)/.16, ny>.18 && z<1 ? weight : 0];
+    });
+    return;
+  }
   const mat = finishMaterial(scene, variant, profile.color);
   if (variant === 'fighter') {
     slimFighter(meshes);

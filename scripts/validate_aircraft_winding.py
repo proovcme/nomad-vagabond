@@ -18,7 +18,7 @@ def accessor(doc,blob,index):
  assert v.get('byteOffset',0)+v['byteLength']<=len(blob)
  return np.ndarray((a['count'],width),dtype=dtype,buffer=blob,offset=offset,strides=(stride,dtype.itemsize)).copy()
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-NAMES=['scrapyard_plane','scrapyard_fighter','scrapyard_bomber','scrapyard_attacker']
+NAMES=['osa','scrapyard_plane','scrapyard_fighter','scrapyard_bomber','scrapyard_attacker']
 def audit(doc,blob):
  rows=[]
  for mi,mesh in enumerate(doc['meshes']):
