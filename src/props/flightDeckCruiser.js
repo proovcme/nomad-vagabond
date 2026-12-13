@@ -1,6 +1,5 @@
 import { FLIGHT_DECK_Y } from '../deckLanding.js';
 import { addFlightGallery } from './shipInteriors.js';
-import { dressChannel } from './channel1938.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
@@ -135,12 +134,8 @@ function createNavalHullTextures(scene, deck = false) {
   return { albedo, normal, surface };
 }
 
-const fleetPaint = {
-  coasterHull:'Petrel', tugHull:'Harbour', tenderHull:'Packet', fleetCarrierHull:'Seagull',
-  fleetTorpedoBoatHull:'Swift', colossusHull:'Colossus',
-};
-
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bands = [-128,-126,-122,-120], bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false, skin = fleetPaint[name] } = {}) {
+// The station mesh carries the finish in both flight and the gallery.
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bands = [-128,-126,-122,-120], bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
@@ -265,7 +260,6 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   if (solid) makeSolid(mesh);
   if (shadowGen) shadowGen.addShadowCaster(mesh, false);
   if(scene.metadata?.fleetExhibit)parent.sectionLines={stations,bowRake};
-  if (skin && !brokenStern) dressChannel([[parent,skin,[mesh]]],shadowGen,'flotilla');
   return mesh;
 }
 

@@ -79,8 +79,8 @@ export function buildCarrierGroup(scene,shadowGenerator){
     [29,14.12,12,-2.14],[65,11.48,12,-2.14],[81,8.1,12,-2.14],[87,6.6,12,1.71],
     [93.4,4.7,12,1.71],[93.5,4.66,12,4.91],[98,3.1,12,5.28],[101,1.1,12,6.25]
   ]],['torpedoBoat','fleetTorpedoBoat',[
-    [-36,.11,4.9,-.9],[-31,1.62,4.52,-2.6],[-24,3.18,4.27,-3.24],[-15,4.07,4.14,-3.65],
-    [-7,4.27,2.8,-3.7],[13,4.19,2.64,-3.4],[24,3.60,2.67,-3],[32,2.51,2.73,-2.36],[35,1.34,2.76,-1.76]
+    [-36,.11,5.39,-.9],[-31,1.62,4.91,-2.6],[-24,2.91,4.51,-3.24],[-15,3.41,4.4,-3.65],[-9,3.55,4.46,-3.7],
+    [-6,3.56,2.54,-3.7],[13,3.36,2.49,-3.4],[24,2.98,2.49,-3],[32,2.05,2.58,-2.36],[35,.73,2.65,-1.76]
   ]]];
   const ships=forms.map(([id,name,form])=>{
     const carrier=id==='carrier',root=new B.TransformNode(name,scene);
@@ -267,19 +267,26 @@ export function buildCarrierGroup(scene,shadowGenerator){
         mountShipFlak(root,[69.42,18.54,side*12.68],{scale:1.24,gallery:true});
       }
     }else{
-      solid(hull,clipped(-13,0,13.4,6.1,1.8),3.9,6.7);
-      solid(white,clipped(-13.5,0,8.5,5.45,1.32),6.72,8.22);
-      solid(dark,clipped(-13.5,0,9,5.88,1.43),8.24,8.49);
-      for(const z of [-1.33,0,1.33])slab(dark,-17.79,7.74,z,.10,.55,.74);
-      for(const side of [-1,1])for(const x of [-14.7,-13.3,-11.9])slab(dark,x,7.73,side*2.76,.91,.54,.10);
+      solid(hull,clipped(-11.93,0,7.1,4.55,1.15),4.21,6.88);
+      solid(white,clipped(-12,0,6.48,4.04,1.07),6.89,9.08);
+      solid(dark,clipped(-12,0,6.75,4.31,1.11),9.09,9.39);
+      for(const z of [-1.33,0,1.33])slab(dark,-15.24,8.19,z,.10,.55,.74);
+      for(const side of [-1,1])for(const x of [-13.6,-12.26,-10.9])slab(dark,x,8.19,side*2.04,.91,.54,.10);
       shell(funnelOchre,-5.89,6.35,0,6.52,3.17,3.81,.81,-.21);
       shell(dark,-5.17,9.78,0,.79,3.22,3.28,.81,-.21);
-      tube(dark,[[-11.55,8.48,0],[-9.14,16.3,0],[-8.37,19.26,0]],.117);
-      tube(dark,[[-9.76,14.3,-2.42],[-9.76,14.3,2.42]],.065);
+      tube(dark,[[-9.04,9.34,0],[-8.21,16.3,0],[-7.61,19.27,0]],.117);
+      tube(dark,[[-8.45,14.3,-2.42],[-8.45,14.3,2.42]],.065);
       tube(dark,[[14.8,2.67,0],[16.4,12.47,0]],.097);
       tube(dark,[[16.08,10.6,-1.76],[16.08,10.6,1.76]],.069);
-      tube(dark,[[-9.16,16.17,0],[16.4,12.46,0]],.031);
-      mountServiceEnsign(scene,root,new B.Vector3(-8.52,18.8,0),2.0,.79);
+      tube(dark,[[-8.21,16.3,0],[16.4,12.46,0]],.031);
+      slab(steel,5.84,4.76,0,25.79,.22,1.24);
+      for(const sign of [-1,1]){
+        tube(dark,[[-6.85,5.35,sign*.59],[18.6,5.35,sign*.59]],.036);
+        for(let x=-6.66;x<18.65;x+=1.38)tube(dark,[[x,4.86,sign*.59],[x,5.35,sign*.59]],.033);
+        for(const x of [1.32,6.3,14.18,17.52])tube(hull,[[x,2.46,sign*.61],[x,4.67,sign*.61]],.089);
+      }
+      solid(hull,clipped(17.78,0,3.37,3.82,.48),2.49,4.73);
+      mountServiceEnsign(scene,root,new B.Vector3(-7.66,18.8,0),2.0,.79);
       mountTorpedoRack(root,[9.2,2.635,0],{count:2,scale:.94,yaw:.46});
       mountTorpedoRack(root,[18.7,2.65,0],{count:2,scale:.94,yaw:-.46});
       mountShipFlak(root,[-24,4.26,0],{scale:.91,twin:false});

@@ -98,15 +98,15 @@ const lines={
   carrier:[36,.15,85,90,.32,1.02,3.11],
   escort:[9.5,-3.15,47,53,-5.41,.84,2.1],
   swift:[10.7,-1.84,29,33,-3.47,.54,1.37],
-  coaster:[14,-2.61,20.7,23.36,-3.79,.58,0],
-  tug:[.6,-1.95,8.48,9.42,-3.18,.45,0],
-  tender:[.82,-.63,5.63,6.52,-1.26,.231,0]
+  coaster:[17.4,-3.69,27.61,29.52,-3.49,.72,0],
+  tug:[-3.55,1.03,0,-3.55,1.03,1,0],
+  tender:[1.37,-.59,5.63,6.75,-.78,.212,0]
 };
 export function installShafts(root,key,stations){
   const B=BABYLON,scene=root.getScene(),[start,high,bearing,end,low,u,offset]=lines[key];
   const shafts=[],fixed=fittings(scene,root,'Stern brackets');
   const length=Math.hypot(end-start,low-high);
-  for(const side of offset?[-1,1]:[-1]){
+  for(const side of root.paddles?[]:offset?[-1,1]:[-1]){
     const z=offset*side;
     const tube=new B.TransformNode('Shaft tunnel',scene);
     tube.parent=root;tube.position.set(start,high,z);tube.rotation.z=Math.atan2(low-high,end-start);
@@ -135,11 +135,12 @@ export function installShafts(root,key,stations){
     fixed.pipe([bearing-.48*u,height,z],[bearing+.48*u,height,z],.361*u,iron);
     rotor.finish();frame.finish();screw(axle,side,length,u);
   }
-  fixed.finish();
+  if(shafts.length)fixed.finish();
   const helm=steering(root,key);
   const drive={helm,speed:1,start,high,end,low,u,offset,shafts,update(dt,target){
     helm.update(dt);
     this.speed+=Math.max(-dt*.44,Math.min(dt*.57,target-this.speed));
+    for(const {wheel,side} of root.paddles||[])wheel.rotation.z+=dt*this.speed*(1.59+side*helm.angle*.58);
     for(const {axle,side} of shafts)axle.rotation.x+=dt*side*4.77*this.speed;
   }};
   root.shafts=drive;

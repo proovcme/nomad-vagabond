@@ -134,7 +134,7 @@ function renderArticle(){
     const button=node('button',label);
     button.className='open-section';button.onclick=()=>location.assign(url);article.append(button);
   }
-  if(active.drawingKey&&!active.files)open(active.gallery[0].analogue?'Посмотреть аналог':'Сверить в 3D','./fleet.html?atlas&cut&verify#'+active.drawingKey);
+  if(active.drawingKey&&!active.files)open('Сверить в 3D','./fleet.html?atlas&cut&verify#'+active.drawingKey);
   if(title.startsWith('S-511-4 ·'))open('Сверить в 3D','./cruiser.html?from=book#verify');
   if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
   if(active.moon)moonPlate(article);

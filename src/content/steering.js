@@ -7,7 +7,7 @@ const positions={
   scout:[94,-1.47,-6.45,.88],
   cruiser:[73.12,-2.17,-7.12,1.14],colossus:[98,1.12,-5.86,1.24],carrier:[94,6.08,1.32,1.15],
   escort:[53.14,.55,-5.27,.74],swift:[33.1,.69,-3.28,.49],
-  coaster:[24.42,.09,-3.56,.54],tug:[10.19,.08,-2.97,.41],tender:[6.92,.17,-1.23,.20]
+  coaster:[31.03,1.27,-3.16,.71],tug:[14.44,.71,-.94,.37],tender:[7.26,.39,-.64,.193]
 };
 export function steering(root,id){
   const [x,y,low,u]=positions[id],scene=root.getScene(),B=BABYLON;

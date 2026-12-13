@@ -8,22 +8,21 @@ const ink='#1c3745',cream='#ffe5ad',red='#bf4227',gold='#eaa13d';
 const actions={
   colossus:['Бортовой залп',9],carrier:['Вылет эскадрильи',14],
   destroyer:['Пуск торпед',6],torpedo_boat:['Пуск торпед',6],
-  coaster:['Работа кранов',13],scout:['Подъём самолёта',12]
+  tug:['Гребные колёса',10],coaster:['Работа кранов',13],scout:['Подъём самолёта',12]
 };
 
 // Dedicated gallery stage. Only visual transforms are changed, no game state.
 function cargoRig(root){
   const scene=root.getScene(),B=BABYLON;
-  const rigs=[-16.38,10.85].map((x,i)=>{
+  const rigs=root.derricks.map(([x,y,reach,rise],i)=>{
     const dir=i?-1:1;
     const swivel=new B.TransformNode('Derrick',scene);
-    swivel.parent=root;swivel.position.set(x+.09,2.8,0);
+    swivel.parent=root;swivel.position.set(x,y,0);
     const kit=fittings(scene,swivel,'Cargo boom and topping lift');
-    const reach=dir*(i?8.74:10.73);
-    kit.pipe([0,0,0],[reach,6.45,0],.139,ink);
-    kit.pipe([.13,8.94,0],[reach,6.45,0],.058,ink);
-    kit.pipe([0,.12,0],[reach,6.55,0],.063,gold);
-    kit.hoop(reach,6.38,0,.49,.11,gold,'z');kit.finish();
+    kit.pipe([0,0,0],[reach,rise,0],.139,ink);
+    kit.pipe([0,22.94-y,0],[reach,rise,0],.058,ink);
+    kit.pipe([0,.12,0],[reach,rise+.1,0],.063,gold);
+    kit.hoop(reach,rise-.07,0,.49,.11,gold,'z');kit.finish();
     const cable=B.MeshBuilder.CreateCylinder('Cargo runner',{height:1,diameter:.066,tessellation:8},scene);
     cable.parent=swivel;cable.material=new B.StandardMaterial('Steel cable',scene);
     cable.material.diffuseColor.set(.08,.14,.19);
@@ -44,11 +43,11 @@ function cargoRig(root){
       const out=ease((phase-2.25)/2.53)-ease((phase-7.48)/2.54);
       const lift=ease(phase/2.1)-ease((phase-4.9)/1.21)+ease((phase-6.12)/1.25)-ease((phase-10.08)/2);
       swivel.rotation.y=-dir*1.23*out;
-      const h=.29+lift*3.23-out*.84;
+      const h=3.71-y+lift*9.3-out*1.1;
       load.position.set(reach,h,0);
       load.rotation.z=.052*Math.sin(phase*3.1)*out;
-      cable.position.set(reach,(6.36+h+2.18)/2,0);
-      cable.scaling.y=6.36-h-2.18;
+      cable.position.set(reach,(rise-.09+h+2.18)/2,0);
+      cable.scaling.y=rise-.09-h-2.18;
     };
   });
   return t=>{for(const move of rigs)move(t)};
@@ -174,6 +173,7 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     }
     tableaux.get(key)?.(0);
     if(key==='coaster')cranes(0);
+    if(clip.pod)clip.pod.setEnabled(clip.visible);
     if(key==='scout')model.hoist(0,0);
     effects.light.intensity=0;effects.root.setEnabled(false);stopAudio?.();stopAudio=null;
     canvas.style.transform='';
@@ -197,6 +197,11 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
       }
       onStart();
       clip={key,model,mode,alpha:camera.alpha,beta:camera.beta,t:0,duration:action[1]};
+      if(key==='tug'&&mode==='cut'){
+        clip.pod=model.paddles.find(p=>p.side>0).pod;
+        clip.visible=clip.pod.isEnabled(false);
+        clip.pod.setEnabled(true);
+      }
       button.textContent='Завершить';
     };
   }
@@ -217,6 +222,12 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
       camera.target.set(90*cut,-4*cut,4*cut);
       camera.alpha=lerp(alpha,.94,cut);
       return 1-.68*cut;
+    }
+    if(key==='tug'){
+      camera.target.set(-3.55*cut,-3.26*cut,4.54*cut);
+      camera.alpha=lerp(alpha,section?1.32:1.04,cut);
+      camera.beta=lerp(beta,1.51,cut);
+      return 1-.64*cut;
     }
     if(cargo){cranes(t);camera.target.y=1.4*cut;return 1-.06*cut}
     if(air){

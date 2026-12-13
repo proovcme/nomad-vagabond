@@ -16,7 +16,7 @@ export function buildScout(scene){
   ].map(([x,w,yTop,yKeel])=>({x,yTop,yKeel,yMid:-.6,halfBeamTop:w,halfBeamMid:w*.94,halfBeamKeel:w*.37}));
   const mat=name=>scene.getMaterialByName('cfCruiser'+name+'Mat');
   createLoftedHull(scene,'scoutHull',stations,{hull:mat('HullDark'),crimson:mat('Crimson'),white:mat('White'),deckSteel:mat('DeckSteel')},
-    root,null,{decorate:false,bowRake:2.67,skin:null,platedDeck:true});
+    root,null,{decorate:false,bowRake:2.67,platedDeck:true});
   const k=fittings(scene,root,'Shkval · deck fittings');
   const {box,rounded,pipe,bar}=k;
   const navy='#193447',blue='#356578',cream='#ffedcd',gold='#e89c35',red='#bc4431';
@@ -65,17 +65,40 @@ export function buildScout(scene){
   }
   mast.pipe(...tips,.046,navy);
   mast.finish();
-  // Tapered deck silhouettes with a stepped roofline and inset lower plinths.
-  for(const [x,y,s] of [[-50.7,6,1],[-39.16,8.68,1],[49.1,5.1,-1]]){
-    rounded(x,(y+5)/2,0,8.36,y-4.64,8.08,navy);
-    box(x,y+1.23,0,9.12,2.43,7.36,blue);
-    box(x-s*.45,y+2.61,0,8.24,.47,7.03,blue);
-    box(x-s*.58,y+2.92,0,7.84,.17,6.6,navy);
-    for(const sign of [-1,1]){
-      bar([x-4.5*s,y+.43,3.71*sign],[x+4.5*s,y+.43,3.71*sign],.084,gold);
-      for(let j=0;j<4;j++)box(x+(j-.3)*s,y+1.74,sign*3.72,.42,.25,.12,navy);
+  // Faceted silhouette, with a swept face and a recessed lower rim.
+  // Keep the decorative shells separate from the clipped bridge material.
+  for(const [x,y,s] of [[-50.7,6.39,1],[-39.16,9.13,1],[49.1,5.61,-1]]){
+    const podium=fittings(scene,root,'Shkval · plinth');
+    podium.rounded(x,(y+4.9)/2,0,7.94,y-4.9,7.93,navy);
+    podium.rounded(x,y-.05,0,8.09,.21,8.08,gold);
+    podium.finish();
+    const outline=[[-4.92,-2.16],[-3.61,-3.78],[3.47,-4.13],[4.58,-3.21],[4.58,3.21],[3.47,4.13],[-3.61,3.78],[-4.92,2.16]];
+    const mesh=new B.Mesh('Shkval · folded shell',scene),data=new B.VertexData();
+    const positions=[],indices=[],normals=[],colors=[];
+    for(const [h,scale,shift,shade] of [[0,.94,0,.52],[.27,1,0,.93],[2.43,.93,1.1,1],[2.62,.89,1.22,.81]]){
+      for(const [dx,z] of outline){
+        positions.push(x+s*(dx*scale+(dx<0?shift:0)),y+h,z*s*scale);
+        colors.push(.07*shade,.18*shade,.24*shade,1);
+      }
     }
-    for(const z of [-1.57,0,1.57])pipe([x-4*s,y+1.62,z],[x-12*s,y+1.79,z],.254,navy);
+    for(let i=0;i<24;i++){
+      const n=i%8===7?i-7:i+1;
+      indices.push(i,n,i+8,n,n+8,i+8);
+    }
+    for(let i=1;i<7;i++)indices.push(24,24+i,25+i);
+    B.VertexData.ComputeNormals(positions,indices,normals);
+    Object.assign(data,{positions,indices,normals,colors});data.applyToMesh(mesh);
+    mesh.convertToFlatShadedMesh();mesh.parent=root;
+    const finish=new B.StandardMaterial('Shkval · blue enamel',scene);
+    finish.backFaceCulling=false;finish.specularColor.setAll(.09);mesh.material=finish;
+    const rim=fittings(scene,root,'Shkval · top trim');
+    for(const sign of [-1,1]){
+      rim.bar([x-3.48*s,y+.43,3.75*sign],[x+3.46*s,y+.43,4.09*sign],.068,cream);
+      for(let j=0;j<5;j++)rim.box(x+(j-.9)*s,y+1.81,sign*(3.74+j*.052),.32,.19,.15,navy);
+    }
+    rim.rounded(x+1.61*s,y+2.7,1.69,1.39,.17,1.14,navy);
+    for(const z of [-1.57,0,1.57])rim.pipe([x-3.39*s,y+1.62,z],[x-11.69*s,y+1.79,z],.254,navy);
+    rim.finish();
   }
   // Travelling cradle on parallel skids, bollards and paired vent cowls.
   for(const side of [-1,1]){

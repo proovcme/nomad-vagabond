@@ -25,9 +25,26 @@ try{
   assert(-hull.minimum.y<16,'battleship keel must preserve its shallow silhouette');
   const lowestRotor=Math.min(...battleship.liftDrive.rotors.map(({mesh})=>mesh.position.y));
   assert(hull.minimum.y-lowestRotor<2,'battleship rotors should sit close to the keel');
+  // The civilian survey models have their own fittings and no combat mounts.
+  for(const [ship,id,length] of [[coaster,'coaster',66],[tug,'tug',31.9],[tender,'tender',15.26]]){
+    const skin=ship.getChildMeshes().find(m=>m.name===id+'Hull');
+    assert(skin?.isVisible,id+' missing hull');
+    const {minimum,maximum}=skin.getBoundingInfo().boundingBox;
+    assert(Math.abs(maximum.x-minimum.x-length)<.01,id+' overall length');
+    assert.equal(ship.antiAircraftMounts?.length??0,0,id);
+    assert.equal(ship.torpedoRacks?.length??0,0,id);
+  }
+  assert.equal(coaster.derricks.length,2);
+  assert.equal(coaster.hatchLeaves.length,2);
+  assert.equal(tug.shafts.shafts.length,0);
+  assert.deepEqual(tug.paddles.map(p=>p.side),[-1,1]);
+  const start=tug.paddles.map(p=>p.wheel.rotation.z);
+  tug.shafts.update(.1,1);
+  assert(tug.paddles.every(({wheel},i)=>wheel.rotation.z>start[i]));
+  assert.equal(tender.liftDrive.rotors.length,4);
   const ships=[
     [carrier,4,[]],[torpedoBoat,2,[2,2]],[destroyer,2,[4]],
-    [battleship,4,[]],[coaster,1,[]],[tug,1,[]],[tender,1,[]]
+    [battleship,4,[]]
   ];
   for(const [ship,flak,racks] of ships){
     assert.equal(ship.antiAircraftMounts?.length,flak,ship.name);

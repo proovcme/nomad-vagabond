@@ -1,3 +1,4 @@
+import {serviceRoom} from './serviceRooms.js';
 import {wireless,instruments} from './navigation.js';
 import {fittings} from '../props/shipInteriors.js';
 import {watch} from './shipService.js';
@@ -8,14 +9,14 @@ const houses={
   scout:[[-28.72,37.72,5.1,7.61],[-23.2,-4.98,7.61,9.62],[-23.2,-4.98,9.62,11.65],
     [-23.11,-5.11,11.65,13.88],[-22.02,-6.2,13.88,16.11],[-20.93,-7.29,16.11,18.34]],
   carrier:[[-41.5,11.5,18.55,20.78],[-38,-20,20.78,23.38],[-37.9,-21.5,23.38,25.9],[-36.45,-24.35,25.9,28.46]],
-  colossus:[[-31.16,-9.73,8.22,10.34],[-30.83,-9.94,10.34,12.41],[-26.7,-10.36,12.41,14.92],
-    [-26.4,-10.53,14.92,17.42],[-23.8,-11.3,17.42,19.61],[-23.6,-11.5,19.61,21.8],
+  colossus:[[-29.04,-11.07,8.22,10.34],[-28.72,-11.4,10.34,12.41],[-26.43,-11.25,12.41,14.92],
+    [-26.16,-11.53,14.92,17.42],[-23.8,-11.3,17.42,19.61],[-23.6,-11.5,19.61,21.8],
     [-24.67,-10.43,21.8,25.04],[-25.18,-9.92,25.04,28.12],[-24.53,-10.57,28.12,31.66]],
   destroyer:[[-35,-13,5.8,8.65],[-25.8,-13.7,8.65,12.12],[-25.5,-14.5,12.12,14.93]],
-  torpedo_boat:[[-19.7,-6.3,4.14,6.7],[-18.24,-8.78,6.7,8.62]],
-  coaster:[[11.18,19.82,2.83,3.87],[12.85,17.25,3.87,5.45]],
-  tug:[[-5.05,.75,1.65,2.69],[-4.25,-.95,2.69,4.27]],
-  grain_tender:[[-3.32,-.64,1.07,2.62]]
+  torpedo_boat:[[-15.46,-8.4,4.4,6.88],[-15.32,-8.74,6.88,9.43]],
+  coaster:[[5.09,30.74,3.62,5.32],[6.91,10.07,5.39,8.22]],
+  tug:[[-5.43,.75,1.32,3.36],[-4.19,-2.27,3.49,5.16]],
+  grain_tender:[[3.06,5.43,.28,1.54]]
 };
 const ink='#10283a',blue='#294b58',teal='#407781',light='#9ec8bc',cream='#ffe6b1',
   brass='#f1ab40',oak='#9f512c',red='#c44526',paper='#fff3d4';
@@ -24,7 +25,7 @@ export function openBridge(root,key,k,crew,entries){
   const z=key==='carrier'?11.72:0,levels=houses[key],{box,bar,pipe,hoop,oval}=k;
   for(const [index,[a,b,y,top]] of levels.entries()){
     const helm=index===levels.length-1,chart=index===levels.length-2&&levels.length>=3;
-    const radio=index===levels.length-3||(levels.length===2&&!helm&&top-y>2);
+    const radio=key!=='tug'&&(index===levels.length-3||(levels.length===2&&!helm&&top-y>2));
     const w=b-a,h=top-y,x=(a+b)/2,u=Math.min(1,h/2.13),back=z-1.42*u;
     const cabin=(dx,dy,dz,l,t,d,c)=>box(a+dx*u,y+dy*u,z+dz*u,l*u,t*u,d*u,c);
     const l=w/u,H=h/u;
@@ -131,6 +132,39 @@ export function openBridge(root,key,k,crew,entries){
       for(let j=0;j<11;j++)cabin(2.7,1.05+j*.052,-.31-j*.082,3.47,.077,.102,paper);
       for(let j=0;j<5;j++)cabin(1.59+j*.46,1.11+j*.098,-.28-j*.164,.31,.05,.038,teal);
       for(let j=0;j<3;j++)pipe([a+(4.77+j*.19)*u,y+.11*u,z-.68*u],[a+(4.77+j*.19)*u,y+(1.45+j*.19)*u,z-.68*u],.086*u,cream);
+    }
+    if(key==='colossus'&&index<levels.length-3){
+      if(!index)serviceRoom(root,k,[a+.19,b-3.18,y+.1,top-.12,'vent'],crew);
+      else if(index===2||index===4){
+        // Telephone exchange and repeating instruments alongside the companionway.
+        const count=index===2?6:3;
+        for(let i=0;i<count;i++){
+          const X=1.23+i*1.27;
+          cabin(X,H*.49,-.91,1.21,H-.38,.79,index===2?teal:oak);
+          for(let j=0;j<3;j++){
+            cabin(X,.46+j*.34,-.49,1.04,.26,.08,ink);
+            for(let d=-2;d<=2;d++)cabin(X+d*.195,.46+j*.34,-.42,.087,.086,.062,(j+d+i)%3?cream:red);
+          }
+          oval(a+X*u,top-.61*u,z-.43*u,.52*u,.52*u,.12*u,paper);
+          bar([a+X*u,top-.61*u,z-.33*u],[a+(X-.11)*u,top-.47*u,z-.33*u],.024*u,ink);
+          pipe([a+X*u,top-.26*u,z-.79*u],[a+X*u,top-.05*u,z-.79*u],.07*u,brass);
+        }
+        crew.push(instruments(root,a+(count*1.27+1.39)*u,y+.14*u,z-.36*u,u,true));
+        crew.push(watch(root,a+.75,b-3.6,y+.13,z-.13,'dispatch',index));
+      }else{
+        cabin(1.43,H/2,-.68,1.98,H-.34,1.32,ink);
+        for(let j=0;j<4;j++)pipe([a+(.86+j*.39)*u,y+.11*u,z-.23*u],[a+(.86+j*.39)*u,top-.06*u,z-.23*u],.108*u,j===0?red:brass);
+        for(let X=3.62;X<l-4;X+=2.21){
+          cabin(X,H*.49,-1.15,1.51,H-.39,.18,oak);
+          cabin(X,H*.49,-1.03,1.28,H-.57,.085,teal);
+          hoop(a+X*u,top-.69*u,z-.92*u,.46*u,.066*u,cream,'z');
+          cabin(X-.36,.93,-.9,.27,.078,.073,brass);
+        }
+        crew.push(watch(root,a+2.6,b-3.48,y+.13,z-.13,'mechanic',index));
+      }
+      if(!index)entries.push({name:'Нижние ярусы',type:'lowerBridge',x,y:14.94,z,w:22,h:16,
+        note:'В нижних ярусах видны трапы, центральный коммутатор и посты связи. Их обстановка воссоздана для игры.'});
+      continue;
     }
     // Stowage, damage-control lockers, piping and vertical service trunks.
     const start=radio?8.23:chart?6.3:1.22;

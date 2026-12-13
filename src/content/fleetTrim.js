@@ -40,6 +40,7 @@ export function trimShip(root,stations,id){
   }
   shell.finish();
 
+  if(['coaster','tug','tender'].includes(id))return;
   const k=fittings(scene,root,id+' · deck fittings');
   const {box,bar,pipe,rounded,hoop}=k;
   function rail(a,b,y,z,u){
@@ -113,16 +114,15 @@ export function trimShip(root,stations,id){
     house(-17.55,23.41,0,14.23,3.22,10.9);
     funnel(37.2,14.02,0,8.19,10.05,6.83);
     for(const s of sides){
-      for(const [a,b,y,z] of [[-25,-10,17.46,6.62],[-25,-10,21.68,6.49],[-30,-7,12.42,8.82]]){
-        box((a+b)*.5,y,s*z,b-a,.28,2.04,blue);
+      for(const [a,b,y,z] of [[-24,-11,17.46,6.62],[-23,-12,21.68,6.49],[-27,-12,12.42,7.31]]){
+        box((a+b)*.5,y,s*(z-.64),b-a,.28,3.32,blue);
         rail(a,b,y+.14,s*(z+.95),.89);
         for(let x=a+1;x<b-.4;x+=2.06){
-          box(x,y+1.42,s*(z-.68),1.31,.84,.57,ink);
-          bar([x,y-1.24,s*(z-.86)],[x,y-.14,s*(z+.86)],.094,steel);
+          bar([x,y-1.24,s*(z-2.27)],[x,y-.14,s*(z+.86)],.094,steel);
         }
       }
-      launch(41.8,13.24,s*8.15,1.14,s);
-      rail(19,53,11.87,s*6.86,1.04);
+      for(const x of [65.5,77.4])launch(x,12.08,s*4.86,1.11,s);
+      rail(29,53,11.87,s*5.87,1.04);
       for(const x of [-95,-86,85,91])vents(x,x<0?9.33:11.86,s*4.74,1.21);
       if(s===1)pipe([83.42,43.6,0],[24.72,27.26,0],.041,ink);
       signals([83.42,32.35,s*6.38],[70,11.18,s*5.7],.97);
@@ -245,7 +245,13 @@ export function trimShip(root,stations,id){
     return;
   }else if(id==='scout'){
     for(let i=0;i<3;i++)house(-14.11,12.76+i*2.23,0,18-i*2.18,2.22,8.47-i*.77);
-    house(25.1,11.52,0,10.48,2.44,6.85);
+    house(25.1,11.77,0,10.48,2.94,6.85);
+    for(const [x,h] of [[24.16,16.78],[30.45,15.89],[-10.93,22.19]]){
+      const base=x<0?18.34:x>30?7.51:13.21;
+      rounded(x,(base+h)/2,0,1.98,h-base,1.84,blue);
+      rounded(x,h,0,2.72,.35,2.25,ivory);
+      rounded(x,h+.61,0,2.1,.94,1.89,steel);
+    }
     for(const [x,h] of [[-3.68,13.16],[16.65,11.67]]){
       const stack=new BABYLON.TransformNode('Raked uptake',scene);
       stack.parent=root;stack.position.set(x,7.58,0);stack.rotation.z=-.106;
@@ -273,8 +279,8 @@ export function trimShip(root,stations,id){
       house(-20,13.76,0,11,2.23,8.59);
       signals([-12.44,20.72,4.42],[-14.64,12.03,4.31],.75);
     }else{
-      house(-13.51,7.69,0,9.46,1.85,6.12);
-      signals([-9.44,15.46,0],[-10,8.41,2.44],.65);
+      house(-12.04,8.13,0,6.56,2.48,4.24);
+      signals([-8.37,15.46,0],[-10,9.41,1.85],.65);
     }
     for(const s of sides){
       if(escort){
@@ -283,23 +289,9 @@ export function trimShip(root,stations,id){
         vents(19,3.99,s*3.25,.84);
       }else{
         launch(-1.47,4.48,s*3.73,.65,s);
-        rail(-17,-8,6.78,s*3.23,.86);
+        rail(-15.27,-8.6,6.81,s*2.15,.86);
         vents(-2.87,3.41,s*1.77,.82);
       }
-    }
-  }else{
-    const tender=id==='tender',tug=id==='tug';
-    const [x,y,z]=tender?[-2.13,2.84,.98]:tug?[-2.6,4.51,1.97]:[15.05,5.69,2.73];
-    pipe([x,y,0],[x+.35,y+4.26*unit,0],.089*unit,ink);
-    bar([x+.24,y+3*unit,-1.62*unit],[x+.24,y+3*unit,1.62*unit],.074*unit,teak);
-    signals([x+.34,y+4.16*unit,0],[x+2.18*unit,y,z],unit*.49);
-    for(const s of sides){
-      rail(x-2.11*unit,x+2.12*unit,y,s*z*.88,unit);
-      for(let i=-1;i<=1;i++)box(x+i*.65*unit,y-.71*unit,s*(z+.08),.09*unit,1.32*unit,.12*unit,teak);
-      hoop(x+.92*unit,y-1.22*unit,s*(z+.2),.87*unit,.167*unit,red,'z');
-      if(!tender&&!tug)launch(9.86,3.46,s*4.51,.64,s);
-      if(tug)for(let j=0;j<4;j++)hoop(1.41+j*1.46,1.2,s*(3.74-j*.17),.97,.28,ink,'z');
-      if(tender)for(let i=0;i<3;i++)box(3.43+i*.71,1.537,s*.79,.67,.67,.68,i===0?red:teak);
     }
   }
   k.finish();

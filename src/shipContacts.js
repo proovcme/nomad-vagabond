@@ -5,7 +5,7 @@ const shapes={
   fleetDestroyer1:[-62,56,9,-7,22],fleetDestroyer2:[-62,56,9,-7,22],
   fogDestroyer:[-62,56,9,-7,22],colossusBattleship:[-133,104,22,-14,45],
   eastGrainTender:[-8,8,2.4,-3,5],channelIslandPacket0:[-8,8,2.4,-3,5],
-  channelIslandPacket1:[-8,8,2.4,-3,5],coaster:[-25,25,6,-6,13],tug:[-11,11,4,-5,9]
+  channelIslandPacket1:[-8,8,2.4,-3,5],coaster:[-33,33,6.4,-7,30],tug:[-15.95,15.95,6.15,-3.7,15]
 };
 const cruiser=[-112,86.8,15.2,-2,36];
 function box(root,[start,end,beam,low,high]){

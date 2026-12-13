@@ -99,7 +99,7 @@ export function wireless(root,x,y,z,u=1,compact=false){
 const platforms={
   scout:[-17.5,18.55,0,.92],
   cruiser:[-12,19.37,-10.64,1],carrier:[-32.83,28.67,11.72,.87],
-  colossus:[-18.2,31.89,0,1.47],escort:[-21,15.14,0,.83],swift:[-16.24,8.78,0,.64]
+  colossus:[-18.2,31.89,0,1.47],escort:[-21,15.14,0,.83],swift:[-12.86,9.69,0,.64]
 };
 export function lookout(root,id){
   if(!platforms[id])return null;

@@ -81,6 +81,10 @@ export function beltDrive(root,k,{x,y,w,h,u,winch},motions){
     for(let i=0;i<8;i++){
       k.hoop(center,level,-u*(.65+i*.156),1.68*rad,.065*u,s>0?gold:steel,'z');
     }
+    for(const dir of [-1,1]){
+      k.bar([center+dir*rad,y+.13*h,-.47*u],[center,level,-.47*u],.075*rad,gold);
+      k.box(center+dir*rad,y+.12*h,-.52*u,.37*rad,.08*h,.72*u,jade);
+    }
     const hub=new BABYLON.TransformNode('Belt pulley',scene);
     hub.parent=root;hub.position.set(center,level,-.415*u);
     const rim=fittings(scene,hub,'Driven wheel');
@@ -93,7 +97,7 @@ export function beltDrive(root,k,{x,y,w,h,u,winch},motions){
     rim.finish();
     motions.push(t=>{hub.rotation.z=(winch?Math.sin(.78*t)*4.54:t*2.7)*r/rad});
     k.bar([x-gap-Math.sin(tilt)*radius[0],level+s*Math.cos(tilt)*radius[0],-.39*u],
-      [x+gap-Math.sin(tilt)*r,level+s*Math.cos(tilt)*r,-.39*u],.043*r,black);
+      [x+gap-Math.sin(tilt)*r,level+s*Math.cos(tilt)*r,-.39*u],.058*r,gold);
   }
   const lamp=new BABYLON.TransformNode('Load indicator',scene);
   lamp.parent=root;lamp.position.set(x,level+h*.337,-.52*u);

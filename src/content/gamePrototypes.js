@@ -9,8 +9,8 @@ const sources = {
   spica:{source:'Marina Militare · Torpediniere classe Spica',date:'1930-е',url:'https://www.marina.difesa.it/noi-siamo-la-marina/pilastro-operativo/mezzi/mezzi-storici/Pagine/torpediniere/spica_classe.aspx'},
   exhibition:{source:'Smithsonian · Imperial Airways Travel in Comfort',date:'1930-е',url:'https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000'},
   dockSilo:{source:'Historic England · Silo D, Royal Victoria Dock',url:'https://historicengland.org.uk/listing/the-list/list-entry/1245030',date:'портовая архитектура'},
-  "tug": {"source": "National Historic Ships · Challenge, 1931", "date": "1930-е", "url": "https://www.nationalhistoricships.org.uk/register/13/challenge", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
-  "coaster": {"source": "Aberdeen City Archives · Hall Russell, St Clement", "date": "1930-е", "url": "https://archives.aberdeencity.gov.uk/calmview/GetDocument.ashx?db=Catalog&fname=Hall+Russell+Records.pdf", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
+  "tug": {"source": "Eppleton Hall · National Park Service", "date": "1914", "url": "https://www.nps.gov/safr/learn/historyculture/eppleton-hall.htm", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
+  "coaster": {"source": "Wapama · обмеры HAER", "date": "1915", "url": "https://www.loc.gov/pictures/item/ca1521/", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
   "skua": {"source": "Royal Navy · Blackburn Skua", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-skua.webp", "caption": "Игровая модель · Палубный пикировщик «Поморник»"}]},
   "swordfish": {"source": "Royal Navy · Swordfish и авиагруппа Ark Royal", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-swordfish.webp", "caption": "Игровая модель · Палубный торпедоносец «Рыба-меч»"}]},
   "fieldOak": {
@@ -43,10 +43,7 @@ const sources = {
     "date": "1939",
     "url": "https://www.rafmuseum.org.uk/our-collection/supporting-research/archive-exhibitions/pilots-controls-stirling-i/"
   },
-  "pinnace": {
-    "source": "Royal Museums Greenwich · модель парового катера",
-    "date": "морская традиция",
-    "url": "https://www.rmg.co.uk/collections/objects/rmgc-object-67218"
+  "pinnace": {"source": "Норман Оу · On the Slipway", "date": "50-футовый паровой баркас", "url": "https://ontheslipway.com/50ft-steam-pinnace/"
   },
   "croydon": {
     "source": "Historic England · Airport House, Croydon",
@@ -177,8 +174,8 @@ const objects = [
   ]},
   {title:'Остовы кораблей',prototype:'dover',article:'Ржавый набор и надломленные края обшивки читаются в разрезе корпуса. Два остова сели на скалы, три секции дрейфуют в проливе.',sourceOverride:{source:'National Trust · остов SS Falcon у Дувра',url:'https://www.nationaltrust.org.uk/visit/kent/the-white-cliffs-of-dover/things-to-see-and-do-at-the-white-cliffs-of-dover'},files:['src/props/channelWrecks.js'],view:'arch_wrecks'},
   {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
-  {"title": "Портовый буксир", "prototype": "tug", "article": "Игра · портовая служба. Короткий широкий корпус, высокая труба, открытая рабочая корма с буксирной дугой и кранцы вдоль борта. Курсирует у промышленного причала. На баке стоит лёгкая зенитка.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
-  {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "Игра · грузовая линия. Две грузовые стрелы, поднятый бак и кормовая рубка. Средний трюм открыт под краном на причале. Ходит между промышленным и мельничным портами. Лёгкая зенитка установлена на корме.", "files": ["src/props/harbourShips.js"], "view": "arch_coaster"},
+  {"title": "Портовый буксир", "prototype": "tug", "article": "Колёсный буксир по обмерам Eppleton Hall разворачивает суда у заводской стенки. Загляните под кожух колеса, затем откройте разрез. На одной высоте с осью колёс видна паровая машина.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
+  {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "За основу взята паровая шхуна Wapama. Между двумя мачтами остаётся длинная грузовая палуба. Средний трюм открыт под краном на причале. Ходит между промышленным и мельничным портами.", "files": ["src/props/harbourShips.js"], "view": "arch_coaster"},
   {"title": "Палубный пикировщик «Поморник»", "prototype": "skua", "article": "Игра · пикировщик. Одно низкое крыло, длинный остеклённый фонарь и убирающееся шасси. Воздушный тормоз S замедляет машину на снижении. F сбрасывает бомбу.", "files": ["assets/aircraft/fleet_diver.glb"], "view": "arch_skua"},
   {"title": "Палубный торпедоносец «Рыба-меч»", "prototype": "swordfish", "article": "Игра · торпедоносец. Два крыла с расчалками, три открытых места, неподвижное шасси. В ангаре свободного полёта занимает место у ворот. Клавиша T отделяет воздушную торпеду от фюзеляжа.", "files": ["assets/aircraft/fleet_biplane.glb"], "view": "arch_swordfish"},
   {
@@ -354,7 +351,7 @@ const objects = [
     "title": "Рейдовый катер",
     "view": "arch_grain_tender",
     "prototype": "pinnace",
-    "article": "Стальной портовый катер обслуживает Мельничную пристань. Остеклённая рубка оставляет кормовую площадку свободной для погрузки, вдоль бортов подвешены кранцы. На носу стоит лёгкая зенитка.",
+    "article": "Рейдовый катер обслуживает Мельничную пристань. На чертеже 50-футового баркаса видны кормовая рубка, низкий кожух машины и наклонная труба. Сопоставьте этот профиль с разрезом модели.",
     "files": [
       "assets/workshop/harbor-launch.glb",
       "src/props/harbourShips.js"
@@ -734,9 +731,7 @@ const objects = [
 ];
 
 const historicalAliases={croydon:'Кройдон · аэровокзал и вышка'};
-const flotillaViews = new Set(['arch_flotilla','arch_carrier','arch_torpedo_boat','arch_grain_tender','arch_destroyer','arch_coaster','arch_tug','arch_colossus']);
 export const gamePrototypes = objects.map(({title,prototype,article,files,view,viewParams,modelViews,sourceOverride,family})=>{
-  if (flotillaViews.has(view)) files = [...files, 'assets/models/flotilla.glb'];
   const historical=references.find(entry=>entry.title===(historicalAliases[prototype]||prototype));
   const record=sources[prototype] || historical;
   if(!record) throw new Error('Нет источника для '+title);

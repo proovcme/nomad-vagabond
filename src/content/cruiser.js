@@ -87,6 +87,8 @@ async function openModel() {
   views.push(['Радиорубка',-15.35,11.72,islandZ,8.3,3.35,'У стены стоят два шкафа аппаратуры. На столе радиста видны приёмник, наушники и телеграфный ключ.'],
     ['Дальномер',-12,20.78,islandZ,11,5,'Над ходовой рубкой находится открытая площадка наблюдателя.'],
     ['Рулевая машина',72,-5.43,0,14,9.3,ship.stern.helm.entry.note]);
+  views.push(['Форпик',-92,-1.7,-.5,39,17,'В носу показаны цистерна, цепной ящик и насосы. Это игровая реконструкция внутри обводов S-511-4.'],
+    ['Шкиперская',76.5,1.1,-.5,14,6,'На верхнем ярусе у кормы уложены швартовы. Под настилом находится рулевое отделение.']);
   const shell=new Set(hull.outer.getChildMeshes().map(m=>m.material));
   const islandPlane=new B.Plane(0,0,1,-islandZ);
   const liningPlane=new B.Plane(0,0,1,1.82-islandZ);
@@ -114,7 +116,8 @@ async function openModel() {
   ].map(m=>m.material).filter(Boolean));
   const action=demonstrations(scene,ship,hull,interior,lifted);
   let compare=false,overlay=false,checking=false,panX=0,panY=0;
-  const register=registration(()=>focus(0));
+  let deckView=false;
+  const register=registration(index=>focus(0,index<0?'cut':index?'deck':'verify'));
   $('#verify').onclick=()=>focus(0,'verify');
   const removable=interior.root.getChildMeshes().filter(m=>!m.isDescendantOf(interior.plant)&&!m.isDescendantOf(interior.elevator)&&!m.isDescendantOf(interior.lift));
   const rotors=ship.group.getChildMeshes().filter(m=>['liftGearboxes','liftPropeller'].includes(m.name));
@@ -142,13 +145,20 @@ async function openModel() {
   $('#slow').onclick=()=>{slow=!slow;setRate()};
   $('#freeze').onclick=()=>{paused=!paused;setRate()};
   function focus(index,mode='cut'){
+    deckView=mode==='deck';
+    document.body.classList.toggle('flight-plan',deckView);
     selected=index;
-    if(checking&&mode!=='verify'&&location.hash==='#verify')history.replaceState(null,'',location.pathname+location.search);
+    if(checking&&!deckView&&mode!=='verify'&&location.hash==='#verify')history.replaceState(null,'',location.pathname+location.search);
     panX=panY=0;
-    checking=mode==='verify';
-    cut=mode==='cut'||checking;compare=mode==='compare';
+    checking=mode==='verify'||deckView;
+    cut=mode==='cut'||(checking&&!deckView);compare=mode==='compare';
     document.body.classList.toggle('review',checking);
-    register(checking?{file:'s511-04.jpg',source:'https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/s-file/S-511-4.html'}:null);
+    register(checking?{file:'s511-04.jpg',extra:[['Полётная палуба']],source:'https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/s-file/S-511-4.html'}:null);
+    if(deckView)$('#registration select').selectedIndex=1;
+    for(const mesh of interior.root.getChildMeshes()){
+      const texture=mesh.material?.diffuseTexture;
+      if(texture instanceof B.DynamicTexture)texture.uScale=checking?-1:1;
+    }
     const exposed=index===10,bridge=index===3||index===13;
     cabins=false;
     $('#wheelhouse').hidden=index!==3;
@@ -158,7 +168,7 @@ async function openModel() {
     $('#plant-tools').hidden=![1,3,9,10,11].includes(index);
     $('#aft').hidden=index!==11;
     $('#aft').textContent=cut?'Оба винта':'Валопровод';
-    ship.stern.gear.setEnabled(!exposed&&!compare);
+    ship.stern.gear.setEnabled(!exposed);
     for(const m of ship.stern.gear.getChildMeshes())m.material.clipPlane=cut?plane:null;
     $('#delivery').hidden=index!==1;
     $('#streams').hidden=index===1||index===11;
@@ -200,7 +210,7 @@ async function openModel() {
     if(index===13){azimuth=1.55;elevation=1.51}
     if(index===14){azimuth=2.57;elevation=1.14}
     if(index===15){azimuth=.94;elevation=.92}
-    ship.stern.helm.station.setEnabled(!compare);
+    ship.stern.helm.station.setEnabled(true);
     if(ship.stern.helm.optics)ship.stern.helm.optics.post.setEnabled(!compare);
     if(index===11){
       azimuth=cut?halfPi-.08:.36;
@@ -377,13 +387,18 @@ async function openModel() {
       y=checking?deck+(panY-.024*innerHeight)/unit:overlay?deck+.02*innerHeight/unit:8+.151*innerHeight/unit;
       const scale=unit*198.8/(right-left);
       const sheet=$('#sheet');
+      if(deckView){
+        elevation=camera.beta=.00001;camera.lowerBetaLimit=0;
+        z=(-.104*innerHeight+panY)/unit;y=0;
+        $('#caption').textContent='S-511-4 · Полётная палуба. Сопоставьте остров, лифт и контур кормы.';
+      }
       sheet.style.width=1560*scale+'px';
-      sheet.style.top=(panY+innerHeight*(checking?.436:overlay?.48:.316)-datum*scale)+'px';
+      sheet.style.top=(panY+innerHeight*(checking?.436:overlay?.48:.316)-(deckView?533.5:datum)*scale)+'px';
       sheet.style.left=(panX+innerWidth/2-(left+right)*.5*scale)+'px';
     }else width+=(Math.max(w,h*aspect/.52)/zoom-width)*t;
     const target=new V(x,y,z);
     V.LerpToRef(camera.target,target,checking||compare?1:t,camera.target);
-    elevation=Math.max(.12,Math.min(2.84,elevation));
+    elevation=Math.max(deckView?0:.12,Math.min(2.84,elevation));
     camera.alpha+=(azimuth-camera.alpha)*t;
     camera.beta+=(elevation-camera.beta)*t;
     camera.orthoLeft=-width/2;camera.orthoRight=width/2;
