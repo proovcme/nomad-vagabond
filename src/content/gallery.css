@@ -38,7 +38,7 @@ header h1{font-size:clamp(23px,3.3vw,60px)}
     }
     @media(max-height:560px){header h1{font-size:21px}}
 .section #tour button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.section #tour{max-height:12vh;overflow-y:auto;pointer-events:auto}
+.section #tour{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-height:12vh;overflow-y:auto;pointer-events:auto}
 .section #tour button{flex:0 0 auto}
 .section #links{max-width:51%}
 .section .switch button{white-space:nowrap}
@@ -68,8 +68,25 @@ header h1{font-size:clamp(23px,3.3vw,60px)}
 }
 
 #blueprint{position:absolute;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:multiply}
-#blueprint canvas,#blueprint img{position:absolute;height:auto;left:50%;transform:translate(-50%,-50%);pointer-events:none}
-#blueprint img{clip-path:inset(23% 4% 19% 4%)}
-#blueprint img[src*=tribal]{clip-path:inset(4% 1% 4% 1%)}
+#blueprint img{position:absolute;height:auto;pointer-events:none;filter:contrast(1.34)}
+.compare .moon,.checking .moon,.review #links,.review #actions,.review #pins,.review #tour,.checking #prototype{display:none}
+body.compare:not(.section) #model,body.review #model{scale:-1 1}
+.checking #model{opacity:var(--ship-opacity)}
+.checking #sheet,.checking #blueprint{opacity:var(--ink-opacity)}
+#registration:not([hidden]){position:absolute;left:50%;translate:-50% 0;bottom:23vh;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.8em;width:max-content;max-width:94vw;background:var(--paper);border:1px solid var(--ink);border-radius:8px;padding:.26em .65em;z-index:2;font:700 clamp(11px,.94vw,16px) Arial}
+#registration select,#registration button{color:inherit;font:inherit;background:transparent;padding:.34em;cursor:pointer}
+#registration button{border:0;font-size:20px}
+#registration input{accent-color:var(--red);vertical-align:middle;width:11vw}
+#registration a{color:var(--red)}
+.review #registration{bottom:21vh}
+@media(max-width:750px){#registration:not([hidden]){top:19vh;bottom:auto;font-size:11px}}
 @media(max-width:1150px){.switch button{padding:.69em .83em}header h1{font-size:clamp(20px,2.7vw,39px)}}
 @media(max-width:790px){header,.section header{flex-wrap:wrap;justify-content:center;gap:6px}header>div:first-child,.section header>div:first-child{width:auto;margin:0 auto 0 0}.switch{order:3}header button,.section header button,.section.detail header button{font-size:10px;padding:.68em .53em}.section #exit,#exit{position:static}.section #plant-tools:not([hidden]){top:17%}}
+
+.review #model,.compare:not(.section) #model{cursor:grab;touch-action:none}
+.review #model:active,.compare:not(.section) #model:active{cursor:grabbing}
+@media (max-width:750px){
+  .section #links,.section #actions{width:100%;max-width:100%;overflow-x:auto;justify-content:flex-start;pointer-events:auto}
+  .section #links>*,.section #actions>*{flex:none}
+  #tools{top:29%}
+}

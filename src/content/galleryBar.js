@@ -1,6 +1,6 @@
 export const ships=[
   ['carrier','Чайка'],['colossus','Колосс'],['cruiser','Бродяга'],['destroyer','Эсминец'],
-  ['torpedo_boat','Стриж'],['coaster','Сухогруз'],['tug','Буксир'],['grain_tender','Катер']
+  ['torpedo_boat','Стриж'],['coaster','Сухогруз'],['tug','Буксир'],['grain_tender','Катер'],['scout','Шквал']
 ];
 
 export function galleryBar(change){

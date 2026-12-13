@@ -63,7 +63,9 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     data.positions=positions;data.indices=indices;data.normals=[];
     data.uvs=positions.flatMap((v,i)=>i%3===0?[v/9,(positions[i+1]+positions[i+2])/9]:[]);
     B.VertexData.ComputeNormals(positions,indices,data.normals);
-    data.applyToMesh(mesh);mesh.convertToFlatShadedMesh();add(finish,mesh,0,0,0);
+    data.applyToMesh(mesh);mesh.convertToFlatShadedMesh();
+    const bridge=scene.metadata?.fleetExhibit&&fore<0&&aft<=-13;
+    add(bridge?'Bridge_'+finish:finish,mesh,0,0,0);
   }
   house('Hull',-35,-13,4.45,5.75,8.65,2.5);
   house('Deckhouse',-26,-13.5,4.15,8.6,11.65,2.25,.95);
@@ -149,7 +151,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   add('Crimson',flag,0,0,0);
   for(const [finish,meshes] of groups){
     const batch=B.Mesh.MergeMeshes(meshes,true,true);
-    batch.name='escort'+finish;batch.material=mat(finish);batch.parent=root;batch.isPickable=false;batch.receiveShadows=true;
+    batch.name='escort'+finish;batch.material=finish.startsWith('Bridge_')?mat(finish.slice(7)).clone(batch.name):mat(finish);batch.parent=root;batch.isPickable=false;batch.receiveShadows=true;
   }
   for(const side of [-1,1])mountShipFlak(root,[-26,10.47,side*4.25],{scale:1.13,gallery:true});
   root.liftDrive=installLiftPropellers(root,[

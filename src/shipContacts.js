@@ -1,9 +1,9 @@
 // Longitudinal extent, half beam and vertical envelope in ship-local metres.
 // Air patrols and decorative effects never enlarge a hull's collision volume.
 const shapes={
-  fleetCarrier:[-106,101,21,-14,31],fleetTorpedoBoat:[-36,35,6,-5,13],
+  fleetCarrier:[-106,101,21,-7,41],fleetTorpedoBoat:[-36,35,6,-5,13],
   fleetDestroyer1:[-62,56,9,-7,22],fleetDestroyer2:[-62,56,9,-7,22],
-  fogDestroyer:[-62,56,9,-7,22],colossusBattleship:[-133,104,22,-18,39],
+  fogDestroyer:[-62,56,9,-7,22],colossusBattleship:[-133,104,22,-14,45],
   eastGrainTender:[-8,8,2.4,-3,5],channelIslandPacket0:[-8,8,2.4,-3,5],
   channelIslandPacket1:[-8,8,2.4,-3,5],coaster:[-25,25,6,-6,13],tug:[-11,11,4,-5,9]
 };

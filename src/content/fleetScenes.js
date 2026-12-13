@@ -8,7 +8,7 @@ const ink='#1c3745',cream='#ffe5ad',red='#bf4227',gold='#eaa13d';
 const actions={
   colossus:['Бортовой залп',9],carrier:['Вылет эскадрильи',14],
   destroyer:['Пуск торпед',6],torpedo_boat:['Пуск торпед',6],
-  coaster:['Работа кранов',13]
+  coaster:['Работа кранов',13],scout:['Подъём самолёта',12]
 };
 
 // Dedicated gallery stage. Only visual transforms are changed, no game state.
@@ -168,12 +168,13 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     if(!clip)return;
     const {model,alpha,beta,key}=clip;
     camera.alpha=alpha;camera.beta=beta;camera.target.setAll(0);
-    if(key==='colossus')for(const {yawPivot} of model.mainTurrets)yawPivot.rotation.y=0;
+    if(key==='colossus')for(const {yawPivot,rest} of model.mainTurrets)yawPivot.rotation.y=rest;
     if(key==='carrier')for(const {root,x,z} of wing.bays){
       root.position.set(x,18.55,z);root.rotation.set(0,Math.PI/2,0);
     }
     tableaux.get(key)?.(0);
     if(key==='coaster')cranes(0);
+    if(key==='scout')model.hoist(0,0);
     effects.light.intensity=0;effects.root.setEnabled(false);stopAudio?.();stopAudio=null;
     canvas.style.transform='';
     clip=null;
@@ -209,11 +210,19 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     const air=key==='carrier',cargo=key==='coaster',big=key==='colossus';
     camera.alpha=lerp(alpha,air?2.36:cargo?1.31:2.06,cut);
     camera.beta=lerp(beta,section?1.31:air?1.07:cargo?1.22:1.04,cut);
+    if(key==='scout'){
+      const up=ease((t-1)/2.12)-ease((t-8.67)/2.07);
+      const turn=ease((t-3.12)/2.3)-ease((t-6.28)/2.3);
+      model.hoist(up,turn*1.72);
+      camera.target.set(90*cut,-4*cut,4*cut);
+      camera.alpha=lerp(alpha,.94,cut);
+      return 1-.68*cut;
+    }
     if(cargo){cranes(t);camera.target.y=1.4*cut;return 1-.06*cut}
     if(air){
       const fly=ease((t-4)/6.7);
       const tracking=ease(t/1.76);
-      camera.target.set(lerp(49,-231,fly)*tracking,lerp(13,50,fly)*tracking,0);
+      camera.target.set(lerp(37,-165,fly)*tracking,lerp(13,50,fly)*tracking,0);
       camera.alpha=lerp(alpha,1.88+.46*fly,tracking);
       for(const [i,{root,x,z,props}] of wing.bays.entries()){
         const age=Math.max(0,t-1.6*i);
@@ -221,11 +230,11 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
           const a=Math.max(0,time);
           const roll=clamp((a-2)/3.98),airborne=Math.max(0,a-5.98);
           const taxi=Math.min(1,a/2),along=taxi*taxi*(2-taxi);
-          const distance=x+97-31;
+          const distance=x+62.8-31;
           const speed=(distance*2-15.5*3.98)/3.98+15.5;
           const spread=(i-1)*21*ease(airborne/3.3);
           // Match the runway speed on both sides of the deck edge.
-          const k=speed/(121-19*i);
+          const k=speed/(116-19*i);
           return new BABYLON.Vector3(
             x-31*along-15.5*3.98*roll-(distance-15.5*3.98)*roll*roll-speed/k*(1-Math.exp(-k*airborne)),
             18.55+1.79*ease((roll-.88)/.17)+(33-i*3)*(1-Math.exp(-airborne*.52)),
@@ -248,7 +257,7 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     }
     const age=t-3.12;
     const turn=ease((t-.35)/2.44)*ease((duration-t)/1.56);
-    for(const {yawPivot} of model.mainTurrets)yawPivot.rotation.y=turn*Math.PI/2;
+    for(const {yawPivot,rest} of model.mainTurrets)yawPivot.rotation.y=lerp(rest,Math.PI/2,turn);
     if(age>=0){
       effects.root.setEnabled(true);effects.draw(model,key,age);
       if(!stopAudio)stopAudio=thunder();

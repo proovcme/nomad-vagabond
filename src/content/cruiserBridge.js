@@ -1,3 +1,4 @@
+import {wireless} from './navigation.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {fittings,plaque} from '../props/shipInteriors.js';
 
@@ -12,6 +13,7 @@ export function buildBridge(scene,parent,cycle,galleries){
   root.parent=parent;root.position.z=islandZ;
   const kit=fittings(scene,root,'Wheelhouse and galleries');
   const {box,bar,pipe,hoop}=kit;
+  const radio=wireless(root,-14.5,galleries[0].y+.171,0,.91);
   const needles=[];
   const front=(x,y,z,r,c)=>pipe([x,y,z-.06],[x,y,z],r,c);
   function repeater(x,y,z,channel){
@@ -69,6 +71,7 @@ export function buildBridge(scene,parent,cycle,galleries){
       }
     }
     // Radio racks, chart drawers, bridge console and engine repeaters.
+    if(!j)continue;
     const desk=j===2?-12.6:-13.65;
     box(desk,floor+.42,-.98,2.95,.84,.84,wood);
     box(desk,floor+.895,-.93,3.14,.124,1.06,cream);
@@ -110,13 +113,17 @@ export function buildBridge(scene,parent,cycle,galleries){
   const wheelX=-16.21,wy=floor+1.02;
   pipe([wheelX,floor,-1.08],[wheelX,wy,-1.08],.156,blue);
   pipe([wheelX,wy,-1.14],[wheelX,wy,-.31],.13,brass);
-  hoop(wheelX,wy,-.42,1.04,.086,wood,'z');
-  hoop(wheelX,wy,-.408,.93,.025,brass,'z');
+  const wheel=new BABYLON.TransformNode('Cruiser wheel',scene);
+  wheel.parent=root;wheel.position.set(wheelX,wy,-.42);
+  const spokes=fittings(scene,wheel,'Helm spokes');
+  spokes.hoop(0,0,0,1.04,.086,wood,'z');
+  spokes.hoop(0,0,.012,.93,.025,brass,'z');
   for(let i=0;i<8;i++){
     const t=i*Math.PI/4;
-    pipe([wheelX,wy,-.42],[wheelX+.65*Math.cos(t),wy+.65*Math.sin(t),-.42],.031,wood);
-    front(wheelX+.513*Math.cos(t),wy+.513*Math.sin(t),-.36,.042,brass);
+    spokes.pipe([0,0,0],[.65*Math.cos(t),.65*Math.sin(t),0],.031,wood);
+    spokes.oval(.513*Math.cos(t),.513*Math.sin(t),.06,.091,.091,.098,brass);
   }
+  spokes.finish();
   for(const [x,r] of [[-17.91,.198],[-14.99,.1],[-10.86,.1]]){
     pipe([x,floor,-.72],[x,floor+1.07,-.72],r,brass);
     for(const [yy,d] of [[.11,.27],[.84,.18]])pipe([x,floor+yy-.07,-.72],[x,floor+yy,-.72],d,ink);
@@ -144,9 +151,10 @@ export function buildBridge(scene,parent,cycle,galleries){
     return person;
   });
   let elapsed=0;
-  return {root,update(dt){
+  return {root,wheel,update(dt){
     elapsed+=dt;
     if(!root.isEnabled())return;
+    radio(elapsed);
     for(const move of needles)move();
     watch.forEach((person,i)=>poseGroundCrew(person,elapsed+i,0,i===2));
   }};

@@ -1,7 +1,9 @@
+import {drawingCards} from './drawingCards.js';
 import {interbellumTransport} from './interbellumTransport.js';
 
 // Original Russian articles and production notes. Each object links to its historical source.
 export const references = [
+  ...drawingCards,
   {
     "category": "Техника",
     "title": "Schienenzeppelin · рельсовый цеппелин",
@@ -541,15 +543,17 @@ export const references = [
     "source": "Imperial War Museums · Naval History",
     "url": "https://www.iwm.org.uk/collections/item/object/205121229",
     "article": "Построенные по условиям Вашингтонского морского договора 1922 года, линкоры типа Nelson получили уникальную компоновку «всё в носу»: все три трёхорудийные 406-мм башни главного калибра сосредоточены перед массивной башенной надстройкой-цитаделью, а единственная труба сдвинута к корме.",
-    "note": "В «Бродяге» этот безошибочно узнаваемый профиль лёг в основу вражеского воздушного линкора «Колосс» в миссии «Перехват у Дувра».",
-    "rights": "Опознавательный силуэт выполнен специально для Атласа «Бродяги».",
+    "note": "Первый вариант «Колосса» восходил к Nelson. Для нынешней модели выбран нереализованный N3.",
+    "rights": "Архивный профиль и современная реконструкция приведены отдельно.",
     "gallery": [
       {
-        "file": "nelson-profile.svg",
-        "caption": "Опознавательный силуэт линкора типа Nelson: три носовые башни A, B, X, башенная цитадель и кормовая труба.",
-        "credit": "Атлас «Бродяги» (по чертежам 1927 г.)",
-        "source": "https://www.iwm.org.uk/collections/item/object/205121229",
-        "license": "CC0 / Original project diagram"
+        "file": "nelson-sheet.webp", "caption": "Nelson · архивный профиль, лист 10",
+        "credit": "U.S. Navy · ONI 201", "source": "https://www.ibiblio.org/hyperwar/USN/ref/ONI/ONI-201/index.html#nelson", "license":"Public domain"
+      },
+      {
+        "file":"nelson-1931.png","caption":"Nelson на 1931 год · реконструкция 2001 года",
+        "credit":"Andrew Arthur (Emoscopes)","source":"https://commons.wikimedia.org/wiki/File:HMS_Nelson_(1931)_profile_drawing.png",
+        "license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"
       }
     ]
   },

@@ -1,3 +1,4 @@
+import {registration} from './fleetDrawing.js';
 import {ballastButton} from './shipService.js';
 import {galleryBar} from './galleryBar.js';
 import {moonPlate} from './moon.js';
@@ -13,7 +14,7 @@ const params=new URLSearchParams(location.search);
 const fromAtlas=['book','atlas'].includes(params.get('from'));
 function gallery(key,mode){
   const query=new URLSearchParams();
-  if(mode==='cut')query.set('cut','');
+  if(mode==='cut'){query.set('cut','');if(document.body.classList.contains('review'))query.set('verify','')}
   else if(mode!=='whole')query.set('mode',mode);
   if(fromAtlas||params.has('atlas'))query.set('atlas','');
   location.replace('src/content/fleet.html?'+query+'#'+key);
@@ -83,6 +84,9 @@ async function openModel() {
   const ship = {group:new B.TransformNode('Brodyaga',scene)};
 
   const hull=atlasHull(scene,ship);
+  views.push(['Радиорубка',-15.35,11.72,islandZ,8.3,3.35,'У стены стоят два шкафа аппаратуры. На столе радиста видны приёмник, наушники и телеграфный ключ.'],
+    ['Дальномер',-12,20.78,islandZ,11,5,'Над ходовой рубкой находится открытая площадка наблюдателя.'],
+    ['Рулевая машина',72,-5.43,0,14,9.3,ship.stern.helm.entry.note]);
   const shell=new Set(hull.outer.getChildMeshes().map(m=>m.material));
   const islandPlane=new B.Plane(0,0,1,-islandZ);
   const liningPlane=new B.Plane(0,0,1,1.82-islandZ);
@@ -109,7 +113,9 @@ async function openModel() {
     ...hull.island.getChildMeshes(),...parked.flatMap(p=>p.getChildMeshes()),
   ].map(m=>m.material).filter(Boolean));
   const action=demonstrations(scene,ship,hull,interior,lifted);
-  let compare=false,overlay=false;
+  let compare=false,overlay=false,checking=false,panX=0,panY=0;
+  const register=registration(()=>focus(0));
+  $('#verify').onclick=()=>focus(0,'verify');
   const removable=interior.root.getChildMeshes().filter(m=>!m.isDescendantOf(interior.plant)&&!m.isDescendantOf(interior.elevator)&&!m.isDescendantOf(interior.lift));
   const rotors=ship.group.getChildMeshes().filter(m=>['liftGearboxes','liftPropeller'].includes(m.name));
   let cut=true,selected=0,width=221,zoom=1,azimuth=halfPi,elevation=1.42;
@@ -137,12 +143,18 @@ async function openModel() {
   $('#freeze').onclick=()=>{paused=!paused;setRate()};
   function focus(index,mode='cut'){
     selected=index;
-    cut=mode==='cut';compare=mode==='compare';
-    const exposed=index===10,bridge=index===3;
+    if(checking&&mode!=='verify'&&location.hash==='#verify')history.replaceState(null,'',location.pathname+location.search);
+    panX=panY=0;
+    checking=mode==='verify';
+    cut=mode==='cut'||checking;compare=mode==='compare';
+    document.body.classList.toggle('review',checking);
+    register(checking?{file:'s511-04.jpg',source:'https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/s-file/S-511-4.html'}:null);
+    const exposed=index===10,bridge=index===3||index===13;
     cabins=false;
-    $('#wheelhouse').hidden=!bridge;
+    $('#wheelhouse').hidden=index!==3;
     $('#wheelhouse').textContent='Рубки крупно';
-    interior.bridge.root.setEnabled(bridge);
+    const openIsland=cut&&!exposed;
+    interior.bridge.root.setEnabled(openIsland);
     $('#plant-tools').hidden=![1,3,9,10,11].includes(index);
     $('#aft').hidden=index!==11;
     $('#aft').textContent=cut?'Оба винта':'Валопровод';
@@ -158,20 +170,20 @@ async function openModel() {
     for(const material of shell)material.clipPlane=bridge?islandPlane:cut?plane:null;
     for(const material of cutMaterials)material.clipPlane=cut?plane:null;
     for(const material of islandShell){
-      if(bridge)material.clipPlane=islandPlane;
-      material.backFaceCulling=!bridge;
+      if(openIsland)material.clipPlane=islandPlane;
+      material.backFaceCulling=!openIsland;
     }
-    if(bridge)for(const m of hull.glazing.getChildMeshes())m.material.clipPlane=liningPlane;
+    if(openIsland)for(const m of hull.glazing.getChildMeshes())m.material.clipPlane=liningPlane;
     hull.outer.setEnabled(!exposed);hull.turret.setEnabled(!exposed);
     for(const mesh of removable)mesh.setEnabled(cut&&!exposed);
     interior.plant.setEnabled(cut);
     interior.elevator.setEnabled(!exposed&&!bridge);interior.lift.setEnabled(!exposed&&!bridge);
     for(const model of parked)model.setEnabled(!exposed&&!bridge);
     for(const m of rotors){
-      m.setEnabled(!compare&&!exposed);
+      m.setEnabled(!compare&&!checking&&!exposed);
       m.material.clipPlane=cut?plane:null;
     }
-    $('#sheet').hidden=!compare;
+    $('#sheet').hidden=!compare&&!checking;
     $('#returnCut').hidden=!compare;
     $('#overlay').hidden=!compare;
     document.body.classList.toggle('register',compare&&overlay);
@@ -185,6 +197,11 @@ async function openModel() {
     $('#room').textContent=compare?'S-511-4  ·  19 декабря 1939':index?views[index][0]:cut?'Крейсер «Бродяга» · 199 м':'Общий вид';
     $('#caption').textContent=compare?(overlay?'Чертёж поверх модели. Контуры совмещены по краю полётной палубы и длине корпуса.':'Вверху архивный профиль, внизу модель в том же масштабе без подъёмных винтов.'):cut?views[index][6]:'Поверните крейсер, чтобы осмотреть надстройку, шесть подъёмных винтов и полётную палубу.';
     if(index===9)selectPart(0);
+    if(index===13){azimuth=1.55;elevation=1.51}
+    if(index===14){azimuth=2.57;elevation=1.14}
+    if(index===15){azimuth=.94;elevation=.92}
+    ship.stern.helm.station.setEnabled(!compare);
+    if(ship.stern.helm.optics)ship.stern.helm.optics.post.setEnabled(!compare);
     if(index===11){
       azimuth=cut?halfPi-.08:.36;
       elevation=cut?1.57:1.88;
@@ -201,7 +218,7 @@ async function openModel() {
     button.textContent=i?name:'Весь корабль';
     button.onclick=()=>focus(i);
     $('#tour').append(button);buttons.push(button);
-    if(!i||i===12)return;
+    if(!i||i>=12)return;
     const pin=button.cloneNode(true);
     pin.onclick=button.onclick;
     $('#pins').append(pin);pins.push(pin);
@@ -263,6 +280,7 @@ async function openModel() {
     const span=touches.size===2?distance():0;
     touches.set(e.pointerId,e);
     if(span)scale(distance()/span);
+    else if(checking){panX+=e.x-last.x;panY+=e.y-last.y}
     else {azimuth+=(e.x-last.x)*.006;elevation+=(e.y-last.y)*.005}
   };
   window.addEventListener('keydown',e=>{
@@ -282,13 +300,14 @@ async function openModel() {
   });
   function openView(){
     const view=location.hash.slice(1);
-    if(view==='drawing')focus(0,'compare');
+    if(view==='verify')focus(0,'verify');
+    else if(view==='drawing')focus(0,'compare');
     else if(view==='screws')focus(11,'whole');
     else if(['boiler','turbines','condenser'].includes(view)){
       focus(9);selectPart(['','boiler','turbines','condenser'].indexOf(view));
     }else if(view==='cabins'){
       focus(3);$('#wheelhouse').click();
-    }else focus(({bridge:3,machines:9,stern:11,bow:1,flues:10,crew:2,cat:12,hangar:4,lift:6,stores:8})[view]??0);
+    }else focus(({radio:13,optics:14,steering:15,bridge:3,machines:9,stern:11,bow:1,flues:10,crew:2,cat:12,hangar:4,lift:6,stores:8})[view]??0);
   }
   openView();
   window.addEventListener('hashchange',openView);
@@ -307,6 +326,7 @@ async function openModel() {
     const t=reduced||first?1:1-Math.exp(-10*dt);
 
     action.update(dt,reduced,compare);reading();
+    interior.bridge.wheel.rotation.z=3.1*ship.stern.helm.angle;
     lifted.setEnabled(!action.away&&selected!==10&&selected!==3&&!compare);
     $('#flight').disabled=action.moving||!action.ready;
     $('#flight').textContent=action.moving?'В полёте':action.away?'Посадка':'Взлёт';
@@ -343,22 +363,26 @@ async function openModel() {
       x=following.x;y=following.y+1;z=following.z;w=53;h=24;
     }
     const aspect=innerWidth/innerHeight;
-    if(compare){
+    if(compare||checking){
       // Image coordinates in the 1560-unit crop. Lock both views to
       // the same two extremities and flight-deck datum, including on resize.
       const left=74.5,right=1499.6,datum=215.8;
       x=(86.8-112)/2;
-      width=Math.max(221,aspect*(overlay?89:164));
+      width=Math.max(221,aspect*(overlay||checking?97:164))/(checking?zoom:1);
       const unit=innerWidth/width;
-      y=overlay?deck+.02*innerHeight/unit:8+.151*innerHeight/unit;
+      if(checking){
+        x=-12.6+panX/unit;azimuth=elevation=halfPi;camera.alpha=azimuth;camera.beta=elevation;
+        $('#caption').textContent='S-511-4 · 19 декабря 1939 · Совмещение по полётной палубе. Интерьеры и воздушные винты реконструированы для игры.';
+      }
+      y=checking?deck+(panY-.024*innerHeight)/unit:overlay?deck+.02*innerHeight/unit:8+.151*innerHeight/unit;
       const scale=unit*198.8/(right-left);
       const sheet=$('#sheet');
       sheet.style.width=1560*scale+'px';
-      sheet.style.top=(innerHeight*(overlay?.48:.316)-datum*scale)+'px';
-      sheet.style.left=(innerWidth/2-(left+right)*.5*scale)+'px';
+      sheet.style.top=(panY+innerHeight*(checking?.436:overlay?.48:.316)-datum*scale)+'px';
+      sheet.style.left=(panX+innerWidth/2-(left+right)*.5*scale)+'px';
     }else width+=(Math.max(w,h*aspect/.52)/zoom-width)*t;
     const target=new V(x,y,z);
-    V.LerpToRef(camera.target,target,t,camera.target);
+    V.LerpToRef(camera.target,target,checking||compare?1:t,camera.target);
     elevation=Math.max(.12,Math.min(2.84,elevation));
     camera.alpha+=(azimuth-camera.alpha)*t;
     camera.beta+=(elevation-camera.beta)*t;

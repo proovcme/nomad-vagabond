@@ -1,3 +1,5 @@
+import {workshop} from './workshop.js';
+import {openBridge} from './fleetBridge.js';
 import {buildPlant} from './cruiserPlant.js';
 import {loadFlight} from '../props/fleetFittings.js';
 import {shipCat} from './shipCat.js';
@@ -8,12 +10,15 @@ import {fittings,plaque} from '../props/shipInteriors.js';
 // Exhibit layouts in the local coordinates of each game hull. All furniture
 // and machinery is modelled in depth behind the longitudinal plane.
 const layouts={
+  scout:[[-85,-27,-.24,5.01,'crew'],[-27,38,-.24,5.01,'stores'],[38,88,-.24,5.01,'hold'],
+    [-78,-28,-6.97,-.24,'tank'],[-28,-16,-6.97,-.24,'bank'],[-16,-1.3,-6.97,-.24,'boiler'],
+    [-1.3,11,-6.97,-.24,'motor'],[11,26,-6.97,-.24,'boiler'],[26,38.5,-6.97,-.24,'motor'],[38.5,64,-6.97,-.24,'stores']],
   carrier:[
-    [-95,89,12.12,18.05,'hangar'],[-88,-45,3.8,11.86,'crew'],[-45,17,3.8,11.86,'shop'],[17,83,3.8,11.86,'crew'],
-    [-79,-38,-9.6,3.8,'tank'],[-38,-9,-11.72,3.8,'boiler'],[-9,20,-11.72,3.8,'motor'],[20,47,-10.65,3.8,'boiler'],[47,74,-10.65,3.8,'motor']],
+    [-49,87,12.12,18.05,'hangar'],[-88,-45,6.36,11.86,'crew'],[-45,-23,6.36,11.86,'stores'],[-23,17,6.36,11.86,'crew'],[17,83,6.36,11.86,'crew'],
+    [-79,-31,-1.42,6.36,'tank'],[-31,-15,-1.42,6.36,'motor'],[-15,1,-1.42,6.36,'boiler'],[1,22.5,-1.42,6.36,'boiler'],[22.5,44,-1.42,6.36,'motor'],[44,54,-1.42,6.36,'bank'],[54,76,-1.42,6.36,'stores']],
   colossus:[
-    [-107,-45,-.08,7.88,'crew'],[-45,-2,-.08,7.88,'shop'],[-2,44,-.08,7.88,'crew'],[44,85,-.08,5.9,'stores'],
-    [-93,-56,-11.53,-.08,'tank'],[-56,-22,-13.7,-.08,'stores'],[-22,2,-13.7,-.08,'boiler'],[2,26,-13.7,-.08,'motor'],[26,46,-11.72,-.08,'boiler'],[46,66,-11.72,-.08,'motor'],[66,83,-8.7,-.08,'bank']],
+    [-107,-45,-.08,7.88,'crew'],[-45,-36,-.08,7.88,'stores'],[-36,-15,-.08,3.74,'shop'],[-36,-15,3.74,7.88,'crew'],[-15,-2,-.08,7.88,'stores'],[-2,44,-.08,7.88,'crew'],[44,85,-.08,5.9,'stores'],
+    [-93,-56,-7.82,-.08,'tank'],[-56,-22,-7.82,-.08,'stores'],[-22,6,-7.82,-.08,'bank'],[6,28,-7.82,-.08,'motor'],[28,50,-7.82,-.08,'boiler'],[50,66,-7.82,-.08,'dynamo'],[66,83,-7.82,-.08,'stores']],
   destroyer:[[-49,-15,-.88,5.42,'crew'],[-42,-29,-4.58,-.88,'tank'],[-29,-15,-4.58,-.88,'bank'],[-15,0,-4.96,2.96,'boiler'],[0,15,-4.96,2.96,'motor'],[15,32,-4.82,2.96,'dynamo'],[32,45,-3.96,2.96,'crew']],
   torpedo_boat:[[-26,-10,-1.92,2.64,'crew'],[-10,3,-2.91,2.34,'boiler'],[3,16,-2.91,2.34,'motor'],[16,22,-2.21,2.34,'tank'],[22,27,-2.21,2.34,'bank']],
   coaster:[[-18,-9,-2.5,1.52,'crew'],[-9,9,-3.73,1.52,'hold'],[9,17,-3.54,1.52,'motor'],[17,21,-1.82,2.46,'tank']],
@@ -57,9 +62,16 @@ export function sectionFor(key,parent){
   }
   const ends=key==='carrier'?[-103,98]:[stations[0].x+1,stations.at(-1).x-1];
   if(key==='carrier'){
-    box(-2.5,15.08,-9.6,200,6.11,.26,teal);
+    // Return the cut across the flight deck to the outboard island.
+    // The local return continues under the crane pedestal and outboard platform.
+    box(-11,18.34,7.15,61,.4,14.32,ink);
+    box(-11,18.56,12.76,61,.07,3.06,steel);
+    for(let i=12;i<=19;i+=2)bar([i,18.14,0],[i,18.14,14.25],.09,teal);
+    box(-15,18.46,11.76,53,.15,.13,cream);
+    for(let i=-41;i<=11;i+=2)bar([i,18.17,0],[i,18.17,11.69],.094,steel);
+    box(24.125,15.08,-9.6,148.25,6.11,.26,teal);
     deckMesh=parent.getChildMeshes().find(m=>m.material?.name==='carrierFlightDeckPaint');
-    for(const [a,b] of [[-104,-53.65],[-42.35,98.25]]){
+    for(const [a,b] of [[-62.8,8.91],[27.99,98.25]]){
       box((a+b)/2,18.32,-4.78,b-a,.46,9.49,cream);
       box((a+b)/2,18.37,-.13,b-a,.24,.21,ink);
     }
@@ -74,9 +86,20 @@ export function sectionFor(key,parent){
       if(hi>lo)box(x,(hi+lo)/2,-2.48,.112,hi-lo,.149,steel);
     }
   }
-  // The cut passes through the hull and the hangar, below the bridge.
-  // Never apply a scene-wide plane to open-backed deck structures.
+  if(parent.updateCrane){
+    motions.push(parent.updateCrane);
+    entries.push({name:'Палубный кран',type:'crane',x:24.83,y:22.36,z:12.74,w:20,h:10,
+      note:'Кормовой край острова. Проследите за подвесным блоком и двумя ветвями троса. Скорость подъёма в экспозиции условная.'});
+  }
+  openBridge(root,key,k,crew,entries);
+  if(drive.helm.optics)entries.push(drive.helm.optics.entry);
+  entries.push(drive.helm.entry);
+  // Clipping is material-wide in Babylon. Keep the separately batched island
+  // on its own plane and leave animated props and the interior uncut.
   const saved=new Map(),cut=new B.Plane(0,0,1,0);
+  // Set the old roof caps behind the new wall. Otherwise their undersides
+  // cross the windows at every intermediate storey.
+  const lining=new B.Plane(0,0,1,(1.48-entries[0].z)*parent.scaling.z);
   function reveal(){
     if(deckMesh)deckMesh.setEnabled(false);
     for(const {axle,side} of drive.shafts){
@@ -84,23 +107,15 @@ export function sectionFor(key,parent){
       if(side<0)axle.parent.position.z=.036;
     }
     for(const m of parent.getChildMeshes()){
-      if(m.isDescendantOf(root)||!m.material||/Power shaft|Screw blade|Cast bronze|Bearing pedestals/.test(m.name))continue;
-      m.computeWorldMatrix(true);
-      const box=m.getBoundingInfo().boundingBox;
-      const low=box.minimumWorld.y;
-      const trim=/sheer and scuttles|HangarSide|ArmorStrake/.test(m.name);
-      const limit={carrier:18.51,colossus:7.95,destroyer:3.26,torpedo_boat:2.59,coaster:1.55,tug:1.53,grain_tender:1.05};
-      const below=low<parent.position.y+parent.scaling.y*limit[key]||/fender|cradle|carrierFlightDeck/i.test(m.name);
-      if((key==='carrier'&&/Superstructure/.test(m.name))||(['carrier','colossus','destroyer','torpedo_boat'].includes(key)&&/deck fittings/.test(m.name)))continue;
-      if(!below&&/deck fittings/.test(m.name)&&['tug','grain_tender'].includes(key)){
-        m.material.clipPlane=cut;
-        saved.set(m.material,[null,m.material.backFaceCulling]);
-      }
-      if(!m.material.subMaterials&&!trim&&!below)continue;
+      if(!m.material||m.isDescendantOf(root)||/Power shaft|Screw blade|Cast bronze|Bearing pedestals/.test(m.name))continue;
+      const house=/Superstructure|Bridge_/.test(m.name)||
+        (/deck fittings/.test(m.name)&&['scout','carrier','colossus','destroyer','torpedo_boat'].includes(key));
+      if(m.parent!==parent&&!m.material.subMaterials)continue;
       for(const paint of m.material.subMaterials||[m.material]){
         if(!paint||saved.has(paint))continue;
         saved.set(paint,[paint.clipPlane,paint.backFaceCulling]);
-        paint.clipPlane=cut;paint.backFaceCulling=false;
+        paint.clipPlane=house?lining:cut;
+        paint.backFaceCulling=false;
       }
     }
   }
@@ -140,11 +155,14 @@ export function sectionFor(key,parent){
     }
     pipe([a+.24*u,roof-.45*u,-1.49*u],[b-.11*u,roof-.45*u,-1.49*u],.074*u,gold);
     if((type==='crew'&&w>7)||type==='hangar'){
-      const left=type==='hangar'?-20:a+.9;
-      const right=type==='hangar'?-3:Math.min(b-.88,left+8);
+      const left=type==='hangar'?30:a+.9;
+      const right=type==='hangar'?44:Math.min(b-.88,left+8);
       crew.push(watch(root,left,right,floor,-.046,type==='hangar'?'marshal':'mechanic',w%7));
     }
-    if(type==='crew'||type==='shop'){
+    if(type==='shop'){
+      workshop(root,key,x,floor,w,motions,crew);
+      entries.at(-1).note='Токарный и сверлильный станки, инструментальная и таль. Игровая длина 21 м, один ярус. Аналог — B-401 на третьей палубе West Virginia.';
+    }else if(type==='crew'){
       // Group cabins around a companionway instead of repeating an unbroken row.
       const shaft=w<6?b-.54*u:a+w*.54;
       for(const side of [-1,1])bar([shaft+side*.37*u,floor,-.24*u],[shaft+side*.37*u,roof-.19*u,-.24*u],.047*u,gold);
@@ -170,55 +188,73 @@ export function sectionFor(key,parent){
           for(let m=0;m<(dy<2.1?1:2);m++){
             const Y=level+.45+m*.84;
             box(l+1,Y,z,2.08,.126,.94,wood);
-            if(type==='crew'){
-              box(l+1,Y+.17,z,2,.19,.88,cream);
+            box(l+1,Y+.17,z,2,.19,.88,cream);
               box(l+.25,Y+.32,z,.43,.134,.72,gold);
               box(l+1.4,Y+.295,z,1.16,.093,.87,steel);
-            }else{
-              for(let n=0;n<3;n++)box(l+.37+n*.61,Y+.323,z,.55,.49,.82,n===1?teal:red);
-            }
           }
           for(const d of [0,2])pipe([l+d,level,-.48],[l+d,level+1.75,-.48],.042,steel);
         }
       }
     }else if(type==='hangar'){
       const bays=[];
-      for(let i=0;i<12;i++){
+      const spots=[-40,-25,-10,2,13.35,32,44,56];
+      box(-20.07,13.55,-4.76,57.84,2.52,9.45,teal);
+      box(-20.07,14.77,-4.76,57.84,.14,9.51,cream);
+      for(let i=0;i<spots.length;i++){
         const frame=new B.TransformNode('Hangar bay '+i,scene);
-        frame.parent=root;frame.position.set(-90+i*14,floor,-4.38);
+        frame.parent=root;frame.position.set(spots[i],i<4?14.85:floor,-4.38);
         frame.rotation.y=-Math.PI*.5;frame.scaling.setAll(.81);
         bays.push({root:frame});
-        if(i===3)continue;
+        if(i===4)continue;
         const p=frame.position.x;
         bar([p-5,roof-.25,-.28],[p,roof-1.11,-.28],.09,steel);
         bar([p+5,roof-.25,-.28],[p,roof-1.11,-.28],.09,steel);
         box(p,roof-.24,-.58,3.68,.21,.53,cream);
       }
+      // Aft repair annex inspired by CV-2 sheet 9, outside the two hangars.
+      // Keep the central runway clear, with the work bay on the far side.
       loadFlight(root,bays);
-      const lift=bays[3].root;
-      const stage=new B.TransformNode('Hangar lift',scene);
-      stage.parent=root;stage.position.x=-48;
-      const platform=fittings(scene,stage,'Lift platform');
-      platform.box(0,-.22,-2.71,11.21,.43,5.46,teal);
-      platform.box(0,-.043,.04,11.24,.088,.15,gold);
-      for(let j=-5;j<=5;j++)platform.box(j,-.245,.053,.082,.29,.097,cream);
-      platform.finish();
-      for(const sign of [-1,1])bar([-48+sign*5.61,floor,-.39],[-48+sign*5.61,18.56,-.39],.098,steel);
-      motions.push(t=>{
-        const progress=Math.min(1,Math.max(0,.5-.71*Math.cos(t*.69)));
-        stage.position.y=lift.position.y=floor+(18.55-floor)*progress;
-      });
-      entries.push({name:'Авиалифт',type:'elevator',x:-48,y:16.5,w:23,h:12});
-      const taxi=bays[6].root,start=taxi.position.x;
+      const bay=new B.TransformNode('Hangar repair annex',scene);
+      bay.parent=root;bay.position.z=-2.83;
+      workshop(bay,key,75,floor,16,motions,crew);
+      box(75,floor+1.48,-4.59,16,2.96,.21,ink);
+      box(75,floor+2.86,-3.69,16,.122,1.93,steel);
+      for(const x of [67,83])box(x,floor+1.41,-3.67,.11,2.87,1.93,gold);
+      entries.push({name:'Мастерская',type:'shop',x:75,y:floor+1.46,z:-3.1,w:16,h:3.85,
+        note:'За высоким ангаром расположен стенд авиамотора. Один ярус длиной 16,6 м. Мастерская добавлена по аналогии с Lexington, лист 9.'});
+      {
+        const X=13.35;
+        const lift=bays[4].root;
+        const stage=new B.TransformNode('Hangar lift',scene);
+        stage.parent=root;stage.position.x=X;
+        const platform=fittings(scene,stage,'Lift platform');
+        platform.box(0,-.22,-4.76,8.82,.43,9.56,teal);
+        platform.box(9.52,-.22,-1.98,10.22,.43,4,teal);
+        platform.box(5.09,-.043,.04,19.01,.088,.15,gold);
+        for(let j=-4;j<=14;j++)platform.box(j,-.245,.053,.082,.29,.097,cream);
+        platform.finish();
+        for(const edge of [8.86,28.04])bar([edge,floor,-.39],[edge,18.56,-.39],.098,steel);
+        motions.push(t=>{
+          const progress=Math.min(1,Math.max(0,.5-.71*Math.cos(t*.69)));
+          stage.position.y=lift.position.y=floor+(18.55-floor)*progress;
+        });
+        entries.push({name:'Авиалифт',type:'elevator',x:18.44,y:16.5,w:26,h:12});
+      }
+      const taxi=bays[5].root,start=taxi.position.x;
       motions.push(t=>{taxi.position.x=start+3.26*Math.sin(.63*t)});
     }else if(machinery){
       if(type==='boiler'){
+        const before=key!=='scout'&&rooms.find(r=>r[4]==='motor'&&r[1]===a);
+        const motor=before||rooms.find(r=>r[4]==='motor'&&r[0]===b);
         const unit=new B.TransformNode('Steam plant',scene);
         unit.parent=root;
         const sy=(h-.36*u)/8.53;
-        unit.scaling.set((2*w-.54)/27,sy,.387);
-        unit.position.set(a+.27,floor+sy*8.46,-2.42);
+        const start=before?motor[0]:a,end=before?b:motor[1];
+        const span=(end-start-.54)/27;
+        unit.scaling.set(before?-span:span,sy,.387);
+        unit.position.set(before?end-.27:start+.27,floor+sy*8.46,-2.42);
         const plant=buildPlant(scene,unit,0,{standalone:true});
+        if(before)for(const m of unit.getChildMeshes())if(m.material?.diffuseTexture instanceof B.DynamicTexture)m.scaling.x=-1;
         plant.cycle.demand=true;plant.cycle.advance(10);
         plant.tracers.setEnabled(false);plants.push(plant);
       }else if(!rooms.some(r=>r[4]==='boiler')){

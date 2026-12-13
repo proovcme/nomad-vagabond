@@ -1,3 +1,4 @@
+import {catalogue,archives} from './techCatalogue.js';
 import {guides,machinery,fleet,plate,shipKey} from './atlasRooms.js';
 import {moonPlate} from './moon.js';
 import {references} from './references.js';
@@ -12,9 +13,16 @@ const history='Техника эпохи';
 const era='Об эпохе';
 const islands='Острова и порты';
 const people='Люди';
-const categories=[fleet,machinery,era,history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
-const shortcuts={era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
-const records=[...references,...gamePrototypes,...guides];
+const categories=[fleet,machinery,'Чертежи','Редкая техника','После 1939',era,history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
+const shortcuts={drawings:'Чертежи',tech:'Редкая техника',era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
+const relatedSheet={1:'N3 ·',14:'S-511-4 ·',18:'S-584-183 ·',36:'S-584-157/158/159 ·',37:'S-511-3 ·'};
+const additions=catalogue.map(([i,name,date,status,group,article,links])=>({
+  category:i>168?'После 1939':'Редкая техника',title:String(i).padStart(3,'0')+' · '+name,article,
+  paragraphs:[group+' · '+date+' · '+status],links,
+  seeAlso:relatedSheet[i]?[references.find(r=>r.title.startsWith(relatedSheet[i]))?.title]:[]
+}));
+const records=[...references,...gamePrototypes,...guides,...additions,
+  {category:'Редкая техника',title:'Музеи и коллекции',article:'Указатель архивов и коллекций.',links:archives}];
 const get=id=>document.getElementById(id);
 const list=get('list'),article=get('article'),filters=get('filters'),query=get('query');
 const assets=new URL('../../assets/encyclopedia/',location.href);
@@ -126,6 +134,8 @@ function renderArticle(){
     const button=node('button',label);
     button.className='open-section';button.onclick=()=>location.assign(url);article.append(button);
   }
+  if(active.drawingKey&&!active.files)open(active.gallery[0].analogue?'Посмотреть аналог':'Сверить в 3D','./fleet.html?atlas&cut&verify#'+active.drawingKey);
+  if(title.startsWith('S-511-4 ·'))open('Сверить в 3D','./cruiser.html?from=book#verify');
   if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
   if(active.moon)moonPlate(article);
   if(key){
@@ -155,6 +165,7 @@ function renderArticle(){
   if(gameConnection)article.append(node('h3','В мире «Бродяги»'),node('p',gameConnection));
   const links=node('p');
   links.className='links';
+  for(const [name,href] of active.links||[])links.append(link(name+' ↗',href));
   if (source&&url) links.append(link(source+(date?' · '+date:'')+' ↗',url));
   if(active.section)links.append(link('Bremen · модель 1930 года ↗','https://www.dhm.de/lemo/bestand/objekt/modell-des-schnelldampfers-bremen-1930'));
   if(view){
@@ -164,7 +175,8 @@ function renderArticle(){
   const automatic=active.files?references.filter(ref=>ref.title===active.historicalPrototype)
     :gamePrototypes.filter(entry=>entry.historicalPrototype===title);
   const manual=(active.seeAlso||[]).map(name=>records.find(entry=>entry.title===name)).filter(Boolean);
-  const related=[...new Set([...manual,...automatic])];
+  const incoming=references.filter(entry=>entry.category==='Чертежи'&&entry.seeAlso?.includes(title));
+  const related=[...new Set([...manual,...automatic,...incoming])];
   if(related.length){
     article.append(node('h3',manual.length?'Читайте также':active.files?'Исторический прототип':'В мире «Бродяги»'));
     const seeAlso=node('p');
@@ -181,7 +193,7 @@ function renderArticle(){
   if(rights)article.append(node('small',rights));
 }
 function matches(record,search){
-  const inCategory=(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
+  const inCategory=(category==='Чертежи'&&record.gallery?.some(i=>['s511-04.jpg','nelson-sheet.webp'].includes(i.file)))||(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
     (category===game&&(record.family||record.modelViews))||
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
   const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,
@@ -198,7 +210,7 @@ function cover(){
   for(const button of filters.children)button.setAttribute('aria-pressed','false');
   const leads=[gamePrototypes.find(r=>r.section),guides.find(r=>r.moon),guides.find(r=>r.room==='turbines'),
     ...gamePrototypes.filter(r=>shipKey(r)&&!r.section),...guides.filter(r=>r.room),defaultCard];
-  const sequence=[...new Set([...leads,...records])];
+  const sequence=[...new Set([...leads,...references,...gamePrototypes,...guides])];
   for(const [i,entry] of sequence.entries()){
     const item=articleLink(entry);item.className='plate';
     item.replaceChildren(node('small',String(i+1).padStart(2,'0')+'  /  '+(shipKey(entry)?fleet:entry.family||entry.category)));
@@ -209,7 +221,7 @@ function cover(){
       item.append(image);
     }
     item.append(node('strong',entry.section?'Крейсер «Бродяга»':entry.title));
-    if(!i)item.append(node('p','Восемь кораблей архипелага в трёх измерениях. Сравните их в одном масштабе, загляните под палубу и запустите механизмы.'));
+    if(!i)item.append(node('p','Девять кораблей архипелага в трёх измерениях. Сравните их в одном масштабе, загляните под палубу и запустите механизмы.'));
     shelf.append(item);
   }
   window.scrollTo(0,0);
@@ -250,5 +262,5 @@ for(const name of categories){
   filters.append(button);
 }
 query.addEventListener('input',render);
-document.querySelector('header p').textContent=records.length+' статей и иллюстраций · 8 кораблей в 3D';
+document.querySelector('header p').textContent=records.length+' статей и иллюстраций · 9 кораблей в 3D';
 if(location.search)render();else cover();

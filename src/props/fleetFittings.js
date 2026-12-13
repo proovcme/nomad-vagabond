@@ -130,8 +130,8 @@ function buildAirWing(root,{prefix,deck,edge,direction,stands,period=0}){
 }
 
 export function buildCarrierAirWing(root){
-  const wing=buildAirWing(root,{prefix:'carrierAircraftBay_',deck:18.55,edge:-100,direction:-1,
-    stands:[[48,8.9],[62,9.8],[72,-8.5]],period:110});
+  const wing=buildAirWing(root,{prefix:'carrierAircraftBay_',deck:18.55,edge:-62.8,direction:-1,
+    stands:[[48,8.9],[61,7.36],[74,-6.7]],period:110});
   root.deckAircraftReady=wing.loaded;
   return wing;
 }

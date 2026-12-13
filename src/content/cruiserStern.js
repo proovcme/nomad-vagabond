@@ -1,3 +1,4 @@
+import {steering} from './steering.js';
 import {fittings} from '../props/shipInteriors.js';
 
 const iron='#203e4d',steel='#618491',bronze='#d69236',cream='#f8da93',oxide='#973a21';
@@ -62,7 +63,9 @@ export function buildStern(scene,root){
     screw(axle,side,68.59,1);
   }
   fixed.finish();
-  return {gear,shafts,speed:0,update(dt,load){
+  const helm=steering(root,'cruiser');
+  return {gear,shafts,helm,speed:0,update(dt,load){
+    helm.update(dt);
     this.speed+=Math.max(-dt*.26,Math.min(dt*.39,load-this.speed));
     for(const {axle,side} of shafts)axle.rotation.x+=side*dt*this.speed*4.38;
   }};
@@ -90,13 +93,14 @@ function screw(axle,side,offset,scale){
 // Start of the shaft tunnel, height, stern bearing, screw, height, blade scale,
 // offset to the second shaft. All stations are local to the individual hull.
 const lines={
-  colossus:[57,-9.41,92,98,-11.03,1.51,3.8],
-  carrier:[62,-8.85,87,94,-10.51,1.23,3.11],
+  scout:[34,-5.82,79,88,-6.02,.92,2.71],
+  colossus:[26,-6.59,88,93,-6.44,1.03,3.8],
+  carrier:[36,.15,85,90,.32,1.02,3.11],
   escort:[9.5,-3.15,47,53,-5.41,.84,2.1],
   swift:[10.7,-1.84,29,33,-3.47,.54,1.37],
-  coaster:[14,-2.61,21,24.38,-3.79,.58,0],
-  tug:[.6,-1.95,8.48,10.36,-2.73,.45,0],
-  tender:[.82,-.63,5.63,6.97,-1.19,.231,0]
+  coaster:[14,-2.61,20.7,23.36,-3.79,.58,0],
+  tug:[.6,-1.95,8.48,9.42,-3.18,.45,0],
+  tender:[.82,-.63,5.63,6.52,-1.26,.231,0]
 };
 export function installShafts(root,key,stations){
   const B=BABYLON,scene=root.getScene(),[start,high,bearing,end,low,u,offset]=lines[key];
@@ -132,7 +136,9 @@ export function installShafts(root,key,stations){
     rotor.finish();frame.finish();screw(axle,side,length,u);
   }
   fixed.finish();
-  const drive={speed:1,start,high,end,low,u,offset,shafts,update(dt,target){
+  const helm=steering(root,key);
+  const drive={helm,speed:1,start,high,end,low,u,offset,shafts,update(dt,target){
+    helm.update(dt);
     this.speed+=Math.max(-dt*.44,Math.min(dt*.57,target-this.speed));
     for(const {axle,side} of shafts)axle.rotation.x+=dt*side*4.77*this.speed;
   }};

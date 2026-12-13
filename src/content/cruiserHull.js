@@ -105,14 +105,6 @@ export function atlasHull(scene,ship,{stairs=false}={}){
     skin('Antifouling',[path(boot),path(bilge),path(keel),path(bottom)],red);
   }
   skin('Flat keel',[bottom,mirror(bottom)],'#792e29');
-  // The aft run rises well above the deep, narrow rudder.
-  const fin=[ [71,-3.69],[71.42,-9.54],[77.55,-9.54],[77.88,-7.14],
-    [74.18,-6.57],[74.18,-3.21],[71,-3.69] ];
-  const rim=fin.map(([x,y])=>[x,y,.27]);
-  skin('Rudder edge',[rim,mirror(rim)],'#822e29');
-  for(const path of [rim,mirror(rim)])
-    skin('Rudder face',[path,path.map(([, ,z])=>[72.1,-7.42,z])],red);
-  pipe([73.12,-6.72,0],[73.12,-2.82,0],.37,'#812f2b');
   for(const i of [0,stations.length-1]){
     const end=[top,stem,belt,boot,bilge,keel,bottom].map(r=>r[i]);
     skin('Transom',[end,mirror(end)],navy);

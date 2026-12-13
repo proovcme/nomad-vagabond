@@ -161,7 +161,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
       [s.yMid, s.halfBeamMid],
       [s.yMid + (s.yKeel - s.yMid) * .41, s.halfBeamMid * .84 + s.halfBeamKeel * .16],
       [s.yMid + (s.yKeel - s.yMid) * .74, s.halfBeamMid * .48 + s.halfBeamKeel * .52],
-      [s.yKeel + .75, s.halfBeamKeel * .69],
+      [s.yKeel + Math.min(.75,(s.yMid-s.yKeel)*.21), s.halfBeamKeel * .69],
     ];
     const section = [...side, [s.yKeel, 0], ...side.slice().reverse().map(([y,z]) => [y,-z])];
     const pts = section.map(([y,z],j) => {
