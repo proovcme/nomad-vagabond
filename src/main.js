@@ -1814,13 +1814,15 @@ document.getElementById('pause-menu-btn').addEventListener('click', () => {
 let menuFocusIdx = 0;
 const menuBtns = Array.from(document.querySelectorAll('#menu-nav .menu-item'));
 const atlasDialog=document.createElement('dialog');
-atlasDialog.style.cssText='padding:0;border:2px solid #a18d65;width:min(1060px,94vw);height:86vh;background:#efe2c8';
+const galleryDialogStyle='inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#f3e5c4';
+atlasDialog.style.cssText=galleryDialogStyle;
+atlasDialog.setAttribute('aria-label','Атлас интербеллума');
 document.body.append(atlasDialog);
 let atlasFrame;
 function openAtlas(){
   if(!atlasFrame){
     atlasFrame=document.createElement('iframe');atlasFrame.title='Атлас интербеллума';
-    atlasFrame.src='./src/content/atlas.html';atlasFrame.style.cssText='width:100%;height:100%;border:none';atlasDialog.append(atlasFrame);
+    atlasFrame.src='./src/content/atlas.html';atlasFrame.style.cssText='display:block;width:100%;height:100%;border:none';atlasDialog.append(atlasFrame);
   }
   atlasDialog.showModal();atlasFrame.focus();
 }
@@ -1833,7 +1835,7 @@ window.addEventListener('message',e=>{
 const sectionButton = document.getElementById('section-menu');
 const sectionDialog = document.createElement('dialog');
 sectionDialog.setAttribute('aria-label', 'Галерея кораблей');
-sectionDialog.style.cssText = 'padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#f3e5c4';
+sectionDialog.style.cssText=galleryDialogStyle;
 
 sectionButton.disabled = false;
 sectionButton.onclick = () => {
