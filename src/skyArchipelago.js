@@ -1,3 +1,4 @@
+import { dressCruiser } from './props/shipInteriors.js';
 import { installPortTown } from './props/portTowns.js';
 import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodlandLakes.js';
 import { addDriftingCrags } from './props/driftingCrags.js';
@@ -26,7 +27,8 @@ import { fbm3 } from './planet.js?v=mission1';
 import { GraphicsManager } from './graphics.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
 import { buildFlak88Turret } from './flak88.js?v=mission1';
-import { buildSculptedRadar, buildSculptedSamLauncher } from './props/dieselpunkStructures.js?v=mission1';
+import { fitCruiserLens } from './props/navalFittings.js';
+import { buildSculptedRadar } from './props/dieselpunkStructures.js?v=mission1';
 import { decorateVagabondCarrier, buildAncientWindmillLandmark, buildSkyLighthouseLandmark, populateSatelliteIslandDiorama } from './props/nomadLandmarks.js?v=mission1';
 import { applyCruiserDeckMaterial, buildFlightDeckCruiserModel } from './props/flightDeckCruiser.js?v=mission1';
 import { dressCottageRow, buildDoverCliffVillage, buildContinentalSkyCity, buildAlpineCastleDiorama, buildGothicRuinsDiorama, buildEuropeHorizonArchipelago } from './props/europeIslands.js?v=mission1';
@@ -1020,9 +1022,9 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
 
   // ---------------------------------------------------------------------------
   yield;
-  // 2. LOWER LEVEL: hangar and its continuous armoured flight deck.
+  // 2. Lower hangar apron below the flight deck.
   // ---------------------------------------------------------------------------
-  const runway = BABYLON.MeshBuilder.CreateBox('vagCarrierRunway', { width: 84, height: 1.4, depth: 28 }, scene);
+  const runway = BABYLON.MeshBuilder.CreateBox('vagHangarApron', { width: 84, height: 1.4, depth: 28 }, scene);
   runway.parent = asteroidBase.group;
   runway.position.set(42, 2.68, 0);
   runway.material = runwayMat;
@@ -1066,7 +1068,7 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   for (const [name,x,y,z,width,height,depth,mat] of [
     ['worktop',0,.82,0,.66,.09,1.08,pipeMat],
     ['cabinet',-.02,.51,.03,.45,.47,.87,pipeMat],
-    ['kick',0,.13,0,.38,.08,.91,grateMat],
+    ['kick',0,.13,0,.38,.08,.77,grateMat],
     ['drawerUpper',.222,.644,.03,.042,.132,.77,grateMat],
     ['drawerLower',.222,.463,.03,.042,.132,.77,grateMat],
     ['drawerPullTop',.25,.65,.03,.032,.028,.24,copperMat],
@@ -1094,11 +1096,11 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   // Runway edge lights & safety railings (with chasing approach-light animation!)
   asteroidBase._runwayLamps = [];
   let rwIdx = 0;
-  for (let lx = 9; lx <= 53; lx += 7.2) {
+  for (let lx = 9; lx <= 77; lx += 7.2) {
     for (const lz of [-9.5, 9.5]) {
       const post = BABYLON.MeshBuilder.CreateCylinder(`vagRwPost_${lx}_${lz}`, { diameter: 0.26, height: 1.1, tessellation: 6 }, scene);
       post.parent = asteroidBase.group;
-      post.position.set(lx, 3.9, lz);
+      post.position.set(lx, 22.28, lz);
       post.material = pipeMat;
 
       const lamp = BABYLON.MeshBuilder.CreateSphere(`vagRwLamp_${lx}_${lz}`, { diameter: 0.44, segments: 6 }, scene);
@@ -1260,16 +1262,10 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
     waistDecks.push({side});
   }
 
-  // Dual Port & Starboard Sculpted Interbellum Quad-Tube SAM Batteries (ЗРК ПВО)
-  const vagSamPort = buildSculptedSamLauncher(scene, 'vagSamPort', asteroidBase.group, new BABYLON.Vector3(-12.0, 21.35, -17.5), shadowGen);
-  vagSamPort.base.scaling.setAll(1.12);
-  const vagSamStbd = buildSculptedSamLauncher(scene, 'vagSamStbd', asteroidBase.group, new BABYLON.Vector3(-12.0, 21.35, 17.5), shadowGen);
-  vagSamStbd.base.scaling.setAll(1.12);
-  asteroidBase.samLaunchers = [vagSamPort, vagSamStbd];
-
+  fitCruiserLens(asteroidBase.group);
   const radarPlat = new BABYLON.TransformNode('vagRadarPlatform', scene);
   radarPlat.parent = asteroidBase.group;
-  radarPlat.position.set(-2.0, 21.2, -17.5);
+  radarPlat.position.set(5, 21.54, -18.9);
 
   const rPad = BABYLON.MeshBuilder.CreateCylinder('vagRadarPad', { diameterTop: 5.8, diameterBottom: 5.4, height: 0.6, tessellation: 14 }, scene);
   rPad.parent = radarPlat;
@@ -1394,9 +1390,9 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
 
   // Living Vagabond Deck: Interbellum red/cream Windsock placed outboard of runway wingtip corridor + 2 spinning exhaust fans
   const rwSockPole = BABYLON.MeshBuilder.CreateCylinder('vagRwWindsockPole', { diameter: 0.14, height: 4.0, tessellation: 6 }, scene);
-  rwSockPole.parent = asteroidBase.group; rwSockPole.position.set(49.5, 5.2, 11.4); rwSockPole.material = hullMat;
+  rwSockPole.parent = asteroidBase.group; rwSockPole.position.set(49.5, 23.73, 12.9); rwSockPole.material = hullMat;
   const rwSockPivot = new BABYLON.TransformNode('vagRwWindsockPivot', scene);
-  rwSockPivot.parent = asteroidBase.group; rwSockPivot.position.set(49.5, 7.1, 11.4);
+  rwSockPivot.parent = asteroidBase.group; rwSockPivot.position.set(49.5, 25.63, 12.9);
   const rwSockMat = new BABYLON.PBRMaterial('vagRwWindsockMat', scene);
   rwSockMat.albedoColor = c3('#c84428'); rwSockMat.roughness = 0.86; rwSockMat.metallic = 0.0;
   const rwSockCone = BABYLON.MeshBuilder.CreateCylinder('vagRwWindsockCone', { diameterTop: 0.24, diameterBottom: 0.62, height: 2.3, tessellation: 8 }, scene);
@@ -1426,7 +1422,7 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   // 5. «Бродяга» — Authentic 1931 Flight-Deck Cruiser (CF) lofted warship model!
   const hullKit = buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen);
 
-  // Scenic European islands in the background vista behind the 234m cruiser (White Cliffs of Dover + Continental Sky-City!)
+  // Scenic European islands in the background vista behind the cruiser (White Cliffs of Dover + Continental Sky-City!)
   const vistaDover = buildSatelliteIsland(scene, {
     id: 'vag_vista_nw', seed: 'VAG-SAT-1', radiusX: 26, radiusZ: 22, depth: 32, scaleY: 1.38,
     style: 'forest', parent: archipelagoRoot, pos: [-195.0, 87.0, 175.0], rot: [0.04, 0.6, 0.04],
@@ -1487,11 +1483,11 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   sockCone.material = yellowPaintMat;
 
   // Solid walk surface & bounds for the 3-tier Vagabond carrier (runway, hangar & upper plateau)
-  asteroidBase.colliders = [
-    { x: -28.0, z: -15.5, r: 4.5 }, // control tower
-    { x: -30.0, z: 13.5, r: 6.0 },  // ether generator
-  ];
+  // The actual superstructure is solid. Its old circular ground proxies
+  // would also block the aisle between the two rear aircraft bays below.
+  asteroidBase.colliders = [];
   asteroidBase.getLocalSurfaceY = (lx, lz, curY = 3.5) => {
+    if (curY >= 20 && lx>=4 && lx<=84 && Math.abs(lz)<=14) return asteroidBase.flightDeckY;
     // Upper construction plateau & courtyard (when on upper tier)
     if (curY > 14.0 && Math.hypot(lx + 18.0, lz) <= 24.8) {
       if (lx >= -24.0 && lx <= 4.0 && Math.abs(lz) <= 13.0) return 21.73;
@@ -1504,6 +1500,11 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
     return 3.35;
   };
   asteroidBase.clampWalkPos = (p) => {
+    if (p.y >= 20 && p.x>=4) {
+      p.x=Math.min(83.25,p.x);
+      p.z=Math.min(13.45,Math.max(-13.45,p.z));
+      return;
+    }
     if (p.y > 14.0) {
       const dx = p.x + 18.0;
       const d = Math.hypot(dx, p.z);
@@ -1523,13 +1524,14 @@ function* buildVagabondIsland(asteroidBase, scene, shadowGen, archipelagoRoot) {
   instantiateGLBInto(scene, './assets/benchmark/models/old_military_crate/', 'old_military_crate_1k.gltf', asteroidBase.group, new BABYLON.Vector3(1.8, 3.38, 5.8), 1.2, 0.8, shadowGen);
   decorateVagabondCarrier(asteroidBase, scene, shadowGen, hullKit.funnelOutlet);
   finishRockHangar(scene, asteroidBase, shadowGen, rockMasses);
+  dressCruiser(scene,asteroidBase);
   const hangarSurface=asteroidBase.getLocalSurfaceY,hangarClamp=asteroidBase.clampWalkPos;
   const galleryAt=(x,z)=>waistDecks.find(({side})=>Math.abs(x-waistX)<=2.12&&z*side>=8.7&&z*side<=12.7||Math.hypot(x-waistX,z-side*15.4)<=3.12);
   asteroidBase.getLocalSurfaceY=(x,z,y)=>y<12&&galleryAt(x,z)?(Math.abs(z)>12.36?3.48:3.38):hangarSurface(x,z,y);
   asteroidBase.clampWalkPos=p=>{if(!(p.y<12&&galleryAt(p.x,p.z)))hangarClamp(p);};
   const floor = scene.getMeshByName('hangarInnerFloor');
   if (floor && hullKit?.deckMat) applyCruiserDeckMaterial(floor, hullKit.deckMat);
-  if (hullKit?.flightDeckMat) applyCruiserDeckMaterial(runway, hullKit.flightDeckMat);
+  if (hullKit?.deckMat) applyCruiserDeckMaterial(runway, hullKit.deckMat);
   // Disable redundant legacy space-era point lights on Vagabond so PBR materials don't shade 12 lights per pixel
   for (const lName of ['baseHouseLamp', 'baseGenLight', 'baseDeckLight', 'hangarInteriorLight_1']) {
     const l = scene.getLightByName(lName);

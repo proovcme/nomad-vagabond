@@ -1,6 +1,6 @@
 /**
  * Combat HUD Controller — caches DOM elements, Canvas2D tactical radar,
- * hitmarkers, directional damage arc, boss/base HP bars, and turret/FPV overlays.
+ * hitmarkers, directional damage arc, boss/base HP bars, and turret overlays.
  */
 
 export class CombatHUD {
@@ -14,12 +14,6 @@ export class CombatHUD {
       offscreenChev: document.getElementById('offscreen-chevron'),
       rwrAlert: document.getElementById('rwr-alert'),
       combatLead: document.getElementById('combat-lead'),
-      turretBar: document.getElementById('turret-weapon-bar'),
-      btnSam: document.getElementById('btn-turret-sam'),
-      btnHeavyAuto: document.getElementById('btn-turret-heavy-auto'),
-      btnHeavyFpv: document.getElementById('btn-turret-heavy-fpv'),
-      missileCamHud: document.getElementById('missile-cam-hud'),
-      missileTelemetry: document.getElementById('missile-cam-telemetry'),
       cockpitCanopy: document.getElementById('cockpit-canopy-frame'),
       turretReticle: document.getElementById('turret-reticle'),
       hitmarker: document.getElementById('hitmarker'),
@@ -80,7 +74,7 @@ export class CombatHUD {
 
   updateRadar({ activeEnemies, gameState, controlMode, worldMode, activeFlakRig, ship, camera, asteroidBase, demoState }) {
     if (!this.els.radarWrap || !this.radarCtx) return;
-    const show = gameState === 'playing' && (controlMode === 'aircraft' || controlMode === 'turret' || controlMode === 'missile_cam') && worldMode === 'sky';
+    const show = gameState === 'playing' && (controlMode === 'aircraft' || controlMode === 'turret') && worldMode === 'sky';
     this.els.radarWrap.style.display = show ? 'block' : 'none';
     if (!show || (++this.radarTicks % 2 !== 0)) return;
 
@@ -151,8 +145,6 @@ export class CombatHUD {
     if (this.els.offscreenChev) this.els.offscreenChev.style.display = 'none';
     if (this.els.rwrAlert) this.els.rwrAlert.style.display = 'none';
     if (this.els.combatLead) this.els.combatLead.hidden = true;
-    if (this.els.turretBar) this.els.turretBar.style.display = 'none';
-    if (this.els.missileCamHud) this.els.missileCamHud.style.display = 'none';
     if (this.els.cockpitCanopy) this.els.cockpitCanopy.style.display = 'none';
     if (this.els.turretReticle) this.els.turretReticle.style.display = 'none';
     if (this.els.bossBar) this.els.bossBar.style.display = 'none';

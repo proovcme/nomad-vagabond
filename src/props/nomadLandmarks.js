@@ -278,7 +278,7 @@ export function buildAncientWindmillLandmark(scene, parent, pos, shadowGen = nul
       new BABYLON.Vector3(0.12 + u * (1.5 + j * 0.038), 3 + j * 0.5,
         0.48 + Math.sin(Math.PI * u) * (0.19 + 0.09 * (j % 2)))));
     const cloth = BABYLON.MeshBuilder.CreateRibbon('wmCloth', {
-      pathArray: strips, sideOrientation: BABYLON.Mesh.DOUBLESIDE,
+      pathArray: strips, // The canvas material already draws both sides.
     }, scene);
     cloth.rotation.z = -a;
     clothParts.push(cloth);

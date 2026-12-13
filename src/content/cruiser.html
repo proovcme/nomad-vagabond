@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../../">
+  <title>«Бродяга» в разрезе · Атлас интербеллума</title>
+  <link rel="stylesheet" href="src/content/cruiser.css">
+</head>
+<body>
+  <div class="sun"></div>
+  <canvas id="model" aria-label="Объёмная модель крейсера. Стрелки поворачивают модель, плюс и минус меняют масштаб." tabindex="0"></canvas>
+  <div id="cue" hidden aria-hidden="true">
+    <svg width="100%" height="100%">
+      <defs><path id="arc" pathLength="1"/></defs>
+      <use href="#arc" stroke="#112f3e" stroke-width="7"/>
+      <use href="#arc" stroke="#fff1ce" stroke-width="2" stroke-dasharray=".013 .022"/>
+      <use id="trace" href="#arc" stroke="#ffb138" stroke-width="4" stroke-dasharray="1"/>
+      <circle id="origin" r="6" fill="#ffb138"/>
+      <circle id="finish" r="8" fill="#fff1ce"/>
+      <g id="token">
+        <path d="M0 -16L13 0 0 16 -13 0Z" fill="#ef5126"/>
+        <path d="M0 -8L6 0 0 8 -6 0Z" fill="#ffe5a0" stroke="none"/>
+      </g>
+    </svg>
+  </div>
+  <header>
+    <div><small>Атлас интербеллума &nbsp; / &nbsp; Воздушный флот</small>
+      <h1>Бродяга</h1>
+      <strong>Авианесущий крейсер · 199 м</strong></div>
+    <div class="switch">
+      <button id="cut" aria-pressed="true">Разрез</button><button id="whole" aria-pressed="false">Снаружи</button><button id="compare" aria-pressed="false">S-511-4</button>
+    </div>
+    <button id="exit">В меню &nbsp; ×</button>
+  </header>
+  <div id="sheet" hidden><img alt="Профиль на чертеже S-511-4" src="assets/encyclopedia/s511-04.jpg"></div>
+  <div id="pins"></div>
+  <div id="tools">
+    <button id="plus" aria-label="Приблизить">+</button>
+    <button id="minus" aria-label="Отдалить">−</button>
+    <button id="home" aria-label="Вернуть общий вид" title="Общий вид">↺</button>
+  </div>
+  <footer>
+    <section aria-live="polite">
+      <div><h2 id="room">Продольный разрез</h2><p id="caption"></p></div>
+      <button id="overlay" aria-pressed="false" hidden>Наложить чертёж</button>
+      <div id="actions">
+        <button id="power">Пуск машин</button><button id="fire">Выстрел</button>
+        <button id="lift" hidden>Поднять лифт</button><button id="flight">Взлёт</button>
+      </div>
+    </section>
+    <nav aria-label="Отсеки"></nav>
+    <div class="notes">
+      <span>Тяните для вращения · Колесо или щипок для масштаба</span>
+      <button id="sources">Исторические прототипы ↗</button>
+    </div>
+  </footer>
+  <dialog>
+    <button id="dismiss" aria-label="Закрыть">×</button>
+    <small>Из архива верфи</small><h2>Прототипы</h2>
+    <p><a href="assets/encyclopedia/s511-04.jpg" target="_blank" rel="noopener">S-511-4 · оригинал чертежа ↗</a><br>Главный прототип. С американского листа от 19 декабря 1939 года взяты узкая бортовая надстройка и полётная палуба над ангаром.</p>
+    <p><a href="assets/encyclopedia/vindictive.jpg" target="_blank" rel="noopener">Vindictive · 1918 ↗</a> &nbsp;
+       <a href="assets/encyclopedia/gotland.jpg" target="_blank" rel="noopener">Gotland · 1934 ↗</a><br>Короткая кормовая площадка британского крейсера и галереи под стоянкой шведских гидросамолётов.</p>
+    <p><a href="https://maritime.org/doc/plans/cvl26.pdf#page=6" target="_blank" rel="noopener">USS Monterey · продольный разрез, лист 6 ↗</a><br>На чертеже показаны кубрики, столовая, машинные отделения и отдельные цистерны воды и топлива.</p>
+    <p><a href="https://www.dhm.de/lemo/bestand/objekt/modell-des-schnelldampfers-bremen-1930" target="_blank" rel="noopener">Bremen · модель 1930 года ↗</a><br>Две трубы лайнера остались у корабля в полётной игре. В модели по S-511-4 обе трубы заключены в один кожух.</p>
+    <p><a href="https://www.rmg.co.uk/collections/objects/rmgc-object-1143195" target="_blank" rel="noopener">Ark Royal · планы ангаров ↗</a> &nbsp;
+       <a href="https://www.rmg.co.uk/collections/objects/rmgc-object-1143026" target="_blank" rel="noopener">Разрезы ↗</a><br>Чертежи 1938 года подсказали, как разместить галереи и проходы рядом с высоким ангаром.</p>
+    <p>Это игровая интерпретация проекта. Подъёмные винты, оформление помещений и циклы анимации вымышлены. Лифт расширен под крыло «Осы». В полётной игре сохранены более высокие палубы и второй ряд стоянок.</p>
+  </dialog>
+  <div id="status" role="status">Собираем модель…</div>
+  <script src="vendor/babylon.js?v=8.56.2"></script>
+  <script src="vendor/babylonjs.loaders.min.js?v=8.56.2"></script>
+  <script type="module" src="src/content/cruiser.js"></script>
+</body>
+</html>

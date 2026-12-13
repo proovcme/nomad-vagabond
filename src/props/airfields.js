@@ -38,6 +38,9 @@ function buildIslandAccessPier(scene, island, port, side, axis, index, material)
   face([...profile].reverse().map(i=>bottom[i]));
   for(let i=0;i<profile.length;i++){
     const a=profile[i],b=profile[(i+1)%profile.length];
+    // The apron already closes the terminal end. Retain the ramp top and
+    // both longitudinal sides without drawing a second coincident end cap.
+    if(a===3&&b===2)continue;
     face([corners[b],corners[a],bottom[a],bottom[b]]);
   }
   B.VertexData.ComputeNormals(positions,indices,normals);

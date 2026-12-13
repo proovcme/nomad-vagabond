@@ -836,8 +836,14 @@ export class AsteroidBase {
     if (turn || climb || brake || ahead) this.targetPlanet = null;
 
     // Bringing the rudder back to centre does not instantly stop the hull turning.
+    const speedFraction=Math.min(1,Math.hypot(this.velocity.x,this.velocity.z)/this.maxSpeed);
     this.helmYawRate ??= 0;
-    this.helmYawRate += (turn * .25 - this.helmYawRate) * (1 - Math.exp(-dt / 1.25));
+    const authority=.105+.145*speedFraction;
+    this.helmYawRate += (turn*authority-this.helmYawRate)*(1-Math.exp(-dt/1.55));
+    // Shaft speed follows the telegraph, with prompt cut-off during braking.
+    this.shaftLoad ??= 0;
+    const response = brake ? .16 : ahead ? 1.15 : .8;
+    this.shaftLoad += (Number(ahead)-this.shaftLoad)*(1-Math.exp(-dt/response));
     this.group.rotation.y += this.helmYawRate * dt;
 
     const surge = this.velocity;
@@ -851,10 +857,10 @@ export class AsteroidBase {
       const remaining = Math.max(0, speed - 4.4 * dt) / speed;
       surge.x *= remaining;
       surge.z *= remaining;
-    } else if (ahead) {
-      const thrust = 3.4 * Math.max(0, 1 - (speed / this.maxSpeed) ** 2);
+    } else if (!brake && this.shaftLoad>.001) {
+      const thrust = 3.4 * this.shaftLoad * Math.max(0, 1 - (speed / this.maxSpeed) ** 2);
       surge.addInPlace(forward.scale(thrust * dt));
-      this.enginePower = Math.max(this.enginePower, .7);
+      this.enginePower = Math.max(this.enginePower, .22+.66*this.shaftLoad);
     }
 
     this._helmActive = true;
@@ -899,6 +905,7 @@ export class AsteroidBase {
       // At nominal shaft speed the lift screws balance the hull's weight.
       this.velocity.y+=(this.liftDrive.speed**2-1)*10.5*dt;
       if (!this._helmActive) {
+        this.shaftLoad=(this.shaftLoad||0)*Math.exp(-dt/.8);
         this.liftDrive.collective = Math.max(.8,Math.min(1.2,1-.035*this.velocity.y));
         if (this.helmYawRate) {
           this.helmYawRate *= Math.exp(-dt / 1.25);

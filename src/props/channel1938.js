@@ -1,3 +1,4 @@
+import {sidedIndices} from './surfaceSides.js';
 import {applyIllustrativeLighting} from './illustrativeLighting.js';
 
 // Each Blender object's origin is its attachment point. Ignore the spacing
@@ -16,9 +17,15 @@ function collection(scene,pack) {
         enamel.metallic = .09;
         enamel.specularIntensity = .29;
         enamel.environmentIntensity = .78;
-        enamel.backFaceCulling = false;
+        enamel.backFaceCulling = true;
         applyIllustrativeLighting(enamel, .71);
         const parts = new Map(kit.meshes.filter(m => m.geometry).map(m => [m.name,m]));
+        // Prepare just once per shared GLB, before instancing it along routes.
+        for(const mesh of parts.values()){
+          const indices=mesh.getIndices();
+          const prepared=sidedIndices(mesh.getVerticesData('position'),indices);
+          if(prepared!==indices)mesh.setIndices(prepared);
+        }
         return {parts,enamel};
       })
       .catch(error => { console.warn('Using built-in transport models', error); return null; });
@@ -41,7 +48,7 @@ export async function dressChannel(parts, shadow = null, pack = 'channel1938') {
     source.geometry.applyToMesh(mesh);
     mesh.parent = parent;
     mesh.sideOrientation = source.sideOrientation;
-    mesh.material = kit.enamel;
+    mesh.material=kit.enamel;
     mesh.receiveShadows = true;
     mesh.isPickable = false;
     mesh.metadata = {visualOnly:true,[pack]:name};

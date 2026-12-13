@@ -2,7 +2,6 @@ import {dressChannel} from './channel1938.js';
 /**
  * Sculpted 1930s Interbellum / Dieselpunk Military Structures (Zero-Cube Geometry):
  * - Würzburg-Riese style Parabolic Lattice Radar (CreateLathe + CreateTorus + CreateTube + CreateSphere)
- * - Domed Armored Quad-Pod SAM Rocket Battery (Cast Cupola + Curved Copper Hydraulics + Tapered Pods)
  */
 
 function c3(hex) {
@@ -135,92 +134,4 @@ export function buildSculptedRadar(scene, name, parent, pos = new BABYLON.Vector
 
   dressChannel([[root,'Watch station',[ped]], [rotor,'Sky lattice',rotor.getChildMeshes(true)]],shadowGen);
   return { root, rotor };
-}
-
-/**
- * Builds a sculptural Domed Dieselpunk Quad-Pod SAM Rocket Battery (zero boxy cubes!).
- */
-export function buildSculptedSamLauncher(scene, name, parent, pos = new BABYLON.Vector3(0, 0, 0), shadowGen = null) {
-  const B = BABYLON;
-  const base = new B.TransformNode(`${name}_base`, scene);
-  if (parent) base.parent = parent;
-  base.position.copyFrom(pos);
-
-  const ironMat = getWeatheredIronMat(scene, 'samIron', '#90968c', 0.56, 0.44);
-  const darkMat = getWeatheredIronMat(scene, 'samDark', '#707672', 0.64, 0.40);
-  const brassMat = getMetalMat(scene, 'samBrass', '#c89b4c', 0.84, 0.30);
-  const copperMat = getMetalMat(scene, 'samCopper', '#bc6838', 0.82, 0.32);
-  const headMat = getMetalMat(scene, 'samWarhead', '#c94124', 0.32, 0.38);
-
-  // Sculpted Lathe armored turret base
-  const baseProf = [
-    new B.Vector3(2.25, 0.0, 0),
-    new B.Vector3(2.10, 0.45, 0),
-    new B.Vector3(1.65, 1.35, 0),
-    new B.Vector3(1.78, 1.55, 0),
-  ];
-  const ped = B.MeshBuilder.CreateLathe(`${name}_ped`, { shape: baseProf, tessellation: 16 }, scene);
-  ped.parent = base; ped.material = ironMat; ped.receiveShadows = true;
-  if (shadowGen) shadowGen.addShadowCaster(ped, false);
-
-  const yawNode = new B.TransformNode(`${name}_yaw`, scene);
-  yawNode.parent = base; yawNode.position.set(0, 1.55, 0);
-
-  const yIron = [], yCopper = [], yBrass = [];
-  const add = (m, arr, px, py, pz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
-    m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); m.scaling.set(sx, sy, sz);
-    arr.push(m); return m;
-  };
-  // Domed armored cupola + brass ring + curved copper elevation hydraulics + exhaust stack
-  add(B.MeshBuilder.CreateSphere('sCupola', { diameter: 3.1, segments: 14, slice: 0.56 }, scene), yIron, 0, -0.1, 0, 0, 0, 0, 1.0, 0.82, 1.12);
-  add(B.MeshBuilder.CreateTorus('sRing', { diameter: 3.2, thickness: 0.24, tessellation: 18 }, scene), yBrass, 0, 0.08, 0);
-  for (const sx of [-1.22, 1.22]) {
-    yIron.push(B.MeshBuilder.CreateTube(`sYoke_${sx}`, {
-      path: [new B.Vector3(sx, 0.25, 0.2), new B.Vector3(sx * 1.06, 1.15, 0.1), new B.Vector3(sx * 0.96, 1.75, 0)],
-      radius: 0.20, tessellation: 8, cap: B.Mesh.CAP_ALL,
-    }, scene));
-    yCopper.push(B.MeshBuilder.CreateTube(`sHydro_${sx}`, {
-      path: [new B.Vector3(sx * 0.82, 0.55, -0.95), new B.Vector3(sx * 0.88, 1.45, -0.55)],
-      radius: 0.13, tessellation: 8, cap: B.Mesh.CAP_ALL,
-    }, scene));
-  }
-  // Curved diesel exhaust pipe & pressure cylinder on rear
-  add(B.MeshBuilder.CreateCylinder('sTank', { diameter: 0.56, height: 1.55, tessellation: 12 }, scene), yCopper, 0, 0.65, 1.38, 0, 0, Math.PI * 0.5);
-  yIron.push(B.MeshBuilder.CreateTube('sExhaust', {
-    path: [new B.Vector3(0.95, 0.55, 1.1), new B.Vector3(1.18, 1.25, 1.25), new B.Vector3(1.22, 1.95, 1.45)],
-    radius: 0.11, tessellation: 8, cap: B.Mesh.CAP_ALL,
-  }, scene));
-
-  mergeInto(`${name}_yawIron`, yIron, yawNode, ironMat, shadowGen);
-  mergeInto(`${name}_yawCopper`, yCopper, yawNode, copperMat, null);
-  mergeInto(`${name}_yawBrass`, yBrass, yawNode, brassMat, null);
-
-  // Elevating Quad-Pod Launch Rack (4 sleek tapered cylindrical tubes + circular brass clamping rings!)
-  const rackNode = new B.TransformNode(`${name}_rack`, scene);
-  rackNode.parent = yawNode; rackNode.position.set(0, 1.72, 0); rackNode.rotation.x = -0.46;
-
-  const rDark = [], rBrass = [], rHeads = [];
-  const muzzles = [];
-  const podCoords = [[-0.64, 0.42], [0.64, 0.42], [-0.64, -0.34], [0.64, -0.34]];
-  for (const [rx, ry] of podCoords) {
-    // Tapered cylindrical rocket pod with flared rear exhaust bell
-    add(B.MeshBuilder.CreateCylinder(`sTube_${rx}_${ry}`, { diameterTop: 0.56, diameterBottom: 0.62, height: 3.65, tessellation: 14 }, scene), rDark, rx, ry, 0, Math.PI * 0.5, 0, 0);
-    add(B.MeshBuilder.CreateCylinder(`sBell_${rx}_${ry}`, { diameterTop: 0.56, diameterBottom: 0.74, height: 0.45, tessellation: 14 }, scene), rBrass, rx, ry, 1.95, Math.PI * 0.5, 0, 0);
-    add(B.MeshBuilder.CreateTorus(`sFrontRing_${rx}_${ry}`, { diameter: 0.62, thickness: 0.08, tessellation: 14 }, scene), rBrass, rx, ry, -1.72, Math.PI * 0.5, 0, 0);
-    // Crimson conical warhead poking out front
-    add(B.MeshBuilder.CreateCylinder(`sTip_${rx}_${ry}`, { diameterTop: 0.04, diameterBottom: 0.42, height: 0.92, tessellation: 12 }, scene), rHeads, rx, ry, -2.18, -Math.PI * 0.5, 0, 0);
-    const mNode = new B.TransformNode(`${name}_muzzle_${rx}_${ry}`, scene);
-    mNode.parent = rackNode; mNode.position.set(rx, ry, -2.55);
-    muzzles.push(mNode);
-  }
-  // Circular brass binding rings embracing the 4-pod cluster (instead of ugly square boxes!)
-  for (const bz of [-1.05, 0.95]) {
-    add(B.MeshBuilder.CreateTorus(`sClamp_${bz}`, { diameter: 2.05, thickness: 0.14, tessellation: 20 }, scene), rBrass, 0, 0.04, bz, Math.PI * 0.5, 0, 0);
-  }
-
-  mergeInto(`${name}_rackPods`, rDark, rackNode, darkMat, shadowGen);
-  mergeInto(`${name}_rackBrass`, rBrass, rackNode, brassMat, null);
-  mergeInto(`${name}_rackHeads`, rHeads, rackNode, headMat, null);
-
-  return { base, yawNode, rackNode, muzzles, cd: 1.5, tubeIdx: 0 };
 }

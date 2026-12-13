@@ -1,3 +1,4 @@
+import {FLIGHT_DECK_Y} from '../deckLanding.js';
 import {finishNavalAircraft} from './serviceFinish.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {makeSolid} from '../collisions.js?v=mission1';
@@ -136,5 +137,5 @@ export function buildCarrierAirWing(root){
 }
 
 export function buildVagabondAirWing(root){
-  return buildAirWing(root,{prefix:'vagabondPatrolAircraft_',deck:3.38,edge:79,direction:1,stands:[[56,-9]]});
+  return buildAirWing(root,{prefix:'vagabondPatrolAircraft_',deck:FLIGHT_DECK_Y,edge:79,direction:1,stands:[[56,-9]]});
 }

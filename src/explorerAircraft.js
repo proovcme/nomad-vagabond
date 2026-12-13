@@ -1,3 +1,4 @@
+import { flyApproach, FLIGHT_DECK_Y } from './deckLanding.js';
 import { AircraftStores } from './weapons/aircraftStores.js';
 import { applyIllustrativeLighting } from './props/illustrativeLighting.js';
 import { fieldRepairTexture } from './props/repairTexture.js';
@@ -1859,6 +1860,7 @@ export class ExplorerAircraft {
 
   dockOnAsteroid(asteroid, options = {}) {
     this.dockedAsteroid=asteroid;this.dockedPlanet=null;this.waterPlanet=null;
+    this.deckLanding=null;this.deckBounceTime=0;this._controlResponse=null;
     this._runwayState=null;this._takeoffPitchGrace=0;
     this._propRpm=0;
     if(this._propBlurMat)this._propBlurMat.alpha=0;
@@ -1869,7 +1871,7 @@ export class ExplorerAircraft {
   }
 
   /** Start a real +X runway roll. The local start is a deck point, not an aircraft pivot. */
-  positionForTakeoff(asteroid, localStart = {x:10,y:3.38,z:0}) {
+  positionForTakeoff(asteroid, localStart = {x:10,y:FLIGHT_DECK_Y,z:0}) {
     this.dockOnAsteroid(asteroid,{localPad:localStart});
     if(!asteroid.runway)this.stores.reload();
     this.specialCooldown=0;
@@ -2179,6 +2181,7 @@ export class ExplorerAircraft {
 
     const isPiloted = controlMode === 'aircraft' || controlMode === 'drive';
     // Smooth mechanical landing-gear folding animation + manual [L] toggle + aviation strobe/landing lights
+    if(this.deckLanding)this._toggleLandingGear=false;
     if (isPiloted && !this.dockedAsteroid && !this.dockedPlanet && this._toggleLandingGear) {
       this._toggleLandingGear = false;
       if (this.variant === 'fighter' || this.variant === 'torpedo') {
@@ -2218,6 +2221,9 @@ export class ExplorerAircraft {
 
     // Queued ordnance keeps moving even if its aircraft has landed.
     this._updateProjectiles(dt, world);
+
+    this.deckBounceTime=Math.max(0,(this.deckBounceTime||0)-dt);
+    if(isPiloted && this.deckLanding && flyApproach(this,dt))return;
 
     // 1. Parked on AsteroidBase: move in lockstep with asteroid without jitter
     if (this.dockedAsteroid) {
@@ -2372,6 +2378,20 @@ export class ExplorerAircraft {
         const cruiseFloor = world.isSkyWorld && this.throttle > 0.22 ? 0.38 : 0;
         this.throttle = Math.max(cruiseFloor, this.throttle * Math.exp(-dt * 0.42));
       }
+    }
+
+    if(world.isSkyWorld && isPiloted) {
+      // Angular response varies by airframe. Preserve tap control and
+      // let heavy airframes keep turning briefly after the stick centres.
+      const response=this._controlResponse??={pitch:0,yaw:0,roll:0};
+      const inertia=({fighter:.083,cargo:.19,bomber:.22,attacker:.14,torpedo:.17,diver:.13})[this.variant]||.15;
+      const smooth=(current,input,tau)=>input+(current-input)*Math.exp(-dt/tau);
+      // The fighter uses direct elevator authority after the takeoff limiter.
+      if(this.variant!=='fighter')pitchIn=response.pitch=smooth(response.pitch,pitchIn,inertia*.7);
+      yawIn=response.yaw=smooth(response.yaw,yawIn,inertia);
+      rollIn=response.roll=smooth(response.roll,rollIn,inertia*.8);
+      if(Math.abs(rollIn)<.005)rollIn=response.roll=0;
+      if(Math.abs(yawIn)<.005)yawIn=response.yaw=0;
     }
 
     // Animate seamless vertex-hinge control surfaces on the authored GLB airframe (ailerons, flaps, elevator, rudder + wing flex)
@@ -2584,7 +2604,7 @@ export class ExplorerAircraft {
       if (vagBase && this.airspeed > 14 && this._takeoffPitchGrace <= 0) {
         const bPos = vagBase.group.position;
         const dBaseH = Math.hypot(this.group.position.x - bPos.x, this.group.position.z - bPos.z);
-        const hAboveDeck = this.group.position.y - (bPos.y + 3.4);
+        const hAboveDeck = this.group.position.y - (bPos.y + FLIGHT_DECK_Y);
         if (dBaseH < 64 && hAboveDeck > 0.4 && hAboveDeck < 6.0 && this.velocity.y < 0) {
           const cushion = (1 - hAboveDeck / 6.0) * 6.5;
           netForce.y += cushion;

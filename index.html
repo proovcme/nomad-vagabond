@@ -509,11 +509,6 @@
     #target-dist-label { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); font: 600 10px/1 "Roboto Mono", monospace; color: #ffcf9e; text-shadow: 0 1px 3px #000; white-space: nowrap; }
     #offscreen-chevron { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: none; filter: drop-shadow(0 0 6px rgba(255, 64, 48, 0.85)); }
     #rwr-alert { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); padding: 5px 14px; border: 1.5px solid #ff4b3a; border-radius: 4px; background: rgba(48, 10, 10, 0.82); color: #ffcfc8; font: 700 12px/1.2 "Roboto Mono", monospace; letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 0 16px rgba(255, 59, 48, 0.55); display: none; animation: rwrPulse 0.45s ease-in-out infinite alternate; }
-    #turret-weapon-bar { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%); display: none; gap: 10px; z-index: 25; pointer-events: auto; }
-    .turret-w-btn { padding: 8px 14px; border: 1.5px solid #9c8d62; border-radius: 5px; background: rgba(20, 28, 22, 0.88); color: #f3e4bd; font: 600 12px/1.2 "Roboto Mono", monospace; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.45); transition: transform .1s, border-color .15s; }
-    .turret-w-btn:hover { border-color: #ffd37e; transform: translateY(-1px); }
-    .turret-w-btn.cooldown { opacity: 0.58; border-color: #666a58; }
-    #missile-cam-hud { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); padding: 7px 18px; border: 1.5px solid #ffae42; border-radius: 5px; background: rgba(34, 18, 10, 0.84); color: #ffe6b8; font: 700 12px/1.3 "Roboto Mono", monospace; letter-spacing: .08em; display: none; z-index: 25; pointer-events: none; }
     @keyframes rwrPulse { from { opacity: 0.55; } to { opacity: 1.0; } }
     #crosshair { display: none; }
     #interact-prompt { bottom: 34px; max-width: min(440px,calc(100vw - 36px)); text-align: center; background: #202b21f2; border-color: #aca67c; border-radius: 2px; color: #fff0c5; line-height: 1.45; }
@@ -830,6 +825,33 @@
       #menu-overlay .menu-subtitle {margin-bottom:8px;}
     }
 
+    /* The air line's winged wordmark and enamel destination board. */
+    #menu-overlay .menu-title {width:100%;margin:0;line-height:0!important}
+    #menu-overlay .menu-title svg{display:block;width:100%;height:auto}
+    #menu-overlay .menu-emblem{display:block;width:100%;height:clamp(23px,4.4vh,48px);color:#ffc86d;margin:0 auto 9px}
+    #menu-overlay .menu-col::before,#menu-overlay .menu-subtitle{text-align:center;font-family:Arial,sans-serif}
+    #menu-overlay .menu-subtitle{letter-spacing:.3em;margin:4px 0 15px}
+    #menu-overlay .menu-rule{height:5px!important;width:100%;max-width:none;border-block:1px solid currentColor;background:none!important;color:#e5b570;margin-bottom:15px}
+    #menu-overlay .menu-rule::after{right:49%;top:-6px}
+    #menu-overlay .menu-item{border-radius:0 40px 40px 0;border:0!important;position:relative;padding-left:17px!important}
+    #menu-overlay .menu-item .dot{transform:rotate(45deg);border:1.5px solid currentColor;background:none}
+    #menu-overlay .menu-item:is(.selected,:hover,:focus-visible) .dot{background:#c64f2d;border-color:#c64f2d}
+    #menu-overlay .menu-item:is(.selected,:hover,:focus-visible)::after{content:'';position:absolute;right:13px;width:7%;height:5px;border-block:1px solid;box-shadow:0 3px 0 -2px currentColor}
+    @media(min-width:721px){
+      #menu-overlay::before{background-image:linear-gradient(90deg,#062738 0%,#062c40ed 19%,#052c408a 29%,transparent 44%),url('./assets/encyclopedia/brodyaga-squadron.webp')}
+      #menu-overlay .menu-col::after{content:'';position:absolute;top:8%;bottom:8%;left:1.6vw;width:5px;border-inline:1px solid #ffc87295;mask-image:linear-gradient(transparent,black 10% 90%,transparent)}
+    }
+    @media(max-width:1100px){#menu-overlay .menu-item:is(.selected,:hover,:focus-visible)::after{display:none}}
+    @media(max-width:720px){
+      #menu-overlay .menu-title{max-width:250px;margin:0 auto}
+      #menu-overlay .menu-emblem{display:none}
+      #menu-overlay .menu-subtitle{margin-bottom:9px}
+    }
+    @media(max-height:700px) and (min-width:721px){
+      #menu-overlay .menu-emblem,#menu-overlay .menu-rule{display:none}
+      #menu-overlay .menu-title{max-width:245px;margin:0 auto}
+    }
+
     #map-modal.paper-chart {z-index:32;background:#122a34cb}
     .paper-chart .nav-device {width:min(1190px,96vw);grid-template-columns:minmax(0,1fr) minmax(245px,29%);border:1px solid #b9a174;border-radius:2px;outline:4px solid #223d45;background:#efe4c7;color:#283b40;box-shadow:0 16px 55px #0b151a99;max-height:92dvh;overflow:auto}
     .paper-chart .nav-device::before,.paper-chart .nav-device::after {display:none}
@@ -913,12 +935,6 @@
       </svg>
       <div id="rwr-alert">▲ РАКЕТА НА ХВОСТЕ · [H] ЛОВУШКИ</div>
     </div>
-    <div id="turret-weapon-bar">
-      <button class="turret-w-btn" id="btn-turret-sam">[2/F] ЗРК · Готово</button>
-      <button class="turret-w-btn" id="btn-turret-heavy-auto">[3/R] «Громобой» (Авто) · Готово</button>
-      <button class="turret-w-btn" id="btn-turret-heavy-fpv">[4/V] «Громобой» (От 1-го лица!) · Готово</button>
-    </div>
-    <div id="missile-cam-hud">☄️ ГСН «ГРОМОБОЙ» · WASD/Стрелки — наведение · [G] — автопилот <span id="missile-cam-telemetry" class="mono"></span></div>
 
     <!-- Optical Reticle for AA Gun -->
     <div id="turret-reticle">
@@ -1029,14 +1045,26 @@
   <!-- MAIN MENU -->
   <div id="menu-overlay">
     <div class="menu-col">
-      <svg class="menu-emblem" viewBox="0 0 220 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M12 16 H84 L96 22 H26 Z M208 16 H136 L124 22 H194 Z" fill="#e6c87a" fill-opacity="0.9"/>
-        <path d="M24 24 H88 L96 28 H38 Z M196 24 H132 L124 28 H182 Z" fill="#c9a452" fill-opacity="0.75"/>
-        <circle cx="110" cy="17" r="11" stroke="#f0d78c" stroke-width="2.2" fill="#17221b"/>
-        <path d="M110 7 L112.5 17 L110 27 L107.5 17 Z" fill="#f0d78c"/>
-        <circle cx="110" cy="17" r="2.6" fill="#f4e2ad"/>
+      <svg class="menu-emblem" viewBox="0 0 360 44" fill="none" aria-hidden="true">
+        <g fill="currentColor">
+          <path d="M0 10H154L159 16H13ZM24 21H158L162 26H36ZM50 31H163L167 35H61Z"/>
+          <path d="M360 10H206L201 16H347ZM336 21H202L198 26H324ZM310 31H197L193 35H299Z"/>
+          <path d="M180 1L186 22L180 43L174 22Z"/>
+        </g>
+        <circle cx="180" cy="22" r="18" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="180" cy="22" r="4" fill="#c34629"/>
       </svg>
-      <h1 class="menu-title">БРОДЯГА</h1>
+      <h1 class="menu-title" aria-label="Бродяга">
+        <svg viewBox="0 0 360 75" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
+          <path d="M1 3H42V9H12V27H23Q45 27 45 45T23 64H1ZM12 33V58H22Q34 58 34 45T22 33Z"/>
+          <path d="M51 3H73Q94 3 94 22T73 42H62V64H51ZM62 9V36H71Q83 36 83 22T71 9Z"/>
+          <path d="M124 1A27 32 0 1 1 124 65A27 32 0 1 1 124 1M124 7A15 26 0 1 0 124 59A15 26 0 1 0 124 7"/>
+          <path d="M151 58H155L175 2H180L200 58H204V74H197V64H158V74H151ZM162 58H188L175 21Z"/>
+          <path d="M254 3V64H243V41H235L220 64H207L224 39Q211 35 211 22Q211 3 232 3ZM243 9H233Q222 9 222 22T233 35H243Z"/>
+          <path d="M264 3H305V9H275V64H264Z"/>
+          <path d="M300 64L326 1H331L358 64H345L339 49H314L308 64ZM317 43H337L327 18Z"/>
+        </svg>
+      </h1>
       <div class="menu-subtitle">НЕБЕСНЫЙ КРЕЙСЕР</div>
       <div class="menu-rule"></div>
       <div class="menu-nav" id="menu-nav">
@@ -1044,6 +1072,7 @@
         <button class="menu-item" id="mission-dover-btn"><span class="dot"></span>Перехват у Дувра</button>
         <button class="menu-item" id="hangar-start-btn"><span class="dot"></span>Ангар · свободный вылет</button>
         <button class="menu-item" id="helm-start-btn"><span class="dot"></span>За штурвал «Бродяги»</button>
+        <button class="menu-item" id="section-menu" disabled><span class="dot"></span>«Бродяга» в разрезе · 3D</button>
         <button class="menu-item" id="atlas-menu" disabled><span class="dot"></span>Атлас интербеллума</button>
         <button class="menu-item" id="menu-settings-btn"><span class="dot"></span>Настройки</button>
         <button class="menu-item" id="menu-controls-btn"><span class="dot"></span>Управление</button>
@@ -1123,8 +1152,6 @@
             <div class="ctrl-row"><span>Ракеты / Бомбы / Лебёдка</span><span class="kbd-tag">F / ПКМ</span></div>
             <div class="ctrl-row"><span>Боевая бочка / High-G вираж</span><span class="kbd-tag">X / C</span></div>
             <div class="ctrl-row"><span>Тепловые ловушки (от ракет)</span><span class="kbd-tag">H</span></div>
-            <div class="ctrl-row"><span>Залп ЗРК с острова (в полёте / зенитке)</span><span class="kbd-tag">2 / F</span></div>
-            <div class="ctrl-row"><span>«Громобой» (Авто / 1-е лицо)</span><span class="kbd-tag">3 R / 4 V</span></div>
             <div class="ctrl-row"><span>Вид из кабины / снаружи</span><span class="kbd-tag">1</span></div>
             <div class="ctrl-row"><span>Пуск / остановка мотора на стоянке</span><span class="kbd-tag">I</span></div>
             <div class="ctrl-row"><span>Пилотаж PRO 360° / Дым / Шасси</span><span class="kbd-tag">V / T / L</span></div>

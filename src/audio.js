@@ -476,6 +476,31 @@ export class SoundEngine {
     osc.stop(now + 0.05);
   }
 
+  playTouchdown(sink,hard) {
+    if(!this.ctx || !this.noiseBuffer || this.muted)return;
+    const now=this.ctx.currentTime;
+    const level=Math.min(.25,.07+sink*.026);
+    // Two tyres meet the deck in quick succession, followed by the strut settling.
+    for(const offset of [0,.054]) {
+      const src=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter(),gain=this.ctx.createGain();
+      src.buffer=this.noiseBuffer;
+      filter.type='bandpass';
+      filter.frequency.setValueAtTime(hard?2100:1380,now+offset);
+      filter.frequency.exponentialRampToValueAtTime(240,now+offset+.16);
+      gain.gain.setValueAtTime(level,now+offset);
+      gain.gain.exponentialRampToValueAtTime(.001,now+offset+.22);
+      src.connect(filter).connect(gain).connect(this.masterGain);
+      src.start(now+offset,offset,.23);
+    }
+    const thud=this.ctx.createOscillator(),gain=this.ctx.createGain();
+    thud.frequency.setValueAtTime(hard?142:100,now);
+    thud.frequency.exponentialRampToValueAtTime(44,now+.22);
+    gain.gain.setValueAtTime(level*.75,now);
+    gain.gain.exponentialRampToValueAtTime(.001,now+.32);
+    thud.connect(gain).connect(this.masterGain);
+    thud.start(now);thud.stop(now+.33);
+  }
+
   playFootstep(sprint = false) {
     if (!this.ctx || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
@@ -686,7 +711,7 @@ export class SoundEngine {
   }
 
   /** Dynamic wind rush (speed/altitude) + warm diesel deck hum when walking on Vagabond */
-  updateAtmosphereAudio(speed = 0, altitude = 60, onDeck = false) {
+  updateAtmosphereAudio(speed = 0, altitude = 60, onDeck = false, shaftLoad = 0) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const spdNorm = Math.min(1, Math.max(0, speed / 75));
@@ -696,7 +721,8 @@ export class SoundEngine {
       this.windGain.gain.setTargetAtTime(0.035 + spdNorm * 0.095 + altNorm * 0.025, now, 0.12);
     }
     if (this.deckHumGain) {
-      this.deckHumGain.gain.setTargetAtTime(onDeck ? 0.045 : 0.0, now, 0.25);
+      this.deckHumOsc.frequency.setTargetAtTime(56+shaftLoad*24,now,.22);
+      this.deckHumGain.gain.setTargetAtTime(onDeck ? .045+.028*shaftLoad : 0,now,.25);
     }
   }
 

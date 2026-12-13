@@ -188,7 +188,7 @@ export class AirLine {
         for(let a=0;a<3;a++){
           const blade=B.MeshBuilder.CreateRibbon('formedPropeller',{pathArray:[
             [[.15,-.10,0],[.7,-.13,.04],[1.22,-.12,.06],[1.61,-.02,.08]],[[.15,.13,-.02],[.7,.17,-.037],[1.22,.13,.01],[1.64,.039,.07]]
-          ].map(row=>row.map(p=>B.Vector3.FromArray(p).scale(r))),sideOrientation:B.Mesh.DOUBLESIDE},scene);
+          ].map(row=>row.map(p=>B.Vector3.FromArray(p).scale(r)))},scene);
           blade.rotation.z=a*Math.PI*2/3;blades.push(blade);
         }
         const boss=B.MeshBuilder.CreateSphere('propellerBoss',{diameter:.36*r,segments:12},scene);boss.scaling.z=1.38;
@@ -207,7 +207,7 @@ export class AirLine {
         // The cabin face is cut out of the formed skin. The original curved panel
         // swings on its upper longitudinal edge and reveals the dark hold.
         const door=B.MeshBuilder.CreateRibbon('passengerFeederBaggagePanel',{
-          pathArray:panel,sideOrientation:B.Mesh.DOUBLESIDE,
+          pathArray:panel,
         },scene);
         door.parent=baggageDoor;door.material=materials.get('blue');door.isPickable=false;
       }

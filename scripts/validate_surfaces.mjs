@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Read-only world-space near-coplanar surface regression check.
  * Usage: node scripts/validate_surfaces.mjs [--self-test] [--report path]
+ * --atlas checks the cutaway at both lift stops and both port terminals.
  * Checks opaque same-facing surfaces, including overlapping parts in merged meshes.
  */
 import fs from 'node:fs';
@@ -175,6 +176,38 @@ function extractionSelfTest(){
 }
 const selfTestEvidence={...selfTest(),...extractionSelfTest()};
 if(process.argv.includes('--self-test')){console.log('PASS surface detector synthetic fixtures',JSON.stringify(selfTestEvidence));process.exit(0);}
+if(process.argv.includes('--atlas')){
+ const {atlasHull}=await import('../src/content/cruiserHull.js');
+ const {buildSection}=await import('../src/content/cruiserSection.js');
+ const {portTerminal}=await import('../src/props/streamline.js');
+ const engine=new B.NullEngine(),scene=new B.Scene(engine);
+ scene.useRightHandedSystem=true;
+ const ship={group:new B.TransformNode('ship',scene)};
+ atlasHull(scene,ship);
+ const interior=buildSection(scene,ship.group);
+ for(const dover of [true,false]){
+   const block=new B.TransformNode('terrace',scene);
+   block.position.x=dover?250:340;
+   portTerminal(scene,block,dover);
+ }
+ const results=[];
+ for(const raised of [true,false]){
+   interior.raised=raised;interior.up=!raised;
+   interior.update(4,0,false);
+   const audit=collect(scene);
+   assert(audit.testedTriangles>10000,'incomplete cruiser');
+   const findings=checkSurfaceGroups(audit.groups);
+   results.push({aircraftLift:raised?'upper':'lower',triangles:audit.testedTriangles,findings});
+   console.log('Atlas · aircraft lift',raised?'up':'down',findings.length,'overlapping pairs');
+   for(const issue of findings.slice(0,12))console.log(issue.meshes.join(' / '),issue.normalAxis,issue.worldCoordinate,issue.areaSquareMetres);
+ }
+ const arg=process.argv.indexOf('--report');
+ const output=path.resolve(arg>=0?process.argv[arg+1]:'artifacts/zfight/atlas-surfaces.json');
+ fs.mkdirSync(path.dirname(output),{recursive:true});
+ fs.writeFileSync(output,JSON.stringify(results,null,2)+'\n');
+ scene.dispose();engine.dispose();
+ process.exit(results.some(r=>r.findings.length)?1:0);
+}
 const {SkyArchipelagoWorld}=await import('../src/skyArchipelago.js');
 const {AsteroidBase}=await import('../src/asteroidBase.js');
 const {IndustrialCranes}=await import('../src/industrialCranes.js');

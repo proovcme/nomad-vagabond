@@ -17,7 +17,7 @@ function loadGLB(aircraft,variant,scene){
 function fixture(variant){const engine=new B.NullEngine({renderWidth:800,renderHeight:600});engines.push(engine);const scene=new B.Scene(engine);scene.useRightHandedSystem=true;const camera=new B.FreeCamera('camera',new B.Vector3(80,90,80),scene);camera.setTarget(new B.Vector3(0,40,0));scene.collisionWorld=new CollisionWorld(scene);const world=new SkyArchipelagoWorld(scene,'AIRCRAFT-TAKEOFF-742'),base=new AsteroidBase(scene,742);world.registerVagabondBase(base);base.group.rotation.y=.35;base.group.computeWorldMatrix(true);const aircraft=new ExplorerAircraft(scene,camera,audio,variant);const loaded=loadGLB(aircraft,variant,scene);scene.meshes.forEach(m=>m.computeWorldMatrix(true));return {engine,scene,world,base,aircraft,...loaded};}
 function lowestWheelWorld(gears){let bottom=Infinity;for(const mesh of gears){mesh.computeWorldMatrix(true);const vertices=mesh.getVerticesData(B.VertexBuffer.PositionKind);for(let i=0;i<vertices.length;i+=3)bottom=Math.min(bottom,B.Vector3.TransformCoordinates(B.Vector3.FromArray(vertices,i),mesh.getWorldMatrix()).y);}return bottom;}
 for(const variant of Object.keys(FILES))check(`${variant}: authored gear contacts moving deck, actual ground roll stays level, then guarded +X takeoff clears the swept collider`,()=>{
- const {scene,world,base,aircraft:a,gears}=fixture(variant);const profile=a.positionForTakeoff(base,{x:10,y:3.38,z:0}),deck=base.group.position.y+3.38;
+ const {scene,world,base,aircraft:a,gears}=fixture(variant);const profile=a.positionForTakeoff(base),deck=scene.getMeshByName("vagCarrierRunway").getBoundingInfo().boundingBox.maximumWorld.y;
  let initial=lowestWheelWorld(gears);assert(Math.abs(initial-deck)<.002,`Initial gear clearance ${initial-deck}`);
  if(variant==='fighter'){
    a._setLandingGear(false,true);
@@ -76,9 +76,9 @@ check('Mounted stores detach in place on a banked airframe and replenish only em
  a.stores.reload('rocket');assert.equal(a.stores.slots.filter(s=>s.store).length,2);
  scene.dispose();
 });
-check('Ground braking stops without a vertical kick or reverse takeoff',()=>{const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base,{x:10,y:3.38,z:0});assert(a.toggleRunwayEngine());for(let i=0;i<85;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert.equal(a._runwayState.ignition,'running');assert(a._propRpm>3);assert(a.toggleRunwayEngine());assert.equal(a._runwayState.ignition,'off');a.keys={KeyW:true};for(let i=0;i<130;i++)a.update(1/60,world,'aircraft');const fast=a.driveSpeed;assert(fast>3);a.keys={KeyS:true};for(let i=0;i<90;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert(a.dockedAsteroid===base);assert(!a.lastTakeoff);scene.dispose();return{beforeBrakeSpeed:fast,afterBrakeSpeed:a.driveSpeed};});
+check('Ground braking stops without a vertical kick or reverse takeoff',()=>{const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base);assert(a.toggleRunwayEngine());for(let i=0;i<85;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert.equal(a._runwayState.ignition,'running');assert(a._propRpm>3);assert(a.toggleRunwayEngine());assert.equal(a._runwayState.ignition,'off');a.keys={KeyW:true};for(let i=0;i<130;i++)a.update(1/60,world,'aircraft');const fast=a.driveSpeed;assert(fast>3);a.keys={KeyS:true};for(let i=0;i<90;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert(a.dockedAsteroid===base);assert(!a.lastTakeoff);scene.dispose();return{beforeBrakeSpeed:fast,afterBrakeSpeed:a.driveSpeed};});
 check('Fighter takeoff handoff eases a held Up key into a 15–25 degree climb, then restores full pitch authority',()=>{
- const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base,{x:10,y:3.38,z:0});a.keys={KeyW:true,ArrowUp:true};
+ const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base);a.keys={KeyW:true,ArrowUp:true};
  for(let i=0;i<300&&a.dockedAsteroid;i++)a.update(1/60,world,'aircraft');assert(a.lastTakeoff);
  for(let i=0;i<39;i++)a.update(1/60,world,'aircraft');
  const forward=()=>B.Vector3.TransformNormal(new B.Vector3(0,0,-1),B.Matrix.FromQuaternionToRef(a.group.rotationQuaternion,new B.Matrix())).normalize();
@@ -154,7 +154,7 @@ check('World-hit and near-ground expired-bomb hooks fire before projectile dispo
  a.onProjectileImpact=event=>events.push({...event,aliveAtHook:!a.projectiles[0].mesh.isDisposed()});
  const add=(y,vel,life)=>{const mesh=B.MeshBuilder.CreateSphere('qaBomb',{diameter:.2},scene);mesh.position.copyFrom(base.group.position).addInPlace(new B.Vector3(22,y,0));a.projectiles.push({mesh,vel:new B.Vector3(0,vel,0),life,kind:'bomb'});};
  // Base is rotated, so use world-space matching point on its real runway.
- const point=B.Vector3.TransformCoordinates(new B.Vector3(22,3.38,0),base.group.getWorldMatrix());
+ const point=B.Vector3.TransformCoordinates(new B.Vector3(22,21.73,0),base.group.getWorldMatrix());
  add(5,-100,2);a.projectiles[0].mesh.position.copyFrom(point).addInPlace(new B.Vector3(0,2,0));a._updateProjectiles(.05,world);
  assert.equal(events.length,1);assert(events[0].aliveAtHook);assert(events[0].position.y<events[0].from.y);assert.equal(a.projectiles.length,0);
  add(7,0,.01);a.projectiles[0].mesh.position.copyFrom(point).addInPlace(new B.Vector3(0,4,0));a._updateProjectiles(.02,world);assert.equal(events.length,2);assert(events[1].expired);assert(events[1].aliveAtHook);assert.equal(a.projectiles.length,0);

@@ -1,7 +1,7 @@
 import {fleetIllustrations} from './atlasPlates.js';
 import { references } from './references.js';
 
-const channelModels = ['assets/models/channel1938.glb','src/props/channel1938.js','src/props/transportCamera.js'];
+const channelModels = ['assets/models/channel1938.glb','src/props/channel1938.js','src/props/surfaceSides.js','src/props/transportCamera.js'];
 const sources = {
   pClass:{source:'Bluebell Railway · SE&CR P Class № 323',date:'1910',url:'https://bluebell-railway.co.uk/bluebell/locos/p-appeal.html'},
   gwr:{source:'British United Traction · Diesel Rail Power',date:'автомотрисы 1930-х',url:'https://www.railcar.co.uk/assets/builders-and-suppliers/british-united-traction-diesel-rail-power.pdf#page=5'},
@@ -155,6 +155,14 @@ const objects = [
     {file:'plates/wight-quay.webp',caption:'На причале Уайта. Почтовый катер у настила, груз подготовлен к отправке.'},
     {file:'plates/wight-airstrip.webp',caption:'Травяная полоса Уайта у маяка и почтового причала.'},{file:'plates/dieppe-airstrip.webp',caption:'Полоса Дьепа рядом с железной дорогой.'}]},
   {title:'Зерновая набережная',family:'Острова и порты',prototype:'dockSilo',article:'Порт Булони принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay',modelViews:[{file:'plates/mill-quay.webp',caption:'Сухогруз у силосов Булони. За портовым краном видна посадочная полоса.'}]},
+  {title:'Воздушный вокзал и приморская гостиница',family:'Острова и порты',prototype:'dover',
+    article:'На фасадах вокзала в Дувре и гостиницы в Булони заметны две линии стиля 1930-х. Ступенчатый силуэт башни с часами и веер над входом относятся к ар-деко. Закруглённые крылья и ленты остекления характерны для стримлайна.',
+    sourceOverride:{date:'1934–1935',source:'Historic England · пассажирский терминал Шорхэма',url:'https://historicengland.org.uk/listing/the-list/list-entry/1353731',
+      gameConnection:'Оба здания вымышлены. У терминала Шорхэма можно увидеть, как оконные ленты огибают торцы крыльев и как оформлен центральный вход.'},
+    files:['src/props/streamline.js'],view:'arch_dover_port',modelViews:[
+      {file:'plates/dover-streamline.webp',caption:'Воздушный вокзал в Дувре. Крылья с ленточными окнами примыкают к башне с часами.'},
+      {file:'plates/boulogne-streamline.webp',caption:'Гостиница за навесами рыбного рынка в Булони.'}
+    ]},
   {title:'Дувр · город над портом',family:'Острова и порты',prototype:'dover',article:'За светлыми фасадами Морского променада видны башни замка. На востоке у часовой башни улица сворачивает к заводским трубам и причалам. В игре меловые уступы продолжаются под островом.',sourceOverride:{date:'исторический вид набережной',source:'Historic England · Waterloo Crescent, Marine Parade and Dover Castle',url:'https://historicengland.org.uk/images-books/photos/item/TUP01/01/0396'},files:['src/props/portTowns.js','assets/models/dover.glb'],view:'arch_dover_port',modelViews:[
     {file:'plates/dover-town.webp',caption:'Дувр со стороны меловых утёсов.'},
     {file:'plates/dover-clock.webp',caption:'Часовая башня над гостиницей, чайной и почтой.'},
@@ -279,14 +287,29 @@ const objects = [
   {
     "title": "Крейсер, палуба и ангар",
     "view": "arch_poster",
-    "prototype": "Ark Royal · ангарная и верхняя палубы",
-    "article": "Планы показывают связь ангара с полётной палубой. На старом крейсере швы расходятся вокруг разных по цвету ремонтных листов, под иллюминаторами остались потёки, одну трубу перебрали и стянули чужим кожухом. Скосы надстройки и башни имеют собственную UV-развёртку.",
+    "prototype": "S-511-4 · проект авианесущего крейсера",
+    "article": "«Бродяга» — воздушный крейсер длиной около 197 м. По американскому проекту S-511-4 от 19 декабря 1939 года мы сдвинули мостик к борту и подняли полётную палубу над ангаром. Её кормовая часть служит для разбега и посадки. К носу от неё лежит тиковая площадка с малым грузовым лифтом.",
+    "sourceOverride": {
+      "section": true,
+      "paragraphs": ["У HMS Vindictive мы изучали короткую кормовую площадку, у шведского Gotland 1934 года — опоры и открытые галереи под свесом. Планы Ark Royal помогли разместить проходы в ангаре. Две трубы и ярусы остекления напоминают океанский лайнер Bremen."],
+      "gameConnection": "Модель в разрезе следует профилю S-511-4 с низкой полётной палубой и общим кожухом труб. Сравните её с чертежом, запустите машины, поднимите «Осу» и верните её на палубу. Расстановка мебели и подъёмные винты вымышлены. В полётной игре у крейсера отдельный корпус с более высоким ангаром.",
+      "seeAlso": ["S-511-4 · проект авианесущего крейсера", "HMS Vindictive · две палубы", "Gotland · авиакрейсер Швеции", "Ark Royal · ангарная и верхняя палубы"]
+    },
     "modelViews": [
       {"file":"plates/cruiser-flight.webp","caption":"«Бродяга» и самолёт сопровождения в небе."},
+      {"file":"plates/cruiser-bays.webp","caption":"Стоянки ангара и крановые балки над самолётами."},
+      {"file":"plates/cruiser-upper.webp","caption":"Тиковый настил, грузовой лифт и сигнальные флаги у мостика."},
       {"file":"plates/cruiser-repairs.webp","caption":"Борт после полевых ремонтов. Заплаты, сварные швы и сток ржавчины."}
     ],
     "files": [
       "src/props/flightDeckCruiser.js",
+      "src/content/cruiserHull.js",
+      "src/content/cruiserActions.js",
+      "src/content/cruiserSection.js",
+      "src/props/shipInteriors.js",
+      "src/content/cruiser.js",
+      "src/content/cruiserSection.js",
+      "src/deckLanding.js",
       "assets/models/brodyaga.glb",
       "src/props/nomadLandmarks.js",
       "src/props/serviceEnsign.js",

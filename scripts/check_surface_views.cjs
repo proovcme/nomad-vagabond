@@ -11,7 +11,7 @@ const views = [
 
 async function checkSurfaceViews(base) {
   const args = process.platform === 'darwin' ? ['--use-gl=angle','--use-angle=metal'] : [];
-  const browser = await chromium.launch({args});
+  const browser = await chromium.launch({args,executablePath:process.env.CHROMIUM_PATH});
   try {
     const page = await browser.newPage({viewport:{width:960,height:600}});
     const errors = [];

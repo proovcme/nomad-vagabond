@@ -515,7 +515,7 @@ export class NavigatorPlayer {
       const yawDelta = this._prevYaw !== undefined ? Math.atan2(Math.sin(this.yaw - this._prevYaw), Math.cos(this.yaw - this._prevYaw)) : 0;
       this._prevYaw = this.yaw;
       const turnRate = clamp(yawDelta / Math.max(0.008, dt), -4.5, 4.5);
-      const targetRoll = clamp(-turnRate * 0.055 * Math.min(1, horizSpeed / 3.5), -0.14, 0.14);
+      const targetRoll = clamp((this.currentAsteroid ? this._deckLean || 0 : 0) -turnRate * 0.055 * Math.min(1, horizSpeed / 3.5), -0.14, 0.14);
       const targetPitch = grounded ? clamp(horizSpeed * 0.012, 0, 0.11) : clamp(-this.localVel.y * 0.018, -0.12, 0.12);
       this._leanRoll = (this._leanRoll || 0) + (targetRoll - (this._leanRoll || 0)) * (1 - Math.exp(-9 * dt));
       this._leanPitch = (this._leanPitch || 0) + (targetPitch - (this._leanPitch || 0)) * (1 - Math.exp(-8 * dt));
@@ -648,6 +648,8 @@ export class NavigatorPlayer {
 
   placeOnAsteroid(asteroid, localPos = null) {
     this.currentAsteroid = asteroid;
+    this._stride = this._landingDip = this._deckLean = 0;
+    this._wasGrounded = true;
     this.currentPlanet = null;
     const lp = (localPos || asteroid.playerSpawnLocal).clone();
     lp.y = Math.max(lp.y, asteroid.getLocalSurfaceY(lp.x, lp.z, lp.y));
@@ -667,7 +669,8 @@ export class NavigatorPlayer {
 
   disembarkFromShip(ship) {
     if (ship.dockedAsteroid) {
-      const lp = ship.group.position.subtract(ship.dockedAsteroid.group.position).add(new BABYLON.Vector3(-2.6, 0.4, 2.2));
+      const inverse = ship.dockedAsteroid.group.computeWorldMatrix(true).clone().invert();
+      const lp = BABYLON.Vector3.TransformCoordinates(ship.group.position,inverse).addInPlaceFromFloats(-2.6,.4,2.2);
       this.placeOnAsteroid(ship.dockedAsteroid, lp);
       return;
     }
@@ -725,19 +728,13 @@ export class NavigatorPlayer {
     if (this.grounded) {
       this.jetFuel = Math.min(1.0, this.jetFuel + dt * 0.65);
       const moveSpeed = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) ? 9.2 : 5.4;
-      if (wishDir.lengthSquared() > 0.001) {
-        const accel = 1 - Math.exp(-12 * dt);
-        this.localVel.x += (wishDir.x * moveSpeed - this.localVel.x) * accel;
-        this.localVel.z += (wishDir.z * moveSpeed - this.localVel.z) * accel;
-        this._stepTimer = (this._stepTimer || 0) - dt * (moveSpeed > 7 ? 1.5 : 1.0);
-        if (this._stepTimer <= 0) {
-          this._stepTimer = 0.42;
-          this.audio?.playFootstep?.(moveSpeed > 7);
-        }
-      } else {
-        this.localVel.x = 0;
-        this.localVel.z = 0;
-        this._stepTimer = 0.1;
+      const moving=wishDir.lengthSquared()>.001;
+      const reversing=BABYLON.Vector3.Dot(wishDir,this.localVel)<0;
+      const response=1-Math.exp(-dt*(moving ? (reversing?11:7.8) : 14));
+      this.localVel.x+=(wishDir.x*moveSpeed-this.localVel.x)*response;
+      this.localVel.z+=(wishDir.z*moveSpeed-this.localVel.z)*response;
+      if(!moving && Math.hypot(this.localVel.x,this.localVel.z)<.06){
+        this.localVel.x=this.localVel.z=0;
       }
       if (this.keys['Space']) {
         this.localVel.y = 9.0;
@@ -763,6 +760,8 @@ export class NavigatorPlayer {
     ast.group.computeWorldMatrix(true);
     // Carry the pre-move foot point with the current island transform before CCD.
     const beforeMove = BABYLON.Vector3.TransformCoordinates(this.localPos,ast.group.getWorldMatrix());
+    const startX=this.localPos.x,startZ=this.localPos.z;
+    const wasAirborne=!this.grounded,downSpeed=-this.localVel.y;
     this.localPos.addInPlace(this.localVel.scale(dt));
 
     // Solid building & parked aircraft collisions on AsteroidBase
@@ -828,9 +827,33 @@ export class NavigatorPlayer {
       this.localPos.copyFrom(BABYLON.Vector3.TransformCoordinates(resolved, inv));
       this.group.position.copyFrom(resolved);
     }
-    this.velocity.copyFrom(ast.velocity).addInPlace(this.localVel);
-
-    const hSpeed = Math.hypot(this.localVel.x, this.localVel.z);
+    // Footfalls follow actual travel after the sweep, even beside a moving wall.
+    const dx=this.localPos.x-startX,dz=this.localPos.z-startZ;
+    const distance=Math.hypot(dx,dz);
+    const hSpeed=Math.min(distance/Math.max(dt,.001),Math.hypot(this.localVel.x,this.localVel.z));
+    if(this.grounded && dt>0) {
+      for(const [axis,travel] of [['x',dx],['z',dz]]) {
+        const requested=this.localVel[axis];
+        if(Math.abs(travel)<Math.abs(requested*dt))this.localVel[axis]=travel/dt;
+      }
+      if(wasAirborne && downSpeed>2){
+        this._landingDip=Math.min(.18,downSpeed*.018);
+        this.audio?.playFootstep?.(downSpeed>6);
+        this._stride=0;
+      }else if(hSpeed>.4){
+        this._stride=(this._stride||0)+Math.min(distance,hSpeed*dt);
+        const stride=hSpeed>6.6?2.45:1.75;
+        if(this._stride>=stride){
+          this._stride-=stride;
+          this.audio?.playFootstep?.(hSpeed>6.6);
+        }
+      }else this._stride=0;
+    }
+    const turn=ast.helmYawRate||0;
+    const vx=this.localVel.x+turn*this.localPos.z, vz=this.localVel.z-turn*this.localPos.x;
+    this.velocity.set(ast.velocity.x+vx*cosY+vz*sinY,ast.velocity.y+this.localVel.y,ast.velocity.z-vx*sinY+vz*cosY);
+    this._deckLean=clamp(-turn*ast.velocity.length()*.023,-.085,.085);
+    this._landingDip=(this._landingDip||0)*Math.exp(-dt*8);
     this._animateCharacter(dt, hSpeed, this.grounded);
 
     this.jetFlame.isVisible = jetActive;
@@ -840,7 +863,7 @@ export class NavigatorPlayer {
     const pitchQ = BABYLON.Quaternion.RotationAxis(worldRight, -this.pitch);
     const lookDir = BABYLON.Vector3.TransformNormal(worldFwd, BABYLON.Matrix.FromQuaternionToRef(pitchQ, new BABYLON.Matrix())).normalize();
     const pivotPos = this.group.position.add(new BABYLON.Vector3(0, 1.75, 0));
-    const desiredCam = this.group.position.add(new BABYLON.Vector3(0, 2.35, 0)).addInPlace(lookDir.scale(-4.8));
+    const desiredCam = this.group.position.add(new BABYLON.Vector3(0, 2.35-this._landingDip, 0)).addInPlace(lookDir.scale(-4.8));
     const safeCam = resolveCameraCollision(this.scene, pivotPos, desiredCam, this.up, (pt) => {
       const dx = pt.x - ast.group.position.x;
       const dz = pt.z - ast.group.position.z;

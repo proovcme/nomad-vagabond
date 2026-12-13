@@ -14,6 +14,8 @@
 - **Перехват у Дувра.** Вы ведёте штурмовик против линкора «Колосс» и его эскорта Tribal. «Бродяга» поддерживает вас огнём. Клавиша **T** запускает воздушную торпеду по эскорту, а после его потопления — по флагману. Цель главы — потопить «Колосс».
 - **Ангар · свободный вылет.** В ангаре стоят грузовой самолёт, истребитель, штурмовик и бомбардировщик. Подойдите к выбранной машине и нажмите **E**. На полосе клавиша **I** или выключатель на приборной доске запускает и глушит мотор на стоянке. Удержание **W** запускает мотор и начинает разбег. У каждого борта своя управляемость и работа. Полный список клавиш доступен в меню «Управление» и по **F1**.
 
+На «Бродягу» заходите со стороны кормы вдоль оси полосы. Когда появится подсказка, нажмите **E** для помощи при заходе. До касания повторное **E** возвращает управление, а **W** позволяет уйти на второй круг. Вручную выпустите шасси клавишей **L** на самолётах с убираемым шасси, выровняйте крылья и плавно снижайтесь. После касания **S** сокращает пробег. Пилот выходит в ангар после полной остановки.
+
 В первой главе подойдите к аварийному щиту и нажмите **E**. Пилот опускает рубильник. Пока генератор набирает обороты, стрелка вольтметра поднимается, свет проходит по секциям ангара и начинает вращаться палубный радар.
 
 «Клык» несёт пару неуправляемых ракет (**F**), «Поморник» — одну бомбу, «Молот» — две (**F**, по одной за нажатие). «Рыба-меч» несёт одну воздушную торпеду (**T**). В главе у Дувра «Клык» получает дополнительную торпеду. Она сбрасывается с подвеса и включает вымышленный маршевый двигатель после отделения. После расхода боезапаса вернитесь на «Бродягу» и выберите самолёт для нового вылета. Остаток виден на приборной панели.
@@ -41,6 +43,10 @@
 Браузерная проверка открытой мастерской: `npm run workshop:smoke`. Она записывает WebM, проверяет анимации персонажа, сборку модели и возврат из атласа в игру.
 
 ## Атлас интербеллума
+
+В главном меню выберите **«Бродяга» в разрезе · 3D**. В Атласе тот же просмотр открывается из карточки «Крейсер, палуба и ангар». Разрез и наружный вид можно вращать мышью или стрелками. Колесо, щипок и кнопки + и − меняют масштаб. Подписи на модели открывают десять ракурсов. В режиме S-511-4 архивный профиль и модель без подъёмных винтов показаны в одном масштабе. Можно запустить и остановить машины, отдельно рассмотреть дымоходы, увидеть вспышку и откат. Движущийся ромб отмечает условную подачу в разрезе. Кнопка «Наложить чертёж» совмещает архивный профиль с моделью. Внутренние механизмы башни закрыты. Оба лифта работают. Кнопка «Взлёт» поднимает «Осу» из ангара и ведёт камеру за ней, после вылета появляется кнопка «Посадка». Home возвращает общий вид, Esc закрывает просмотр.
+
+Основной ориентир — [лист S-511-4 от 19 декабря 1939 года](assets/encyclopedia/s511-04.jpg). У выставочной модели длина со свесом около 199 м. Её корпус построен отдельно по профилю и плану листа. Котельные чередуются с машинными залами. Планировку жилых палуб и цистерн подсказал [разрез USS Monterey, лист 6](https://maritime.org/doc/plans/cvl26.pdf#page=6). В полётной игре остался корпус длиной около 197 м. Ангар остался на отметке 3,38 м. Взлёт и посадка идут на верхней палубе на отметке 21,73 м. Для разреза добавлены жилые и машинные помещения, недоступные пешком. В игре подъём самолёта проходит за кадром.
 
 Книга открывается из главного меню и из паузы. Общий поиск охватывает историю эпохи и мир «Бродяги». В разделах «Авиация» и «Корабли» можно рассмотреть историческую технику и открыть иллюстрацию в полном размере. Из статьи о Tribal можно перейти к игровому эсминцу и вернуться к архивному чертежу. Параметр `?card=название` открывает конкретную статью. Исторические рабочие заметки доступны в мастерской. [Читать атлас](https://locia.work/nomad/src/content/atlas.html)
 
@@ -127,7 +133,28 @@ blender -b workshop/blender/Clouds.blend --python-exit-code 1 -P workshop/blende
 
 Rock materials use a shared generated painted albedo and triplanar projection at a fixed metre scale. Lighting uses a local prefiltered HDR environment, neutral tone mapping and a single gamma path. Clouds use an atmosphere shader rather than sphere stacks; damaged-engine smoke uses soft alpha billboards.
 
+## Поиск мерцания поверхностей (z-fighting)
+
+В игре и в [разрезе крейсера](src/content/cruiser.html?zfight=1) нажмите **F8** (на Mac также **Fn + F8**) или добавьте к адресу `?zfight=1` (после других параметров — `&zfight=1`). Если разрез открыт внутри меню, сначала щёлкните по модели.
+
+1. Выберите ракурс и нажмите **Снимок**. Анализ выполняется в отдельном потоке по запросу. Пока показан кадр, игра продолжает идти.
+2. Красным отмечены почти совпавшие поверхности (зазор по глубине менее 0,15 мм), жёлтым — зазоры в пределах двух шагов буфера глубины при текущей проекции. Щёлкните по паре имён, чтобы увидеть только её. **Все** возвращает общую картину, **⇆** переносит панель.
+3. **JSON ↓** сохраняет параметры кадра, имена и ID объектов, номера и локальные координаты пары треугольников, площадь в пикселях и диапазон зазоров. **К игре** возвращает живую камеру. Повторите замер под другим углом и с другого расстояния.
+
+Инспектор оценивает риск по двум ближайшим почти параллельным поверхностям в каждом пикселе снимка (до 1440 × 1000). Он выводит пары от четырёх пикселей, включая конфликты внутри одной объединённой модели. Скрытые слои, прозрачность, маски, скелетные деформации, морфинг, thin instances, составные материалы, смещения глубины и треугольники, пересекающие плоскость глаза, не проверяются. Изменения вершин в шейдерах не воспроизводятся. Число срабатываний в движущейся сцене зависит от момента снимка.
+
+Для серии снимков нужен запущенный сервер, Playwright и Chromium. Без списка камер проверяются разрез и пять игровых видов. Флаг `--world` открывает каждый игровой ракурс в новой вкладке, включая четыре входа через главное меню, варианты транспорта и побережья. Полноэкранная карта исключена. Флаг `--strict` возвращает ненулевой код при любом найденном риске. Снимки, JSON и `summary.json` сохраняются в `artifacts/zfight/sweep/`. Откройте `index.html` из этой папки и выберите строку, чтобы обвести конфликт на снимке. Путь можно изменить через `DEPTH_OUTPUT`, исполняемый файл браузера — через `CHROMIUM_PATH`.
+
+```sh
+node scripts/scan_depth.cjs http://127.0.0.1:5188/ atlas --strict
+node scripts/scan_depth.cjs http://127.0.0.1:5188/ arch_upper arch_bays arch_mill
+```
+
+Без браузера `node scripts/check_depth_scan.mjs` проверяет алгоритм на контрольных сценах. `node scripts/validate_surfaces.mjs --atlas` проверяет геометрию разреза в обоих положениях лифтов и здания портов, включая скрытые поверхности. Для проверки мира и моделей зданий используйте `node scripts/validate_surfaces.mjs --with-glb`. Эти проверки входят в сборку.
+
 ## Checks
+
+Для проверки модели из меню запустите `node scripts/check_cruiser.cjs http://127.0.0.1:5188/` с доступным Playwright. Тест проверяет сравнение профилей, запуск и остановку машин, эффекты, оба лифта, вылет, посадку и возврат самолёта в ангар.
 
 При запущенном локальном сервере команда `node scripts/check_dover.cjs` открывает вторую главу в Chromium, перезапускает её из паузы, выполняет пуски с клавиатуры и проверяет экран победы и сохранение результата. Можно передать адрес опубликованной игры последним аргументом. Для этой проверки нужны зависимости npm и Chromium для Playwright.
 
@@ -193,7 +220,7 @@ With Chromium installed for Playwright, run `node scripts/check_surface_views.cj
 ### Babylon 8 and static lighting
 Engine and glTF loader are self-hosted, pinned to Babylon.js8.56.2; provenance and checksums: `vendor/babylon-version.json`. No engine CDN request. Native procedural mesh indices use Babylon clockwise front faces with outward physical normals. The generated terrain/top and cave shell now follow the same convention as the engine’s built-in meshes.
 
-`node scripts/bake_static_lighting.mjs` traces24 cosine-weighted visibility rays and5 sun-disc rays at sampled vertices. Large walls/decks are subdivided at3m spacing without changing their shape. The offline cache covers27 static terrain/rock/architecture meshes of the shipped seed. PBR reads independent vertex irradiance and visibility attributes; repeated albedo UVs do not carry baked lighting. Moving carrier sunlight and aircraft remain dynamically lit. New procedural seeds compute missing vertex bakes in7ms work slices while loading. The cache is checked against all static occluder geometry before release. This is bounded diffuse occlusion, one-bounce colour transfer and static sun visibility, not full-scene path-traced GI; foliage, moving aircraft and newly constructed objects still rely on live lights/shadows.
+`node scripts/bake_static_lighting.mjs` traces24 cosine-weighted visibility rays and5 sun-disc rays at sampled vertices. Large walls/decks are subdivided at3m spacing without changing their shape. The offline cache covers 25 static terrain/rock/architecture meshes of the shipped seed. PBR reads independent vertex irradiance and visibility attributes; repeated albedo UVs do not carry baked lighting. Moving carrier sunlight and aircraft remain dynamically lit. New procedural seeds compute missing vertex bakes in7ms work slices while loading. The cache is checked against all static occluder geometry before release. This is bounded diffuse occlusion, one-bounce colour transfer and static sun visibility, not full-scene path-traced GI; foliage, moving aircraft and newly constructed objects still rely on live lights/shadows.
 
 Дальние железнодорожные станции и мосты можно осмотреть с камер `?shot=arch_viaduct&hud=0` (подвеска к аэростатам) и `?shot=arch_rotorbridge&hud=0` (винтовые гондолы). Камера `?shot=arch_granary&hud=0` обращена к зерновому причалу. Исторические фотографии экспериментальной техники открываются в игровом атласе по запросам Schienenzeppelin, Macon, PCA-2 и Do X.
 

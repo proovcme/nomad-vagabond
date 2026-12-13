@@ -1,11 +1,13 @@
 // Each station is a mirrored pair. Dimensions are local to the hull or rock body.
 const drives = new WeakMap();
 
-function buildPropeller(scene,radius,side,count=4) {
+function buildPropeller(scene,radius,side,count,material) {
   const B=BABYLON;
   const axle=B.MeshBuilder.CreateCylinder('propellerBoss',{height:radius*.16,diameterTop:radius*.19,diameterBottom:radius*.13,tessellation:12},scene);
   axle.position.y=-radius*.11;
   axle.setVerticesData('color',Array.from({length:axle.getTotalVertices()},()=>[.86,.55,.21,1]).flat());
+  // Bare rigs use Babylon's default culling material until paint is attached.
+  const sideOrientation=material?.backFaceCulling===false?B.Mesh.FRONTSIDE:B.Mesh.DOUBLESIDE;
   const blades=[axle];
   for(let blade=0;blade<count;blade++){
     // Swept timber blades with a twisted, closed aerofoil and brass tips.
@@ -14,7 +16,7 @@ function buildPropeller(scene,radius,side,count=4) {
       const a=j*Math.PI/6, c=Math.cos(a);
       return new B.Vector3(r*radius,(c*pitch+Math.sin(a)*.22)*chord*radius,(sweep+c*chord)*radius*side);
     }));
-    const skin=B.MeshBuilder.CreateRibbon('propBlade',{pathArray:paths,closePath:true,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+    const skin=B.MeshBuilder.CreateRibbon('propBlade',{pathArray:paths,closePath:true,sideOrientation},scene);
     const coords=skin.getVerticesData('position'),colors=[];
     for(let i=0;i<coords.length;i+=3){
       const tip=coords[i]>radius*.90;
@@ -45,7 +47,7 @@ export function installLiftPropellers(root, stations, material, {cowled=false}={
         nacelle.scaling.x=1.88;
         mounts.push(nacelle);
       }
-      const rotor=buildPropeller(scene,radius,side);
+      const rotor=buildPropeller(scene,radius,side,4,material.blade);
       rotor.name='liftPropeller';rotor.parent=root;rotor.position.set(x,y,z);rotor.rotation.y=x*.17;
       rotor.material=material.blade;rotor.receiveShadows=true;rotor.isPickable=false;
       rotors.push({mesh:rotor,side});
@@ -70,7 +72,7 @@ export function installThrustPropellers(root, stations, material, power=1) {
     const shaft=new B.TransformNode('airshipPropellerShaft',scene);
     shaft.parent=root;shaft.position.set(x,y,z);shaft.rotation.x=Math.PI/2;
     const side=index%2===0?-1:1;
-    const mesh=buildPropeller(scene,radius,side,3);
+    const mesh=buildPropeller(scene,radius,side,3,material);
     mesh.name='airshipThrustPropeller';mesh.parent=shaft;
     mesh.material=material;mesh.isPickable=false;
     return {mesh,side};

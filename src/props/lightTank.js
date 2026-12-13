@@ -56,7 +56,7 @@ export function buildDisplayTank(parent,name,light){
       link.rotation.x=Math.atan2(y-nextY,nextZ-z);
     }
     for(let i=-2;i<=2;i++){
-      const w=disc(olive,x,.39,i*span*.32,.62,.15);
+      const w=disc(olive,x,.39,i*span*.32,span*.31,.15);
       w.rotation.z=Math.PI/2;
       disc(edge,x+side*.093,.39,i*span*.32,.159,.06).rotation.z=Math.PI/2;
     }

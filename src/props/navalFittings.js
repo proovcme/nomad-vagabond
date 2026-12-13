@@ -216,3 +216,25 @@ export function releaseShipTorpedo(ship, target, dt) {
   round.setParent(null);
   return round;
 }
+
+// Shared by the flying ship and the longitudinal section in the atlas.
+export function fitCruiserLens(root) {
+  const B = BABYLON, scene = root.getScene(), paint = finishes(scene);
+  const pad = B.MeshBuilder.CreateCylinder('lensBalcony', {
+    diameterTop: 5.6, diameterBottom: 4.1, height: .85, tessellation: 28,
+  }, scene);
+  place(root, pad, -12, 21.075, 18);
+  pad.material = paint.iron;
+  const edge = B.MeshBuilder.CreateTorus('lensBalconyTrim', {diameter: 5.5, thickness: .16, tessellation: 28}, scene);
+  place(pad, edge, 0, .39, 0);
+  edge.material = paint.metal;
+  const rig = mountHyperboloid(root, [-12, 21.5, 18]);
+  rig.yaw.rotation.y = 1.12;
+  rig.pitch.rotation.z = -.24;
+  const glow = scene.onBeforeRenderObservable.add(() => {
+    const v = scene.metadata?.hangarVoltage ?? 1;
+    rig.light.emissiveColor.set(.12 + 1.9*v, .04 + .55*v, .025 + .13*v);
+  });
+  rig.stand.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(glow));
+  return rig;
+}

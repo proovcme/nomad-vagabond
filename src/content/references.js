@@ -128,6 +128,37 @@ export const references = [
     ]
   },
   {
+    category:'Корабли',title:'S-511-4 · проект авианесущего крейсера',
+    date:'США · 19 декабря 1939',source:'Naval History and Heritage Command · Spring Styles',
+    url:'https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/s-file/S-511-4.html',
+    article:'На верхнем рисунке виден крейсер сбоку, на нижнем — сверху. Нос справа. Высокая плоская палуба тянется от кормы почти на две трети длины корабля. Под ней оставлен длинный ангар. На виде сверху особенно хорошо заметно, как мало места на палубе занимает узкая бортовая надстройка.',
+    paragraphs:['S-511-4 — архивный номер листа. Корабль остался проектом. Указанная на листе длина 640 футов (195,1 м) измерена по ватерлинии. Для «Бродяги» мы указываем полную длину с кормовым свесом, около 197 м. Это разные обмеры.'],
+    gameConnection:'Главный прототип «Бродяги». От него взяты расположение ангара, высокая полётная палуба и сдвинутый к борту мостик. Подъёмные винты и гиперболоид принадлежат вымышленному воздушному флоту.',
+    seeAlso:['HMS Vindictive · две палубы','Gotland · авиакрейсер Швеции'],
+    gallery:[{file:'s511-04.jpg',caption:'Предварительный проект Flight Deck Cruiser. Нажмите на лист, чтобы рассмотреть разрез и план.',credit:'U.S. Naval Historical Center · S-511-4',license:'Public domain',source:'https://www.ibiblio.org/hyperwar/OnlineLibrary/photos/images/s-file/s511-04c.htm'}]
+  },
+  {
+    category:'Корабли',title:'HMS Vindictive · две палубы',date:'Великобритания · 1918',
+    source:'Naval History and Heritage Command · NH 57061',
+    url:'https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-57000/NH-57061.html',
+    article:'На снимке легко пропустить вторую площадку. Короткая взлётная палуба находится перед мостиком, посадочная — за трубами. При общей длине крейсера около 184 м кормовой участок занимал почти 59 м. Две площадки соединял бортовой проход.',
+    gameConnection:'У раннего «Бродяги» полоса тоже занимала примерно треть длины корпуса. В новом варианте над ангаром появилась общая верхняя палуба.',
+    seeAlso:['S-511-4 · проект авианесущего крейсера','Крейсер, палуба и ангар'],
+    gallery:[{file:'vindictive.jpg',caption:'Британский крейсер Vindictive после перестройки. Нос слева.',credit:'Оскар Паркс · IWM',license:'Public domain',source:'https://commons.wikimedia.org/wiki/File:HMS_Vindictive_carrier.jpg'}]
+  },
+  {
+    category:'Корабли',title:'Gotland · авиакрейсер Швеции',date:'Швеция · 1934',
+    source:'Flottans Män · Flygplankryssaren Gotland',
+    url:'https://marinkamraterna.se/wp-content/uploads/2024/03/FM-Nr-1-2024-LU.pdf#page=15',
+    article:'Шведский крейсер «Готланд» вошёл в строй в 1934 году. При длине около 135 м он нёс гидросамолёты на открытой кормовой площадке. На фотографии с кормы видны свес настила и галерея под ним. На втором снимке можно сравнить рост человека с высотой поплавков и крыла.',
+    gameConnection:'Для «Бродяги» важны открытые бортовые галереи и ритм опор под свесом. Для колёсной «Осы» понадобилась длинная полоса, поэтому основой стала американская компоновка S-511-4.',
+    seeAlso:['S-511-4 · проект авианесущего крейсера','Крейсер, палуба и ангар'],
+    gallery:[
+      {file:'gotland.jpg',caption:'Gotland с кормы. Под авиационной площадкой тянется открытая галерея.',credit:'Svensk Flyghistorisk Förening · Marcusroos',license:'Public domain',source:'https://commons.wikimedia.org/wiki/File:Cruiser_Gotland_from_astern.jpg'},
+      {file:'gotland-air.jpg',caption:'На авиационной палубе Gotland, 1936 год.',credit:'Koster · Wikimedia Commons',license:'Public domain',source:'https://commons.wikimedia.org/wiki/File:Gotlands_flygplan.jpeg'}
+    ]
+  },
+  {
     "category": "Корабли",
     "title": "Ark Royal · ангарная и верхняя палубы",
     "date": "1934 · чертёж",

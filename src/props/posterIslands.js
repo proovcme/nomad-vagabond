@@ -25,6 +25,16 @@ export async function installPosterIsland(scene,satellite,name) {
       mesh.receiveShadows = !envelope;
       mesh.isPickable = envelope || mesh.name === 'Strata';
       makeSolid(mesh,mesh.isPickable);
+      // End the Bellevue boardwalk at the plaza edge. Moving both upper
+      // and lower seam vertices keeps the fascia closed across UV seams.
+      if(name==='bellevue'&&mesh.name==='Promenade'){
+        const points=mesh.getVerticesData('position',true,true);
+        for(let i=0;i<points.length;i+=3){
+          if(Math.abs(Math.abs(points[i])-24.75)<.0001 && Math.abs(points[i+2]-11.1)<.0001 &&
+             (Math.abs(points[i+1]-7.288)<.0001||Math.abs(points[i+1]-7.032)<.0001))points[i+2]=11.5;
+        }
+        mesh.setVerticesData('position',points);
+      }
       mesh.name = name+'_'+mesh.name;
       mesh.material.environmentIntensity = .7;
       mesh.material.specularIntensity = .12;

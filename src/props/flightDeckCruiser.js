@@ -1,19 +1,15 @@
+import { FLIGHT_DECK_Y } from '../deckLanding.js';
+import { addFlightGallery } from './shipInteriors.js';
 import { dressChannel } from './channel1938.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
 import { fieldRepairTexture } from './repairTexture.js';
 import { applyIllustrativeLighting, attachIllustrationShape } from './illustrativeLighting.js';
-/**
- * Authentic 235-Meter 1930s Interbellum Flight-Deck Cruiser (CF) «Бродяга».
- * Modular naval architecture:
- *   1. Separate weathered steel surfaces for hull plating and deck panels.
- *   2. Lofted 235m cruiser hull: flared clipper bow (-X = -152) -> wide flat 28m x 82m stern flight deck (+X = +82).
- *   3. Three large sculpted superfiring triple-barrel 6-inch cruiser turrets (A, B, C) forward.
- *   4. Sculpted 1930s curved/faceted cruiser bridge, wrap-around wings, tripod foremast with rigging,
- *      and twin oval raked funnels with steam pipes & crimson bands.
- *   5. Cantilevered stern overhang and three pairs of keel-mounted lift propellers.
- */
+// «Бродяга» measures 196.6 m over the stem and the runway overhang.
+// The shortened forecastle ends at frame x = -64. Keep the hangar datum
+// unchanged so crew, landing gear and the working lift stay at full scale.
+const bowBands = [-97.92, -96.86, -94.74, -93.68];
 
 function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
@@ -144,7 +140,7 @@ const fleetPaint = {
   fleetTorpedoBoatHull:'Swift', colossusHull:'Colossus',
 };
 
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false, skin = fleetPaint[name] } = {}) {
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bands = [-128,-126,-122,-120], bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false, skin = fleetPaint[name] } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
@@ -187,8 +183,8 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
       const a = rowA + j, b = rowB + j, c = rowB + j + 1, d = rowA + j + 1;
       const middleX = (stations[i].x + stations[i + 1].x) * 0.5;
       const lowerBelt = j >= 3 && j < ringPts - 4;
-      const band = decorate && middleX >= -128 && middleX < -120;
-      const paintedRed = middleX >= -126 && middleX < -122;
+      const band = decorate && middleX >= bands[0] && middleX < bands[3];
+      const paintedRed = middleX >= bands[1] && middleX < bands[2];
       const faces = lowerBelt ? oxide : band && paintedRed ? redBand : band ? stripe : steel;
       faces.push(a, b, d, b, c, d);
     }
@@ -330,6 +326,11 @@ function createFlightDeckPaint(scene, steel) {
   }
   ctx.fillStyle = '#d78b36';
   ctx.fillRect(82, -12.8, .8, 25.6);
+  // Paint the elevator sill into the deck instead of layering coplanar faces.
+  ctx.lineWidth=.16;
+  ctx.strokeStyle='#e3a343';
+  ctx.setLineDash([.56,.54]);
+  ctx.strokeRect(7.875,-5.7,13.65,11.4);
   ctx.restore();
 
   ctx.save();
@@ -598,16 +599,16 @@ export function createCruiserMaterials(scene) {
 }
 
 /**
- * Module 1: 234-meter Lofted 1930s Flight-Deck Cruiser Hull (bow x=-152 -> stern x=+82).
+ * Module 1: Cruiser hull and collision proxy.
  */
 function buildCruiserHull(scene, parent, mats, shadowGen) {
   const B = BABYLON;
   const hullStations = [
     // Sharp flared clipper bow (-X = forward)
-    { x: -152, halfBeamTop: 0.7,  halfBeamMid: 0.45, halfBeamKeel: 0.2,  yTop: 12.0, yMid: 4.5,  yKeel: -4.8 },
-    { x: -136, halfBeamTop: 6.4,  halfBeamMid: 4.4,  halfBeamKeel: 1.6,  yTop: 11.0, yMid: 2.6,  yKeel: -8.7 },
-    { x: -116, halfBeamTop: 11.6, halfBeamMid: 9.4,  halfBeamKeel: 4.4,  yTop: 10.2, yMid: 1.0,  yKeel: -11.6 },
-    { x:  -92, halfBeamTop: 15.6, halfBeamMid: 13.8, halfBeamKeel: 7.4,  yTop: 9.6,  yMid: -0.2, yKeel: -12.5 },
+    { x: -110.64, halfBeamTop: 0.7,  halfBeamMid: 0.45, halfBeamKeel: 0.2,  yTop: 12.0, yMid: 4.5,  yKeel: -4.8 },
+    { x: -102.16, halfBeamTop: 6.4,  halfBeamMid: 4.4,  halfBeamKeel: 1.6,  yTop: 11.0, yMid: 2.6,  yKeel: -8.7 },
+    { x: -91.56, halfBeamTop: 11.6, halfBeamMid: 9.4,  halfBeamKeel: 4.4,  yTop: 10.2, yMid: 1.0,  yKeel: -11.6 },
+    { x:  -78.84, halfBeamTop: 15.6, halfBeamMid: 13.8, halfBeamKeel: 7.4,  yTop: 9.6,  yMid: -0.2, yKeel: -12.5 },
     { x:  -64, halfBeamTop: 18.6, halfBeamMid: 17.2, halfBeamKeel: 10.0, yTop: 9.2,  yMid: -1.2, yKeel: -12.9 },
     // Midships & Aft hull cleanly supporting the wide 28m x 80m flat flight deck (yTop=2.25 below runway!)
     { x:  -40, halfBeamTop: 19.6, halfBeamMid: 18.4, halfBeamKeel: 11.0, yTop: 2.35, yMid: -2.0, yKeel: -13.0 },
@@ -619,14 +620,14 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
   ];
   // Add section boundaries for paint bands. Interpolation preserves the hull surface.
   const bowShoulder = hullStations[1], bowFlare = hullStations[2];
-  const paintStations = [-128, -126, -122, -120].map(x => {
+  const paintStations = bowBands.map(x => {
     const t = (x - bowShoulder.x) / (bowFlare.x - bowShoulder.x);
     return Object.fromEntries(Object.keys(bowShoulder).map(key => [
       key, key === 'x' ? x : bowShoulder[key] + t * (bowFlare[key] - bowShoulder[key]),
     ]));
   });
   hullStations.splice(2, 0, ...paintStations);
-  const hull = createLoftedHull(scene, 'cfLoftedMainHull', hullStations, mats, parent, shadowGen, { bowRake: 14.5 });
+  const hull = createLoftedHull(scene, 'cfLoftedMainHull', hullStations, mats, parent, shadowGen, { bowRake: 7.685, bands: bowBands });
   attachIllustrationShape(hull, bowLight);
   const hullWorld = hull.computeWorldMatrix(true);
   const toLocal = B.Matrix.Invert(hullWorld);
@@ -646,11 +647,11 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     const patchParts=[];
     // Donor sheets sit on the sampled shell, including the bow flare.
     for(const [cx,cy,w,h,side,tile,tilt] of [
-      [-110,1.6,7.8,2.7,-1,0,.10],[-103,.2,4.6,2.4,-1,3,-.04],
-      [-72,3.4,9.3,2.0,-1,3,-.11],[-57,1.0,9.2,3.8,-1,1,-.09],
+      [-89,.15,5.6,2.7,-1,0,.10],[-84,.2,3.8,2.4,-1,3,-.04],
+      [-68,3.4,5.1,2.0,-1,3,-.11],[-57,1.0,9.2,3.8,-1,1,-.09],
       [-16,-2.7,10.4,3.1,-1,0,.08],[30,-3.0,8.9,2.6,-1,3,.06],
-      [-123,4.4,5.9,2.4,1,0,-.05],[-98,2.1,10.4,3.1,1,1,-.06],
-      [-84,-.8,4.8,2.6,1,3,-.19],[-70,3.3,4.1,3.1,1,3,.13],
+      [-95,4.4,3.4,2.4,1,0,-.05],[-86,-.6,7.8,3.1,1,1,-.06],
+      [-78,-.8,4.4,2.6,1,3,-.19],[-66,3.3,4.1,3.1,1,3,.13],
       [-4,-1.1,13.2,2.9,1,0,-.07],[52,-3.6,8.4,3.0,1,1,.14],
     ]) {
       const positions=[],normals=[],uvs=[],indices=[];
@@ -737,7 +738,7 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     for(const side of [-1,1]) {
       const points=[],uv=[],faces=[],n=[];
       for(let i=0;i<=12;i++) {
-        const u=i/12,x=-103+(side>0?u:1-u)*24;
+        const u=i/12,x=-87+(side>0?u:1-u)*16;
         for(const y of [1.85,5.02]) {
           const z=hullSide(x,y,side);
           points.push(x,y,z+side*.105);uv.push(u,(y-1.85)/3.17);
@@ -760,14 +761,14 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
     darkParts.push(B.MeshBuilder.CreateTube('cfSheerStrake', {path:sheer, radius:.21, tessellation:8}, scene));
     const lip=hullStations.filter(st=>st.x<=-64).map(st=>new B.Vector3(st.x,st.yTop+.015,side*st.halfBeamTop));
     lipParts.push(B.MeshBuilder.CreateTube('cfForedeckLip',{path:lip,radius:.16,tessellation:6},scene));
-    const hawseZ = hullSide(-136, 6.6, side);
+    const hawseZ = hullSide(-102.16, 6.6, side);
     if (hawseZ !== null) {
       const z = hawseZ + side * .12;
-      put(darkParts, B.MeshBuilder.CreateCylinder(`cfHawseWell_${side}`, { diameter: 1.44, height: .3, tessellation: 12 }, scene), -136, 6.6, z, Math.PI / 2);
-      put(brassParts, B.MeshBuilder.CreateTorus(`cfHawseRim_${side}`, { diameter: 1.34, thickness: .17, tessellation: 12 }, scene), -136, 6.6, z + side * .12, Math.PI / 2);
+      put(darkParts, B.MeshBuilder.CreateCylinder(`cfHawseWell_${side}`, { diameter: 1.44, height: .3, tessellation: 12 }, scene), -102.16, 6.6, z, Math.PI / 2);
+      put(brassParts, B.MeshBuilder.CreateTorus(`cfHawseRim_${side}`, { diameter: 1.34, thickness: .17, tessellation: 12 }, scene), -102.16, 6.6, z + side * .12, Math.PI / 2);
       // Stowed stockless anchor. Follow the skin as the bow narrows towards the keel.
       const at = (dx, y) => {
-        const x = -136 + dx;
+        const x = -102.16 + dx;
         return new B.Vector3(x,y,(hullSide(x,y,side) ?? hawseZ) + side*.38);
       };
       for (const arm of [-1,1]) {
@@ -776,16 +777,16 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
       }
       darkParts.push(B.MeshBuilder.CreateTube('cfAnchorShank',{path:[at(0,2.65),at(.15,5.5),at(0,6.57)],radius:.30,tessellation:8},scene));
       for(let link=0;link<20;link++) {
-        const t=link/19, x=-139+8.3*t, y=11.35-.56*t;
+        const t=link/19, x=-104+5.6*t, y=11.35-.56*t;
         const chain=B.MeshBuilder.CreateTorus('cfForedeckCable',{diameter:.54,thickness:.115,tessellation:10},scene);
         chain.scaling.x=1.52;chain.rotation.x=link%2?.96:.16;
         chain.position.set(x,y,side*(2.24-.44*t));darkParts.push(chain);
       }
       const drum = B.MeshBuilder.CreateLathe('cfAnchorWindlass',{shape:[[0,0],[.99,0],[1,.18],[.68,.35],[.68,1.05],[1,1.18],[.97,1.34],[0,1.34]].map(([r,h])=>new B.Vector3(r,h,0)),tessellation:16},scene);
-      put(darkParts,drum,-130.4,10.68,side*1.8);
+      put(darkParts,drum,-99.2,10.68,side*1.8);
 
     }
-    for (const [height, start, end] of [[5.8, -113, -65], [0.4, -37, 69]]) {
+    for (const [height, start, end] of [[5.8, -90, -65], [0.4, -37, 69]]) {
       for (let x = start; x <= end; x += 4.6) {
         const z = hullSide(x, height, side);
         if (z === null) continue;
@@ -797,7 +798,7 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
         }
       }
     }
-    const deckEdge = hullStations.filter(station => station.x >= -136 && station.x <= -64);
+    const deckEdge = hullStations.filter(station => station.x >= -102.16 && station.x <= -64);
     for (const height of [.46, 1.02]) {
       const path = deckEdge.map(station => new B.Vector3(station.x, station.yTop + height, side * (station.halfBeamTop - .36)));
       darkParts.push(B.MeshBuilder.CreateTube(`cfForedeckRail_${side}_${height}`, { path, radius: .075, tessellation: 6, cap: B.Mesh.CAP_ALL }, scene));
@@ -814,7 +815,7 @@ function buildCruiserHull(scene, parent, mats, shadowGen) {
       }
     }
   }
-  put(brassParts, B.MeshBuilder.CreateCylinder('cfBowCapstan', { diameterTop: 1.5, diameterBottom: 2.0, height: 1.3, tessellation: 10 }, scene), -134, 11.0, 0);
+  put(brassParts, B.MeshBuilder.CreateCylinder('cfBowCapstan', { diameterTop: 1.5, diameterBottom: 2.0, height: 1.3, tessellation: 10 }, scene), -101, 11.0, 0);
 
   mergeKit(brassParts, 'cfHullBrassKit', parent, mats.brass, null);
   mergeKit(lipParts, 'cfForedeckEdge', parent, mats.white, null);
@@ -862,8 +863,8 @@ function buildMainBatteryTurrets(scene, parent, mats, shadowGen) {
   const turretHandles = [];
 
   const specs = [
-    { id: 'A', x: -112, y: 10.6, elev: 0.11 },
-    { id: 'B', x:  -84, y: 15.2, elev: 0.14 },
+    { id: 'A', x: -89.44, y: 10.6, elev: 0.11 },
+    { id: 'B', x:  -74.6, y: 15.2, elev: 0.14 },
   ];
   for (const t of specs) {
     const barbH = t.y - 8.4;
@@ -967,7 +968,7 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   put(darkHullParts, B.MeshBuilder.CreateBox('cfUpperRailR', { width: 54.2, height: 0.7, depth: 0.35 }, scene), -25.0, 21.6,  17.0);
 
   // Three low, enclosed observation levels share the rounded profile of a liner.
-  const bx = -54.0, bz = 0.0;
+  const bx = -41.015, bz = -18.9;
   const bridgeIvory = [], panes = [];
   const curvedEndSteps = 12;
   const wrap = (length, width) => [-1, 1].flatMap(end => {
@@ -982,7 +983,7 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
     const count = (curvedEndSteps + 1) * 2;
     for (const [row, [y, length, width]] of bands.entries()) {
       wrap(length, width).forEach(([px, z], i) => {
-        positions.push(x + px, y, z);
+        positions.push(-34+(x+px+42.5)*.61, y, bz+z*.36);
         uvs.push(i / count, y * .21);
         if (!row) return;
         const a = (row - 1) * count + i, b = (row - 1) * count + (i + 1) % count;
@@ -992,7 +993,7 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
     if (closed) {
       const [y, length, width] = bands.at(-1), rim = positions.length / 3;
       for (const [px, z] of wrap(length, width)) {
-        positions.push(x + px, y, z); uvs.push(px / length + .5, z / width + .5);
+        positions.push(-34+(x+px+42.5)*.61, y, bz+z*.36); uvs.push(px / length + .5, z / width + .5);
       }
       for (let i = 1; i < count - 1; i++) indices.push(rim, rim + i, rim + i + 1);
     }
@@ -1019,7 +1020,7 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
 
     const post = (px, z, angle) => put(bridgeIvory,
       B.MeshBuilder.CreateBox('cfBridgeMullion', {width: .32, height: glassHeight + .12, depth: .23}, scene),
-      x + px, (bottom + top) * .5, z, 0, -angle);
+      -34+(x+px+42.5)*.61, (bottom + top) * .5, bz+z*.36, 0, -angle);
     const radius = (width - .10) * .5, span = (length - width) * .5;
     for (const end of [-1, 1]) {
       for (let i = 0; i <= 8; i++) {
@@ -1045,10 +1046,10 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   glass.environmentIntensity = .48;
   mergeKit(panes, 'cfBridgePanoramicGlazing', parent, glass);
   // Searchlights sit just above the lower roof on the outboard bridge wings.
-  for (const sz of [-9.2, 9.2]) {
-    put(darkHullParts, B.MeshBuilder.CreateCylinder(`cfSlPod_\${sz}`, {diameter: 2.6, height: .72, tessellation: 16}, scene), -46, 27.25, sz);
-    put(brassParts, B.MeshBuilder.CreateCylinder(`cfSlDrum_\${sz}`, {diameter: 1.35, height: 1.6, tessellation: 16}, scene), -46.6, 28.1, sz, 0, 0, Math.PI * .5);
-    put(glowParts, B.MeshBuilder.CreateDisc(`cfSlLens_\${sz}`, {radius: .6, tessellation: 16}, scene), -47.43, 28.1, sz, 0, -Math.PI * .5, 0);
+  for (const sz of [bz-3.3, bz+3.3]) {
+    put(darkHullParts, B.MeshBuilder.CreateCylinder(`cfSlPod_\${sz}`, {diameter: 2.6, height: .72, tessellation: 16}, scene), -36, 27.25, sz);
+    put(brassParts, B.MeshBuilder.CreateCylinder(`cfSlDrum_\${sz}`, {diameter: 1.35, height: 1.6, tessellation: 16}, scene), -36.6, 28.1, sz, 0, 0, Math.PI * .5);
+    put(glowParts, B.MeshBuilder.CreateDisc(`cfSlLens_\${sz}`, {radius: .6, tessellation: 16}, scene), -37.43, 28.1, sz, 0, -Math.PI * .5, 0);
   }
 
   put(darkParts, B.MeshBuilder.CreateCylinder('cfMastMain', {diameterTop: .23, diameterBottom: 1.12, height: 16.0, tessellation: 10}, scene), bx, 45.75, bz);
@@ -1056,9 +1057,9 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
   put(darkParts, B.MeshBuilder.CreateBox('cfYardUpper', {width: .16, height: .15, depth: 8.5}, scene), bx, 51.45, bz);
   mountServiceEnsign(scene, parent, new B.Vector3(bx, 53.55, bz), 7.8, 2.6);
   const riggingSpans = [
-    [new B.Vector3(bx, 51.45, 0), new B.Vector3(-148, 12.2, 0)],
-    [new B.Vector3(bx, 48.8, -7.3), new B.Vector3(-29.5, 30.0, -16.3)],
-    [new B.Vector3(bx, 48.8, 7.3), new B.Vector3(-25.0, 22.0, 16.8)],
+    [new B.Vector3(bx, 51.45, bz), new B.Vector3(-108.52, 12.2, 0)],
+    [new B.Vector3(bx, 48.8, bz-7.3), new B.Vector3(-29.5, 30.0, -16.3)],
+    [new B.Vector3(bx, 48.8, bz+7.3), new B.Vector3(-24, 22, -15.6)],
   ];
   riggingSpans.forEach(([a, b], i) => {
     const mid = B.Vector3.Lerp(a, b, .5); mid.y -= 1.1;
@@ -1067,9 +1068,9 @@ function buildMidshipsSuperstructure(scene, parent, mats, shadowGen) {
 
   // Shared turned profiles keep the red collar and black lip flush with the stack.
   const jackets = [], funnelCaps = [];
-  const firstStack = [-38.5, 17.4];
-  const stackBase = 20.94, stackRake = .125, stackZ = -13.35;
-  for (const [x, height] of [firstStack, [-25.5, 15.5]]) {
+  const firstStack = [-13, 17.4];
+  const stackBase = 20.94, stackRake = .125, stackZ = -18.9;
+  for (const [x, height] of [firstStack, [-3, 15.5]]) {
     const stack = (parts, name, sections) => {
       const shape = sections.map(([r, y]) => new B.Vector3(r, y * height, 0));
       put(parts, B.MeshBuilder.CreateLathe(name, {shape, tessellation: 36}, scene),
@@ -1171,7 +1172,7 @@ function buildWideAftFlightDeck(scene, parent, mats, shadowGen) {
       strut(`cfGalleryStanchion_${side}_${x}`, joint, [x,2.95,side * 15.8], .105);
     }
     // Open wooden boats with seats, suspended from paired curved davits.
-    for (const x of [-44, -34, -20]) {
+    for (const x of side>0 ? [-44, -34, -20] : []) {
       const z = side * 20.5;
       put(whiteParts, createShipBoat(scene, `cfBoat_${side}_${x}`), x, 22.7, z);
       for (const seat of [-1.55, 0, 1.66]) {
@@ -1186,7 +1187,7 @@ function buildWideAftFlightDeck(scene, parent, mats, shadowGen) {
       }
     }
     // 1930s cowl ventilators on upper deck flanks
-    for (const vx of [-48, -10]) {
+    for (const vx of side>0 ? [-48, -10] : []) {
       put(brassParts, B.MeshBuilder.CreateCylinder(`cfVentPipe_${side}_${vx}`, { diameter: 0.72, height: 2.5, tessellation: 8 }, scene), vx, 22.8, side * 18.8);
       put(crimsonParts, B.MeshBuilder.CreateSphere(`cfVentCowl_${side}_${vx}`, { diameter: 1.35, segments: 8 }, scene), vx, 24.0, side * 18.8);
     }
@@ -1195,7 +1196,7 @@ function buildWideAftFlightDeck(scene, parent, mats, shadowGen) {
   put(hullParts, B.MeshBuilder.CreateBox('cfSternOverhangBeam', { width: 2.4, height: 2.6, depth: 27.6 }, scene), 83.0, 1.9, 0.0);
   // Extra cross-deck arrestor wires on the extended 82m aft landing zone
   for (const ax of [58, 66, 74]) {
-    put(darkParts, B.MeshBuilder.CreateCylinder(`cfAftWire_${ax}`, { diameter: 0.11, height: 25.0, tessellation: 6 }, scene), ax, 3.435, 0.0, Math.PI * 0.5);
+    put(darkParts, B.MeshBuilder.CreateCylinder(`cfAftWire_${ax}`, { diameter: 0.11, height: 25.0, tessellation: 6 }, scene), ax, FLIGHT_DECK_Y+.055, 0.0, Math.PI * 0.5);
   }
 
   mergeKit(boatSeats, 'cfBoatThwarts', parent, mats.boatWood);
@@ -1300,7 +1301,7 @@ function buildHangarOuterPlating(scene, parent, mats) {
 function bowLight(x, y) {
   // Let the shadow climb toward the stem. The narrower top band follows
   // the sheer of the forecastle and rolls into open light aft.
-  const bow = Math.min(1, Math.max(0, (-x - 64) / 88));
+  const bow = Math.min(1, Math.max(0, (-x - 64) / 46.64));
   const shadowLine = .5 + 6.4 * bow**1.36 + .42 * Math.sin(bow * Math.PI);
   const edgeLine = 8.38 + 2.67 * bow;
   const weight = Math.min(1, Math.max(0, (-x - 52) / 31));
@@ -1332,7 +1333,6 @@ async function installLinerExterior(scene, parent, mats, shadowGen) {
     }
     const root = kit.meshes.find(mesh => !mesh.parent);
     root.name = 'Brodyaga exterior';
-    root.parent = parent;
     for (const mesh of kit.meshes) {
       if (!mesh.getTotalVertices()) continue;
       mesh.metadata = {...mesh.metadata, visualOnly:true};
@@ -1354,6 +1354,7 @@ async function installLinerExterior(scene, parent, mats, shadowGen) {
       }
     }
     kit.addAllToScene();
+    root.parent = parent;
     for (const mesh of kit.meshes) {
       if (mesh.getTotalVertices()) shadowGen?.addShadowCaster(mesh, false);
     }
@@ -1368,7 +1369,7 @@ async function installLinerExterior(scene, parent, mats, shadowGen) {
 }
 
 /**
- * Builds all 5 modular subsystems of the 234-meter 1930s Flight-Deck Cruiser (CF) «Бродяга».
+ * Builds all 5 modular subsystems of the 1930s Flight-Deck Cruiser (CF) «Бродяга».
  */
 export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = null) {
   if (!asteroidBase?.group || !scene) return null;
@@ -1376,11 +1377,19 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
   const mats = createCruiserMaterials(scene);
   buildCruiserHull(scene, asteroidBase.group, mats, shadowGen);
   asteroidBase.mainTurrets = buildMainBatteryTurrets(scene, asteroidBase.group, mats, shadowGen);
+  asteroidBase.flightDeckY = FLIGHT_DECK_Y;
+  const flightDeckMat = createFlightDeckPaint(scene, mats.deckSteel);
+  const strip = BABYLON.MeshBuilder.CreateBox('vagCarrierRunway', {width:80,height:1.04,depth:28},scene);
+  strip.parent = asteroidBase.group;
+  strip.position.set(44,FLIGHT_DECK_Y-.52,0);
+  strip.receiveShadows = true;
+  applyCruiserDeckMaterial(strip,flightDeckMat);
+  addFlightGallery(scene,asteroidBase.group);
   const funnelOutlet = buildMidshipsSuperstructure(scene, asteroidBase.group, mats, shadowGen);
   buildWideAftFlightDeck(scene, asteroidBase.group, mats, shadowGen);
   buildHangarOuterPlating(scene, asteroidBase.group, mats);
   asteroidBase.liftDrive=installLiftPropellers(asteroidBase.group,[
-    {x:-90,y:-15,offset:17,radius:13,anchorY:-4,anchorZ:9},
+    {x:-77.78,y:-15,offset:17,radius:13,anchorY:-4,anchorZ:9},
     {x:-27,y:-17,offset:22,radius:16,anchorY:-5,anchorZ:12},
     {x:43,y:-14,offset:18,radius:14,anchorY:-4,anchorZ:9},
   ],{mount:mats.hullDark,blade:mats.white});
@@ -1400,5 +1409,5 @@ export function buildFlightDeckCruiserModel(asteroidBase, scene, shadowGen = nul
     applyIllustrativeLighting(mats.white,.38,asteroidBase.group);
   }
   asteroidBase.exteriorReady = installLinerExterior(scene, asteroidBase.group, mats, shadowGen);
-  return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat: createFlightDeckPaint(scene, mats.deckSteel), mainTurrets: asteroidBase.mainTurrets, funnelOutlet };
+  return { hullMat: mats.hull, deckMat: mats.deckSteel, flightDeckMat, mainTurrets: asteroidBase.mainTurrets, funnelOutlet };
 }

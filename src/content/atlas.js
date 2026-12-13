@@ -119,6 +119,15 @@ function renderArticle(){
   const tag=node('div',(active.files?'Игра · ':'История · ')+(active.family||active.category));
   tag.className='tag';
   article.append(tag,node('h2',title));
+  if(active.section){
+    const show=node('button','Открыть «Бродягу» в разрезе · 3D');
+    show.className='open-section';
+    show.onclick=()=>{
+      if(parent===window) location.assign('./cruiser.html?from=atlas');
+      else parent.postMessage('nomad:open-section',location.origin);
+    };
+    article.append(show);
+  }
   const original=itemsFor(active);
   if(models || modelViews){
     gallery(null,[...(modelViews||[]),...(models||[])]);
@@ -138,6 +147,7 @@ function renderArticle(){
   const links=node('p');
   links.className='links';
   if (source&&url) links.append(link(source+(date?' · '+date:'')+' ↗',url));
+  if(active.section)links.append(link('Bremen · модель 1930 года ↗','https://www.dhm.de/lemo/bestand/objekt/modell-des-schnelldampfers-bremen-1930'));
   if(view){
     const shot=new URLSearchParams({...viewParams,shot:view,hud:'0'});
     links.append(link('Посмотреть в игре ↗','../../?'+shot));

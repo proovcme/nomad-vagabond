@@ -73,6 +73,30 @@ check('First click pins a place; second click builds, Enter builds, Escape close
  c.update(0,{stage:'build_defense',controlMode:'foot'});c.selectSocket(1);c._keyHandler({code:'Enter',repeat:false,target:c.canvas,preventDefault(){prevented++;},stopImmediatePropagation(){stopped++;}});assert.equal(c.buildings.length,2);
  c._keyHandler({code:'Escape',repeat:false,target:c.canvas,preventDefault(){prevented++;},stopImmediatePropagation(){stopped++;}});assert(!c.isOpen);assert(stopped>=4&&prevented>=4);return {buildings:c.buildings.length,stopped,prevented};
 });
+check('Retired fittings are refunded once and other saved upgrades survive',()=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ let data=JSON.stringify({salvage:11,buildings:[
+   {type:'generator',level:2,position:{x:-18,z:-4}},
+   ...[1,2,3].map(level=>({type:'sam',level,position:{x:level,z:7}})),
+ ]});
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>data,setItem:(_,raw)=>{data=raw;}}});
+ try{
+   for(let i=0;i<2;i++){
+     const {construction:c}=fixture();
+     c._canPersist=()=>true;
+     assert(c.restoreSavedState());
+     assert.equal(c.salvage,11+45+83+144);
+     assert.equal(c.buildings.length,1);
+     assert.equal(c.buildings[0].level,2);
+     assert(!c.restoreSavedState());
+   }
+   assert.equal(JSON.parse(data).buildings.length,1);
+   return {balance:JSON.parse(data).salvage};
+ }finally{
+   if(old)Object.defineProperty(globalThis,'localStorage',old);
+   else delete globalThis.localStorage;
+ }
+});
 for(const {scene,construction:c}of fixtures){c.dispose();scene.dispose();}
 const report={checks,passed:checks.length-failed,failed};fs.mkdirSync('artifacts/deploy-20261114',{recursive:true});fs.writeFileSync('artifacts/deploy-20261114/construction-placement-validation.json',JSON.stringify(report,null,2)+'\n');
 for(const check of checks)console.log(`${check.status.toUpperCase()} ${check.name}${check.error?': '+check.error:''}`);

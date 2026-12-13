@@ -6,9 +6,6 @@ function c3(hex) {
 
 /**
  * Enemy Flying Fortress Island ("Железный Монолит") for the Bastion Flak 88 Defense mission.
- * Advances menacingly toward Vagabond while launching air raids; can be shattered and downed
- * by heavy anti-island "Громобой" missiles and 88mm Flak fire, triggering a 7-second breakup
- * into tumbling rock chunks and fiery collapse into the cloud sea.
  */
 export class EnemyFortressIsland {
   constructor(scene, targetBasePos) {

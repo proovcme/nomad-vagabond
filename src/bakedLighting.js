@@ -2,12 +2,12 @@
 // Results live on vertices, independently of repeating albedo UVs and camera position.
 // Dynamic sun shadows and aircraft lighting remain live.
 export const BAKE_VERSION=2;
-const targetPattern=/^(generatedIsland_|vagabondUnifiedRockShell|vagStrata_|hangarInnerFloor|vagHangar(?:Back|Side|Ceil|NorthFacade)|vagCarrierRunway|vagUpperDeck|vagUpperCourtyard|vagCarrierDeck|indMainApron|indDockPlatform|indRefineryHall|indHangarRoof|hangarServiceDetails|forestUndersideMultiRoots|indUndersideMultiRoots)/;
+const targetPattern=/^(generatedIsland_|vagabondUnifiedRockShell|vagStrata_|hangarInnerFloor|vagHangar(?:Back|Side|Ceil|NorthFacade|Apron)|vagCarrierRunway|vagUpperDeck|vagUpperCourtyard|vagCarrierDeck|indMainApron|indDockPlatform|indRefineryHall|indHangarRoof|hangarServiceDetails|forestUndersideMultiRoots|indUndersideMultiRoots)/;
 export function bakeTargets(scene){return scene.meshes.filter(m=>targetPattern.test(m.name)&&m.isEnabled()&&m.isVisible&&m.getTotalVertices()>0);}
 
 /** Add samples to large planar walls/decks without changing their shape or UVs. */
 export function refineBakeSurface(mesh,maxEdge=3){
-  if(!/^(hangarInnerFloor|vagHangar(?:Back|Side|Ceil|NorthFacade)|vagCarrierRunway|vagUpperDeck|vagUpperCourtyard|vagCarrierDeck|indMainApron|indDockPlatform|indRefineryHall|indHangarRoof)/.test(mesh.name)||mesh.metadata?.bakeRefined)return;
+  if(!/^(hangarInnerFloor|vagHangar(?:Back|Side|Ceil|NorthFacade|Apron)|vagCarrierRunway|vagUpperDeck|vagUpperCourtyard|vagCarrierDeck|indMainApron|indDockPlatform|indRefineryHall|indHangarRoof)/.test(mesh.name)||mesh.metadata?.bakeRefined)return;
   const p=mesh.getVerticesData('position'),n=mesh.getVerticesData('normal'),uv=mesh.getVerticesData('uv'),ids=mesh.getIndices();
   if(!p||!n||!ids)return;
   const uv2=mesh.getVerticesData('uv2');
@@ -31,8 +31,8 @@ export function geometryKey(mesh){
   return `${mesh.name}:${mesh.getTotalVertices()}:${hash>>>0}`;
 }
 const colourOf=m=>{
-  if(/^(vagCarrierRunway|hangarInnerFloor)/.test(m.name))return [.22,.24,.26];
-  if(/^vagHangar(?:Back|Side|Ceil|NorthFacade)/.test(m.name))return [.18,.32,.16];
+  if(/^(vagCarrierRunway|vagHangarApron|hangarInnerFloor)/.test(m.name))return [.22,.24,.26];
+  if(/^vagHangar(?:Back|Side|Ceil|NorthFacade|Apron)/.test(m.name))return [.18,.32,.16];
   if(/rock|strata/i.test(m.material?.name||'')||/Rock|Roots/.test(m.name))return [.68,.38,.16];
   if(/terrain/i.test(m.name))return [.26,.56,.18];
   if(/wall/i.test(m.material?.name||''))return [.18,.32,.16];

@@ -1,3 +1,4 @@
+import {portTerminal} from './streamline.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {makeSolid} from '../collisions.js?v=mission1';
 import {applyIllustrativeLighting} from './illustrativeLighting.js';
@@ -122,6 +123,8 @@ export async function installPortTown(island,name,shadow){
     root.name=name+' town';
     root.parent=island.group;
     kit.addAllToScene();
+    const terminal=blocks.get(name==='dover'?'Harbour Road':'Quai Gambetta');
+    if(terminal)portTerminal(scene,terminal,name==='dover',shadow);
     for(const mesh of blocks.values())if(mesh.isVisible)shadow?.addShadowCaster(mesh,false);
     // Keep the walkable top and the old coast until the complete model is ready.
     for(const old of [island.generated.rock,island.lowerRocks]){
@@ -143,7 +146,7 @@ export async function installPortTown(island,name,shadow){
 // without coplanar road meshes, and stop short of the river and runway.
 function paintLanes(island,dover){
   const {terrain,geometry}=island.generated;
-  const texture=terrain.material.albedoTexture;
+  const texture=terrain.material?.albedoTexture;
   if(!texture?.getContext||island.scene.isDisposed)return;
   const ctx=texture.getContext(),size=texture.getSize().width;
   ctx.save();

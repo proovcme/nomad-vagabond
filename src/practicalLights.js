@@ -144,7 +144,7 @@ export class PracticalLights {
   }
 
   _syncHangarTargets() {
-    const targets=this.base.group.getChildMeshes().filter(mesh=>mesh.getTotalVertices?.()>0&&(/^hangar/i.test(mesh.name)||/^vagHangar|^vagFuel|^vagDeckFuel|^vagDeckConnectedFuelHose$|^vagCarrierRunway$|^vagabondUnifiedRockShell/.test(mesh.name)||(()=>{for(let n=mesh.parent;n;n=n.parent)if(n.name==='vagPowerLever'||/^parkedAircraft_/.test(n.name))return true;return false;})()));
+    const targets=this.base.group.getChildMeshes().filter(mesh=>mesh.getTotalVertices?.()>0&&(/^hangar/i.test(mesh.name)||/^vagHangar|^vagFuel|^vagDeckFuel|^vagDeckConnectedFuelHose$|^vagHangarApron$|^vagabondUnifiedRockShell/.test(mesh.name)||(()=>{for(let n=mesh.parent;n;n=n.parent)if(n.name==='vagPowerLever'||/^parkedAircraft_/.test(n.name))return true;return false;})()));
     // A parked aircraft also receives the same practical light. In open air these
     // three local lights are removed from its shader entirely.
     if(this.ship.group&&BABYLON.Vector3.Distance(this.ship.group.position,this.base.group.position)<38){
@@ -171,6 +171,7 @@ export class PracticalLights {
   }
 
   _installRunway() {
+    const deck=this.base.flightDeckY ?? 3.38;
     const existing=this.base.group.getChildMeshes().filter(m=>/^vagRwLamp_/.test(m.name));
     if(existing.length){
       for(const lamp of existing){
@@ -179,17 +180,17 @@ export class PracticalLights {
         this.changedMeshes.push({mesh:lamp,material:lamp.material,isVisible:lamp.isVisible});lamp.isVisible=false;
         this.changedMeshes.push({mesh:post,material:post.material,position:post.position.clone(),scaling:post.scaling.clone()});
         // Replace the old raised sphere with a flat cap seated on a short inset post.
-        post.scaling.y=.10/1.1;post.position.y=3.43;
-        const fitting=this._fitting(`practicalRunwayEdge_${x}_${z}`,this.base.group,[x,3.48,z],[0,1,0],this.runway[Math.abs(Math.round((x-9)/7.2))%6],1.10);
+        post.scaling.y=.10/1.1;post.position.y=deck+.05;
+        const fitting=this._fitting(`practicalRunwayEdge_${x}_${z}`,this.base.group,[x,deck+.10,z],[0,1,0],this.runway[Math.abs(Math.round((x-9)/7.2))%6],1.10);
         this.runwayFixtures.push(fitting);
       }
     }else{
-      for(let i=0;i<7;i++)for(const z of[-9.5,9.5])this.runwayFixtures.push(this._fitting(`practicalRunwayEdge_${i}_${z}`,this.base.group,[8+i*7.5,3.40,z],[0,1,0],this.runway[i%6],1.10));
+      for(let i=0;i<7;i++)for(const z of[-9.5,9.5])this.runwayFixtures.push(this._fitting(`practicalRunwayEdge_${i}_${z}`,this.base.group,[8+i*7.5,deck+.02,z],[0,1,0],this.runway[i%6],1.10));
     }
     // A continuous threshold of small inset fittings reads as a runway even in daylight.
     for(const z of[-8.7,-5.8,-2.9,0,2.9,5.8,8.7]){
-      this.runwayFixtures.push(this._fitting(`practicalRunwayThresholdGreen_${z}`,this.base.group,[5,3.40,z],[0,1,0],this.green,1.10));
-      this.runwayFixtures.push(this._fitting(`practicalRunwayThresholdRed_${z}`,this.base.group,[54.4,3.56,z],[0,1,0],this.red,1.10));
+      this.runwayFixtures.push(this._fitting(`practicalRunwayThresholdGreen_${z}`,this.base.group,[5,deck+.02,z],[0,1,0],this.green,1.10));
+      this.runwayFixtures.push(this._fitting(`practicalRunwayThresholdRed_${z}`,this.base.group,[81,deck+.18,z],[0,1,0],this.red,1.10));
     }
   }
 

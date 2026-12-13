@@ -1,11 +1,10 @@
 import { configureBuildingMaterial } from './buildingMaterials.js?v=mission1';
 import { buildFlak88Turret } from './flak88.js?v=mission1';
-import { buildSculptedRadar, buildSculptedSamLauncher } from './props/dieselpunkStructures.js?v=mission1';
+import { buildSculptedRadar } from './props/dieselpunkStructures.js?v=mission1';
 export const BUILDING_DEFINITIONS = Object.freeze({
   generator: { name: 'Эфирный генератор', file: 'ether_generator.glb', cost: 30, output: 4, demand: 0, width: 5.42, height: 4.84, depth: 7, detail: '+4 энергии · ремонт острова' },
   turret: { name: 'Зенитная пушка', file: 'flak_turret.glb', cost: 35, output: 0, demand: 2, width: 7, height: 3.1, depth: 4.37, detail: '−2 энергии · защита острова' },
   radar: { name: 'Радар', file: 'radar_array.glb', cost: 25, output: 0, demand: 1, width: 5.84, height: 7.95, depth: 7, detail: '−1 энергии · обнаружение целей' },
-  sam: { name: 'ЗРК ПВО', file: 'sam_battery', cost: 45, output: 0, demand: 2, width: 6.5, height: 4.6, depth: 6.5, detail: '−2 энергии · 4 ракеты ПВО' },
   shield: { name: 'Эфирный щит', file: 'aether_shield', cost: 55, output: 0, demand: 3, width: 6.0, height: 6.2, depth: 6.0, detail: '−3 энергии · купол щита базы' },
 });
 const DEFINITIONS = BUILDING_DEFINITIONS;
@@ -59,7 +58,6 @@ export class IslandConstruction {
       generators:this.buildings.filter(b=>b.type==='generator').length,
       turrets:this.buildings.filter(b=>b.type==='turret').length,
       radars:this.buildings.filter(b=>b.type==='radar').length,
-      sams:this.buildings.filter(b=>b.type==='sam').length,
       shields:this.buildings.filter(b=>b.type==='shield').length,
       buildings:this.buildings.map(({type,socket,position,level})=>({type,socket,level:level||1,position:{...position}})),
       isOpen:this.isOpen,selectedType:this.selectedType,selectedPosition:{...this.selectedPosition},positionPinned:this.positionPinned,
@@ -108,11 +106,17 @@ export class IslandConstruction {
       const raw = localStorage.getItem('vagabond_base_v1');
       if (!raw) return false;
       const data = JSON.parse(raw);
-      if (Number.isFinite(data?.salvage)) this.salvage = Math.max(this.salvage, Math.floor(data.salvage));
+      if (Number.isFinite(data?.salvage)) this.salvage = Math.max(0, Math.floor(data.salvage));
+      if (!Array.isArray(data?.buildings)) return false;
       const savedStage = this.stage;
       this.stage = 'free_build';
       for (const item of data?.buildings || []) {
-        if (!DEFINITIONS[item.type] || !item.position) continue;
+        // Retired installation. The v1 save stores the balance after purchase.
+        if (item?.type === 'sam') {
+          this.salvage += 45 + (item.level >= 2 ? 38 : 0) + (item.level >= 3 ? 61 : 0);
+          continue;
+        }
+        if (!DEFINITIONS[item?.type] || !item.position) continue;
         const d = DEFINITIONS[item.type];
         this.salvage += d.cost; // refund cost so restore is free
         if (this.build(item.type, item.position, { silentSave: true })) {
@@ -120,11 +124,12 @@ export class IslandConstruction {
           const targetLvl = Math.min(3, Math.max(1, item.level || 1));
           while ((built.level || 1) < targetLvl) {
             this.salvage += this._upgradeCost(built);
-            this.upgrade(built, { silentSave: true });
+            if (!this.upgrade(built, { silentSave: true })) break;
           }
         }
       }
       this.stage = savedStage;
+      if (data.buildings.some(item => item?.type === 'sam')) this.saveState();
       this._refresh();
       return true;
     } catch { return false; }
@@ -381,15 +386,6 @@ export class IslandConstruction {
       rad.root.scaling.setAll(0.76);
       rad.rotor.name = 'radarRotor'; // picked up automatically by WorldMotion
       building.radarRig = rad;
-      fallback.dispose(); fallbackMat.dispose(); building.loaded = true;
-      return;
-    }
-    if (building.type === 'sam') {
-      const sam = buildSculptedSamLauncher(this.scene, `builtSam_${this.buildings.indexOf(building)}`, building.node, new BABYLON.Vector3(0, 0.0, 0), this.shadowGenerator);
-      sam.base.scaling.setAll(1.05);
-      this.base.samLaunchers ||= [];
-      this.base.samLaunchers.push(sam);
-      building.samRig = sam;
       fallback.dispose(); fallbackMat.dispose(); building.loaded = true;
       return;
     }

@@ -1,3 +1,4 @@
+import {FLIGHT_DECK_Y} from './deckLanding.js';
 import {aircraftHeading,configureImportedAircraftMaterial} from './explorerAircraft.js?v=mission1';
 import {configureBuildingMaterial} from './buildingMaterials.js?v=mission1';
 
@@ -93,8 +94,11 @@ export class AircraftJobs {
   }
   get target(){
     if(!this.job||this.job.stage==='failed')return null;
-    if(this.job.stage==='complete')return {name:'Домой: ВПП и выбор следующего борта',position:this.base.group.getAbsolutePosition().add(this.base.padLocalPos||BABYLON.Vector3.Zero())};
-    if(this.job.stage==='deliver')return {name:'Разгрузка: домашний ангар',position:this.base.group.getAbsolutePosition().add(this.base.padLocalPos||BABYLON.Vector3.Zero())};
+    if(['complete','deliver'].includes(this.job.stage)){
+      const name=this.job.stage==='deliver'?'Разгрузка: домашний ангар':'Домой: ВПП и выбор следующего борта';
+      const approach=new BABYLON.Vector3(52,FLIGHT_DECK_Y,0);
+      return {name,position:BABYLON.Vector3.TransformCoordinates(approach,this.base.group.computeWorldMatrix(true))};
+    }
     const e=this.entities.find(e=>e.alive&&!e.collected);if(!e)return null;
     const p=e.root.getAbsolutePosition().clone();if(e.kind==='survey')return {name:e.id?'Промышленный остров · затвор P':'Мельничный остров · затвор P',position:p};
     if(e.kind==='targetShip')return {name:'Учебный эсминец',position:p};
