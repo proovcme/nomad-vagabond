@@ -50,3 +50,6 @@ nav button{border-radius:0;padding:.93em .35em;font-size:clamp(12px,1vw,18px)}
 @media(max-width:850px){#modes button{padding-inline:.6em;font-size:clamp(8px,2.4vw,10px)}}
 @media(max-width:728px){#ruler span{transform:translateY(-100%);font-size:10px}}
 @media(max-height:570px){header>div:first-child{display:none}header{justify-content:center}#modes{margin:0}}
+@media(max-width:728px) and (min-height:570px){
+  body[data-view=compare] #tools{display:flex;top:auto;bottom:2%;transform:none}
+}

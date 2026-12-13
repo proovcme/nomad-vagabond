@@ -21,7 +21,7 @@ const initial=new URL(location.href);
 let mode=initial.searchParams.get('mode'),verify=initial.searchParams.has('verify');
 if(!modes.some(b=>b.dataset.mode===mode))mode=verify?'profile':'volume';
 if(verify&&['volume','compare'].includes(mode))mode='profile';
-const comparison=[],baseline=[10.9,3.54,-1.2];
+const comparison=new Map();
 let current,model,page,focus=0,zoom=1,panX=0,panY=0,unit=1,elapsed=0,playing=true,speed=1;
 function pressed(button,on){button.setAttribute('aria-pressed',String(on))}
 function registration(){
@@ -51,9 +51,12 @@ function frame(){
   const {length:L,height:H,span:S}=current;
   if(mode==='compare'){
     const mobile=w<680;
-    unit=zoom*Math.min(w/(mobile?46:57),h/(mobile?30:24));
+    const baseline=mobile?[14.4,3.54,-4.4]:[10.9,3.54,-1.2];
+    unit=zoom*Math.min(w/(mobile?46:57),h/(mobile?38:24));
     camera.target.set((mobile?20:15)-panX,9.7+panY,0);
     for(const [i,tag] of [...$('#ruler').children].entries()){
+      const plane=aircraft[i]===current?model:comparison.get(aircraft[i].id);
+      plane.root.position.y=baseline[i];
       tag.style.left=w/2+((mobile?0:-.9)-camera.target.x)*unit+'px';
       tag.style.top=h/2+(camera.target.y-baseline[i]-(mobile?aircraft[i].height+.4:aircraft[i].height/2))*unit+'px';
     }
@@ -83,14 +86,14 @@ function reset(){
   frame();
 }
 function refresh(){
-  while(comparison.length)comparison.pop().dispose();
+  comparison.forEach(plane=>plane.dispose());
+  comparison.clear();
   const compare=mode==='compare';
   model.root.position.y=0;
   $('#ruler').replaceChildren();$('#ruler').hidden=!compare;
-  if(compare)aircraft.forEach((a,i)=>{
+  if(compare)aircraft.forEach(a=>{
     const plane=a===current?model:builders[a.id](scene);
-    if(plane!==model)comparison.push(plane);
-    plane.root.position.y=baseline[i];
+    if(plane!==model)comparison.set(a.id,plane);
     const label=document.createElement('span');
     label.textContent=a.name+' · '+a.length.toLocaleString('ru')+' м';
     $('#ruler').append(label);
