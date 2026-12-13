@@ -85,7 +85,7 @@ async function review(){
       await p.getByText('Сверить разрез',{exact:true}).click();
       await trace();assert.equal(new URL(p.url()).hash,'#'+id);assert((await read()).interior);
       await p.click('#exit');await p.getByText('В галерее · 3D',{exact:true}).click();
-      await p.waitForSelector('#verify');
+      await p.waitForSelector('#status[hidden]',{state:'attached'});
     }
     await p.click('[data-mode=compare]');await snap('comparison');
     assert.equal((await read()).count,34);
