@@ -12,7 +12,8 @@ export const services={
   uptake:['Дымоходы','Каналы от котельных сходятся под общей трубой. Их форма условная.'],
   shell:['Закрытый объём','Показаны только внешние границы. Внутреннее устройство в экспозиции не воспроизводится.'],
   aft:['Ахтерпик','Кормовая цистерна показана рядом с румпельным отделением.'],
-  passage:['Переход','Между ярусами проложены трапы, под подволоком идут трубы.']
+  passage:['Переход','Между ярусами проложены трапы, под подволоком идут трубы.'],
+  torpedo:['Торпедный погреб','На стеллажах уложены запасные торпеды с латунными обручами и хвостовым оперением, под подволоком проходит балка тали.']
 };
 
 export function serviceRoom(root,k,[a,b,y,top,type],motions){
@@ -150,6 +151,26 @@ export function serviceRoom(root,k,[a,b,y,top,type],motions){
         bar([X,Y,-.28],[X-s*1.05,Y-.96,-.28],.082,steel);
         box(X,Y+.21,-.19,.66,.16,.16,cream);
       }
+    }
+  }else if(type==='torpedo'){
+    // Overhead loading rail + racks of spare torpedoes with brass warhead bands and red fins.
+    box(x,top-.36*u,-.55*u,w-.45*u,.14*u,.22*u,gold);
+    const rows=Math.max(2,Math.min(3,Math.floor((h-.7*u)/(.95*u))));
+    const rowH=(h-.85*u)/rows;
+    const tLen=Math.min(w*.74,4.8*u),tr=Math.min(.24*u,rowH*.28);
+    for(let r=0;r<rows;r++){
+      const ty=base+.32*u+r*rowH;
+      // Cradle brackets
+      for(const sx of [x-tLen*.3,x+tLen*.3])box(sx,ty-tr*.85,-.75*u,.14*u,tr*1.1,.85*u,steel);
+      // Torpedo body
+      pipe([x-tLen*.44,ty,-.75*u],[x+tLen*.38,ty,-.75*u],tr,steel);
+      // Brass warhead band & cream nose
+      pipe([x-tLen*.44,ty,-.75*u],[x-tLen*.28,ty,-.75*u],tr*1.06,gold);
+      oval(x-tLen*.46,ty,-.75*u,tr*1.6,tr*1.85,tr*1.85,rust);
+      // Tail cone & red stabilizing fins
+      pipe([x+tLen*.38,ty,-.75*u],[x+tLen*.5,ty,-.75*u],tr*.58,blue);
+      box(x+tLen*.46,ty,-.75*u,.36*u,tr*2.25,.08*u,rust);
+      box(x+tLen*.51,ty,-.75*u,.1*u,tr*1.5,tr*1.5,gold);
     }
   }
   if(type!=='shell'&&w>5){

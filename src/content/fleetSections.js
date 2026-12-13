@@ -12,8 +12,11 @@ import {fittings,plaque} from '../props/shipInteriors.js';
 // Exhibit layouts in the local coordinates of each game hull. All furniture
 // and machinery is modelled in depth behind the longitudinal plane.
 export const layouts={
-  scout:[[-85,-56.5,-.24,5.01,'crew'],[-56.5,-45,-6.97,5.01,'turret'],[-45,-33.5,-6.97,5.01,'turret'],
-    [-33.5,-16.1,-.24,5.01,'crew'],[-16.1,37.28,-.24,5.01,'stores'],[37.28,43,-.24,5.01,'crew'],
+  scout:[
+    [-89,-81,-.24,5.01,'water'],[-81,-73,-.24,5.01,'chain'],[-73,-56.5,-.24,5.01,'crew'],
+    [-56.5,-45,-6.97,5.01,'turret'],[-45,-33.5,-6.97,5.01,'turret'],
+    [-33.5,-16.1,-.24,5.01,'crew'],[-16.1,-1.34,-.24,5.01,'galley'],[-1.34,10.94,-.24,5.01,'clinic'],
+    [10.94,25.79,-.24,5.01,'vent'],[25.79,37.28,-.24,5.01,'shop'],[37.28,43,-.24,5.01,'crew'],
     [43,55.5,-6.97,5.01,'turret'],[55.5,66,-.24,5.01,'crew'],[66,88,-.24,5.01,'hold'],
     [-76,-56.5,-6.97,-.24,'tank'],[-33.5,-26,-6.97,-.24,'stores'],[-26,-16.1,-6.97,-.24,'bank'],
     [-16.1,-1.34,-6.97,-.24,'boiler'],[-1.34,10.94,-6.97,-.24,'motor'],[10.94,25.79,-6.97,-.24,'boiler'],
@@ -39,8 +42,8 @@ export const layouts={
     [-91,-70,-6.52,-.08,'tank'],[-32,-11,-6.52,-.08,'bank'],
     [6.66,24.47,-6.52,-.08,'motor'],[24.47,37.64,-6.52,-.08,'boiler'],[37.64,50.12,-6.52,-.08,'steam'],
     [50.12,63.41,-6.52,-.08,'stores'],[63.41,81,-6.52,-.08,'dynamo']],
-  destroyer:[[-47.5,-38.5,-.88,5.42,'turret'],[-38.5,-15,-.88,5.42,'crew'],[-42,-29,-4.58,-.88,'tank'],[-29,-15,-4.58,-.88,'bank'],[-15,0,-4.96,2.96,'boiler'],[0,15,-4.96,2.96,'motor'],[15,32,-4.82,2.96,'dynamo'],[32,40,-3.96,2.96,'crew'],[40,48,-3.96,2.96,'turret']],
-  torpedo_boat:[[-26,-10,-1.92,2.64,'crew'],[-10,3,-2.91,2.34,'boiler'],[3,16,-2.91,2.34,'motor'],[16,22,-2.21,2.34,'tank'],[22,27,-2.21,2.34,'bank']],
+  destroyer:[[-47.5,-38.5,-.88,5.42,'turret'],[-38.5,-15,-.88,5.42,'crew'],[-42,-29,-4.58,-.88,'tank'],[-29,-15,-4.58,-.88,'bank'],[-15,0,-4.96,2.96,'boiler'],[0,15,-4.96,2.96,'motor'],[15,24,-4.82,2.96,'dynamo'],[24,32,-4.82,2.96,'torpedo'],[32,40,-3.96,2.96,'crew'],[40,48,-3.96,2.96,'turret']],
+  torpedo_boat:[[-26,-10,-1.92,2.64,'crew'],[-10,3,-2.91,2.34,'boiler'],[3,16,-2.91,2.34,'motor'],[16,22,-2.21,2.34,'tank'],[22,27.5,-2.21,2.34,'torpedo']],
   coaster:[[-28,-22.6,-3.25,2.4,'stores'],[-22.6,5,-3.38,1.74,'hold'],[5,8.5,-3.38,1.74,'stores'],
     [8.5,14.7,-3.38,1.74,'steam'],[14.7,22.7,-3.38,1.74,'motor'],[22.7,27.4,-1.43,2.97,'tank'],[16.2,22.7,1.74,3.32,'crew']],
   tug:[[-13.7,-11.2,-1.52,1.66,'stores'],[-11.2,-8.38,-1.57,1.6,'crew'],[-8.38,.68,-1.6,1.21,'motor'],
@@ -249,6 +252,10 @@ export function sectionFor(key,parent){
         entries.at(-1).note='Кормовой отсек за большим ангаром. Мастерская показана по аналогии с Lexington.';
         continue;
       }
+      if(key==='scout'){
+        entries.at(-1).note='Авиационно-ремонтная мастерская у кормовой части надстройки. Станки и таль реконструированы для игры.';
+        continue;
+      }
       entries.at(-1).note='Токарный и сверлильный станки, инструментальная и таль. Игровая длина 21 м, один ярус. Аналог — B-401 на третьей палубе West Virginia.';
     }else if(type==='crew'){
       // Group cabins around a companionway instead of repeating an unbroken row.
@@ -400,6 +407,53 @@ export function sectionFor(key,parent){
   if(key==='destroyer'){
     buildGunHouse(root,k,{id:'B',turretX:-30.8,turretY:9.37,turretW:4.3,turretH:2.05,dir:-1,calibre:.48,phaseOffset:.25},motions);
     buildGunHouse(root,k,{id:'X',turretX:35.3,turretY:7.32,turretW:4.3,turretH:2.05,dir:1,calibre:.48,phaseOffset:.75},motions);
+  }
+  // Funnel uptakes connecting boiler/steam rooms to exterior stacks behind room furniture.
+  const uptakes={
+    scout:[[[-8.7,-.24],[-3.68,7.6],.85],[[18.3,-.24],[16.65,7.6],.85]],
+    carrier:[[[-3.4,6.36],[-6.51,18.2],1.05],[[4.8,6.36],[-4.2,18.2],1.05]],
+    destroyer:[[[-9.3,2.96],[-9.33,5.35],.72],[[.5,2.96],[3.83,5.35],.62]],
+    torpedo_boat:[[[-5.8,2.34],[-5.89,4.5],.58]],
+    coaster:[[[11.6,1.74],[11.7,5.4],.48]],
+    tug:[[[3.1,1.16],[2.2,1.55],.44]],
+    grain_tender:[[[-1.5,.82],[-1.71,1.45],.22]]
+  };
+  for(const [from,to,r] of uptakes[key]||[]){
+    const zFlue=key==='grain_tender'?-.72:-1.85;
+    const midY=from[1]+(to[1]-from[1])*.58;
+    pipe([from[0],from[1],zFlue],[to[0],midY,zFlue],r,red);
+    pipe([to[0],midY,zFlue],[to[0],to[1],zFlue],r,red);
+    hoop(to[0],midY,zFlue,r*2.18,r*.14,gold,'y');
+    hoop(to[0],to[1]-r*.3,zFlue,r*2.18,r*.14,gold,'y');
+  }
+  // Internal lift-propeller bevel-gearbox drives seated over the keel at each rotor station.
+  const liftStations={
+    colossus:[-62,0,65],carrier:[-51,0,54],destroyer:[-29,30],
+    torpedo_boat:[-17,17],coaster:[-16.8,17.4],tug:[-10.6,9.4],grain_tender:[-3.9,4]
+  };
+  const liftScale={colossus:1.15,carrier:1.0,destroyer:.72,torpedo_boat:.52,coaster:.55,tug:.42,grain_tender:.24}[key]||0;
+  for(const lx of liftStations[key]||[]){
+    const idx=stations.findIndex(s=>s.x>=lx);
+    if(idx<1)continue;
+    const sa=stations[idx-1],sb=stations[idx],t=(lx-sa.x)/(sb.x-sa.x);
+    const yK=sa.yKeel*(1-t)+sb.yKeel*t;
+    const s=liftScale,zD=-.32*s;
+    // Steel keel collar and bevel-gearbox casing
+    box(lx,yK+.55*s,zD,2.3*s,1.05*s,.9*s,ink);
+    box(lx,yK+.55*s,zD+.42*s,2.1*s,.88*s,.14*s,steel);
+    pipe([lx,yK-.15*s,zD],[lx,yK+1.25*s,zD],.24*s,gold);
+    // Spinning brass bevel gear visible in the gearbox window
+    const gear=new B.TransformNode('Lift drive '+lx,scene);
+    gear.parent=root;gear.position.set(lx,yK+.62*s,zD+.52*s);
+    const gk=fittings(scene,gear,'Lift bevel gear');
+    gk.hoop(0,0,0,.64*s,.11*s,gold,'z');
+    for(let j=0;j<6;j++){
+      const ang=j*Math.PI/3;
+      gk.bar([0,0,0],[Math.cos(ang)*.32*s,Math.sin(ang)*.32*s,0],.055*s,cream);
+    }
+    gk.pipe([0,0,-.06*s],[0,0,.08*s],.12*s,red);
+    gk.finish();
+    motions.push(time=>gear.rotation.z=time*3.2);
   }
   parent.turretCutaways=turretCutaways;
   k.finish();
