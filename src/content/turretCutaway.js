@@ -41,7 +41,8 @@ export function buildTurretCutaway(root,k,spec,motions,crew){
     turretW=12,    // interior width of gun house along X
     turretH=3.8,   // interior height of gun house
     barbetteR=5.2, // half-width of exposed barbette trunk
-    zPlane=0,      // longitudinal cut plane Z (0 for centreline turrets)
+    zPlane=0,      // longitudinal cut plane Z for hull bay (0 for centreline)
+    turretZ=null,  // optional separate cut plane Z for offset deck gun house (e.g. carrier bow turret)
     dir=-1,        // firing direction along X (-1 = bow/-X, +1 = stern/+X)
     calibre=1,     // visual scale factor (1 = 18-in battleship, 0.72 = 8-in cruiser, 0.48 = destroyer)
     phaseOffset=0, // stagger cycle across multiple turrets
@@ -258,28 +259,29 @@ export function buildTurretCutaway(root,k,spec,motions,crew){
   hoop(shaftX,shaftTop+.12,zPlane-.34,.42*calibre,.07*calibre,gold,'z');
 
   // 5. Cutaway Gun House Interior (Боевое отделение — sits inside clipped turret shell)
-  const ghBackZ=zPlane-Math.min(depth*.85,1.55*calibre);
+  const gz=turretZ??zPlane;
+  const ghBackZ=gz-Math.min(depth*.85,1.55*calibre);
   const ghFloorY=turretY+.12;
   const ghRoofY=turretY+turretH-.16;
   // Gun house floor & rear armor lining
-  box(turretX,ghFloorY,zPlane-depth*.44,turretW*.88,.18,depth*.86,steel);
-  box(turretX,ghFloorY+.07,zPlane-.05,turretW*.86,.08,.09,gold);
+  box(turretX,ghFloorY,gz-depth*.44,turretW*.88,.18,depth*.86,steel);
+  box(turretX,ghFloorY+.07,gz-.05,turretW*.86,.08,.09,gold);
   box(turretX,turretY+turretH*.48,ghBackZ,turretW*.84,turretH*.84,.12,ink);
   // Roof beam & sighting optics hood inside gun house
-  box(turretX,ghRoofY,zPlane-depth*.42,turretW*.76,.14,depth*.76,blue);
+  box(turretX,ghRoofY,gz-depth*.42,turretW*.76,.14,depth*.76,blue);
   // Trunnion cheeks (gun mount pillars bolted to turret floor)
   const trunnionX=turretX+dir*turretW*.18;
   const trunnionH=breechY-ghFloorY;
-  box(trunnionX,ghFloorY+trunnionH*.48,zPlane-.52,.85*calibre,trunnionH*.92,.62*calibre,blue);
-  oval(trunnionX,breechY,zPlane-.22,.56*calibre,.56*calibre,.26*calibre,gold);
+  box(trunnionX,ghFloorY+trunnionH*.48,gz-.52,.85*calibre,trunnionH*.92,.62*calibre,blue);
+  oval(trunnionX,breechY,gz-.22,.56*calibre,.56*calibre,.26*calibre,gold);
   // Elevating gear arc & handwheel below the breech
-  hoop(trunnionX-dir*.95*calibre,breechY-.55*calibre,zPlane-.42,1.15*calibre,.12*calibre,gold,'z');
-  hoop(trunnionX-dir*1.45*calibre,ghFloorY+.72*calibre,zPlane-.24,.58*calibre,.07*calibre,cream,'z');
+  hoop(trunnionX-dir*.95*calibre,breechY-.55*calibre,gz-.42,1.15*calibre,.12*calibre,gold,'z');
+  hoop(trunnionX-dir*1.45*calibre,ghFloorY+.72*calibre,gz-.24,.58*calibre,.07*calibre,cream,'z');
 
   // Animated Breech & Recoil Cradle (moves backward along -dir on firing)
   const breechNode=new B.TransformNode('Turret breech '+id,scene);
   breechNode.parent=root;
-  breechNode.position.set(trunnionX,breechY,zPlane-.36);
+  breechNode.position.set(trunnionX,breechY,gz-.36);
   const bk=fittings(scene,breechNode,'Breech assembly '+id);
   const breechLen=Math.min(turretW*.36,3.4*calibre);
   const breechR=.48*calibre;
@@ -312,11 +314,11 @@ export function buildTurretCutaway(root,k,spec,motions,crew){
 
   // Rear Rammer Housing + Animated Telescoping Rammer Rod
   const rammerRearX=turretX-dir*turretW*.36;
-  box(rammerRearX,breechY,zPlane-.38,.75*calibre,.85*calibre,.65*calibre,blue);
-  hoop(rammerRearX,breechY,zPlane-.18,.48*calibre,.08*calibre,gold,'z');
+  box(rammerRearX,breechY,gz-.38,.75*calibre,.85*calibre,.65*calibre,blue);
+  hoop(rammerRearX,breechY,gz-.18,.48*calibre,.08*calibre,gold,'z');
   const rammerNode=new B.TransformNode('Turret rammer '+id,scene);
   rammerNode.parent=root;
-  rammerNode.position.set(rammerRearX,breechY,zPlane-.32);
+  rammerNode.position.set(rammerRearX,breechY,gz-.32);
   const rk=fittings(scene,rammerNode,'Rammer rod '+id);
   const rammerLen=Math.abs((trunnionX-dir*breechLen*.42)-rammerRearX);
   rk.pipe([0,0,0],[dir*rammerLen*.55,0,0],.12*calibre,gold);
@@ -404,9 +406,10 @@ export function buildTurretCutaway(root,k,spec,motions,crew){
       const push=ease((p-.48)/.09);
       const rx=shaftX+dir*push*Math.abs(trunnionX-shaftX);
       const ry=p<.46?cageY+.24*calibre:breechY;
+      const rz=p<.46?zPlane-.24:gz-.24;
       // Rotate from upright-ish in hoist to horizontal at breech
       const tilt=ease((p-.40)/.08);
-      roundNode.position.set(rx,ry,zPlane-.24);
+      roundNode.position.set(rx,ry,rz);
       roundNode.rotation.z=(1-tilt)*(dir<0?-Math.PI*.5:Math.PI*.5);
     }
 
@@ -434,4 +437,65 @@ export function buildTurretCutaway(root,k,spec,motions,crew){
     cageNode,
     roundNode
   };
+}
+
+/**
+ * Compact cutaway gun house (breech, recoil cylinders, rammer, short hoist feed)
+ * for superfiring turrets perched above deckhouses (e.g. Destroyer B & X).
+ */
+export function buildGunHouse(root,k,spec,motions){
+  const scene=root.getScene(),B=BABYLON;
+  const {box,pipe,hoop,oval}=k;
+  const {id='B',turretX,turretY,turretW=4.3,turretH=2.05,zPlane=0,dir=-1,calibre=.48,phaseOffset=.25,cycleSeconds=11}=spec;
+  const depth=Math.min(1.6,Math.max(.9,1.8*calibre));
+  const breechY=turretY+turretH*.57;
+  const ghFloorY=turretY+.1;
+  box(turretX,ghFloorY,zPlane-depth*.42,turretW*.86,.16,depth*.82,steel);
+  box(turretX,ghFloorY+.06,zPlane-.05,turretW*.84,.07,.08,gold);
+  box(turretX,turretY+turretH*.48,zPlane-depth*.82,turretW*.82,turretH*.82,.1,ink);
+  const trunnionX=turretX+dir*turretW*.18;
+  box(trunnionX,ghFloorY+(breechY-ghFloorY)*.48,zPlane-.46,.78*calibre,(breechY-ghFloorY)*.9,.52*calibre,blue);
+  oval(trunnionX,breechY,zPlane-.2,.52*calibre,.52*calibre,.22*calibre,gold);
+  hoop(trunnionX-dir*.88*calibre,breechY-.5*calibre,zPlane-.38,1.05*calibre,.11*calibre,gold,'z');
+  const breechNode=new B.TransformNode('GunHouse breech '+id,scene);
+  breechNode.parent=root;breechNode.position.set(trunnionX,breechY,zPlane-.32);
+  const bk=fittings(scene,breechNode,'GunHouse breech '+id);
+  const breechLen=Math.min(turretW*.36,3.2*calibre),breechR=.46*calibre;
+  bk.pipe([-dir*breechLen*.45,0,0],[dir*breechLen*.55,0,0],breechR,steel);
+  bk.box(-dir*breechLen*.36,0,0,.58*calibre,breechR*2.25,breechR*2.0,blue);
+  bk.hoop(-dir*breechLen*.46,0,0,breechR*2.05,.1*calibre,gold,'x');
+  for(const dy of [breechR*1.28,-breechR*1.24]){
+    bk.pipe([-dir*breechLen*.36,dy,.05],[dir*breechLen*.5,dy,.05],breechR*.34,blue);
+    bk.pipe([-dir*breechLen*.46,dy,.05],[dir*breechLen*.6,dy,.05],breechR*.17,gold);
+  }
+  bk.finish();
+  const rammerRearX=turretX-dir*turretW*.36;
+  box(rammerRearX,breechY,zPlane-.34,.68*calibre,.78*calibre,.56*calibre,blue);
+  const rammerNode=new B.TransformNode('GunHouse rammer '+id,scene);
+  rammerNode.parent=root;rammerNode.position.set(rammerRearX,breechY,zPlane-.28);
+  const rk=fittings(scene,rammerNode,'GunHouse rammer '+id);
+  const rammerLen=Math.abs((trunnionX-dir*breechLen*.42)-rammerRearX);
+  rk.pipe([0,0,0],[dir*rammerLen*.55,0,0],.11*calibre,gold);
+  rk.box(dir*rammerLen*.56,0,0,.2*calibre,.42*calibre,.32*calibre,cream);
+  rk.finish();
+  const roundNode=new B.TransformNode('GunHouse round '+id,scene);
+  roundNode.parent=root;
+  const rnd=fittings(scene,roundNode,'GunHouse round '+id);
+  buildRound(rnd,.22*calibre,1.0*calibre,dir);
+  rnd.finish();
+  const recoilDist=Math.min(1.1*calibre,turretW*.12);
+  motions.push(t=>{
+    const p=(t/cycleSeconds+phaseOffset)%1;
+    const ram=ease((p-.48)/.09)*(1-ease((p-.57)/.08));
+    rammerNode.position.x=rammerRearX+dir*ram*(rammerLen*.56);
+    const loaded=p>=.57;
+    roundNode.setEnabled(!loaded&&p>=.35);
+    if(!loaded){
+      const lift=ease((p-.35)/.12),push=ease((p-.48)/.09);
+      roundNode.position.set(turretX-dir*.35*calibre+dir*push*Math.abs(trunnionX-turretX),ghFloorY+.25+(breechY-ghFloorY-.25)*lift,zPlane-.22);
+    }
+    let kick=0;
+    if(p>=.73&&p<.84){const s=(p-.73)/.11;kick=s<.22?ease(s/.22):1-ease((s-.22)/.78)}
+    breechNode.position.x=trunnionX-dir*kick*recoilDist;
+  });
 }

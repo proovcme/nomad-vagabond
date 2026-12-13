@@ -47,7 +47,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     const mid=a.add(b).scale(.5);return add(finish,m,mid.x,mid.y,mid.z);
   }
   // Deckhouse plans are laid out from bow to stern, with clipped forward corners.
-  function house(finish, fore, aft, beam, bottom, top, cut, taper=1) {
+  function house(finish, fore, aft, beam, bottom, top, cut, taper=1, turret=false) {
     const plan=[[fore,-beam*.6],[fore+cut,-beam],[aft-.6,-beam],[aft,-beam*.85],
       [aft,beam*.85],[aft-.6,beam],[fore+cut,beam],[fore,beam*.6]];
     const center=(fore+aft)/2, positions=[], indices=[];
@@ -64,7 +64,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     data.uvs=positions.flatMap((v,i)=>i%3===0?[v/9,(positions[i+1]+positions[i+2])/9]:[]);
     B.VertexData.ComputeNormals(positions,indices,data.normals);
     data.applyToMesh(mesh);mesh.convertToFlatShadedMesh();
-    const bridge=scene.metadata?.fleetExhibit&&fore<0&&aft<=-13;
+    const bridge=!turret&&scene.metadata?.fleetExhibit&&fore<0&&aft<=-13;
     add(bridge?'Bridge_'+finish:finish,mesh,0,0,0);
   }
   house('Hull',-35,-13,4.45,5.75,8.65,2.5);
@@ -139,7 +139,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   }
   for(const [x,y,dir] of [[-43,6.14,-1],[-30.8,8.65,-1],[35.3,6.6,1],[44,3.7,1]]){
     drum('HullDark',x,y+.36,0,2.05,1.85,.78);
-    house('Hull',x-2.35,x+2.35,1.95,y+.72,y+2.85,1,.82);
+    house('Hull',x-2.35,x+2.35,1.95,y+.72,y+2.85,1,.82,true);
     for(const z of [-.54,.54]) spar('DarkSteel',[x+dir*1.7,y+1.94,z],[x+dir*6.9,y+2.17,z],.23,.15);
   }
   mountTorpedoRack(root,[14.7,3.37,0],{count:4,scale:1.25,yaw:.49});

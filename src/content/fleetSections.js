@@ -1,5 +1,5 @@
 import {serviceRoom,services} from './serviceRooms.js';
-import {buildTurretCutaway} from './turretCutaway.js';
+import {buildTurretCutaway,buildGunHouse} from './turretCutaway.js';
 import {workshop} from './workshop.js';
 import {openBridge} from './fleetBridge.js';
 import {buildPlant} from './cruiserPlant.js';
@@ -12,16 +12,17 @@ import {fittings,plaque} from '../props/shipInteriors.js';
 // Exhibit layouts in the local coordinates of each game hull. All furniture
 // and machinery is modelled in depth behind the longitudinal plane.
 export const layouts={
-  scout:[[-85,-53,-.24,5.01,'crew'],[-53,-35,-.24,5.01,'stores'],[-35,-16.1,-.24,5.01,'crew'],
-    [-16.1,37.28,-.24,5.01,'stores'],[37.28,66,-.24,5.01,'crew'],[66,88,-.24,5.01,'hold'],
-    [-76,-39,-6.97,-.24,'tank'],[-39,-26,-6.97,-.24,'stores'],[-26,-16.1,-6.97,-.24,'bank'],
+  scout:[[-85,-56.5,-.24,5.01,'crew'],[-56.5,-45,-6.97,5.01,'turret'],[-45,-33.5,-6.97,5.01,'turret'],
+    [-33.5,-16.1,-.24,5.01,'crew'],[-16.1,37.28,-.24,5.01,'stores'],[37.28,43,-.24,5.01,'crew'],
+    [43,55.5,-6.97,5.01,'turret'],[55.5,66,-.24,5.01,'crew'],[66,88,-.24,5.01,'hold'],
+    [-76,-56.5,-6.97,-.24,'tank'],[-33.5,-26,-6.97,-.24,'stores'],[-26,-16.1,-6.97,-.24,'bank'],
     [-16.1,-1.34,-6.97,-.24,'boiler'],[-1.34,10.94,-6.97,-.24,'motor'],[10.94,25.79,-6.97,-.24,'boiler'],
-    [25.79,38.07,-6.97,-.24,'motor'],[38.07,65,-6.97,-.24,'stores']],
+    [25.79,38.07,-6.97,-.24,'motor'],[38.07,43,-6.97,-.24,'stores'],[55.5,65,-6.97,-.24,'stores']],
   carrier:[
-    [-97,-88,6.36,14.48,'chain'],[-88,-73,11.86,14.48,'gear'],[-73,-50.1,11.86,14.42,'passage'],
+    [-97,-88,6.36,14.48,'chain'],[-88,-74,11.86,14.48,'gear'],[-74,-61,6.36,14.48,'turret'],[-61,-50.1,11.86,14.42,'passage'],
     [-96,-87,-.92,6.36,'water'],[-87,-79,-.92,6.36,'pump'],
     [-44.98,64.98,12.12,18.05,'hangar'],[64.98,86.9,12.12,18.05,'shop'],
-    [-88,-45,6.36,11.86,'crew'],[-45,-23,6.36,11.86,'galley'],[-23,17,6.36,11.86,'crew'],
+    [-88,-74,6.36,11.86,'crew'],[-61,-45,6.36,11.86,'crew'],[-45,-23,6.36,11.86,'galley'],[-23,17,6.36,11.86,'crew'],
     [17,35,6.36,11.86,'clinic'],[35,83,6.36,11.86,'crew'],[83,88,6.36,11.86,'passage'],
     [88,97.82,8.25,11.86,'gear'],[64.98,80.8,1.3,6.36,'aft'],[80.8,86.4,2.1,6.36,'pump'],
     [-79,-31.1,-1.42,6.36,'tank'],[-31.1,-15.8,-1.42,6.36,'dynamo'],[-15.8,-7.55,-1.42,6.36,'motor'],
@@ -38,7 +39,7 @@ export const layouts={
     [-91,-70,-6.52,-.08,'tank'],[-32,-11,-6.52,-.08,'bank'],
     [6.66,24.47,-6.52,-.08,'motor'],[24.47,37.64,-6.52,-.08,'boiler'],[37.64,50.12,-6.52,-.08,'steam'],
     [50.12,63.41,-6.52,-.08,'stores'],[63.41,81,-6.52,-.08,'dynamo']],
-  destroyer:[[-49,-15,-.88,5.42,'crew'],[-42,-29,-4.58,-.88,'tank'],[-29,-15,-4.58,-.88,'bank'],[-15,0,-4.96,2.96,'boiler'],[0,15,-4.96,2.96,'motor'],[15,32,-4.82,2.96,'dynamo'],[32,45,-3.96,2.96,'crew']],
+  destroyer:[[-47.5,-38.5,-.88,5.42,'turret'],[-38.5,-15,-.88,5.42,'crew'],[-42,-29,-4.58,-.88,'tank'],[-29,-15,-4.58,-.88,'bank'],[-15,0,-4.96,2.96,'boiler'],[0,15,-4.96,2.96,'motor'],[15,32,-4.82,2.96,'dynamo'],[32,40,-3.96,2.96,'crew'],[40,48,-3.96,2.96,'turret']],
   torpedo_boat:[[-26,-10,-1.92,2.64,'crew'],[-10,3,-2.91,2.34,'boiler'],[3,16,-2.91,2.34,'motor'],[16,22,-2.21,2.34,'tank'],[22,27,-2.21,2.34,'bank']],
   coaster:[[-28,-22.6,-3.25,2.4,'stores'],[-22.6,5,-3.38,1.74,'hold'],[5,8.5,-3.38,1.74,'stores'],
     [8.5,14.7,-3.38,1.74,'steam'],[14.7,22.7,-3.38,1.74,'motor'],[22.7,27.4,-1.43,2.97,'tank'],[16.2,22.7,1.74,3.32,'crew']],
@@ -54,6 +55,18 @@ const turretSpecs={
     {id:'A',turretX:-61.57,turretY:8.86,turretW:12.6,turretH:4.0,barbetteR:6.3,dir:-1,calibre:1.0,phaseOffset:0.0,plaqueTitle:'БАШНЯ А'},
     {id:'B',turretX:-40.71,turretY:11.84,turretW:12.6,turretH:4.0,barbetteR:6.3,dir:-1,calibre:1.0,phaseOffset:0.33,plaqueTitle:'БАШНЯ B'},
     {id:'X',turretX:-1.05,turretY:9.67,turretW:12.6,turretH:4.0,barbetteR:6.3,dir:1,calibre:1.0,phaseOffset:0.66,plaqueTitle:'БАШНЯ X'}
+  ],
+  scout:[
+    {id:'A',turretX:-50.7,turretY:6.39,turretW:8.2,turretH:2.55,barbetteR:3.8,dir:-1,calibre:.72,phaseOffset:0.0,plaqueTitle:'БАШНЯ А'},
+    {id:'B',turretX:-39.16,turretY:9.13,turretW:8.2,turretH:2.55,barbetteR:3.8,dir:-1,calibre:.72,phaseOffset:0.33,plaqueTitle:'БАШНЯ B'},
+    {id:'X',turretX:49.1,turretY:5.61,turretW:8.2,turretH:2.55,barbetteR:3.8,dir:1,calibre:.72,phaseOffset:0.66,plaqueTitle:'БАШНЯ X'}
+  ],
+  carrier:[
+    {id:'A',turretX:-67.62,turretY:15.65,turretW:7.1,turretH:2.25,barbetteR:3.4,turretZ:-6.14,dir:-1,calibre:.68,phaseOffset:0.15,plaqueTitle:'НОСОВАЯ БАШНЯ'}
+  ],
+  destroyer:[
+    {id:'A',turretX:-43,turretY:6.86,turretW:4.3,turretH:2.05,barbetteR:1.9,dir:-1,calibre:.48,phaseOffset:0.0,plaqueTitle:'БАШНЯ А',hasCrew:false},
+    {id:'Y',turretX:44,turretY:4.42,turretW:4.3,turretH:2.05,barbetteR:1.9,dir:1,calibre:.48,phaseOffset:0.5,plaqueTitle:'БАШНЯ Y',hasCrew:false}
   ]
 };
 
@@ -139,16 +152,18 @@ export function sectionFor(key,parent){
     if(key==='colossus')for(const t of parent.mainTurrets||[]){
       if(t.id==='X')t.yawPivot.rotation.y=Math.PI;
     }
+    const bowTurretCut=new B.Plane(0,0,1,6.14*parent.scaling.z);
     for(const m of parent.getChildMeshes()){
       if(!m.material||m.isDescendantOf(root)||/Power shaft|Screw blade|Cast bronze|Bearing pedestals/.test(m.name))continue;
       const turretShell=/^colTurret(Body|Mantlets)_/.test(m.name);
+      const carrierBow=key==='carrier'&&m.name==='Carrier · bow turret';
       const house=/Superstructure|Bridge_/.test(m.name)||
         (/deck fittings/.test(m.name)&&['scout','carrier','colossus','destroyer','torpedo_boat'].includes(key));
-      if(!turretShell&&m.parent!==parent&&!m.material.subMaterials)continue;
+      if(!turretShell&&!carrierBow&&m.parent!==parent&&!m.material.subMaterials)continue;
       for(const paint of m.material.subMaterials||[m.material]){
         if(!paint||saved.has(paint))continue;
         saved.set(paint,[paint.clipPlane,paint.backFaceCulling]);
-        paint.clipPlane=house?lining:cut;
+        paint.clipPlane=carrierBow?bowTurretCut:house?lining:cut;
         paint.backFaceCulling=false;
       }
     }
@@ -382,6 +397,10 @@ export function sectionFor(key,parent){
     note:'Ближнее колесо возвращено на борт. Остановите машину, чтобы рассмотреть спицы и деревянные плицы.'});
   else entries.push({name:'Вал и винт',type:'shaft',x:(drive.start+drive.end)/2,
     y:(drive.high+drive.low)/2,w:drive.end-drive.start+drive.u*3,h:Math.max(drive.u*6,(drive.end-drive.start)*.32)});
+  if(key==='destroyer'){
+    buildGunHouse(root,k,{id:'B',turretX:-30.8,turretY:9.37,turretW:4.3,turretH:2.05,dir:-1,calibre:.48,phaseOffset:.25},motions);
+    buildGunHouse(root,k,{id:'X',turretX:35.3,turretY:7.32,turretW:4.3,turretH:2.05,dir:1,calibre:.48,phaseOffset:.75},motions);
+  }
   parent.turretCutaways=turretCutaways;
   k.finish();
   let time=0;

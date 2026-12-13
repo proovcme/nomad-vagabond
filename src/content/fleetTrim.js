@@ -148,19 +148,22 @@ export function trimShip(root,stations,id){
     service.parent=root;
     {
       const equipment=fittings(scene,service,'Carrier · outboard platforms');
+      const bowTurret=fittings(scene,service,'Carrier · bow turret');
       const {rounded,box,bar,pipe}=equipment;
       for(const [x,y,z,dir] of [[-67.62,14.74,-6.14,-1],[-42.55,18.55,12.41,-1],[11.34,21.38,12.4,1]]){
-        rounded(x,y+.42,z,7.55,.9,6.38,blue);
-        rounded(x,y+.96,z,7.12,.24,6.16,brass);
-        box(x,y+1.93,z,7.49,1.92,5.84,blue);
-        box(x+dir*2.61,y+2.17,z,2.62,1.79,5.16,ink);
-        box(x-dir*.3,y+3.06,z,7.14,.42,5.69,steel);
+        const t=z<0?bowTurret:equipment;
+        t.rounded(x,y+.42,z,7.55,.9,6.38,blue);
+        t.rounded(x,y+.96,z,7.12,.24,6.16,brass);
+        t.box(x,y+1.93,z,7.49,1.92,5.84,blue);
+        t.box(x+dir*2.61,y+2.17,z,2.62,1.79,5.16,ink);
+        t.box(x-dir*.3,y+3.06,z,7.14,.42,5.69,steel);
         for(const sign of sides){
-          bar([x-dir*3.47,y+1.24,z+sign*2.91],[x+dir*3.15,y+1.24,z+sign*2.91],.082,brass);
-          for(let j=0;j<4;j++)box(x-dir*(.5+j*.72),y+2.11,z+sign*2.94,.37,.31,.16,ink);
+          t.bar([x-dir*3.47,y+1.24,z+sign*2.91],[x+dir*3.15,y+1.24,z+sign*2.91],.082,brass);
+          for(let j=0;j<4;j++)t.box(x-dir*(.5+j*.72),y+2.11,z+sign*2.94,.37,.31,.16,ink);
         }
         for(const dz of [-1.52,0,1.52])pipe([x+dir*3.52,y+2.12,z+dz],[x+dir*10.51,y+2.47,z+dz],.246,ink);
       }
+      bowTurret.finish();
       box(11.38,19.93,12.4,8.48,2.88,6.62,blue);
       // Starboard lattice crane. The hanging block stays vertical in world space.
       for(const sign of sides){
