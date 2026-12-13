@@ -3,6 +3,7 @@ import { references } from './references.js';
 
 const channelModels = ['assets/models/channel1938.glb','src/props/channel1938.js','src/props/surfaceSides.js','src/props/transportCamera.js'];
 const sources = {
+  zveno:{date:'1935',source:'Виртуальный музей авиации · «Звено» Вахмистрова',url:'https://avia-museum.narod.ru/russia/vakhmistrov_zveno.html'},
   akron:{date:'1931',source:'NACA TR 443 · таблица I',url:'https://ntrs.nasa.gov/api/citations/19930091517/downloads/19930091517.pdf#page=13'},
   pClass:{source:'Bluebell Railway · SE&CR P Class № 323',date:'1910',url:'https://bluebell-railway.co.uk/bluebell/locos/p-appeal.html'},
   gwr:{source:'British United Traction · Diesel Rail Power',date:'автомотрисы 1930-х',url:'https://www.railcar.co.uk/assets/builders-and-suppliers/british-united-traction-diesel-rail-power.pdf#page=5'},
@@ -143,6 +144,9 @@ const objects = [
   },
   {title:'Авианосец «Чайка»',prototype:'S-584-183 · защищённый авианосец',article:'За основу авианосца взят американский бумажный проект 1923 года. За открытой носовой палубой начинаются два ангара. В сторону кормы высота под полётной палубой увеличивается. Лифт разделяет помещения для малых и крупных самолётов. В игре длина корпуса составляет 214,6 м. Воздушные винты, меблировка и мастерская добавлены для архипелага.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
   {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом и одной трубой. За трубой два двухместных торпедных аппарата с видимыми торпедами. На баке и корме стоят лёгкие зенитки. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js','src/props/navalFittings.js'],view:'arch_torpedo_boat'},
+  {title:'«Авиаматка» Вахмистрова',prototype:'zveno',
+    article:'В галерее самолётов показан опытный состав ноября 1935 года. Вокруг ТБ-3 собраны пять самолётов трёх типов. Группу можно развести для осмотра каждой машины.',
+    files:['src/props/zveno.js','src/props/airframeKit.js']},
   {title:'Воздушный ангар USS Akron',prototype:'akron',
     article:'В галерее самолётов можно проследить за спуском биплана из ангара. Форму оболочки задают радиусы сечений из таблицы I отчёта NACA. Планировка помещений и отделка в разрезе реконструированы для игры.',
     files:['src/props/akron.js','src/props/airframeKit.js']},

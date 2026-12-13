@@ -1,3 +1,4 @@
+import {zveno} from '../props/zveno.js';
 import {akron} from '../props/akron.js';
 import {aircraft,drawings,sheetPath} from './aircraftRecords.js';
 import {flyingBoat,junkers,stipa} from '../props/historicAircraft.js';
@@ -16,7 +17,7 @@ sky.intensity=.93;sky.groundColor=new B.Color3(.52,.61,.7);
 const sun=new B.DirectionalLight('Print',new B.Vector3(.36,-.79,.44),scene);
 sun.intensity=.32;
 moonPlate($('.moon'));
-const builders={dox:flyingBoat,g38:junkers,stipa,akron};
+const builders={dox:flyingBoat,g38:junkers,stipa,zveno,akron};
 const modes=[...document.querySelectorAll('[data-mode]')];
 const initial=new URL(location.href);
 let mode=initial.searchParams.get('mode'),verify=initial.searchParams.has('verify');
@@ -41,6 +42,7 @@ function registration(){
   ctx.translate(w/2+unit*ratio*tx,h/2+unit*ratio*ty);
   if(top&&!current.diameter)ctx.rotate(Math.PI/2);
   if(top&&current.diameter)ctx.rotate(.008);
+  if(!top&&current.mirrorProfile)ctx.scale(-1,1);
   if(!top&&current.id==='dox')ctx.scale(1,-1);
   ctx.rotate(turn*Math.PI/2);
   ctx.scale(unit*ratio/scale,unit*ratio/scale);
@@ -78,10 +80,12 @@ function frame(){
 function frameSingle(w,h,L,H,S){
   const room=focus?current.rooms[focus-1]:null;
   const top=mode==='top'&&!current.diameter,orbit=mode==='volume';
-  const width=room?room[3]:orbit?Math.hypot(L,S)*(current.diameter?1:.89):top?S:L;
-  const height=room?width*.43:orbit?H+(current.diameter?.22*L:.27*S):top?L:H;
+  const group=orbit&&model.action?.formation;
+  const spread=group?model.action.spread:0;
+  const width=group?42+spread*10:room?room[3]:orbit?Math.hypot(L,S)*(current.diameter?1:.89):top?S:L;
+  const height=group?19+spread*10:room?width*.43:orbit?H+(current.diameter?.22*L:.27*S):top?L:H;
   unit=zoom*Math.min(w*.86/width,h*(verify?.75:.88)/height);
-  const x=room?room[1]:L/2, y=room?room[2]:H/2;
+  const x=group?9:room?room[1]:L/2, y=room?room[2]:H/2;
   const shift=verify?19/unit:0;
   if(top)camera.target.set(x-panY+shift,y,panX);
   else if(mode==='top')camera.target.set(x-panX,y,panY-shift);
@@ -89,8 +93,8 @@ function frameSingle(w,h,L,H,S){
 }
 function reset(){
   zoom=1;panX=panY=0;
-  camera.alpha=mode==='volume'?(current.diameter?-2.01:-2.17):mode==='top'&&!current.diameter?0:-Math.PI/2;
-  camera.beta=mode==='volume'?(current.diameter?(model.action.open?1.88:1.31):1.22):mode==='top'?.00001:Math.PI/2;
+  camera.alpha=mode==='volume'?(model.action?.formation?-2.69:current.diameter?-2.01:-2.17):mode==='top'&&!current.diameter?0:-Math.PI/2;
+  camera.beta=mode==='volume'?(model.action?.formation?1.32:current.diameter?(model.action.open?1.88:1.31):1.22):mode==='top'?.00001:Math.PI/2;
   if(focus&&current.rooms[focus-1][5]){camera.alpha=-1.98;camera.beta=1.02}
   frame();
 }
@@ -98,6 +102,7 @@ function refresh(){
   comparison.forEach(plane=>plane.dispose());
   comparison.clear();
   const compare=mode==='compare';
+  if(mode!=='volume')model.action?.reset?.();
   model.root.position.y=0;
   $('#ruler').replaceChildren();$('#ruler').hidden=!compare;
   if(compare)aircraft.forEach(a=>{
@@ -131,12 +136,15 @@ function refresh(){
   $('#meta').textContent=current.place+'   /   Длина '+metres(current.length)+(current.diameter?'   /   Диаметр '+metres(current.diameter):'   /   Размах '+metres(current.span));
   $('p').textContent=verify?current.note:room?room[4]:current.text;
   if(compare){
-    $('p').textContent='Все четыре модели показаны в одном масштабе. Выберите машину внизу и откройте её разрез или чертёж.';
+    $('p').textContent='Все пять моделей показаны в одном масштабе. Выберите машину внизу и откройте её разрез или чертёж.';
   }
   $('#hint').textContent=(mode==='volume'?'Тяните для вращения':'Тяните для сдвига')+' · Колесо или щипок для масштаба';
   $('#reference').hidden=!verify;
   pressed($('#verify'),verify);
-  $('#verify').textContent=verify?'Снять чертёж':'Наложить чертёж';
+  const overlay=current.silhouette?'силуэт':'чертёж';
+  $('#verify').textContent=(verify?'Снять ':'Наложить ')+overlay;
+  $('#reference label').firstChild.textContent=current.silhouette?'Силуэт ':'Чертёж ';
+  slider.setAttribute('aria-label',current.silhouette?'Доля силуэта':'Доля чертежа');
   const url=new URL(location.href);url.hash=current.id;
   url.searchParams.set('mode',mode);
   if(verify)url.searchParams.set('verify','1');else url.searchParams.delete('verify');
@@ -173,7 +181,9 @@ $('#trapeze').onclick=()=>{
   const action=model.action;
   action.open=!action.open;
   if(!playing)$('#start').click();
-  if(mode==='volume'&&action.open&&camera.beta<Math.PI/2)camera.beta=1.88;
+  if(action.formation){
+    if(mode!=='volume'){mode='volume';focus=0;refresh()}
+  }else if(mode==='volume'&&action.open&&camera.beta<Math.PI/2)camera.beta=1.88;
   if(mode==='cut'&&focus!==2){focus=2;refresh()}
   $('#trapeze').textContent=action.open?action.reverse:action.label;
 };
@@ -218,5 +228,8 @@ new ResizeObserver(()=>{
 $('#status').hidden=true;
 engine.runRenderLoop(()=>{
   if(playing)elapsed+=Math.min(.08,engine.getDeltaTime()/1000)*speed;
-  model.tick(elapsed);comparison.forEach(plane=>plane.tick(elapsed));scene.render();
+  const previous=model.action?.spread;
+  model.tick(elapsed);
+  if(model.action?.spread!==previous)frame();
+  comparison.forEach(plane=>plane.tick(elapsed));scene.render();
 });

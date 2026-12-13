@@ -56,6 +56,7 @@ nav button{border-radius:0;padding:.93em .35em;font-size:clamp(12px,1vw,18px)}
 #trapeze{background:var(--ink);color:var(--paper)}
 #trapeze:hover{background:var(--red)}
 @media(max-width:620px){
-  nav{display:grid;grid-template-columns:repeat(2,1fr)}
-  nav button{padding:.68em .15em}
+  nav{display:grid;grid-template-columns:repeat(6,1fr)}
+  nav button{padding:.68em .15em;grid-column:span 2;font-size:clamp(8px,2.4vw,10px)}
+  nav button:nth-child(n+4){grid-column:span 3}
 }

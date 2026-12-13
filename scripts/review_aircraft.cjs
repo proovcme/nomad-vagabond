@@ -31,7 +31,7 @@ async function review(){
       return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]>0;
     });
     await p.goto(new URL('src/content/aircraft.html',base).href);
-    for(const [id,count,length,span] of [['dox',12,40.05,48],['g38',4,23,45],['stipa',1,6.04,14.3],['akron',8,239.27,43.86]]){
+    for(const [id,count,length,span] of [['dox',12,40.05,48],['g38',4,23,45],['stipa',1,6.04,14.3],['zveno',9,24.4,39.5],['akron',8,239.27,43.86]]){
       await p.click('[data-id='+id+']');
       await p.click('[data-mode=volume]');
       await snap(id);
@@ -49,6 +49,17 @@ async function review(){
       const rooms=p.locator('#tour button');
       for(let i=1;i<await rooms.count();i++){
         await rooms.nth(i).click();await snap(id+'-'+i);
+      }
+      if(id==='zveno'){
+        for(const open of [true,false]){
+          await p.click('#trapeze');
+          await p.waitForFunction(open=>{
+            const nodes=BABYLON.EngineStore.LastCreatedScene.transformNodes.filter(t=>['И-Z','И-16','И-5'].includes(t.name));
+            return nodes.length===5&&nodes.every(t=>t.isEnabled()&&(open?t.position.x<2:t.position.x>=5.12));
+          },open);
+          if(open)await snap('zveno-group');
+        }
+        await p.click('[data-mode=cut]');
       }
       if(id==='akron'){
         for(const down of [true,false]){
@@ -77,7 +88,7 @@ async function review(){
       await p.waitForSelector('#verify');
     }
     await p.click('[data-mode=compare]');await snap('comparison');
-    assert.equal((await read()).count,25);
+    assert.equal((await read()).count,34);
     await p.click('[data-mode=volume]');
     assert.equal((await read()).count,8);
     await p.setViewportSize({width:390,height:844});await p.click('[data-mode=cut]');

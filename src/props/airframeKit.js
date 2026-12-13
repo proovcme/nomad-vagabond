@@ -1,6 +1,6 @@
 // Airframe coordinates in metres: x aft from nose, y up, z across.
 // One vertex-coloured batch per removable section or animated joint.
-export const paint={ink:'#112e40',navy:'#20465e',sea:'#317486',silver:'#a8c1be',linen:'#fff0c8',
+export const paint={pine:'#365848',sage:'#76906c',ink:'#112e40',navy:'#20465e',sea:'#317486',silver:'#a8c1be',linen:'#fff0c8',
   gold:'#eda737',red:'#c23b23',rust:'#932e22',wood:'#b66636',glass:'#16394b',sky:'#72c5cb',light:'#ffdc80'};
 export const sides=[-1,1];
 const tau=2*Math.PI;
@@ -104,5 +104,5 @@ export function airframeKit(scene,name,flight){
       tick(t){props.forEach((v,i)=>v.rotation.x=.45+v.sign*(t*(8+.07*i)));moving.forEach(f=>f(t))},
       dispose(){root.dispose();mat.dispose()}};
   }
-  return {fixed,skin,inside,moving,box,loft,rod,line,oval,wing,screw,chair,panel,pilot,joint,finish};
+  return {fixed,skin,inside,moving,quad,box,loft,rod,line,oval,wing,screw,chair,panel,pilot,joint,finish};
 }

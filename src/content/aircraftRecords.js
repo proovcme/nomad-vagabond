@@ -30,6 +30,20 @@ export const aircraft=[
     rooms:[['Винт',.84,1.57,3.71,'Две лопасти проходят у входной кромки. Включите замедление и посмотрите на винт со стороны носа.'],
       ['Канал',2.7,1.59,6,'В середине канал сужается, у хвоста снова расширяется. Зазор между стенками занимают шпангоуты.'],
       ['Экипаж',1.87,2.9,2.91,'Оба места расположены над каналом, одно за другим. Перед каждым креслом стоит свой козырёк.']]},
+  {id:'zveno',number:83,name:'Звено',place:'СССР · 1935',length:24.4,span:39.5,height:9.23,
+    doc:'FM 30-34',sheetUrl:'https://allamericanscp.org/wp-content/uploads/2021/05/fm30-34-identification-of-soviet-russian-aircraft-.pdf#page=76',
+    fig:'Стр. 73 · проекции и фотография ТБ-3',size:1700,mirrorProfile:true,silhouette:true,
+    profile:[686,1286,16.67,0,[271,1141,424,154]],top:[428,193,16.46,-1,[90,182,675,430]],
+    text:'«Авиаматка» Вахмистрова. На крыле ТБ-3 стоят два биплана И-5, под крылом висят два И-16. Пятый самолёт, И-Z, присоединялся в воздухе.',
+    note:'На листе 1941 года показан базовый ТБ-3. Профиль отражён носом влево. Шасси на листе отличается от парных колёс «Авиаматки». Пять малых самолётов показаны только на модели.',
+    rooms:[['Кабина',3.65,5.24,8.65,'Над застеклённым носом видна открытая кабина. Оба пилота сидят рядом за небольшими ветровыми стёклами.'],
+      ['Радиорубка',6.35,5.15,5.76,'Сразу за кабиной показано место радиста. Приборы и обстановка воссозданы для игры.'],
+      ['Каркас',14.38,4.96,15.46,'За крылом фюзеляж сужается. Через пролёты между стойками видно, как поднимается пол к хвосту.'],
+      ['И-Z',9.21,2.25,10.45,'Под серединой фюзеляжа виден пятый самолёт. Именно с ним в ноябре 1935 года в воздухе собралось всё звено.'],
+      ['Крыло',8.4,5.21,19.86,'На дальнем крыле остались биплан И-5 и короткий И-16. Ближнее крыло со своей парой снято для обзора.',10.89]],
+    extras:[],sources:[['История «Звена»','https://avia-museum.narod.ru/russia/vakhmistrov_zveno.html'],
+      ['Фотографии «Авиаматки»','https://aviadejavu.ru/Site/Crafts/Craft20369.htm'],
+      ['ТБ-3 в трёх проекциях','https://www.aviastar.org/air/russia/ant-6.php']]},
   {id:'akron',number:82,name:'USS Akron',place:'США · 1931',length:239.27,span:43.86,height:46.5,diameter:40.39,
     doc:'NACA TR 443',report:'19930091517',page:5,fig:'Рис. 1 · обводы и поперечные сечения',size:1180,
     profile:[45.7,775.2,2.293,0,[38,643,584,155]],top:[152.5,182,2.68,0,[146,101,658,151]],
@@ -48,11 +62,11 @@ export const aircraft=[
     ],sources:[['История USS Akron','https://www.history.navy.mil/research/histories/ship-histories/danfs/a/akron.html'],['Устройство дирижабля','https://www.nlhs.com/uss-akron-zrs-4/']]}
 ];
 export const sheetPath=a=>'aircraft/'+a.id+'.webp';
-export const reportLink=(a,page=a.page)=>'https://ntrs.nasa.gov/api/citations/'+a.report+'/downloads/'+a.report+'.pdf#page='+page;
+export const reportLink=(a,page=a.page)=>a.sheetUrl||'https://ntrs.nasa.gov/api/citations/'+a.report+'/downloads/'+a.report+'.pdf#page='+page;
 export const drawings=aircraft.map(a=>({
   title:a.name+' · '+a.doc,category:'Чертежи',aircraftId:a.id,article:a.text,
   paragraphs:[a.note,'Обстановка, окраска и движение в разрезе реконструированы для игры.'],
   gallery:[{file:sheetPath(a),caption:a.fig+' · '+a.name,credit:a.doc,source:reportLink(a)},
     ...(a.extras||[{file:'aircraft/'+a.id+'-photo.webp',caption:a.photoText,credit:a.doc,source:reportLink(a,a.photo)}])],
-  links:[['Отчёт в NASA NTRS','https://ntrs.nasa.gov/citations/'+a.report],...(a.sources||[])]
+  links:[a.sheetUrl?['Лист из справочника',a.sheetUrl]:['Отчёт в NASA NTRS','https://ntrs.nasa.gov/citations/'+a.report],...(a.sources||[])]
 }));
