@@ -171,4 +171,5 @@ assert(base.velocity.y>1 && drive.speed>1);
 advanceHelm({KeyC:true},240);
 assert(base.velocity.y<0 && drive.speed<1);
 const report={engine:B.Engine.Version,winding,cache:cacheRows,synthetic:{invertedWindingCaught:true,emptyHemisphere:open[3],closedBox:closed[3],rayDistance:2},scope:'Clockwise render orientation, physical normals, oriented closed volume, actual cached geometry fingerprints and independent ray fixtures. AO and sun visibility are vertex bakes of static architecture/terrain; not a path-traced full-scene GI solution.'};
+fs.mkdirSync('artifacts/lighting-20261114',{recursive:true});
 fs.writeFileSync('artifacts/lighting-20261114/validation.json',JSON.stringify(report,null,2));console.log('PASS',winding.length,'native-oriented island surfaces;',cacheRows.length,'current static vertex bakes; genuine ray visibility fixtures');scene.dispose();engine.dispose();

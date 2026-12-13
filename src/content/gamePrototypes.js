@@ -3,6 +3,8 @@ import { references } from './references.js';
 
 const channelModels = ['assets/models/channel1938.glb','src/props/channel1938.js','src/props/surfaceSides.js','src/props/transportCamera.js'];
 const sources = {
+  zveno:{date:'1935',source:'Виртуальный музей авиации · «Звено» Вахмистрова',url:'https://avia-museum.narod.ru/russia/vakhmistrov_zveno.html'},
+  akron:{date:'1931',source:'NACA TR 443 · таблица I',url:'https://ntrs.nasa.gov/api/citations/19930091517/downloads/19930091517.pdf#page=13'},
   pClass:{source:'Bluebell Railway · SE&CR P Class № 323',date:'1910',url:'https://bluebell-railway.co.uk/bluebell/locos/p-appeal.html'},
   gwr:{source:'British United Traction · Diesel Rail Power',date:'автомотрисы 1930-х',url:'https://www.railcar.co.uk/assets/builders-and-suppliers/british-united-traction-diesel-rail-power.pdf#page=5'},
   foden:{source:'Science Museum Group · Foden',date:'1931',url:'https://collection.sciencemuseumgroup.org.uk/objects/co8065508/foden-6-ton-diesel-lorry'},
@@ -142,6 +144,12 @@ const objects = [
   },
   {title:'Авианосец «Чайка»',prototype:'S-584-183 · защищённый авианосец',article:'За основу авианосца взят американский бумажный проект 1923 года. За открытой носовой палубой начинаются два ангара. В сторону кормы высота под полётной палубой увеличивается. Лифт разделяет помещения для малых и крупных самолётов. В игре длина корпуса составляет 214,6 м. Воздушные винты, меблировка и мастерская добавлены для архипелага.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
   {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом и одной трубой. За трубой два двухместных торпедных аппарата с видимыми торпедами. На баке и корме стоят лёгкие зенитки. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js','src/props/navalFittings.js'],view:'arch_torpedo_boat'},
+  {title:'«Авиаматка» Вахмистрова',prototype:'zveno',
+    article:'В галерее самолётов показан опытный состав ноября 1935 года. Вокруг ТБ-3 собраны пять самолётов трёх типов. Группу можно развести для осмотра каждой машины.',
+    files:['src/props/zveno.js','src/props/airframeKit.js']},
+  {title:'Воздушный ангар USS Akron',prototype:'akron',
+    article:'В галерее самолётов можно проследить за спуском биплана из ангара. Форму оболочки задают радиусы сечений из таблицы I отчёта NACA. Планировка помещений и отделка в разрезе реконструированы для игры.',
+    files:['src/props/akron.js','src/props/airframeKit.js']},
   {title:'Дирижабль снабжения «Альбатрос»',prototype:'ZR-3 Los Angeles · жёсткий дирижабль',article:'Крейсер может пополнить запасы у летучего транспорта. Ремкомплекты прибывают с Западного порта и учитываются в портовой ведомости.',files:['src/skyLife.js']},
   {title:'Местный пассажирский поезд',prototype:'gwr',article:'За образец для обтекаемых кабин взяли британские автомотрисы GWR. Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Меловая ветка соединяет Бичи-Хед и Дандженесс. Четыре грузовые линии соединяют мыс Ла-Аг, Барфлёр, Этрету, Дьеп и порт Булони. У платформ поезда останавливаются. Между островами стальные фермы опираются на подъёмные винты.',view:'arch_transport',viewParams:{subject:'rail'},files:[...channelModels,'src/props/railwayTraffic.js','src/props/channelRailway.js']},
   {title:'Берега Ла-Манша',prototype:'dover',article:'Два берега собраны из парящих участков реальной береговой линии. У Дандженесса низкий галечный мыс, у Этрета и Бичи-Хеда высокие меловые обрывы, на мысе Ла-Аг гранит и вереск.',sourceOverride:{source:'Natural Earth · береговые линии',url:'https://www.naturalearthdata.com/downloads/10m-physical-vectors/'},files:['src/content/channelCoasts.js','src/content/channelGeography.js','src/props/channelFields.js','src/props/cliffPaint.js','scripts/bake_channel_art.py','scripts/bake_painted_cliff.py','assets/textures/nomad/channel-chalk.webp','assets/textures/nomad/painted-cliff.webp','assets/textures/nomad/channel-ground.webp'],view:'arch_channel',family:'Острова и порты',modelViews:[
@@ -483,7 +491,7 @@ const objects = [
     "prototype": "Dornier Do X · летающий корабль",
     "article": "Пассажирская лодка проходит над дальним портом. У модели ступенчатое днище, боковые спонсоны и шесть тандемных гондол с двенадцатью винтами над крылом.",
     "sourceOverride": {"source":"Smithsonian · фотоальбом Dornier Do X","url":"https://sova.si.edu/record/nasm.xxxx.0653"},
-    "files": ["src/props/experimentalAircraft.js"],
+    "files": ["src/props/experimentalAircraft.js","src/props/airframeKit.js","src/props/historicAircraft.js"],
     "modelViews": [{"file":"plates/flying-boat.webp","caption":"Двенадцатимоторная пассажирская лодка над архипелагом."}]
   },
   {

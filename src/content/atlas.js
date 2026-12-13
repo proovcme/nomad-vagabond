@@ -1,3 +1,4 @@
+import {aircraft,drawings as aircraftDrawings} from './aircraftRecords.js';
 import {catalogue,archives} from './techCatalogue.js';
 import {guides,machinery,fleet,plate,shipKey} from './atlasRooms.js';
 import {moonPlate} from './moon.js';
@@ -21,7 +22,11 @@ const additions=catalogue.map(([i,name,date,status,group,article,links])=>({
   paragraphs:[group+' · '+date+' · '+status],links,
   seeAlso:relatedSheet[i]?[references.find(r=>r.title.startsWith(relatedSheet[i]))?.title]:[]
 }));
-const records=[...references,...gamePrototypes,...guides,...additions,
+for(const a of aircraft){
+  const card=additions.find(entry=>entry.title.startsWith(a.number+' · '));
+  if(card){card.aircraftId=a.id;card.seeAlso.push(aircraftDrawings.find(d=>d.aircraftId===a.id).title)}
+}
+const records=[...aircraftDrawings,...references,...gamePrototypes,...guides,...additions,
   {category:'Редкая техника',title:'Музеи и коллекции',article:'Указатель архивов и коллекций.',links:archives}];
 const get=id=>document.getElementById(id);
 const list=get('list'),article=get('article'),filters=get('filters'),query=get('query');
@@ -134,6 +139,11 @@ function renderArticle(){
     const button=node('button',label);
     button.className='open-section';button.onclick=()=>location.assign(url);article.append(button);
   }
+  const plane=active.aircraftId||(title.startsWith('Dornier Do X')||title==='Летающая лодка «Океан»'?'dox':null);
+  if(plane){
+    open('В галерее · 3D','./aircraft.html?atlas#'+plane);
+    open('Сверить разрез','./aircraft.html?atlas&mode=cut&verify#'+plane);
+  }
   if(active.drawingKey&&!active.files)open('Сверить в 3D','./fleet.html?atlas&cut&verify#'+active.drawingKey);
   if(title.startsWith('S-511-4 ·'))open('Сверить в 3D','./cruiser.html?from=book#verify');
   if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
@@ -193,7 +203,7 @@ function renderArticle(){
   if(rights)article.append(node('small',rights));
 }
 function matches(record,search){
-  const inCategory=(category==='Чертежи'&&record.gallery?.some(i=>['s511-04.jpg','nelson-sheet.webp'].includes(i.file)))||(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
+  const inCategory=(category==='Авиация'&&record.aircraftId)||(category==='Чертежи'&&record.gallery?.some(i=>['s511-04.jpg','nelson-sheet.webp'].includes(i.file)))||(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
     (category===game&&(record.family||record.modelViews))||
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
   const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,
