@@ -138,7 +138,7 @@ const objects = [
   {title:'Крейсер «Шквал»',prototype:'S-511-3 · крейсер «Шквал»',article:'Разведчик дальней линии. В корме расположен самолётный кран, ближе к середине корпуса попарно чередуются машины и котельные. Вариант B, 2 ноября 1939 года.',files:['src/props/scoutCruiser.js'],family:'Типы кораблей',modelViews:[{file:'ships/plate-scout.webp',caption:'«Шквал» · общий вид'}]},
   {
     title:'Выставка техники архипелага', prototype:'exhibition', view:'arch_flotilla',
-    article:'Над маяком Северного огня проходит «Бродяга» с красной «Осой». В восьми разделах плаката собраны 47 экспонатов. Сравните эсминцы № 27 и № 21, найдите почтовую «Ласточку» и загляните в ангар к механику. По ссылке «Посмотреть в игре» можно облететь восемь кораблей от «Чайки» до «Колосса».',
+    article:'Под расколотой Луной встретились «Бродяга», дирижабль USS Akron и «Звено» Вахмистрова. На плакате 53 экспоната в десяти разделах. В первых двух собраны все девять судов и пять моделей из галереи авиации.',
     files:['src/props/illustrativeLighting.js','src/props/transportCamera.js','assets/encyclopedia/brodyaga-flight-deck.webp','assets/encyclopedia/brodyaga-interbellum-poster.webp'],
     modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}],
   },
