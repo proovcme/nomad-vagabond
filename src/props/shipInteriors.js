@@ -72,6 +72,7 @@ export function fittings(scene,root,name) {
     m.metallic=.13;m.roughness=.74;m.environmentIntensity=.83;
     mesh.material=m;mesh.parent=root;mesh.isPickable=false;
     mesh.receiveShadows=true;mesh.metadata={visualOnly:true};
+    return mesh;
   }
   function oval(x,y,z,w,h,d,color,angle=0){
     add(B.VertexData.CreateSphere({diameterX:w,diameterY:h,diameterZ:d,segments:7}),x,y,z,color,

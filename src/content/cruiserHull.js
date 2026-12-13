@@ -206,6 +206,9 @@ export function atlasHull(scene,ship,{stairs=false}={}){
   function terrace(x,y,w,d,h,c){
     t.rounded(x,y,-10.64,w,h,d,c);
   }
+  // Enclose the return elbows under the common stack, clear of the walkway.
+  t.box(-1.61,8.57,-10.08,8.14,1.66,2.68,navy);
+  t.box(-1.61,7.76,-10.08,8.22,.14,2.75,steel);
   // Stepped galleries flanking the funnel, on the outboard side.
   for(const [x,w,h] of [[-26.25,10.51,2.45],[11.74,15.92,2.62],[8.93,9.73,5.22]]){
     const y=h>4?12.96:10.11,dh=h>4?h-2.74:h+.11;

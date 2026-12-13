@@ -178,9 +178,10 @@ export function buildHarbourShips(scene,shadowGenerator){
         }
       }
     }
-    function cabin(x,y,w,d,h,n){
+    function cabin(x,y,w,d,h,n,sharedRoof=false){
       plateHouse(enamel,x,y,clipped(d,w,Math.min(.52,d*.19)),h,.985);
-      box(edge,x,y+h+.064,0,w+.31,.128,d+.34);
+      // The lower cabin runs under a single overhanging promenade deck.
+      if(!sharedRoof)box(edge,x,y+h+.064,0,w+.31,.128,d+.34);
       for(const s of [-1,1]){
         for(let j=0;j<n;j++){
           const px=x+w*((j+.5)/n-.5),l=w/n*.66;
@@ -223,7 +224,7 @@ export function buildHarbourShips(scene,shadowGenerator){
     }else{
       // Wapama: aft cabins above the machinery, high open waist forward.
       box(edge,17.92,5.26,0,27.7,.19,10.91);
-      cabin(17.92,3.62,25.64,8.12,1.51,16);
+      cabin(17.92,3.62,25.64,8.12,1.56,16,true);
       cabin(21.54,5.39,14.63,7.82,2.36,10);
       cabin(8.49,5.39,3.15,3.87,2.69,3);
       box(brick,10.58,3.45,0,11.44,3.22,8.41);

@@ -409,7 +409,18 @@ export function buildSection(scene,ship){
     box(f,(lo+hi)/2,3,.21,hi-lo-.1,5.6,blue);
     box(f,(lo+hi)/2,5.83,.15,hi-lo-.17,.18,white);
   }
-  kit.finish();
+  // Keep the rear lining, floors and frames inside the narrowing forward
+  // bilge. The near face of the longitudinal section stays on the centreline.
+  const lining=kit.finish();
+  const vertices=lining.getVerticesData('position');
+  for(let i=0;i<vertices.length;i+=3){
+    const x=vertices[i],y=vertices[i+1];
+    if(x>=-52||y>4)continue;
+    const depth=Math.min(6.6,3.54+(x+75)*.133);
+    const z=vertices[i+2]+rooms.position.z;
+    if(z<0)vertices[i+2]=z*depth/6.6-rooms.position.z;
+  }
+  lining.setVerticesData('position',vertices);
   kit=fittings(scene,root,'Hangar framing');
   ({box,bar,pipe,hoop}=kit);
   // Recessed hangar, including two moving platforms and clear openings.

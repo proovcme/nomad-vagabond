@@ -73,6 +73,35 @@ const turretSpecs={
   ]
 };
 
+// Keep the room backs and deck beams inside the same chines as the lining.
+// Only the depth behind the cut changes. Preserve the plan coordinates of
+// the visible face and the relative order of close parallel surfaces.
+function fitRoomDepth(mesh,rows){
+  const vertices=mesh.getVerticesData('position');
+  for(let n=0;n<vertices.length;n+=3){
+    const x=vertices[n],y=vertices[n+1],depth=-vertices[n+2];
+    if(depth<=.015)continue;
+    const i=rows.findIndex(r=>r[0].x>=x);
+    if(i<1)continue;
+    const a=rows[i-1],b=rows[i];
+    const sample=(j,axis)=>{
+      const t=Math.max(0,Math.min(1,(x-a[j].x)/(b[j].x-a[j].x)));
+      return a[j][axis]+t*(b[j][axis]-a[j][axis]);
+    };
+    if(y>=sample(0,'y'))continue;
+    let j=1;
+    while(j<a.length-1&&y<sample(j,'y'))j++;
+    const upper=sample(j-1,'y'),lower=sample(j,'y');
+    const t=Math.min(1,(upper-y)/Math.max(.001,upper-lower));
+    const room=Math.max(.002,-.78*((1-t)*sample(j-1,'z')+t*sample(j,'z')));
+    if(depth>room*.8){
+      const extra=depth-room*.8;
+      vertices[n+2]=-room*(.8+.2*extra/(.2*room+extra));
+    }
+  }
+  mesh.setVerticesData('position',vertices);
+}
+
 export function sectionFor(key,parent){
   const scene=parent.getScene(),root=new BABYLON.TransformNode('Longitudinal section '+key,scene);
   root.parent=parent;
@@ -83,27 +112,29 @@ export function sectionFor(key,parent){
   const drive=parent.shafts;
   let tank,cat,clock=0,deckMesh;
   const crew=[];
-  const {stations,bowRake}=parent.sectionLines;
+  const {stations,halfSections}=parent.sectionLines;
   // Follow the same stem rake, rising keel and deck breaks as the exterior.
   const B=BABYLON,V=B.Vector3;
-  const crown=stations.map(({x,yTop})=>new V(x,yTop,-2.61));
-  const keel=stations.map(({x,yKeel},i)=>new V(x+(i?0:bowRake),yKeel,-2.61));
-  const path=(rows,color)=>{
-    const skin=B.MeshBuilder.CreateRibbon('Section lining',{pathArray:rows,sideOrientation:B.Mesh.DOUBLESIDE},scene);
-    skin.parent=root;
-    const paint=new B.StandardMaterial('Section paint',scene);
-    paint.diffuseColor=B.Color3.FromHexString(color).toLinearSpace();
-    paint.specularColor.setAll(.02);
-    skin.material=paint;
-  };
-  path([crown,keel],teal);
+  // A return of constant depth projects through narrow bows, transoms
+  // and bilges. Keep the lining within each chine and let the existing
+  // hull supply the sole deck surface, keel and end caps.
+  const liningRows=halfSections.map(row=>row.map(p=>{
+    const f=(row[0].y-p.y)/(row[0].y-row.at(-1).y);
+    return new V(p.x,p.y+f*Math.min(.16,.05*(row[0].y-row.at(-1).y)),
+      -Math.min(2.61,Math.abs(p.z)*.81));
+  }));
+  const wall=B.MeshBuilder.CreateRibbon('Section lining',{
+    pathArray:liningRows,sideOrientation:B.Mesh.DOUBLESIDE
+  },scene);
+  wall.parent=root;
+  const paint=new B.StandardMaterial('Section paint',scene);
+  paint.diffuseColor=B.Color3.FromHexString(teal).toLinearSpace();
+  paint.specularColor.setAll(.02);
+  wall.material=paint;
+  const crown=halfSections.map(row=>row[0]),keel=halfSections.map(row=>row.at(-1));
   for(const edge of [crown,keel]){
     const face=edge.map(p=>new V(p.x,p.y,-.014));
-    path([edge,face],key==='tug'?wood:ink);
     for(let i=1;i<face.length;i++)pipe(face[i-1].asArray(),face[i].asArray(),key==='grain_tender'?.034:.11,edge===keel?red:cream);
-  }
-  for(const x of [0,crown.length-1]){
-    path([[crown[x],keel[x]],[crown[x],keel[x]].map(p=>new V(p.x,p.y,-.017))],ink);
   }
   const ends=key==='carrier'?[-103,98]:[stations[0].x+1,stations.at(-1).x-1];
   if(key==='carrier'){
@@ -122,13 +153,15 @@ export function sectionFor(key,parent){
     }
 
   }
-  // Alternate web frames in the tapered spaces outside the living decks.
+  // Bend frames along the same rows instead of leaving posts outside the shell.
   for(let i=1;i<stations.length;i++){
     const a=stations[i-1],b=stations[i];
-    for(let x=Math.max(ends[0],a.x+(i===1?bowRake:0))+.5;x<Math.min(ends[1],b.x);x+=2.32){
+    for(let x=Math.max(ends[0],a.x)+.5;x<Math.min(ends[1],b.x);x+=2.32){
       const t=(x-a.x)/(b.x-a.x);
-      const lo=a.yKeel*(1-t)+b.yKeel*t+.15,hi=a.yTop*(1-t)+b.yTop*t-.15;
-      if(hi>lo)box(x,(hi+lo)/2,-2.48,.112,hi-lo,.149,steel);
+      const rib=liningRows[i-1].map((p,j)=>V.Lerp(p,liningRows[i][j],t));
+      const r=key==='grain_tender'?.022:.052;
+      for(const q of rib)q.z=Math.min(-r,q.z+r);
+      for(let j=1;j<rib.length-1;j++)bar(rib[j-1].asArray(),rib[j].asArray(),r,steel);
     }
   }
   if(parent.updateCrane){
@@ -347,8 +380,11 @@ export function sectionFor(key,parent){
         const sy=(h-.36*u)/8.53;
         const start=before?motor[0]:a,end=before?b:motor[1];
         const span=(end-start-.54)/27;
-        unit.scaling.set(before?-span:span,sy,.387);
-        unit.position.set(before?end-.27:start+.27,floor+sy*8.46,-2.42);
+        // The narrow hull has less room across the bilge. Keep the
+        // working face at the cut and tuck the bases inside its lining.
+        const depth=key==='torpedo_boat'?1.19:2.42;
+        unit.scaling.set(before?-span:span,sy,.387*depth/2.42);
+        unit.position.set(before?end-.27:start+.27,floor+sy*8.46,-depth);
         const plant=buildPlant(scene,unit,0,{standalone:true});
         if(before)for(const m of unit.getChildMeshes())if(m.material?.diffuseTexture instanceof B.DynamicTexture)m.scaling.x=-1;
         plant.cycle.demand=true;plant.cycle.advance(10);
@@ -414,7 +450,7 @@ export function sectionFor(key,parent){
     carrier:[[[-3.4,6.36],[-6.51,18.2],1.05],[[4.8,6.36],[-4.2,18.2],1.05]],
     destroyer:[[[-9.3,2.96],[-9.33,5.35],.72],[[.5,2.96],[3.83,5.35],.62]],
     torpedo_boat:[[[-5.8,2.34],[-5.89,4.5],.58]],
-    coaster:[[[11.6,1.74],[11.7,5.4],.48]],
+    coaster:[[[11.6,1.74],[11.46,5.08],.48]],
     tug:[[[3.1,1.16],[2.2,1.55],.44]],
     grain_tender:[[[-1.5,.82],[-1.71,1.45],.22]]
   };
@@ -456,7 +492,7 @@ export function sectionFor(key,parent){
     motions.push(time=>gear.rotation.z=time*3.2);
   }
   parent.turretCutaways=turretCutaways;
-  k.finish();
+  fitRoomDepth(k.finish(),halfSections);
   let time=0;
   return {root,entries,state,plants,tank,reveal,restore,update(dt){
     const step=dt*state.speed;

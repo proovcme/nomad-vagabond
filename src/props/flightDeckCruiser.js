@@ -259,7 +259,12 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   mesh.isPickable = false;
   if (solid) makeSolid(mesh);
   if (shadowGen) shadowGen.addShadowCaster(mesh, false);
-  if(scene.metadata?.fleetExhibit)parent.sectionLines={stations,bowRake};
+  if(scene.metadata?.fleetExhibit){
+    // Share the actual far-side chines with the exhibit, including stem rake.
+    const halfSections=stations.map((_,i)=>Array.from({length:7},(_,j)=>
+      B.Vector3.FromArray(positions,3*(i*ringPts+12-j))));
+    parent.sectionLines={stations,bowRake,halfSections};
+  }
   return mesh;
 }
 
