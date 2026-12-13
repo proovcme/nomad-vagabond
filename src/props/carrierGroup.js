@@ -1,3 +1,4 @@
+import {trimShip} from '../content/fleetTrim.js';
 import {createLoftedHull,applyCruiserDeckMaterial} from './flightDeckCruiser.js';
 import {installLiftPropellers} from './liftPropellers.js';
 import {fleetDeckMaterial,buildCarrierAirWing} from './fleetFittings.js';
@@ -54,7 +55,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
   const teak=fleetDeckMaterial(scene);
   const flightDeck = teak.clone('carrierFlightDeckPaint');
   new CarrierDeckPaint(flightDeck);
-  const carrierBlue=paintShipSteel(scene,'carrierShellBlue','#2e71ad',{
+  const carrierBlue=paintShipSteel(scene,'carrierShellBlue','#244969',{
     panels:[12,3.1],repair:[-40,8.85,7],patchSize:[6.9,2.7],tile:3,wear:.74,
   });
   const scoutGreen=paintShipSteel(scene,'torpedoBoatGreenSteel','#287e6a',{
@@ -133,6 +134,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
         [17,16.8,18.72],[30,16.93,18.8],[41,16.6,18.33],[55,16.16,17.7],[66,15.67,17.16],
         [77,13.91,15.77],[88,10.81,14.32],[94,8.35,12.59],[98,5.4,10.23],[98.25,5.15,7.16]
       ];
+      root.galleryRows=rows;
       const overhang=x=>.32+2*Math.max(0,1-Math.abs(x-9)/26);
       const port=(x,w)=>w+.35,starboard=(x,w)=>w+overhang(x);
       const cap=[
@@ -203,8 +205,8 @@ export function buildCarrierGroup(scene,shadowGenerator){
       }
       panel(hull,[[-104,12,-1.10],[-104,12,1.10],[-104,18.1,1.33],[-104,18.1,-1.33]],1);
       panel(hull,[[98.25,12,5.15],[98.25,12,-5.15],[98.25,18.1,-7.16],[98.25,18.1,7.16]],1);
-      solid(hull,clipped(10,14.8,38.8,8.9,3.25),deckY-.04,21.08);
-      solid(white,clipped(11,14.6,24,6.8,3),21.08,24.4);
+      solid(steel,clipped(10,14.8,38.8,8.9,3.25),deckY-.04,21.08);
+      solid(steel,clipped(11,14.6,24,6.8,3),21.08,24.4);
       solid(white,clipped(2.60,14.5,17.4,7.4,1.68),23.57,26.26);
       solid(dark,clipped(2.58,14.5,18.2,7.91,1.78),26.19,26.67);
       for(let i=0;i<5;i++)slab(dark,-6.13,25.13,12.76+i*.85,.13,.79,.65);
@@ -271,7 +273,7 @@ export function buildCarrierGroup(scene,shadowGenerator){
     }
     for(const [mesh,mat] of structure){
       mesh.parent=root;mesh.name=name+'Superstructure_'+mat.name;
-      mesh.material=mat;mesh.receiveShadows=true;
+      mesh.material=scene.metadata?.fleetExhibit?mat.clone(mesh.name):mat;mesh.receiveShadows=true;
       makeSolid(mesh);shadowGenerator?.addShadowCaster(mesh,false);
     }
     for(const [mat,plates] of shellMaterials){
@@ -282,9 +284,12 @@ export function buildCarrierGroup(scene,shadowGenerator){
     const mounts=carrier?[-51,0,54].map(x=>({x,y:-12,offset:12.6,radius:8.4,anchorY:-4.3,anchorZ:8.3})):
       [-17,17].map(x=>({x,y:-4.4,offset:4.1,radius:3.52,anchorY:-1.6,anchorZ:2.42}));
     installLiftPropellers(root,mounts,{mount:dark,blade:steel},{cowled:carrier});
+    trimShip(root,stations,carrier?'carrier':'swift');
     return root;
   });
   const [carrier,scout]=ships;
+  // The fleet carrier is a larger class than the 199 m aviation cruiser.
+  carrier.scaling.setAll(1.25);
   scout.position.set(42,-23,154);
   const escorts=[[-118,-17,94],[106,-15,-100]].map(([x,y,z],i)=>{
     const escort=buildPursuitDestroyer(scene,`fleetDestroyer${i+1}`);

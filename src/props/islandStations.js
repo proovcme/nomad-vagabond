@@ -2,7 +2,7 @@ import { makeSolid } from '../collisions.js?v=mission1';
 import { buildGrainTender } from './harbourShips.js';
 import { dressCottageRow } from './europeIslands.js';
 
-function finishes(scene) {
+export function finishes(scene) {
   if (scene.metadata.islandStationFinishes) return scene.metadata.islandStationFinishes;
   const materials = new Map();
   for (const [name, colour] of Object.entries({

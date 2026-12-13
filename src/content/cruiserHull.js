@@ -1,8 +1,13 @@
+import {buildStern} from './cruiserStern.js';
 import {fittings,plaque} from '../props/shipInteriors.js';
 import {installLiftPropellers} from '../props/liftPropellers.js';
 
+export const galleries=Array.from({length:3},(_,j)=>({
+  x:-13.63+j*.15,y:10.51+2.42*j,w:13.42-j*.72,
+}));
 export const deck=10.22, hangar=3.38, liftX=-27, cargoX=24;
-export const wells=[[liftX,13,0,11.7],[cargoX,4.2,7.7,3.2]];
+export const cargoZ=-7.7;
+export const wells=[[liftX,13,0,11.7],[cargoX,4.2,cargoZ,3.2]];
 const ink='#152e3f',navy='#214661',blue='#35607b',steel='#658598',cream='#ffe2a1',
   ochre='#e8972d',red='#bc3924',wood='#ae7040',teal='#1c4855',black='#14232f';
 
@@ -19,7 +24,7 @@ const stations=[
   [71,11.1,3.38,-4.25,5.4],[84.7,10.85,3.38,-1.96,2.56],[85.8,10.74,3.38,2.9,1.3]
 ];
 
-export function atlasHull(scene,ship){
+export function atlasHull(scene,ship,{stairs=false}={}){
   const B=BABYLON,V=B.Vector3,root=ship.group;
   const outer=new B.TransformNode('Removable plating',scene);outer.parent=root;
   const k=fittings(scene,outer,'Hull trim');
@@ -31,6 +36,40 @@ export function atlasHull(scene,ship){
     mat.albedoColor=B.Color3.FromHexString(color).toLinearSpace();
     mat.metallic=.1;mat.roughness=.81;m.material=mat;m.parent=parent;
     return m;
+  }
+  // Cap the two narrow ends where the centre plane cuts the skin.
+  const ends=new B.TransformNode('Sawn peaks',scene);ends.parent=root;
+  for(const rows of [stations.slice(0,9),[[82,0,3.38,-2.41],...stations.slice(-2)]]){
+    const edge=f=>rows.map(([x,,y,b])=>[x,b+(y-b)*f,-.67]);
+    skin('Peak frame',[edge(0),edge(.075)],'#893729',ends);
+    skin('Peak ceiling',[edge(.075),edge(.98)],'#213e4d',ends);
+    skin('Sawn deck',[edge(.98),edge(1)],cream,ends);
+    const web=fittings(scene,ends,'Fore and aft framing');
+    for(let i=1;i<rows.length;i++){
+      const [x,,top,bottom]=rows[i-1],[x1,,top1,bottom1]=rows[i];
+      const count=Math.ceil((x1-x)/1.53);
+      for(let j=0;j<count;j++){
+        const t=(j+.5)/count,h=top+(top1-top)*t,k=bottom+(bottom1-bottom)*t;
+        web.box(x+t*(x1-x),(h+k)*.5,-.058,.11,(h-k)*.93,.057,steel);
+      }
+      for(const f of [.09,.42,.71,.96]){
+        web.bar([x,bottom+(top-bottom)*f,-.072],[x1,bottom1+(top1-bottom1)*f,-.072],.069,f===.09?ochre:steel);
+      }
+    }
+    if(rows[0][0]<0){
+      for(const y of [-7.93,-4.73,-.93,2.38]){
+        web.box(-92.42,y,-.235,34.84,.22,.35,ink);
+        web.box(-92.42,y+.061,-.053,34.8,.079,.082,cream);
+      }
+      for(const x of [-106,-99,-92,-85,-78]){
+        web.box(x,-2.36,-.227,.25,12.58,.29,steel);
+        for(const y of [-7.78,-4.58,-.78,2.55]){
+          web.bar([x,y,-.138],[x+1.23,y+1.18,-.138],.084,steel);
+          web.pipe([x,y+.56,-.075],[x,y+.56,-.012],.073,cream);
+        }
+      }
+    }
+    web.finish();
   }
   const chine=(s,h,w)=>s.map(([x,z,y,b,r])=>[x,b+(y-b)*h,z*w+r*(1-w)]);
   const mirror=path=>path.map(([x,y,z])=>[x,y,-z]);
@@ -85,8 +124,8 @@ export function atlasHull(scene,ship){
   const inner=sides.map(([x,y])=>[x,y,9.5]);
   skin('Side deck',[sides,inner],steel);
   skin('Side deck opposite',[mirror(inner),mirror(sides)],steel);
-  function slabs(a,b,span,emit){
-    for(const [x,w,z,d] of wells){
+  function slabs(a,b,span,emit,holes=wells){
+    for(const [x,w,z,d] of holes){
       const l=x-w/2,r=x+w/2;
       emit(a,l,-span,span);
       emit(l,r,-span,z-d/2);emit(l,r,z+d/2,span);
@@ -143,9 +182,9 @@ export function atlasHull(scene,ship){
   slabs(-42,86.8,12.7,(a,b,c,d)=>{
     box((a+b)/2,deck-.546,(c+d)/2,b-a,.748,d-c,navy);
     box((a+b)/2,deck-.086,(c+d)/2,b-a,.172,d-c,'#495d68');
-  });
+  },stairs?[wells[0],[.5,11,7.3,2.4],wells[1]]:wells);
   for(const s of [-1,1]){
-    for(const [a,b] of s>0?[[-41.9,21.9],[26.1,86.7]]:[[-41.9,86.7]])
+    for(const [a,b] of s<0?[[-41.9,21.9],[26.1,86.7]]:stairs?[[-41.9,-9.6],[-6.4,-5.1],[6.1,86.7]]:[[-41.9,86.7]])
       box((a+b)/2,deck+.024,s*7.42,b-a,.048,.16,cream);
     box(22.4,deck-.18,s*12.69,128.56,.22,.11,ochre);
     for(let x=-41;x<86;x+=2)box(x,deck+.018,s*11.8,.17,.036,1.25,cream);
@@ -197,14 +236,19 @@ export function atlasHull(scene,ship){
     for(const u of [-.27,.27])t.pipe([x+w*u,y+dh+.13,-10.64],[x+w*u,y+dh+.95,-10.64],.61,steel);
   }
   terrace(-6.05,10.21,29,5.6,.65,navy);
-  for(let j=0;j<3;j++){
-    const y=10.51+2.42*j,w=13.42-j*.72,x=-13.63+j*.15;
-    terrace(x,y+.52,w,4.41,1.04,cream);
-    terrace(x,y+1.54,w-.16,4.26,1.06,teal);
-    terrace(x,y+2.19,w+.56,4.76,.36,cream);
-    terrace(x,y+2.41,w+.51,4.74,.12,ochre);
-    for(const s of [-1,1])for(let f=-4;f<=4;f++)t.box(x+f*.87,y+1.58,-10.64+2.14*s,.083,1.07,.076,ochre);
+  // The cutaway retains the far windows, with the decks cut back
+  // separately so their solid caps never intersect the interior fittings.
+  const glazing=new B.TransformNode('Gallery envelope',scene);
+  glazing.parent=island;
+  const walls=fittings(scene,glazing,'Gallery sides');
+  for(const {x,y,w} of galleries){
+    walls.rounded(x,y+.52,-10.64,w,1.04,4.41,cream);
+    walls.rounded(x,y+1.54,-10.64,w-.16,1.06,4.26,teal);
+    walls.rounded(x,y+2.19,-10.64,w+.56,.36,4.76,cream);
+    walls.rounded(x,y+2.41,-10.64,w+.51,.12,4.74,ochre);
+    for(const s of [-1,1])for(let f=-4;f<=4;f++)walls.box(x+f*.87,y+1.58,-10.64+2.14*s,.083,1.07,.076,ochre);
   }
+  walls.finish();
   terrace(-13.23,18.48,11.86,3.98,1.48,blue);
   terrace(-13.23,19.28,12.12,4.15,.12,cream);
   for(const x of [-15.6,-8.2,7.15]){
@@ -215,7 +259,7 @@ export function atlasHull(scene,ship){
   }
   t.pipe([-6.72,10.2,-11],[-6.72,34.32,-11],.19,ink);
   for(const y of [23,25.15])t.bar([-6.72,y,-15.5],[-6.72,y,-6.5],.1,ink);
-  for(const x of [-19,8])t.bar([-6.72,32.28,-11],[x,10.4,-12],.036,black);
+  for(const end of [[-17.72,19.92,-11.06],[10.78,15.62,-11.55]])t.bar([-6.72,32.28,-11],end,.036,black);
   for(let j=0;j<16;j++)t.box(-6.6+j*.31,33.08+.19*Math.sin(j*.52),-11+.19*Math.sin(j*.59),.31,1.86,.11,j<6?teal:red);
   for(const [y,h,c] of [[10.25,.78,ink],[11.03,9.69,ochre],[20.72,.92,red],[21.64,.49,cream],[22.13,1.48,ink]])
     terrace(-1.61,y+h/2,9.72,3.88,h,c);
@@ -261,6 +305,7 @@ export function atlasHull(scene,ship){
   const mount=new B.StandardMaterial('Enamel',scene);mount.diffuseColor.set(.045,.1,.15);
   const blade=new B.StandardMaterial('Ash',scene);
   ship.liftDrive=installLiftPropellers(root,[-57,-3,49].map(x=>({x,y:-11.35,offset:12.51,radius:5.2,anchorY:-4.6,anchorZ:7})),{mount,blade},{cowled:true});
+  ship.stern=buildStern(scene,root);
   ship.liftDrive.speed=ship.liftDrive.power=0;
-  return {outer,recoil,island,turret};
+  return {outer,recoil,island,glazing,turret,ends};
 }

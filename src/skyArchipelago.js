@@ -1,3 +1,4 @@
+import {drawMoon} from './content/moon.js';
 import { dressCruiser } from './props/shipInteriors.js';
 import { installPortTown } from './props/portTowns.js';
 import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodlandLakes.js';
@@ -46,8 +47,8 @@ function c3(hex) {
 }
 
 const SKY_HAZE = {
-  sunset: ['#6289a6', .00029],
-  dawn: ['#94a9ba', .00024],
+  sunset: ['#8eabbc', .00048],
+  dawn: ['#9cbbce', .00042],
   storm: ['#625856', .00048],
   night: ['#162034', .00044],
 };
@@ -73,6 +74,7 @@ function registerSkyShaders() {
       uniform float uTimeOfDay;
       uniform vec3 uCameraPosition;
       uniform sampler2D uSkyArtwork;
+      uniform sampler2D uBrokenMoon;
       uniform float uArtworkReady;
       uniform float uVolumetricClouds;
       uniform float uCruiserVista;
@@ -249,6 +251,18 @@ function registerSkyShaders() {
         float horizBand = exp(-abs(h - 0.008) * 9.0);
         col = mix(col, mix(vec3(0.78, 0.76, 0.69), vec3(0.07, 0.11, 0.20), nightMask), horizBand * mix(.07 + .09*s2, .45*(.15+.16*s2), nightMask));
 
+        // A fixed celestial bearing, well beyond local islands and weather.
+        vec3 lunarDir=normalize(vec3(-.743,.021,-.745));
+        vec3 east=normalize(cross(lunarDir,vec3(0.,1.,0.)));
+        vec3 up=cross(east,lunarDir);
+        float alignment=dot(d,lunarDir);
+        if(alignment>.89){
+          vec2 uv=vec2(dot(d,east),-dot(d,up))/(alignment*.38)+.5;
+          vec4 plate=texture2D(uBrokenMoon,uv);
+          float haze=.12+.29*cloudPaper*(1.-nightMask)+.28*(1.-smoothstep(-.075,.012,h));
+          vec3 mineral=mix(plate.rgb,plate.rgb*vec3(.86,.95,1.08),nightMask);
+          col=mix(col,mineral,plate.a*(1.-haze));
+        }
         float coronaSoft = smoothstep(0.9960, 0.9988, sunDot);
         float solarCore = smoothstep(0.9986, 0.9994, sunDot);
         col = mix(col, mix(vec3(0.96, 0.86, 0.68), vec3(0.45, 0.64, 0.92), nightMask), coronaSoft * mix(0.42, 0.36, nightMask));
@@ -2310,8 +2324,8 @@ export class SkyArchipelagoWorld {
 
   _applyExposureAndContrast(theme) {
     const ipc = this.scene.imageProcessingConfiguration;
-    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.20 : 1.26;
-    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.20 : 1.18;
+    ipc.exposure = theme === 'night' ? .62 : theme === 'storm' ? .88 : theme === 'dawn' ? 1.10 : 1.14;
+    ipc.contrast = theme === 'night' ? 1.22 : theme === 'storm' ? 1.12 : 1.05;
     ipc.vignetteEnabled=theme==='night'||theme==='storm';
     this.graphics.posterStrength = theme === 'night' ? .22 : theme === 'storm' ? .45 : .95;
     const [haze, density] = SKY_HAZE[theme] || SKY_HAZE.sunset;
@@ -2328,11 +2342,11 @@ export class SkyArchipelagoWorld {
     const isDawn = t === 'dawn';
     this.timeOfDay = isNight ? 0.0 : isStorm ? 0.25 : isDawn ? 0.92 : 0.72;
     if (this.sunDirLight) {
-      this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.42 : 3.45;
+      this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 2.45 : 2.52;
       this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     }
     if (this.hemiLight) {
-      this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 0.66;
+      this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 1.04;
       this.hemiLight.diffuse = c3(isNight ? '#2c4670' : isStorm ? '#707e96' : isDawn ? '#c8e4fa' : '#99c6fa');
       this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#617692');
     }
@@ -2355,18 +2369,18 @@ export class SkyArchipelagoWorld {
     this.sunDir = new BABYLON.Vector3(isDawn ? 0.62 : -0.66, isNight ? 0.36 : 0.28, -0.69).normalize();
     this.sunDirLight = new BABYLON.DirectionalLight('archSunLight', this.sunDir.scale(-1), this.scene);
     this.sunDirLight.position = this.sunDir.scale(220);
-    this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 3.42 : 3.45;
+    this.sunDirLight.intensity = isNight ? 0.52 : isStorm ? 2.05 : isDawn ? 2.45 : 2.52;
     this.sunDirLight.diffuse = c3(isNight ? '#82aef5' : isStorm ? '#ff9c6e' : isDawn ? '#ffd8c4' : '#ffeacc');
     this.sunDirLight.specular = c3(isNight ? '#9ec0ff' : isStorm ? '#ffb284' : '#ffcb88');
     this._baseSunIntensity = this.sunDirLight.intensity;
 
     this.rimFillLight = new BABYLON.DirectionalLight('archRimFillLight', new BABYLON.Vector3(0.62, -0.52, 0.58).normalize(), this.scene);
-    this.rimFillLight.intensity = isNight ? 0.24 : isStorm ? 0.34 : 0.66;
+    this.rimFillLight.intensity = isNight ? 0.24 : isStorm ? 0.34 : 1.04;
     this.rimFillLight.diffuse = c3(isNight ? '#4d78b8' : isStorm ? '#d47c58' : '#d9cdba');
     this.rimFillLight.specular = c3(isNight ? '#7aa6e0' : '#ffe0b2');
 
     this.hemiLight = new BABYLON.HemisphericLight('archHemiLight', new BABYLON.Vector3(0, 1, 0), this.scene);
-    this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 0.66;
+    this.hemiLight.intensity = isNight ? 0.26 : isStorm ? 0.34 : 1.04;
     this.hemiLight.diffuse = c3(isNight ? '#2c4670' : isStorm ? '#707e96' : isDawn ? '#c8e4fa' : '#99c6fa');
     this.hemiLight.groundColor = c3(isNight ? '#151c29' : isStorm ? '#3c3430' : '#617692');
     this.scene.environmentIntensity = 1.25;
@@ -2455,7 +2469,7 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista'], samplers:['uSkyArtwork'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);
@@ -2465,6 +2479,11 @@ export class SkyArchipelagoWorld {
     if (!(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       const placeholder = BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128,160,192,255]),1,1,this.scene,false,false);
       this.skyMat.setTexture('uSkyArtwork',placeholder);
+      const moon=new BABYLON.DynamicTexture('Shattered moon',1024,this.scene,true);
+      drawMoon(moon.getContext().canvas);
+      moon.update(false);
+      moon.wrapU=moon.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
+      this.skyMat.setTexture('uBrokenMoon',moon);
       // The panorama magnifies in normal flight. Implicit mip derivatives at
       // the longitude blend used to pull strips from the top of the artwork.
       const artwork = new BABYLON.Texture('./assets/textures/nomad/airmail-cloud-horizon.webp',this.scene,true,false,

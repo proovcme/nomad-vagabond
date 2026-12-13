@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Read-only world-space near-coplanar surface regression check.
  * Usage: node scripts/validate_surfaces.mjs [--self-test] [--report path]
- * --atlas checks the cutaway at both lift stops and both port terminals.
+ * --atlas checks the cutaway at both lift stops, flight exterior and both port terminals.
  * Checks opaque same-facing surfaces, including overlapping parts in merged meshes.
  */
 import fs from 'node:fs';
@@ -109,7 +109,7 @@ function collect(scene){
  const result=[],skipped={hidden:0,transparent:0,background:0,noGeometry:0,degenerateTriangles:0};let testedTriangles=0,obliqueTriangles=0;
  const axisNames=['X','Y','Z'];
  for(const m of scene.meshes){
-  if(!m.isEnabled()||!m.isVisible||m.visibility<.999){skipped.hidden++;continue;}
+  if(!m.isEnabled()||!m.isVisible||m.layerMask===0||m.visibility<.999){skipped.hidden++;continue;}
   if(m.infiniteDistance){skipped.background++;continue;}
   const mat=m.material;if(mat&&(mat.alpha<.999||mat.needAlphaBlending?.())){skipped.transparent++;continue;}
   const positions=m.getVerticesData(B.VertexBuffer.PositionKind),normals=m.getVerticesData(B.VertexBuffer.NormalKind),indices=m.getIndices();
@@ -183,8 +183,39 @@ if(process.argv.includes('--atlas')){
  const engine=new B.NullEngine(),scene=new B.Scene(engine);
  scene.useRightHandedSystem=true;
  const ship={group:new B.TransformNode('ship',scene)};
- atlasHull(scene,ship);
+ const hull=atlasHull(scene,ship);
  const interior=buildSection(scene,ship.group);
+ const {demonstrations}=await import('../src/content/cruiserActions.js');
+ const action=demonstrations(scene,ship,hull,interior,new B.TransformNode('parked',scene));
+ const {cycle}=interior.engineering;
+ const tick=seconds=>{
+   for(let i=0;i<Math.round(seconds*30);i++)action.update(1/30,false,false);
+ };
+ assert.equal(ship.stern.shafts.length,2);
+ const angles=()=>ship.stern.shafts.map(s=>s.axle.rotation.x);
+ const rest=angles();
+ const repeater=interior.bridge.root.getChildTransformNodes().find(n=>n.name==='Bridge load');
+ assert(repeater,'bridge load repeater');
+ action.toggle();tick(2);
+ assert(cycle.flame>0 && cycle.steam>0 && cycle.shaft===0);
+ assert.deepEqual(angles(),rest);
+ tick(3);
+ assert(cycle.shaft>0 && cycle.load===0);
+ tick(6);
+ assert.equal(ship.stern.speed,1);
+ assert(repeater.rotation.z<-1.8);
+ assert.equal(ship.liftDrive.speed,1);
+ assert(angles()[1]>rest[1] && Math.abs(angles()[0]+angles()[1])<1e-6);
+ action.rate=0;
+ const paused=angles();tick(.5);
+ assert.deepEqual(angles(),paused);
+ action.rate=1;
+ action.toggle();tick(.5);
+ assert(ship.stern.speed>0 && ship.stern.speed<1);
+ tick(12);
+ assert.equal(cycle.steam+cycle.shaft+ship.stern.speed+ship.liftDrive.speed,0);
+ assert(repeater.rotation.z>1.8);
+ console.log('Atlas · steam cycle, paired shafts, pause and coast down verified');
  for(const dover of [true,false]){
    const block=new B.TransformNode('terrace',scene);
    block.position.x=dover?250:340;
@@ -193,7 +224,7 @@ if(process.argv.includes('--atlas')){
  const results=[];
  for(const raised of [true,false]){
    interior.raised=raised;interior.up=!raised;
-   interior.update(4,0,false);
+   tick(5);
    const audit=collect(scene);
    assert(audit.testedTriangles>10000,'incomplete cruiser');
    const findings=checkSurfaceGroups(audit.groups);
@@ -201,6 +232,55 @@ if(process.argv.includes('--atlas')){
    console.log('Atlas · aircraft lift',raised?'up':'down',findings.length,'overlapping pairs');
    for(const issue of findings.slice(0,12))console.log(issue.meshes.join(' / '),issue.normalAxis,issue.worldCoordinate,issue.areaSquareMetres);
  }
+ const {installCruiser}=await import('../src/props/cruiserExterior.js');
+ const flight=new B.Scene(engine);
+ flight.useRightHandedSystem=true;
+ const base={group:new B.TransformNode('carrier',flight),velocity:B.Vector3.Zero(),liftDrive:{speed:1},
+   helmLocalPos:B.Vector3.Zero(),padLocalPos:B.Vector3.Zero(),playerSpawnLocal:B.Vector3.Zero()};
+ const old=B.MeshBuilder.CreateBox('Legacy deck',{},flight);
+ old.parent=base.group;old.checkCollisions=true;
+ const wing=new B.TransformNode('vagabondPatrolAircraft_0',flight);wing.parent=base.group;
+ const plane=B.MeshBuilder.CreateBox('Patrol',{size:.1},flight);
+ plane.parent=wing;wing.position.y=65;
+ installCruiser(flight,base);
+ assert.equal(old.layerMask,0);
+ assert(!old.checkCollisions);
+ assert(plane.layerMask!==0);
+ const added=old.clone('Late loading mesh',base.group);
+ added.layerMask=5;
+ base.exterior.update(.016);
+ assert.equal(added.layerMask,0);
+ const bottom=base.getLocalSurfaceY(6,7.3),top=base.getLocalSurfaceY(-5,7.3);
+ assert(Math.abs(top-21.73)<.001&&Math.abs(top-bottom-6.84)<.001);
+ for(let i=0;i<100;i++){
+   const x=6-.11*i,y=base.getLocalSurfaceY(x,7.3);
+   assert(Math.abs(y-bottom-i*.0684)<.001);
+ }
+ const audit=collect(flight),findings=checkSurfaceGroups(audit.groups);
+ assert(audit.testedTriangles>10000);
+ results.push({mode:'flight and walk',triangles:audit.testedTriangles,findings});
+ console.log('Flight and walk ·',findings.length,'overlapping pairs');
+ const {resolveShipContacts}=await import('../src/shipContacts.js');
+ const convoy=new B.TransformNode('testConvoy',flight);
+ convoy.rotation.y=Math.PI/2;
+ const testShip=new B.TransformNode('fleetCarrier',flight);testShip.parent=convoy;
+ testShip.scaling.setAll(1.25);
+ base.group.position.set(132,0,0);
+ base.velocity.set(-8,1,2);
+ assert(resolveShipContacts(flight,base));
+ assert(base.group.position.x>138&&Math.abs(base.velocity.x)<.001&&Math.abs(base.velocity.z-2)<.001);
+ assert(!resolveShipContacts(flight,base));
+ const ferry=new B.TransformNode('tug',flight);
+ ferry.position.y=100;
+ base.group.position.set(0,100,0);
+ assert(resolveShipContacts(flight,base));
+ assert(Math.abs(base.group.position.z)>19);
+ ferry.position.set(0,0,0);
+ base.group.position.set(0,100,0);
+ assert(!resolveShipContacts(flight,base));
+ assert(Math.abs(ferry.position.x)>37);
+ console.log('Rotated convoy, player slide, NPC separation and vertical clearance verified');
+ flight.dispose();
  const arg=process.argv.indexOf('--report');
  const output=path.resolve(arg>=0?process.argv[arg+1]:'artifacts/zfight/atlas-surfaces.json');
  fs.mkdirSync(path.dirname(output),{recursive:true});

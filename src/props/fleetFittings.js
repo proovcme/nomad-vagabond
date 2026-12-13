@@ -21,7 +21,7 @@ export function fleetDeckMaterial(scene){
 
 const airframes=new WeakMap();
 
-async function loadFlight(root,bays){
+export async function loadFlight(root,bays){
   const scene=root.getScene(),B=BABYLON;
   if(scene.getEngine() instanceof B.NullEngine || scene.getEngine().constructor.name==='NullEngine')return true;
   try{
@@ -45,7 +45,7 @@ async function loadFlight(root,bays){
       bay.props=bay.root.getDescendants().filter(node=>node.name.includes('_propeller_'));
       for(const mesh of bay.root.getChildMeshes())mesh.receiveShadows=true;
       staged.push(imported);
-      bay.collider.setEnabled(true);
+      bay.collider?.setEnabled(true);
     }
     root.onDisposeObservable.addOnce(()=>staged.forEach(models=>models.dispose()));
     return true;

@@ -1,3 +1,4 @@
+import {trimShip} from '../content/fleetTrim.js';
 import {fleetDeckMaterial} from './fleetFittings.js';
 import {mountShipFlak} from './navalFittings.js';
 import { installLiftPropellers } from './liftPropellers.js';
@@ -13,7 +14,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
   const B = BABYLON;
   const root = new B.TransformNode('colossusBattleship', scene);
   const mat = name => scene.getMaterialByName('cfCruiser' + name + 'Mat');
-  const armor=paintShipSteel(scene,'colossusArmor','#2b4e79',{
+  const armor=paintShipSteel(scene,'colossusArmor','#213e56',{
     panels:[14.2,4.8],repair:[-63,1.9,9.6],patchSize:[9.2,3.4],tile:3,wear:.76,
   });
   const armorTexture=scene.getTextureByName('colossusArmorSurface')??new B.Texture('./assets/textures/nomad/colossus-armor.webp',scene);
@@ -33,7 +34,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
   const keel=paintShipSteel(scene,'colossusOxide','#c55235',{
     panels:[13.2,4.0],repair:[24,-8.8,8],patchSize:[7,3.05],tile:0,wear:.7,
   });
-  const shoulder=paint('colossusRolledArmor','#416c8f',.87,.21);
+  const shoulder=paint('colossusRolledArmor','#2b5266',.87,.21);
   const castArmor=paint('colossusCastArmor','#7498af',.83,.26);
   const shadowSteel=paint('colossusShadowSteel','#414e58',.87,.23);
   let fittings=scene.getMaterialByName('colossusSteelTrim');
@@ -49,16 +50,16 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     deckSteel: timber,
   };
 
-  // Raked stem, high flared forecastle and a visibly stepped-down quarterdeck.
+  // Raked stem, gently rising forecastle and a visibly stepped-down quarterdeck.
   const stations = [
-    [-133,.12,16.9,-.8],[-127,1.96,16.46,-4.2],[-116,4.75,15.52,-7.6],
-    [-104,8.16,13.03,-10.7],[-90,11.73,11.02,-12.6],[-72,14.8,9.53,-14.35],
-    [-51,17.36,8.73,-15.5],[-25,18.15,8.22,-15.8],[8,18.3,8.22,-15.78],
+    [-133,.12,10.62,-.8],[-127,1.96,10.24,-4.2],[-116,4.75,9.71,-7.6],
+    [-104,8.16,9.26,-10.7],[-90,11.73,8.92,-12.6],[-72,14.8,8.62,-14.35],
+    [-51,17.36,8.36,-15.5],[-25,18.15,8.22,-15.8],[8,18.3,8.22,-15.78],
     [31,18.2,8.22,-15.39],[52,17.76,8.21,-14.36],[67,16.36,8.2,-13.1],
     [72,15.33,6.37,-12.2],[84,11.86,6.39,-10.31],[92,8.9,6.58,-8.03],
     [99,5.12,6.76,-5.6],[102,2.37,6.88,-3.85],[104,.46,6.96,-2.45],
   ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.80,halfBeamKeel:w*.21,yTop:y,yMid:Math.max(k+.96,-4.8),yKeel:k}));
-  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:18.4,platedDeck:true});
+  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:4.85,skin:null,platedDeck:true});
 
   const groups = new Map();
   const add = (finish, mesh, x, y, z) => {
@@ -150,7 +151,9 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     Object.assign(data,{positions,indices,uvs,normals});
     data.applyToMesh(belt);
     belt.convertToFlatShadedMesh();
-    add('Shoulder',belt,0,0,0);
+    belt.material=shoulder;
+    belt.parent=root;belt.receiveShadows=true;belt.isPickable=false;
+    if(scene.metadata?.fleetExhibit)belt.material=shoulder.clone('Colossus belt');
   }
   for(const side of [-1,1]){
     sidePlates(side);
@@ -248,19 +251,22 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       spar('DarkSteel',[x,13.8,side*12.4],[x,14.12,side*10.52],.155,.08);
       spar('DarkSteel',[x,14.1,side*10.52],[x,12.85,z],.07);
     }
-    // Plated hawse cover and a stowed anchor along the forward flare.
-    const hawse=drum('ShadowSteel',-116.8,13.49,side*4.41,.94,.58,.46,1,12);
+    const deckAt=x=>{
+      const i=stations.findIndex(s=>s.x>=x),a=stations[i-1],b=stations[i];
+      return a.yTop+(b.yTop-a.yTop)*(x-a.x)/(b.x-a.x);
+    };
+    const anchor=(x,drop,z)=>[x,deckAt(x)-drop,side*z];
+    const hawse=drum('ShadowSteel',...anchor(-116.8,1.66,4.41),.94,.58,.46,1,12);
     hawse.rotation.set(Math.PI/2,side*.32,0);
-    spar('Casting',[-116.79,13.14,side*4.42],[-112.33,11.61,side*5.39],.22,.17);
-    spar('Casting',[-114.81,11.29,side*5.02],[-112.58,11.61,side*5.39],.24,.16);
-    spar('Casting',[-112.58,11.61,side*5.39],[-111.37,12.87,side*5.69],.24,.16);
-    // Anchor chain follows the steep sheer of the forecastle.
+    spar('Casting',anchor(-116.79,1.9,4.42),anchor(-112.33,3.8,5.39),.22,.17);
+    spar('Casting',anchor(-114.81,3.94,5.02),anchor(-112.58,3.8,5.39),.24,.16);
+    spar('Casting',anchor(-112.58,3.8,5.39),anchor(-111.37,2.52,5.69),.24,.16);
     for(let i=0;i<9;i++){
-      const x=-114.9+i*1.65,y=15.58-i*.335,z=side*(1.7+i*.25);
-      const link=drum('DarkSteel',x,y,z,.74,.19,.18,1,10);
+      const x=-114.9+i*1.65;
+      const link=drum('DarkSteel',...anchor(x,-.081,1.7+i*.25),.74,.19,.18,1,10);
       link.rotation.y=-side*.17;
     }
-    drum('DarkSteel',-99.8,12.81,side*3.95,1.9,1.08,.62);
+    drum('DarkSteel',...anchor(-99.8,-.25,3.95),1.9,1.08,.62);
   }
 
   const liftStations=[
@@ -409,6 +415,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     mesh.receiveShadows=true;
     shadowGenerator.addShadowCaster(mesh,false);
   }
+  trimShip(root,stations,'colossus');
   return root;
 }
 

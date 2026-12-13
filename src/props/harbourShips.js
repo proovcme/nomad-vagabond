@@ -1,3 +1,4 @@
+import {trimShip} from '../content/fleetTrim.js';
 import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { mountServiceEnsign } from './serviceEnsign.js';
@@ -211,8 +212,10 @@ export function buildHarbourShips(scene,shadowGenerator){
       for(const mastX of [-16.38,10.85]){
         const tip=mastX+.66,boom=mastX+(mastX<0?5.6:-6.2);
         tube(metal,[[mastX,1.95,0],[tip,11.92,0],[tip+.19,13.05,0]],.14,9);
-        tube(metal,[[mastX+.09,2.8,0],[boom,8.0,0]],.104,8);
-        tube(edge,[[tip,11.70,0],[boom,8.08,0],[boom,4.25,0]],.024);
+        if(!scene.metadata?.fleetExhibit){
+          tube(metal,[[mastX+.09,2.8,0],[boom,8.0,0]],.104,8);
+          tube(edge,[[tip,11.70,0],[boom,8.08,0],[boom,4.25,0]],.024);
+        }
         for(const sign of [-1,1])tube(edge,[[tip,11.23,0],[mastX+1.0,1.98,sign*3.75]],.028);
         const capstan=pin(copper,mastX+1.42,2.33,.45,.58,.87);
         capstan.rotation.x=Math.PI/2;
@@ -236,6 +239,7 @@ export function buildHarbourShips(scene,shadowGenerator){
     installLiftPropellers(root,rotors,{mount:edge,blade:metal});
     if(tug)mountShipFlak(root,[-6.45,2.43,0],{scale:.54,twin:false});
     else mountShipFlak(root,[22.3,3.04,0],{scale:.76,twin:false});
+    trimShip(root,stations,name);
     return root;
   });
 }
@@ -315,5 +319,6 @@ export function buildGrainTender(scene,materials){
   drive.power=.35;
   for(const {mesh} of drive.rotors)mesh.name='tenderLiftPropeller';
   mountShipFlak(root,[-5.24,1.29,0],{scale:.40,twin:false});
+  trimShip(root,stations,'tender');
   return root;
 }

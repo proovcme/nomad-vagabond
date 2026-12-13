@@ -1,13 +1,32 @@
+import {ballastButton} from './shipService.js';
+import {galleryBar} from './galleryBar.js';
+import {moonPlate} from './moon.js';
+moonPlate(document.querySelector('.moon'));
+import {islandZ} from './cruiserBridge.js';
 import {installInspector} from '../debug/depthInspector.js';
-import {atlasHull,hangar,liftX,cargoX,deck} from './cruiserHull.js';
+import {atlasHull,hangar,liftX,cargoX,cargoZ,deck} from './cruiserHull.js';
 import {demonstrations} from './cruiserActions.js';
 import {buildSection} from './cruiserSection.js';
 const $ = selector => document.querySelector(selector);
 const canvas = $('#model'), sources = $('dialog');
-const fromAtlas=new URLSearchParams(location.search).get('from')==='atlas';
-if(fromAtlas)$('#exit').textContent='К атласу  ×';
+const params=new URLSearchParams(location.search);
+const fromAtlas=['book','atlas'].includes(params.get('from'));
+function gallery(key,mode){
+  const query=new URLSearchParams();
+  if(mode==='cut')query.set('cut','');
+  else if(mode!=='whole')query.set('mode',mode);
+  if(fromAtlas||params.has('atlas'))query.set('atlas','');
+  location.replace('src/content/fleet.html?'+query+'#'+key);
+}
+const fleetButtons=galleryBar(key=>{
+  if(key!=='cruiser')gallery(key,document.body.classList.contains('compare')?'drawing':'cut');
+  else $('#home').click();
+});
+for(const button of fleetButtons)button.setAttribute('aria-pressed',String(button.id==='ship-cruiser'));
 function close() {
   if (sources.open) sources.close();
+  else if(params.has('atlas'))location.replace('src/content/atlas.html?fleet');
+  else if (params.get('from')==='book')history.back();
   else if (parent !== window) parent.postMessage('nomad:close-section',location.origin);
   else location.assign(fromAtlas?'src/content/atlas.html?card='+encodeURIComponent('Крейсер, палуба и ангар'):'./');
 }
@@ -21,20 +40,28 @@ window.addEventListener('keydown', e => {
 
 const views = [
   ['Общий вид', -12.5, 6, 0, 221, 55, 'Выберите отсек или запустите одну из сцен.'],
-  ['Нос', -65, 0, 2, 45, 22, 'При выстреле ромб показывает условную подачу от погреба к башне. Внутренние механизмы закрыты.'],
+  ['Нос', -64, -.6, -2, 34, 18, 'Платформа поднимается из погреба к башне. Для осмотра включите замедление или паузу.'],
   ['Экипаж', -36, -2.4, 3, 28, 16, 'За трапом два яруса кубриков. Над ними столовая и камбуз с общей перегородкой.'],
-  ['Мостик', -7, 17.7, -10, 40, 23, 'Ходовая рубка и общий кожух двух труб стоят у края полётной палубы.'],
+  ['Мостик', -8.7, 16.65, islandZ, 31, 14.5, 'Продольный разрез «острова» смещён от оси корабля к борту. Справа внутри кожуха видны два дымохода.'],
   ['Ангар', 4, 6, 2, 50, 16, 'Пять «Ос» стоят под полётной палубой. Шестую машину обслуживает носовой подъёмник.'],
-  ['Грузовой лифт', cargoX, 7, 6, 26, 15, 'Бортовая платформа поднимает ящики с ангарной палубы.'],
+  ['Грузовой лифт', cargoX, 7, cargoZ, 26, 15, 'Бортовая платформа поднимает ящики с ангарной палубы.'],
   ['Авиалифт', liftX, 7, 0, 32, 19, 'Поднимите «Осу» на палубу или начните вылет прямо из ангара.'],
   ['Трюм', 66, -1.6, 3, 43, 16, 'За цистернами идут два яруса провизии. К корме днище поднимается.'],
-  ['Запасы', 43, -2.4, 3, 37, 17, 'Синие цистерны хранят пресную воду, охристые — топливо. Над ними лазарет и кладовая.'],
-  ['Машины', 1, -3.4, 2, 61, 18, 'Две котельные чередуются с двумя машинными залами. При пуске раскручиваются генераторы и подъёмные винты.'],
-  ['Дымоходы', 0, 7.6, -4, 68, 42, 'Обшивка и ангар сняты. Дымоходы огибают ангар с дальнего борта и входят в общий кожух.'],
+  ['Запасы', 43, -2.4, 3, 37, 17, 'Слева пресная вода, в середине балласт, справа топливо. При сливе меняется только уровень балласта.'],
+  ['Машины', 1, -4.7, 3, 61, 13, 'Два блока питают гребные и подъёмные двигатели. Выберите узел для осмотра. Пуск показан в ускоренном времени.'],
+  ['Дымоходы', 0, 7.6, -4, 68, 42, 'Кожух снят. По двум каналам дымовые газы огибают ангар и выходят над палубой.'],
+  ['Корма',48.5,-6.23,-3.86,50,12,'Гребной электродвигатель стоит под цистернами. От него вал идёт через опоры к винту перед рулём.'],
+  ['Найти кота',7.4,hangar+.31,-.48,1.76,.94,''],
+];
+const parts=[
+  views[9],
+  ['Котёл Ярроу',-19.25,-4.76,3.8,16,8.35,'Вода поднимается по наклонным трубам к верхнему барабану. Светлые метки показывают путь пара к турбине.'],
+  ['Турбогенератор',-5.75,-4.46,3.8,16,8.35,'Пар проходит турбины высокого и низкого давления слева направо. На том же валу справа вращается ротор генератора.'],
+  ['Конденсатор',-7.5,-6.02,4,12.4,5.9,'Под турбиной пар отдаёт тепло трубкам и превращается в воду. Голубые метки идут через насос обратно в котёл.'],
 ];
 const markers=[
   [-62,6,0,-12],[-35,-3,3,19],[-14,16,-11,-13],[11,7,0,-14],
-  [cargoX+2,6,6,-23],[liftX,9,2,-10],[67,-1,3,19],[42,-4,3,18],[1,-4,3,19],[-1,22,-11,-13]
+  [cargoX+2,6,cargoZ,-23],[liftX,9,2,-10],[67,-1,3,19],[42,-4,3,18],[1,-4,3,19],[-1,22,-11,-13],[68,-7,-4,19]
 ];
 const B = BABYLON, V = B.Vector3, halfPi = Math.PI/2;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,62 +84,133 @@ async function openModel() {
 
   const hull=atlasHull(scene,ship);
   const shell=new Set(hull.outer.getChildMeshes().map(m=>m.material));
-  const plane=new B.Plane(0,0,1,-4.32);
+  const islandPlane=new B.Plane(0,0,1,-islandZ);
+  const liningPlane=new B.Plane(0,0,1,1.82-islandZ);
+  const islandShell=new Set(hull.island.getChildMeshes().map(m=>m.material));
+  let cabins=false;
+  const plane=new B.Plane(0,0,1,0);
   const interior=buildSection(scene,ship.group);
+  views[12][6]=interior.cat.name+' · '+interior.cat.note;
+  const reading=ballastButton($('#drain'),interior.tank,()=>{
+    focus(8);paused=false;setRate();
+  });
   const aircraft=await B.SceneLoader.LoadAssetContainerAsync('./assets/aircraft/','osa.glb',scene);
   const parked=[];
   let lifted;
   for(const x of [-12,3,17,40,59,liftX]){
-    const model=aircraft.instantiateModelsToScene().rootNodes[0];
+    const model=aircraft.instantiateModelsToScene(undefined,x===liftX).rootNodes[0];
     model.parent=ship.group;
     if(x===liftX)lifted=model;else parked.push(model);
-    model.position.set(x,hangar+.034,0);
+    model.position.set(x,hangar+.034,x===liftX?0:-2.36);
     model.rotationQuaternion=B.Quaternion.RotationAxis(B.Axis.Y,-halfPi);
   }
+  const cutMaterials=new Set([
+    ...interior.root.getChildMeshes(),...hull.turret.getChildMeshes(),
+    ...hull.island.getChildMeshes(),...parked.flatMap(p=>p.getChildMeshes()),
+  ].map(m=>m.material).filter(Boolean));
   const action=demonstrations(scene,ship,hull,interior,lifted);
   let compare=false,overlay=false;
   const removable=interior.root.getChildMeshes().filter(m=>!m.isDescendantOf(interior.plant)&&!m.isDescendantOf(interior.elevator)&&!m.isDescendantOf(interior.lift));
   const rotors=ship.group.getChildMeshes().filter(m=>['liftGearboxes','liftPropeller'].includes(m.name));
   let cut=true,selected=0,width=221,zoom=1,azimuth=halfPi,elevation=1.42;
   const pins=[],buttons=[];
+  let part=0;
+  const {cycle,tracers}=interior.engineering;
+  const partButtons=[...document.querySelectorAll('[data-part]')];
+  function pressed(button,value){button.setAttribute('aria-pressed',String(value))}
+  function selectPart(i){
+    part=i;zoom=1;
+    partButtons.forEach((b,j)=>pressed(b,i===j));
+    azimuth=halfPi-(i===2?.29:i?.13:.052);
+    elevation=i===3?1.52:i?1.45:1.53;
+    $('#caption').textContent=parts[i][6];
+  }
+  partButtons.forEach((b,i)=>b.onclick=()=>selectPart(i));
+  $('#streams').onclick=()=>{tracers.setEnabled(!tracers.isEnabled(false));pressed($('#streams'),tracers.isEnabled(false))};
+  let paused=false,slow=false;
+  function setRate(){
+    action.rate=paused?0:slow?.25:1;
+    pressed($('#freeze'),paused);pressed($('#slow'),slow);
+    $('#freeze').textContent=paused?'Продолжить':'Пауза';
+  }
+  $('#slow').onclick=()=>{slow=!slow;setRate()};
+  $('#freeze').onclick=()=>{paused=!paused;setRate()};
   function focus(index,mode='cut'){
     selected=index;
     cut=mode==='cut';compare=mode==='compare';
-    const exposed=index===10;
-    for(const material of shell)material.clipPlane=cut?plane:null;
+    const exposed=index===10,bridge=index===3;
+    cabins=false;
+    $('#wheelhouse').hidden=!bridge;
+    $('#wheelhouse').textContent='Рубки крупно';
+    interior.bridge.root.setEnabled(bridge);
+    $('#plant-tools').hidden=![1,3,9,10,11].includes(index);
+    $('#aft').hidden=index!==11;
+    $('#aft').textContent=cut?'Оба винта':'Валопровод';
+    ship.stern.gear.setEnabled(!exposed&&!compare);
+    for(const m of ship.stern.gear.getChildMeshes())m.material.clipPlane=cut?plane:null;
+    $('#delivery').hidden=index!==1;
+    $('#streams').hidden=index===1||index===11;
+    $('#readings').hidden=index===1;
+    $('#plant-views').style.display=index===9?'flex':'none';
+    hull.island.setEnabled(!exposed);
+    hull.ends.setEnabled(cut&&!exposed);
+    if(!bridge&&index!==9&&index!==11&&!exposed){paused=slow=false;setRate()}
+    for(const material of shell)material.clipPlane=bridge?islandPlane:cut?plane:null;
+    for(const material of cutMaterials)material.clipPlane=cut?plane:null;
+    for(const material of islandShell){
+      if(bridge)material.clipPlane=islandPlane;
+      material.backFaceCulling=!bridge;
+    }
+    if(bridge)for(const m of hull.glazing.getChildMeshes())m.material.clipPlane=liningPlane;
     hull.outer.setEnabled(!exposed);hull.turret.setEnabled(!exposed);
     for(const mesh of removable)mesh.setEnabled(cut&&!exposed);
     interior.plant.setEnabled(cut);
-    interior.elevator.setEnabled(!exposed);interior.lift.setEnabled(!exposed);
-    for(const model of parked)model.setEnabled(!exposed);
-    for(const m of rotors)m.setEnabled(!compare&&!exposed);
+    interior.elevator.setEnabled(!exposed&&!bridge);interior.lift.setEnabled(!exposed&&!bridge);
+    for(const model of parked)model.setEnabled(!exposed&&!bridge);
+    for(const m of rotors){
+      m.setEnabled(!compare&&!exposed);
+      m.material.clipPlane=cut?plane:null;
+    }
     $('#sheet').hidden=!compare;
+    $('#returnCut').hidden=!compare;
     $('#overlay').hidden=!compare;
     document.body.classList.toggle('register',compare&&overlay);
-    for(const b of document.querySelectorAll('.switch button'))b.setAttribute('aria-pressed',String(b.id===mode));
+    for(const b of document.querySelectorAll('.switch button'))b.setAttribute('aria-pressed',String(b.id===(compare?'drawing':'cut')));
     document.body.classList.toggle('compare',compare);
     document.body.classList.toggle('detail',!!index||compare);
     zoom=1;
-    azimuth=compare?-halfPi:halfPi+(exposed?-.41:index?-.16:cut?-.058:-.51);
+    azimuth=compare?-halfPi:halfPi+(exposed?-.41:bridge?-.065:index?-.16:cut?0:-.51);
     camera.alpha-=Math.round((camera.alpha-azimuth)/(2*Math.PI))*Math.PI*2;
-    elevation=compare?halfPi:index===3?1.31:index===6?1.29:index?1.44:cut?1.43:1.24;
-    $('#room').textContent=compare?'S-511-4  ·  19 декабря 1939':index?views[index][0]:cut?'Продольный разрез':'Общий вид';
+    elevation=compare?halfPi:bridge?1.52:index===6?1.29:index?1.44:cut?halfPi:1.24;
+    $('#room').textContent=compare?'S-511-4  ·  19 декабря 1939':index?views[index][0]:cut?'Крейсер «Бродяга» · 199 м':'Общий вид';
     $('#caption').textContent=compare?(overlay?'Чертёж поверх модели. Контуры совмещены по краю полётной палубы и длине корпуса.':'Вверху архивный профиль, внизу модель в том же масштабе без подъёмных винтов.'):cut?views[index][6]:'Поверните крейсер, чтобы осмотреть надстройку, шесть подъёмных винтов и полётную палубу.';
+    if(index===9)selectPart(0);
+    if(index===11){
+      azimuth=cut?halfPi-.08:.36;
+      elevation=cut?1.57:1.88;
+      $('#room').textContent='Корма';
+      $('#caption').textContent=cut?views[11][6]:'Два гребных винта вращаются в разные стороны. Руль между ними смещён к корме.';
+    }
     $('#lift').hidden=index!==5 && index!==6;
     $('#pins').hidden=!cut||!!index;
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    buttons[index]?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   views.forEach(([name],i)=>{
     const button=document.createElement('button');
-    button.textContent=name;
+    button.textContent=i?name:'Весь корабль';
     button.onclick=()=>focus(i);
-    $('nav').append(button);buttons.push(button);
-    if(!i)return;
+    $('#tour').append(button);buttons.push(button);
+    if(!i||i===12)return;
     const pin=button.cloneNode(true);
     pin.onclick=button.onclick;
     $('#pins').append(pin);pins.push(pin);
   });
-  for(const b of document.querySelectorAll('.switch button'))b.onclick=()=>focus(0,b.id);
+  for(const b of document.querySelectorAll('.switch button'))b.onclick=()=>{
+    if(b.id==='cut')focus(0);else if(b.id==='drawing')focus(0,'compare');else gallery('cruiser',b.id);
+  };
+
+  $('#returnCut').onclick=()=>focus(0);
   $('#overlay').onclick=()=>{
     overlay=!overlay;
     $('#overlay').textContent=overlay?'Разнести профили':'Наложить чертёж';
@@ -120,11 +218,22 @@ async function openModel() {
     focus(0,'compare');
   };
   $('#power').onclick=()=>{
-    action.toggle();
+    action.toggle();paused=false;setRate();
     $('#power').textContent=action.running?'Стоп машин':'Пуск машин';
-    if(!action.moving&&![0,9,10].includes(selected))focus(9);
+    if(!action.moving&&cut&&![3,9,10,11].includes(selected))focus(9);
   };
-  $('#fire').onclick=()=>{focus(1);action.fire()};
+  $('#wheelhouse').onclick=()=>{
+    cabins=!cabins;
+    zoom=1;azimuth=halfPi-.065;elevation=1.52;
+    $('#wheelhouse').textContent=cabins?'Весь остров':'Рубки крупно';
+    $('#caption').textContent=cabins?'Сверху вниз — ходовая, штурманская и радиорубка. Стрелки показывают давление пара, обороты и нагрузку.':views[3][6];
+  };
+  $('#aft').onclick=()=>focus(11,cut?'whole':'cut');
+  $('#delivery').onclick=()=>{
+    paused=false;setRate();action.present();
+    azimuth=halfPi;elevation=halfPi;zoom=1;
+  };
+  $('#fire').onclick=()=>{focus(1);action.fire();action.present()};
   $('#flight').onclick=()=>{focus(6);action.fly()};
   $('#home').onclick=()=>focus(0);
   function liftLabel(){
@@ -171,29 +280,20 @@ async function openModel() {
     }
     e.preventDefault();
   });
-  focus(0);
+  function openView(){
+    const view=location.hash.slice(1);
+    if(view==='drawing')focus(0,'compare');
+    else if(view==='screws')focus(11,'whole');
+    else if(['boiler','turbines','condenser'].includes(view)){
+      focus(9);selectPart(['','boiler','turbines','condenser'].indexOf(view));
+    }else if(view==='cabins'){
+      focus(3);$('#wheelhouse').click();
+    }else focus(({bridge:3,machines:9,stern:11,bow:1,flues:10,crew:2,cat:12,hangar:4,lift:6,stores:8})[view]??0);
+  }
+  openView();
+  window.addEventListener('hashchange',openView);
   const identity=B.Matrix.Identity();
   let viewport,first=true;
-  // A poster annotation in screen space, independent of the model geometry.
-  const cue=$('#cue'),arc=$('#arc'),token=$('#token'),trace=$('#trace');
-  const start=$('#origin'),finish=$('#finish');
-  function paintCue(progress){
-    cue.hidden=progress===null||selected!==1||!cut;
-    if(cue.hidden)return;
-    const project=v=>V.Project(v,identity,scene.getTransformMatrix(),viewport);
-    const a=project(new V(-70.1,-5.15,5.9)),b=project(new V(-62,5.68,0));
-    const bend=Math.min(innerWidth*.11,Math.hypot(a.x-b.x,a.y-b.y)*.45);
-    const c={x:a.x-bend,y:b.y};
-    arc.setAttribute('d',`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`);
-    const place=(node,x,y)=>node.setAttribute('transform',`translate(${x} ${y})`);
-    place(start,a.x,a.y);place(finish,b.x,b.y);
-    const t=reduced?.5:Math.min(1,Math.max(0,(progress-.06)/.88));
-    // Reveal the stroke up to the moving marker along the same curve.
-    const point=arc.getPointAtLength(t*arc.getTotalLength());
-    place(token,point.x,point.y);
-    trace.setAttribute('stroke-dashoffset',1-t);
-    cue.style.opacity=reduced?1:Math.min(1,progress*22,(1-progress)*22);
-  }
   function resize(){
     engine.setHardwareScalingLevel(1/Math.min(1.6,devicePixelRatio));
     engine.resize();
@@ -206,15 +306,31 @@ async function openModel() {
     const dt=Math.min(.09,engine.getDeltaTime()*.001);
     const t=reduced||first?1:1-Math.exp(-10*dt);
 
-    action.update(dt,reduced,compare);
-    lifted.setEnabled(!action.away&&selected!==10&&!compare);
+    action.update(dt,reduced,compare);reading();
+    lifted.setEnabled(!action.away&&selected!==10&&selected!==3&&!compare);
     $('#flight').disabled=action.moving||!action.ready;
     $('#flight').textContent=action.moving?'В полёте':action.away?'Посадка':'Взлёт';
-    $('#fire').disabled=!action.ready||action.moving;
+    $('#fire').disabled=!action.ready||action.moving||action.showing;
     $('#fire').textContent=action.ready?'Выстрел':action.message;
     $('#lift').disabled=selected===6&&(action.moving||action.away);
     liftLabel();
-    let [,x,y,z,w,h]=views[selected];
+    let [,x,y,z,w,h]=selected===9?parts[part]:views[selected];
+    if(selected===1){
+      $('#delivery').disabled=action.showing;
+      const title=action.showing?'Доставка · '+action.deliveryTitle:views[1][0];
+      if($('#room').textContent!==title)$('#room').textContent=title;
+
+    }
+    if(selected===11&&!cut){x=69.6;y=-6.93;z=0;w=24;h=10.4}
+    if(selected===3&&cabins){x=-13.66;y=14.1;w=16;h=8.24}
+    if([3,9,10,11].includes(selected)){
+      const title=(selected===9?parts[part][0]:selected===3?'Остров':views[selected][0])+' · '+cycle.stage;
+      if($('#room').textContent!==title)$('#room').textContent=title;
+      const percent=x=>Math.round(x*100)+'%';
+      const text=selected===11?'Генератор '+percent(cycle.shaft)+' · Винты '+percent(ship.stern.speed):
+        'Пар '+percent(cycle.steam)+' · Вал '+percent(cycle.shaft)+' · Нагрузка '+percent(cycle.load);
+      if($('#readings').textContent!==text)$('#readings').textContent=text;
+    }
     const following=selected===6&&action.follow;
     if(selected===6){
       const onDeck=action.away?'«Оса» в воздухе':action.moving?action.message:'Авиалифт';
@@ -222,6 +338,7 @@ async function openModel() {
       if($('#room').textContent!==onDeck)$('#room').textContent=onDeck;
       if($('#caption').textContent!==text)$('#caption').textContent=text;
     }
+    if(selected===9||[1,2,7,8].includes(selected))z=-2;
     if(following){
       x=following.x;y=following.y+1;z=following.z;w=53;h=24;
     }
@@ -249,7 +366,7 @@ async function openModel() {
     camera.orthoTop=width*.46/aspect;camera.orthoBottom=-width*.54/aspect;
 
     scene.render();
-    paintCue(action.cue);
+
     if(first){$('#status').hidden=true;first=false}
     if(!$('#pins').hidden){
       pins.forEach((pin,i)=>{

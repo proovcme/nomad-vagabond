@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 globalThis.BABYLON=require('../vendor/babylon.js');
 const B=BABYLON;
-const {HANGAR_FLEET_BAYS,HANGAR_BOUNDS}=await import('../src/hangar.js');
+const {HANGAR_FLEET_BAYS,CRUISER_HANGAR:HANGAR_BOUNDS}=await import('../src/hangar.js');
 const {HANGAR_FLEET}=await import('../src/hangarFleet.js');
 const files={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',bomber:'scrapyard_bomber.glb',fighter:'osa.glb',attacker:'scrapyard_attacker.glb'};
 function readAsset(file){
@@ -62,11 +62,12 @@ check('All parked aircraft have disjoint real AABBs',()=>{
  let pairs=0;for(let i=0;i<bays.length;i++)for(let j=i+1;j<bays.length;j++){const a=bays[i],b=bays[j];assert(a.maxX<=b.minX||b.maxX<=a.minX||a.maxZ<=b.minZ||b.maxZ<=a.minZ,`${a.variant}/${b.variant} overlap`);pairs++;}
  assert.equal(pairs,15);return {testedPairs:pairs};
 });
-check('A continuous central pedestrian aisle and preserved south staircase remain clear',()=>{
- const southMax=Math.max(...bays.filter(b=>b.centerZ===0).map(b=>b.maxZ)),northMin=Math.min(...bays.filter(b=>b.centerZ===20).map(b=>b.minZ));
- const centralAisleWidth=northMin-southMax;assert(centralAisleWidth>4,'central aisle exceeds walking capsule clearance');
- const minZ=Math.min(...bays.map(b=>b.minZ));assert(minZ>-9,'parked wings stay north of stair corridor');
- return {centralAisleWidth,minimumWingZ:minZ,stairCenterZ:-12.4,minimumCeilingClearance:Math.min(...bays.map(b=>HANGAR_BOUNDS.ceilingY-b.topY))};
+check('Longitudinal aisle, stairs and lift remain clear of parked wings',()=>{
+ const width=HANGAR_BOUNDS.maxZ-Math.max(...bays.filter(b=>b.variant!=='bomber').map(b=>b.maxZ));
+ assert(width>2,'clear passage to last bay');
+ for(const b of bays)assert(b.maxX<-6||b.minX>7,'stairwell clearance');
+ assert(bays.every(b=>b.maxX<-9||b.minX>-6||b.maxZ<5),'lift clearance');
+ return {width,minimumCeilingClearance:Math.min(...bays.map(b=>HANGAR_BOUNDS.ceilingY-b.topY))};
 });
 const report={date:new Date().toISOString(),status:failures?'fail':'pass',method:'Decode actual POSITION vertices, compose authored glTF node transforms, apply HangarFleet yaw−PI/2, then apply each minimum-Y floor offset and shared bay coordinates.',scope:'Static aircraft geometry placement; actual walking collision/boarding/tow and rendered asset appearance require their separate integration checks.',bounds:HANGAR_BOUNDS,checks};
 const output=new URL('../artifacts/deploy-20261114/fleet-layout-validation.json',import.meta.url);fs.mkdirSync(new URL('../artifacts/deploy-20261114/',import.meta.url),{recursive:true});fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');

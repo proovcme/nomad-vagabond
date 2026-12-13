@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../../">
+  <title>Галерея кораблей · Атлас интербеллума</title>
+  <link rel="stylesheet" href="src/content/cruiser.css">
+  <link rel="stylesheet" href="src/content/gallery.css">
+</head>
+<body>
+  <div class="moon"></div>
+  <canvas id="model" tabindex="0" aria-label="Корабли в трёх измерениях"></canvas>
+  <div id="blueprint" hidden></div>
+  <header></header>
+  <div id="tools">
+    <button id="plus" aria-label="Приблизить">+</button>
+    <button id="minus" aria-label="Отдалить">−</button>
+    <button id="home" aria-label="Вернуть исходный ракурс">↺</button>
+  </div>
+  <footer>
+    <div id="tour" hidden></div>
+    <section>
+      <div aria-live="polite"><h2 id="room"></h2><p id="caption"></p></div>
+      <div id="links"><button id="overlay" hidden>Наложить чертёж</button><button id="prototype" hidden>Прототип</button><button id="salvo" hidden>Бортовой залп</button>
+        <button id="drain" hidden>Слить</button><button id="start" hidden>Остановить</button>
+        <button id="speed" hidden>Скорость ×1</button>
+        <button id="flow" hidden>Потоки</button><a id="record">В атласе ↗</a></div>
+    </section>
+    <nav aria-label="Корабли"></nav>
+    <div class="notes"><span>Тяните для вращения · Колесо или щипок для масштаба</span><span>Длина игровой модели по корпусу</span></div>
+  </footer>
+  <div id="status">Собираем флот…</div>
+  <script src="vendor/babylon.js"></script>
+  <script src="vendor/babylonjs.loaders.min.js"></script>
+  <script type="module" src="src/content/fleet.js"></script>
+</body></html>

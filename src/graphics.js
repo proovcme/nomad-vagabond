@@ -173,8 +173,20 @@ function createPosterFinish(scene, camera, finish) {
         poster = mix(poster,olive,foliage*.53);
         poster = mix(poster,navy,(1.-smoothstep(.0,.24,value))*(.74-.55*scarlet));
         poster = mix(poster,ivory,paper*.42);
-        poster = mix(poster,navy,keyLine*.52);
-        poster = mix(poster,ivory,catchLight*.64);
+        poster = mix(poster,navy,keyLine*.29);
+        poster = mix(poster,ivory,catchLight*.46);
+        // Flat enamel plates: hold the deep values above black, use cool
+        // fill in shadows and a warm paper white across the whole scene.
+        float v = dot(poster,luma);
+        float sky = smoothstep(.015,.23,poster.b-poster.r);
+        vec3 darkInk=vec3(.068,.176,.222);
+        vec3 paperInk=vec3(.995,.919,.758);
+        vec3 tint=mix(darkInk,paperInk,v);
+        vec3 enamel=mix(tint,poster,.75);
+        enamel+=vec3(-.045,.056,.014)*sky;
+        enamel=mix(enamel,darkInk,1.-smoothstep(.0,.21,v));
+        float low=1.-smoothstep(.08,.27,v);
+        poster=mix(enamel,vec3(.085,.20,.26),.23*low);
       }
 
       vec3 finish = mix(rgb, poster, strength) + fineLine*.34*strength;
@@ -390,7 +402,7 @@ export class GraphicsManager {
     // Disable implicit per-mouse-move CPU raycasting across 1000+ meshes (eliminates turn stutters!)
     this.scene.skipPointerMovePicking = true;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, key === 'ultra' ? 1.5 : key === 'high' ? 1.2 : 1.0);
+    const dpr = Math.min(window.devicePixelRatio || 1, key === 'ultra' ? 1.75 : key === 'high' ? 1.5 : key === 'medium' ? 1.25 : 1.0);
     engine.setHardwareScalingLevel(cfg.scaleFactor / dpr);
     if (!this.scene.metadata?.skyLighting) this.scene.environmentIntensity = cfg.envIntensity;
     this.scene.getMaterialByName('archSkyShader')?.setFloat('uVolumetricClouds', key === 'low' ? 0 : 1);

@@ -6,54 +6,47 @@
   <base href="../../">
   <title>«Бродяга» в разрезе · Атлас интербеллума</title>
   <link rel="stylesheet" href="src/content/cruiser.css">
+  <link rel="stylesheet" href="src/content/gallery.css">
 </head>
-<body>
-  <div class="sun"></div>
+<body class="section">
+  <div class="moon"></div>
   <canvas id="model" aria-label="Объёмная модель крейсера. Стрелки поворачивают модель, плюс и минус меняют масштаб." tabindex="0"></canvas>
-  <div id="cue" hidden aria-hidden="true">
-    <svg width="100%" height="100%">
-      <defs><path id="arc" pathLength="1"/></defs>
-      <use href="#arc" stroke="#112f3e" stroke-width="7"/>
-      <use href="#arc" stroke="#fff1ce" stroke-width="2" stroke-dasharray=".013 .022"/>
-      <use id="trace" href="#arc" stroke="#ffb138" stroke-width="4" stroke-dasharray="1"/>
-      <circle id="origin" r="6" fill="#ffb138"/>
-      <circle id="finish" r="8" fill="#fff1ce"/>
-      <g id="token">
-        <path d="M0 -16L13 0 0 16 -13 0Z" fill="#ef5126"/>
-        <path d="M0 -8L6 0 0 8 -6 0Z" fill="#ffe5a0" stroke="none"/>
-      </g>
-    </svg>
-  </div>
-  <header>
-    <div><small>Атлас интербеллума &nbsp; / &nbsp; Воздушный флот</small>
-      <h1>Бродяга</h1>
-      <strong>Авианесущий крейсер · 199 м</strong></div>
-    <div class="switch">
-      <button id="cut" aria-pressed="true">Разрез</button><button id="whole" aria-pressed="false">Снаружи</button><button id="compare" aria-pressed="false">S-511-4</button>
-    </div>
-    <button id="exit">В меню &nbsp; ×</button>
-  </header>
+  <header></header>
   <div id="sheet" hidden><img alt="Профиль на чертеже S-511-4" src="assets/encyclopedia/s511-04.jpg"></div>
   <div id="pins"></div>
+  <div id="plant-tools" hidden>
+    <div id="plant-views" aria-label="Узлы установки">
+      <button data-part="0">Оба блока</button><button data-part="1">Котёл</button>
+      <button data-part="2">Турбины</button><button data-part="3">Конденсатор</button>
+    </div>
+    <div>
+      <button id="wheelhouse" hidden>Рубки крупно</button>
+      <button id="aft" hidden>Оба винта</button>
+      <button id="delivery" hidden>Доставка снаряда</button>
+      <button id="streams" aria-pressed="true">Потоки</button>
+      <button id="slow" aria-pressed="false">¼ скорости</button>
+      <button id="freeze" aria-pressed="false">Пауза</button>
+    </div>
+    <output id="readings"></output>
+  </div>
   <div id="tools">
     <button id="plus" aria-label="Приблизить">+</button>
     <button id="minus" aria-label="Отдалить">−</button>
     <button id="home" aria-label="Вернуть общий вид" title="Общий вид">↺</button>
   </div>
   <footer>
+    <div id="tour" aria-label="Отсеки"></div>
     <section aria-live="polite">
       <div><h2 id="room">Продольный разрез</h2><p id="caption"></p></div>
+      <button id="returnCut" hidden>К разрезу</button>
       <button id="overlay" aria-pressed="false" hidden>Наложить чертёж</button>
       <div id="actions">
-        <button id="power">Пуск машин</button><button id="fire">Выстрел</button>
+        <button id="sources">Источники</button>
+        <button id="drain">Слить</button><button id="power">Пуск машин</button><button id="fire">Выстрел</button>
         <button id="lift" hidden>Поднять лифт</button><button id="flight">Взлёт</button>
       </div>
     </section>
-    <nav aria-label="Отсеки"></nav>
-    <div class="notes">
-      <span>Тяните для вращения · Колесо или щипок для масштаба</span>
-      <button id="sources">Исторические прототипы ↗</button>
-    </div>
+    <nav aria-label="Корабли"></nav>
   </footer>
   <dialog>
     <button id="dismiss" aria-label="Закрыть">×</button>
@@ -62,10 +55,14 @@
     <p><a href="assets/encyclopedia/vindictive.jpg" target="_blank" rel="noopener">Vindictive · 1918 ↗</a> &nbsp;
        <a href="assets/encyclopedia/gotland.jpg" target="_blank" rel="noopener">Gotland · 1934 ↗</a><br>Короткая кормовая площадка британского крейсера и галереи под стоянкой шведских гидросамолётов.</p>
     <p><a href="https://maritime.org/doc/plans/cvl26.pdf#page=6" target="_blank" rel="noopener">USS Monterey · продольный разрез, лист 6 ↗</a><br>На чертеже показаны кубрики, столовая, машинные отделения и отдельные цистерны воды и топлива.</p>
-    <p><a href="https://www.dhm.de/lemo/bestand/objekt/modell-des-schnelldampfers-bremen-1930" target="_blank" rel="noopener">Bremen · модель 1930 года ↗</a><br>Две трубы лайнера остались у корабля в полётной игре. В модели по S-511-4 обе трубы заключены в один кожух.</p>
+    <p><a href="https://www.dhm.de/lemo/bestand/objekt/modell-des-schnelldampfers-bremen-1930" target="_blank" rel="noopener">Bremen · модель 1930 года ↗</a><br>Ярусы остекления напоминают мостик лайнера. У «Бродяги» оба дымохода заключены в один кожух.</p>
     <p><a href="https://www.rmg.co.uk/collections/objects/rmgc-object-1143195" target="_blank" rel="noopener">Ark Royal · планы ангаров ↗</a> &nbsp;
        <a href="https://www.rmg.co.uk/collections/objects/rmgc-object-1143026" target="_blank" rel="noopener">Разрезы ↗</a><br>Чертежи 1938 года подсказали, как разместить галереи и проходы рядом с высоким ангаром.</p>
-    <p>Это игровая интерпретация проекта. Подъёмные винты, оформление помещений и циклы анимации вымышлены. Лифт расширен под крыло «Осы». В полётной игре сохранены более высокие палубы и второй ряд стоянок.</p>
+    <p><a href="https://library.imarest.org/record/1632/files/1659.pdf#page=42" target="_blank" rel="noopener">Queen Mary · котёл Yarrow, 1936 ↗</a><br>На разрезе видны верхний паровой барабан, нижние коллекторы и наклонные пучки водогрейных труб. Здесь они показаны в упрощённом виде.</p>
+    <p><a href="https://www.ggarchives.com/OT/Publications/ShipbuilderAndMarineEngineBuilder-1935-06.html" target="_blank" rel="noopener">Normandie · The Shipbuilder, июнь 1935 ↗</a><br>У лайнера заимствован принцип турбоэлектрической передачи. Пар вращает турбины, генератор питает электродвигатели. В игре они приводят шесть воздушных винтов. На эскизе S-511-4 отмечены границы машинных отделений, их оборудование здесь реконструировано условно.</p>
+    <p><a href="https://emuseum.aberdeencity.gov.uk/objects/85253/mountbatten-medallic-history-of-great-britain-and-the-sea-me" target="_blank" rel="noopener">Viceroy of India · Aberdeen Archives, Gallery &amp; Museums ↗</a><br>Две независимые линии валов от гребных электродвигателей взяты по аналогии с лайнером. Форма винтов и место выхода валов выбраны для «Бродяги». На эскизе S-511-4 они не показаны.</p>
+    <p>Пуск и остановка ускорены. Приборы показывают долю рабочего режима. Светлые метки обозначают пар, голубые — возврат воды, оранжевые — дымовые газы. Вспомогательные цепи и охлаждение за пределами конденсатора опущены.</p>
+    <p>Это игровая интерпретация проекта. Подъёмные винты, оформление помещений и циклы анимации вымышлены. Лифт расширен под крыло «Осы». В игре шесть разных самолётов стоят в один ряд по длине ангара. Расположение рубок и приборов в «острове» — реконструкция для игры.</p>
   </dialog>
   <div id="status" role="status">Собираем модель…</div>
   <script src="vendor/babylon.js?v=8.56.2"></script>

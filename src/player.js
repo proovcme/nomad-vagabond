@@ -791,7 +791,7 @@ export class NavigatorPlayer {
 
     // Clamp gently to walkable asteroid plateau, runway & hangar deck
     if (typeof ast.clampWalkPos === 'function') {
-      ast.clampWalkPos(this.localPos);
+      ast.clampWalkPos(this.localPos,{x:startX,z:startZ});
     } else {
       const rXZ = Math.hypot(this.localPos.x, this.localPos.z);
       if (rXZ > 11.5) {

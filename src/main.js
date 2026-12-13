@@ -1,3 +1,6 @@
+import {resolveShipContacts} from './shipContacts.js';
+import {HANGAR_Y} from './hangar.js';
+import {installCruiser} from './props/cruiserExterior.js';
 import {installInspector} from './debug/depthInspector.js';
 import { approachAction, contactDeck, FLIGHT_DECK_Y } from './deckLanding.js';
 import {portCamera} from './props/portTowns.js';
@@ -227,7 +230,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   scene.metadata = {
     paintedIllustration,
     printShapes,
-    brushLighting: printShapes && urlParams.get('brush') !== '0',
+    brushLighting: printShapes && urlParams.get('brush') === '1',
     authoredLight: printShapes && urlParams.get('light') !== '0',
     flotilla: paintedIllustration && urlParams.get('ships') !== '0',
     channel1938: paintedIllustration && urlParams.get('transport') !== '0',
@@ -334,7 +337,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
   if (worldMode === 'sky' && asteroidBase) {
     const leverNode = new BABYLON.TransformNode('vagPowerLever', scene);
     leverNode.parent = asteroidBase.group;
-    leverNode.position.set(2.0, 3.38, -7.2);
+    leverNode.position.set(2.0, HANGAR_Y, -7.2);
     const lBox = BABYLON.MeshBuilder.CreateBox('vagLeverBox', { width: 1.1, height: 1.5, depth: 0.9 }, scene);
     lBox.parent = leverNode;
     lBox.position.y = 0.75;
@@ -410,7 +413,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
 
   if(world.graphics && selectedQuality!==world.graphics.quality)world.graphics.applyQuality(selectedQuality,world.shadowGenerator);
   if (world.graphics) {
-    world.graphics.posterPaper = urlParams.get('paper') !== '0';
+    world.graphics.posterPaper = urlParams.get('paper') === '1';
     if (urlParams.get('poster') === '0') world.graphics.setPosterEnabled(false);
   }
   document.querySelectorAll('#quality-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.val===selectedQuality));
@@ -447,6 +450,7 @@ function* buildWorldServices() {
   yield;
   world.bakedLighting=new BakedLighting(scene);
   yield;
+  installCruiser(scene,asteroidBase);
   world.fleet=new HangarFleet(scene,asteroidBase,world.shadowGenerator);
   world.jobs=new AircraftJobs(scene,world,asteroidBase,{onReward:amount=>construction.addSalvage(amount),onToast:msg=>ui.showToast(msg,4500),onExplosion:(pos,scale)=>spawnDemoExplosion(pos,scale)});
 }
@@ -511,7 +515,7 @@ if (shotMode && worldMode === 'sky') {
     camera.position.set(1000,120,-300);camera.setTarget(camera.position.add(new BABYLON.Vector3(-900,280,-180)));camera.fov=.95;
   } else if (['arch_fleet','arch_crane','arch_runway'].includes(shotMode)) {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
-    const poses={arch_runway:{at:[22,FLIGHT_DECK_Y,0],from:[58,38,26]},arch_fleet:{at:[-24,5.5,11],from:[.4,9.1,10.9]},arch_crane:{at:[16,18,-10],from:[60,32,40]}};
+    const poses={arch_runway:{at:[22,FLIGHT_DECK_Y,0],from:[58,38,26]},arch_fleet:{at:[-24,HANGAR_Y+2,1],from:[.4,HANGAR_Y+4.4,4.9]},arch_crane:{at:[16,18,-10],from:[60,32,40]}};
     const p=poses[shotMode],origin=shotMode==='arch_crane'?iPos:vPos;camera.position.copyFrom(origin.add(new BABYLON.Vector3(...p.from)));camera.setTarget(origin.add(new BABYLON.Vector3(...p.at)));camera.fov=shotMode==='arch_fleet'?1.1:.85;
     if(shotMode==='arch_fleet'){world.fleet?.setActiveVariant(null);ship.group.setEnabled(false);}
   } else if (shotMode === 'arch_airframe') {
@@ -545,8 +549,8 @@ if (shotMode && worldMode === 'sky') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const crew=shotMode==='arch_crew';
     const deck=shotMode==='arch_deck_crew';
-    const eye=crew?[-6.65,5.36,3.65]:deck?[16.4,5.8,3.8]:[17,8,6];
-    const target=crew?[-9.24,4.57,1.01]:deck?[13.1,4.62,7.10]:[-12,8,-1];
+    const eye=crew?[-17,HANGAR_Y+1.6,4.7]:deck?[14,24,7]:[3,HANGAR_Y+2.35,3.7];
+    const target=crew?[-20,HANGAR_Y+1.2,6.4]:deck?[-8,25,-9]:[-13,HANGAR_Y+2.1,0];
     camera.position.copyFrom(vPos).addInPlace(BABYLON.Vector3.FromArray(eye));
     camera.setTarget(vPos.add(BABYLON.Vector3.FromArray(target)));camera.fov=crew?.88:.95;
   } else if (shotMode === 'arch_shipyard') {
@@ -1551,9 +1555,9 @@ async function startFreeFlight(seed,{atHelm=false}={}){
     construction.addSalvage(40);
     for(const [i,type] of ['generator','turret','radar'].entries()) construction.build(type,i);
   }
-  world.fleet.parkActive(ship);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-18,3.38,10));controlMode='foot';ui.setMode('foot');ui.showHUD(true);
+  world.fleet.parkActive(ship);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-6,HANGAR_Y,1.1));controlMode='foot';ui.setMode('foot');ui.showHUD(true);
   if(atHelm){takeCarrierHelm();return;}
-  ui.showRadio('dispatcher','Шесть бортов готовы. Морская пара у ворот ангара. Подойди к машине и нажми E. Для фоторазведки выбери «Осу» и нажми Shift+E.',7500);
+  ui.showRadio('dispatcher','Шесть бортов готовы. Самолёты стоят вдоль ангара. Подойди к машине и нажми E. Для фоторазведки выбери «Осу» и нажми Shift+E.',7500);
 }
 document.getElementById('hangar-start-btn').addEventListener('click',()=>startFreeFlight(seedInput.value));
 document.getElementById('helm-start-btn').addEventListener('click',()=>startFreeFlight(seedInput.value,{atHelm:true}));
@@ -1714,8 +1718,8 @@ MENU_PREVIEW_INFO['helm-start-btn']={
   desc:'Ведите крейсер между островами. Из ангара можно вылететь на самолёте.',role:'Крейсер',
 };
 MENU_PREVIEW_INFO['section-menu']={
-  theme:'sunset',tag:'Атлас интербеллума',title:'«Бродяга» в разрезе',
-  desc:'Снимите обшивку и загляните в машинный зал. Проследите путь из ангара на верхнюю палубу.',role:'Модель',
+  theme:'sunset',tag:'Атлас интербеллума',title:'Галерея кораблей',
+  desc:'Вращайте корабли, сравнивайте силуэты в одном масштабе и загляните внутрь каждого корпуса.',role:'8 моделей · 3D',
 };
 MENU_PREVIEW_INFO['atlas-menu']={
   tag:'Справочник',title:'Атлас интербеллума',
@@ -1828,14 +1832,14 @@ window.addEventListener('message',e=>{
 });
 const sectionButton = document.getElementById('section-menu');
 const sectionDialog = document.createElement('dialog');
-sectionDialog.setAttribute('aria-label', '«Бродяга» в разрезе');
+sectionDialog.setAttribute('aria-label', 'Галерея кораблей');
 sectionDialog.style.cssText = 'padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#f3e5c4';
 
 sectionButton.disabled = false;
 sectionButton.onclick = () => {
   const viewer = document.createElement('iframe');
-  viewer.title = '«Бродяга» в разрезе';
-  const modelUrl=new URL('./src/content/cruiser.html',location.href);
+  viewer.title = 'Галерея кораблей';
+  const modelUrl=new URL(atlasDialog.open?'./src/content/cruiser.html':'./src/content/fleet.html#cruiser',location.href);
   if(atlasDialog.open)modelUrl.searchParams.set('from','atlas');
   if(new URLSearchParams(location.search).get('zfight')==='1')modelUrl.searchParams.set('zfight','1');
   viewer.src=modelUrl.href;
@@ -1854,7 +1858,7 @@ window.addEventListener('message', e => {
   if (atlasDialog.open && !sectionDialog.open && e.origin === location.origin && e.source === atlasFrame?.contentWindow &&
       e.data === 'nomad:open-section') sectionButton.click();
   if (sectionDialog.open && e.origin === location.origin && e.source === sectionDialog.firstChild?.contentWindow &&
-      e.data === 'nomad:close-section') sectionDialog.close();
+      ['nomad:close-section','nomad:close-atlas'].includes(e.data)) sectionDialog.close();
 });
 function setMenuFocus(idx) {
   menuFocusIdx = idx;
@@ -1967,7 +1971,8 @@ window.addEventListener('keydown', (e) => {
       ui.setMode('foot');
       ui.showToast('🧭 Вы вышли из зенитной пушки', 2000);
     } else if (controlMode === 'asteroid') {
-      player.placeOnAsteroid(asteroidBase, asteroidBase.helmLocalPos.add(new BABYLON.Vector3(0, 0, 1.5)));
+      player.placeOnAsteroid(asteroidBase, asteroidBase.helmLocalPos.add(new BABYLON.Vector3(0, 0, 2.45)));
+      player.yaw=0;player.camInited=false;
       controlMode = 'foot';
       ui.setMode('foot');
       ui.showToast('Вы отошли от штурвала «Бродяги»', 2200);
@@ -2037,6 +2042,7 @@ function updateInteractions() {
 
   if (demoState && missionInteraction()) return;
   if (controlMode === 'asteroid') {
+    if(demoState?.freeFlight){ui.setPrompt('');return}
     nearestAction = { label: 'W — ход · A/D — руль · S — тормоз · Space/C — высота · G — отойти', execute: () => {} };
     ui.setPrompt(nearestAction.label);
     return;
@@ -2411,7 +2417,7 @@ function missionInteraction() {
       });
     return true;
   }
-  const onUpper = player.localPos.y > 14;
+  const onUpper = player.localPos.y > 20.86;
   if (['take_helm', 'free_flight'].includes(stage) && near(deckPoint(...asteroidBase.helmLocalPos.asArray()), 4.5)) {
     return action('[E] Взять штурвал «Бродяги»', () => {
       takeCarrierHelm();
@@ -2421,17 +2427,17 @@ function missionInteraction() {
       }
     });
   }
-  const liftPoint = onUpper ? deckPoint(-8, 21.73, 6.5) : deckPoint(-8, 3.38, 6.5);
+  const liftPoint = onUpper ? deckPoint(-8, 21.73, 6.5) : deckPoint(-8, HANGAR_Y, 6.5);
   if (near(liftPoint, 5)) {
     return action(onUpper ? '[E] Спуститься в ангар' : '[E] Подняться на строительную палубу', () => {
-      player.placeOnAsteroid(asteroidBase, new BABYLON.Vector3(-8, onUpper ? 3.38 : 21.73, 6.5));
+      player.placeOnAsteroid(asteroidBase, new BABYLON.Vector3(-8, onUpper ? HANGAR_Y : 21.73, 6.5));
       player.camInited = false;
     });
   }
   if (['build_generator', 'build_defense', 'build_radar'].includes(stage) && onUpper) {
     return action('[E] / [B] Строительство: выбрать площадку и подтвердить', openConstruction);
   }
-  if(demoState.powerOn && construction.snapshot.generators>0 && construction.snapshot.turrets>0 && player.localPos.y<14 && !demoState.boardingFighter){
+  if(demoState.powerOn && construction.snapshot.generators>0 && construction.snapshot.turrets>0 && player.localPos.y<20.86 && !demoState.boardingFighter){
     const aircraft=world.fleet?.nearest(player.group.position);
     if(aircraft?.variant==='fighter' && demoState.freeFlight){
       return action('[E] «Оса» · перехват    [Shift+E] Фоторазведка',event=>boardFleetAircraft(aircraft,event?.shiftKey?'recon':'fighter'));
@@ -2439,7 +2445,7 @@ function missionInteraction() {
     if(aircraft)return action(`[E] ${aircraft.name} · ${aircraft.role}`,()=>boardFleetAircraft(aircraft));
   }
   // Hangar Rear Workbench: Spend salvage to upgrade fleet armor, engines & cannons!
-  if (player.localPos.y < 14 && near(deckPoint(-35.5, 3.38, 10.0), 6.2)) {
+  if (player.localPos.y < 20.86 && near(deckPoint(-37, HANGAR_Y, 6.6), 6.2)) {
     demoState.upgrades ||= { armor: 0, engine: 0, guns: 0 };
     const u = demoState.upgrades;
     const nextUpg = u.armor < 2
@@ -2794,17 +2800,17 @@ function updateMission(dt) {
     target = deckPoint(52,FLIGHT_DECK_Y,0); name = 'Остров «Бродяга» · посадочная полоса';
   } else if (['approach', 'return_to_base'].includes(stage)) { target = deckPoint(52,FLIGHT_DECK_Y,0); name = 'ВПП · заход со стороны кормы';
   } else if (stage === 'find_lever') { target = demoState.leverNode.getAbsolutePosition(); name = 'Аварийный рубильник';
-  } else if (['build_generator','build_defense','build_radar'].includes(stage)) { target = player.localPos.y > 14 ? deckPoint(-13,23,0) : deckPoint(-8,4,6.5); name = player.localPos.y > 14 ? 'Строительная палуба · B' : 'Грузовой подъёмник · E';
-  } else if (stage === 'board_fighter') {target = player.localPos.y > 14 ? deckPoint(-8,22,6.5) : world.fleet?.point(world.fleet.records.find(r=>r.variant==='fighter'))||ship.group.position; name = player.localPos.y > 14 ? 'Подъёмник в ангар' : 'Эскадрилья · выбор самолёта';
+  } else if (['build_generator','build_defense','build_radar'].includes(stage)) { target = player.localPos.y > 20.86 ? deckPoint(-13,23,0) : deckPoint(-8,HANGAR_Y,6.5); name = player.localPos.y > 20.86 ? 'Строительная палуба · B' : 'Грузовой подъёмник · E';
+  } else if (stage === 'board_fighter') {target = player.localPos.y > 20.86 ? deckPoint(-8,22,6.5) : world.fleet?.point(world.fleet.records.find(r=>r.variant==='fighter'))||ship.group.position; name = player.localPos.y > 20.86 ? 'Подъёмник в ангар' : 'Эскадрилья · выбор самолёта';
   } else if (stage === 'combat') {
     const aliveFighter = demoState.enemies.find(e => e.alive);
     if (aliveFighter) { target = aliveFighter.root.position; name = 'Воздушная цель'; }
     else if (demoState.dreadnought?.alive) { target = demoState.dreadnought.root.position; name = demoState.dreadnought.name || 'Дредноут'; }
     else if (demoState.enemyIsland?.alive) { target = demoState.enemyIsland.root.position; name = 'Остров-крепость «Монолит»'; }
-  } else if (stage === 'take_helm') {target = player.localPos.y > 14 ? deckPoint(-8,22,6.5) : deckPoint(...asteroidBase.helmLocalPos.asArray()); name = 'Штурвал «Бродяги»';
+  } else if (stage === 'take_helm') {target = player.localPos.y > 20.86 ? deckPoint(-8,22,6.5) : deckPoint(...asteroidBase.helmLocalPos.asArray()); name = 'Штурвал «Бродяги»';
   } else if (stage === 'free_flight' && controlMode === 'foot' && player.currentAsteroid) {
-    target = player.localPos.y > 14 ? deckPoint(-8,22,6.5) : deckPoint(...asteroidBase.helmLocalPos.asArray());
-    name = player.localPos.y > 14 ? 'Подъёмник в ангар' : 'Штурвал «Бродяги»';
+    target = player.localPos.y > 20.86 ? deckPoint(-8,22,6.5) : deckPoint(...asteroidBase.helmLocalPos.asArray());
+    name = player.localPos.y > 20.86 ? 'Подъёмник в ангар' : 'Штурвал «Бродяги»';
   } else if (stage === 'move_island') {target = safeZone; name = 'Безопасный сектор · остановитесь у маяка';}
   const contractTarget=controlMode==='aircraft'&&(world.jobs?.snapshot.active||world.jobs?.snapshot.stage==='complete')&&world.jobs.snapshot.airframe===ship.variant?world.jobs.target:null;
   if(contractTarget){target=contractTarget.position;name=contractTarget.name;}
@@ -2839,7 +2845,7 @@ function getQuestState() {
       find_lever: ['4 · Оживить ангар', 'WASD — шаг, мышь с ЛКМ — обзор. Найдите рубильник и нажмите E.'],
       build_generator: ['5 · Сердце острова', 'Лифт в ангаре → E. Наверху B: генератор за 30 лома даёт 4 энергии.'],
       build_defense: ['6 · Прикрыть остров', 'B: постройте зенитку за 35 лома. Она потребляет 2 энергии и стреляет по врагам.'],
-      board_fighter: ['7 · Эскадрилья острова', 'В ангаре четыре самолёта. E у машины — выбрать роль. «Оса» продолжит перехват; остальные получат свои задания.'],
+      board_fighter: ['7 · Эскадрилья острова', 'В ангаре шесть самолётов. E у машины — выбрать роль. «Оса» продолжит перехват; остальные получат свои задания.'],
       combat: [`8 · Воздушный бой · ${demoState.kills}/${demoState.totalEnemies}`, 'Space/ЛКМ — пулемёты. Сначала разведчик, затем пара сопровождения.'],
       return_to_base: ['9 · Вернуться домой', 'Заходите со стороны кормы. E — помощь, L — шасси, S — тормоз.'],
       build_radar: ['10 · Найти безопасный путь', 'Лом с обломков получен. Лифт → B: радар за 25 лома, расход 1 энергии.'],
@@ -3140,6 +3146,7 @@ engine.runRenderLoop(() => {
         asteroidBase.prevPos.copyFrom(asteroidBase.group.position);asteroidBase.velocity.setAll(0);
         if(demoState.passage.liftTime>0)asteroidBase.update(dt,null,world);
       }else asteroidBase.update(dt, ship.keys, world);
+      if(asteroidBase.exterior)resolveShipContacts(scene,asteroidBase);
     } else if (asteroidBase) {
       asteroidBase.prevPos.copyFrom(asteroidBase.group.position);
     }
@@ -3257,13 +3264,13 @@ engine.runRenderLoop(() => {
       if (controlMode === 'asteroid') {
         const forward = asteroidBase.pilotForward();
         const isCruiser = asteroidBase.pilotHeadingOffset !== undefined;
-        const target = asteroidBase.group.position.add(forward.scale(isCruiser ? 32 : 8));
-        target.y += 10;
-        const desiredCam = asteroidBase.group.position.subtract(forward.scale(isCruiser ? 135 : 95));
-        desiredCam.y += isCruiser ? 82 : 52;
+        const target = asteroidBase.group.position.add(forward.scale(isCruiser ? -12 : 8));
+        target.y += isCruiser ? 30 : 10;
+        const desiredCam = asteroidBase.group.position.subtract(forward.scale(isCruiser ? 106 : 95));
+        desiredCam.y += isCruiser ? 76 : 52;
         if (isCruiser) {
-          desiredCam.x += forward.z * 160;
-          desiredCam.z -= forward.x * 160;
+          desiredCam.x += forward.z * 183;
+          desiredCam.z -= forward.x * 183;
         }
         BABYLON.Vector3.LerpToRef(camera.position, desiredCam, Math.min(1, dt * 4.5), camera.position);
         const heel=isCruiser ? (asteroidBase.helmYawRate||0)*Math.min(.25,asteroidBase.velocity.length()*.018) : 0;
@@ -4242,7 +4249,7 @@ engine.runRenderLoop(() => {
     const spd = activeVel.length();
     const cruiserHelm = controlMode === 'asteroid' && asteroidBase.liftDrive;
     if (!freezeCameraForShot && demoState?.stage !== 'intro_cutscene' && (controlMode === 'aircraft' || controlMode === 'asteroid')) {
-      const targetFov = cruiserHelm ? .87 : 0.96 + Math.min(0.24, spd * 0.0045);
+      const targetFov = cruiserHelm ? .77 : 0.96 + Math.min(0.24, spd * 0.0045);
       camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
     }
     const showDust = !cruiserHelm && spd > 2.5 && (controlMode === 'aircraft' || controlMode === 'asteroid');
@@ -4410,7 +4417,8 @@ engine.runRenderLoop(() => {
     const closeView = !freezeCameraForShot && (controlMode === 'foot' || controlMode === 'turret' ||
       activeFlakRig || ship?.cockpitView || ship?.dockedAsteroid || construction?.isOpen);
     // Keep depth precision in the long flight views while retaining the near cockpit and foot view.
-    camera.minZ = closeView || shotMode === 'arch_hero' || shotMode === 'arch_people' ? .2 : 1;
+    asteroidBase?.exterior?.update(gameState==='playing'?dt:0);
+    camera.minZ = controlMode==='asteroid'?3:closeView || shotMode === 'arch_hero' || shotMode === 'arch_people' ? .2 : 1;
   }
   scene.render();
   scene.metadata.performanceProbe?.record();
@@ -4440,21 +4448,21 @@ if (urlParams.get('qa') === '1') {
   const checkpoint = (label, fn) => {const b=document.createElement('button');b.textContent=label;b.onclick=()=>{prologue?.hide();document.body.classList.remove('in-prologue');menuOverlay.style.display='none';gameState='playing';ui.showHUD(true);fn();ship.keys={};player.keys={};b.blur();canvas.focus();};panel.append(b);};
   checkpoint('QA: взрыв',()=>{spawnDemoExplosion(ship.group.position.add(new BABYLON.Vector3(12,5,-12)),1.8);});
   checkpoint('QA: заход',()=>{demoState.stage='approach';player.boardShip();ship.undockFromAsteroid({force:true});ship.group.position.copyFrom(deckPoint(105,FLIGHT_DECK_Y+5.62,0));ship.group.rotationQuaternion=aircraftHeading(new BABYLON.Vector3(-1,0,0));ship.velocity.set(-20,0,0);ship.throttle=.1;controlMode='aircraft';ui.setMode('aircraft');});
-  checkpoint('QA: ангар',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,3.38,-5.5));demoState.stage='find_lever';controlMode='foot';ui.setMode('foot');});
-  checkpoint('QA: лестница',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(11,3.38,-12.4));player.yaw=Math.PI/2;demoState.powerOn=true;demoState.stage='build_generator';controlMode='foot';ui.setMode('foot');});
+  checkpoint('QA: ангар',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,HANGAR_Y,-5.5));demoState.stage='find_lever';controlMode='foot';ui.setMode('foot');});
+  checkpoint('QA: лестница',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(6.6,HANGAR_Y,7.3));player.yaw=Math.PI/2;demoState.powerOn=true;demoState.stage='build_generator';controlMode='foot';ui.setMode('foot');});
   checkpoint('QA: бортовая зенитка',()=>{
     demoState.passage=null;demoState.freeFlight=demoState.powerOn=true;demoState.stage='free_flight';
     ship.dockOnAsteroid(asteroidBase);
-    player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(41.4,3.38,8.85));
+    player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(41.4,HANGAR_Y,8.85));
     player.yaw=Math.PI;controlMode='foot';ui.setMode('foot');
   });
-  checkpoint('QA: бой',()=>{construction.stage=null;construction.addSalvage(80);construction.build('generator',0);construction.build('turret',1);demoState.powerOn=true;ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,3.38,-5.5));demoState.stage='board_fighter';controlMode='foot';ui.setMode('foot');});
+  checkpoint('QA: бой',()=>{construction.stage=null;construction.addSalvage(80);construction.build('generator',0);construction.build('turret',1);demoState.powerOn=true;ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,HANGAR_Y,-5.5));demoState.stage='board_fighter';controlMode='foot';ui.setMode('foot');});
   checkpoint('QA: цель',()=>{const e=demoState.enemies.find(e=>e.alive);if(!e)return;player.boardShip();ship.undockFromAsteroid({force:true});ship.group.position.copyFrom(e.root.position).addInPlace(new BABYLON.Vector3(0,0,75));const d=e.root.position.subtract(ship.group.position).normalize();ship.group.rotationQuaternion=aircraftHeading(d);ship.velocity.copyFrom(d.scale(22));ship.throttle=.4;controlMode='aircraft';ui.setMode('aircraft');ship.camInited=false;});
-  checkpoint('QA: мостик',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-2.6,3.38,-5.5));demoState.powerOn=true;construction.stage=null;for(const [i,type] of ['generator','turret','radar'].entries()){construction.addSalvage(40);construction.build(type,i);}demoState.kills=3;demoState.stage='take_helm';controlMode='foot';ui.setMode('foot');});
+  checkpoint('QA: мостик',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(-2.6,HANGAR_Y,-5.5));demoState.powerOn=true;construction.stage=null;for(const [i,type] of ['generator','turret','radar'].entries()){construction.addSalvage(40);construction.build(type,i);}demoState.kills=3;demoState.stage='take_helm';controlMode='foot';ui.setMode('foot');});
   for(const variant of ['cargo','fighter','attacker','bomber','torpedo','diver'])checkpoint(`QA: ${variant}`,()=>{
     construction.stage=null;construction.addSalvage(100);for(const [i,type]of ['generator','turret','radar'].entries())if(!construction.buildings.some(b=>b.type===type))construction.build(type,i);
     demoState.freeFlight=true;demoState.powerOn=true;demoState.stage='free_flight';world.fleet.parkActive(ship);
-    const bay=world.fleet.records.find(r=>r.variant===variant);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(bay.x+6.5,3.38,bay.z));controlMode='foot';ui.setMode('foot');
+    const bay=world.fleet.records.find(r=>r.variant===variant);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(bay.x+6.5,HANGAR_Y,bay.z+3));controlMode='foot';ui.setMode('foot');
   });
   panel.style.left='4px';panel.style.maxWidth='calc(100vw - 8px)';panel.style.flexWrap='wrap';
   document.body.append(panel);

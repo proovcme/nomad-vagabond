@@ -73,7 +73,15 @@ export function fittings(scene,root,name) {
     mesh.material=m;mesh.parent=root;mesh.isPickable=false;
     mesh.receiveShadows=true;mesh.metadata={visualOnly:true};
   }
-  return {box,rounded,bar,pipe,hoop,cloth,finish};
+  function oval(x,y,z,w,h,d,color,angle=0){
+    add(B.VertexData.CreateSphere({diameterX:w,diameterY:h,diameterZ:d,segments:7}),x,y,z,color,
+      angle?B.Quaternion.RotationAxis(B.Axis.Z,angle):null);
+  }
+  function cone(x,y,z,r,h,color,angle){
+    add(B.VertexData.CreateCylinder({diameterBottom:r,diameterTop:.006,height:h,tessellation:5}),x,y,z,color,
+      B.Quaternion.RotationAxis(B.Axis.Z,angle));
+  }
+  return {box,rounded,bar,pipe,hoop,cloth,finish,oval,cone};
 }
 
 function print(scene,root,name,pos,rotation,width,height,draw,px=1024,py=256){

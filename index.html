@@ -706,6 +706,7 @@
     @media(max-width:760px){.paper-chart .nav-device{display:block}.paper-chart .device-left,.paper-chart .device-right{padding:12px}.paper-chart .device-right{border-left:0;border-top:1px solid #a7956f;max-height:none}.paper-chart .device-header{gap:8px}.paper-chart .tabs{gap:3px}.paper-chart .tab-btn{padding:5px 7px}.paper-chart .device-title{font-size:27px}}
 </style>
   <link rel="stylesheet" href="./src/content/menu.css">
+  <link rel="stylesheet" href="./src/content/flightPrint.css">
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -905,7 +906,7 @@
           <button class="menu-item" id="mission-dover-btn">Перехват у Дувра</button>
           <button class="menu-item" id="hangar-start-btn">Ангар · свободный вылет</button>
           <button class="menu-item" id="helm-start-btn">За штурвал «Бродяги»</button>
-          <button class="menu-item" id="section-menu" disabled>«Бродяга» в разрезе · 3D</button>
+          <button class="menu-item" id="section-menu" disabled>Галерея кораблей</button>
           <button class="menu-item" id="atlas-menu" disabled>Атлас интербеллума</button>
           <button class="menu-item" id="menu-settings-btn">Настройки</button>
           <button class="menu-item" id="menu-controls-btn">Управление</button>
@@ -913,8 +914,11 @@
         <div class="menu-keys"><span>↑ ↓</span> Выбор <span>Enter</span> Открыть</div>
         <input id="seed-input" type="hidden" value="AETHER-742" />
       </div>
-      <img class="menu-art" src="./assets/encyclopedia/brodyaga-flight-deck.webp" fetchpriority="high"
-           alt="Крейсер «Бродяга» и «Оса» над меловыми скалами Ла-Манша" width="1536" height="1024">
+      <div class="menu-art" aria-label="Бродяга под расколотой Луной">
+        <div class="lunar-print"></div>
+        <canvas id="menu-cruiser" aria-label="Объёмная модель крейсера"></canvas>
+        <a class="fleet-link" href="./src/content/cruiser.html">Разрез крейсера ↗</a>
+      </div>
       <div id="mission-preview-card" aria-live="polite">
         <div class="mp-tag" id="mp-tag">ТУМАННЫЙ АРХИПЕЛАГ · СЮЖЕТ</div>
         <div class="mp-title" id="mp-title">Туманный фарватер</div>
@@ -1058,6 +1062,7 @@
 
   <script src="./vendor/babylon.js?v=8.56.2"></script>
   <script src="./vendor/babylonjs.loaders.min.js?v=8.56.2"></script>
+  <script type="module" src="./src/content/cover.js"></script>
   <script type="module" src="./src/main.js?v=mission1"></script>
 </body>
 </html>

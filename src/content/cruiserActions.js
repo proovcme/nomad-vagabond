@@ -34,14 +34,18 @@ export function demonstrations(scene,ship,hull,inside,plane){
   const smoke=particles(28,'Steam',[.32,.36,.38]);
   const cloud=particles(14,'Powder smoke',[.74,.65,.49]);
   const flash=particles(5,'Flash',[1,.74,.19]);
-  const drive=ship.liftDrive;
+  const drive=ship.liftDrive, cycle=inside.engineering.cycle;
+  let delivery=0,showing=false;
   let turn=0,flight='parked',time=0,clock=0,shot=5,spool=0;
   return {
+    get showing(){return showing},
+    get deliveryTitle(){return delivery<.62?'Погреб':delivery<4.96?'Подъём':delivery<5.96?'У башни':'Возврат платформы'},
+    present(){delivery=0;showing=true;inside.cargo.setEnabled(true)},
     get moving(){return flight!=='parked'&&flight!=='away'},
     get away(){return flight==='away'},
-    get running(){return !!drive.power},
+    get running(){return cycle.demand},
+    rate:1,
     get ready(){return shot>=4.5},
-    get cue(){return shot<.46||this.ready?null:clamp((shot-.46)/4.04)},
     get follow(){return this.moving&&flight!=='raising'?plane.position:null},
     get message(){
       if(shot<0)return 'Носовая башня';
@@ -53,7 +57,7 @@ export function demonstrations(scene,ship,hull,inside,plane){
       if(flight==='away')return '«Оса» в воздухе';
       return '';
     },
-    toggle(){drive.power=1-drive.power},
+    toggle(){cycle.demand=!cycle.demand},
     fire(){if(this.ready)shot=-.62},
     fly(){
       if(this.moving)return;
@@ -61,14 +65,27 @@ export function demonstrations(scene,ship,hull,inside,plane){
       flight=this.away?'in':'raising';time=0;
     },
     update(dt,still,compare){
-      clock+=dt;shot+=dt;
-      animateLiftPropellers(scene,dt);
-      inside.update(dt,drive.speed,still);
+      const step=dt*this.rate;
+      clock+=step;shot+=dt;
+      // This vignette only drives an exhibit in the cutaway. It has no
+      // connection to the flight game's inventory or combat model.
+      if(showing){
+        delivery+=step;
+        const travel=ease((delivery-.62)/4.34)-ease((delivery-5.96)/3.62);
+        inside.carriage.position.y=-7.42+11.03*travel;
+        if(delivery>=5.52)inside.cargo.setEnabled(false);
+        if(delivery>=9.58)showing=false;
+      }
+      cycle.advance(step);
+      drive.power=cycle.load;
+      ship.stern.update(step,cycle.load);
+      animateLiftPropellers(scene,step);
+      inside.update(dt,still,step);
       for(const [j,m] of smoke.entries()){
         const t=(clock*.29+j/14)%1;
-        m.setEnabled(!compare&&drive.speed>.03);
+        m.setEnabled(!compare&&cycle.flame>.03);
         m.position.set((j%2?.65:-3.88)+t*t*18+Math.sin(j*23)*t,24+t*9,-10.64+Math.sin(j*9)*t);
-        m.scaling.setAll((1.21+2.42*t)*drive.speed);m.visibility=.63*(1-t)*drive.speed;
+        m.scaling.setAll((1.21+2.42*t)*cycle.flame);m.visibility=.63*(1-t)*cycle.flame;
       }
       hull.recoil.position.x=shot<.76?1.03*ease(shot/.105)*(1-ease((shot-.105)/.655)):0;
       for(const [j,m] of flash.entries()){

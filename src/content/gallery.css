@@ -1,0 +1,75 @@
+header h1{font-size:clamp(23px,3.3vw,60px)}
+    #links button,#tour button{border-radius:24px;white-space:nowrap}
+    .section footer,.section header{background:#f6ebcef7;padding:1.45vh 1.15vw;box-shadow:0 0 0 1px #163e495e}
+    .section header{top:2vh}
+    .section footer{bottom:2vh}
+    .section .notes{display:none}
+    .section section{margin-bottom:1vh}
+    #tour{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:1vh}
+    #tour button{font-size:clamp(10px,.87vw,14px);padding:.66em .88em}
+    #tour button:first-child{margin-right:.5em}
+    #tour[hidden]{display:none}
+    #salvo{background:#ac321f;border-color:#ac321f;color:var(--paper)}
+    #salvo:hover{background:var(--ink)}
+    #salvo:disabled{opacity:.55}
+    #links{flex-wrap:wrap;justify-content:flex-end}
+    .section h2{font-size:clamp(16px,1.58vw,28px)}
+    .section #caption{font-size:clamp(12px,1vw,18px);max-width:65ch}
+    @media(max-width:950px){#links button{font-size:10px;padding:.65em}.section .notes{display:none}}
+    @media(max-height:600px){#tour{position:absolute;bottom:100%;margin-bottom:5px}.section #links a{display:none}}
+
+    .section .moon{opacity:.13}
+    #links a{color:inherit;text-decoration:none;padding:.75em 1em;text-transform:uppercase;font:bold clamp(11px,1vw,17px) Arial;border:1px solid;border-radius:20px;white-space:nowrap;pointer-events:auto}
+    #links{display:flex;gap:8px;flex-shrink:0}
+    #caption{font-size:clamp(12px,1.14vw,19px);max-width:85ch;line-height:1.28}
+    @media(max-width:750px){section{flex-wrap:wrap}#links{gap:4px}#links button,#links a{padding:.52em}.notes{display:none}#caption{font-size:11px}}
+    @media(max-height:600px){#caption{display:none}}
+    #links a:hover{color:var(--red)}
+    #exit{position:static}
+    .moon{opacity:.52}
+    .paired .moon{opacity:.12}
+    @media(max-width:750px){
+      header{flex-wrap:wrap;justify-content:center;top:3vh}
+      header>div:first-child{width:auto;margin:0 auto}
+      header small,.notes span{display:none}
+      header button{font-size:10px;padding:.65em}
+      #links a{font-size:10px}
+      .moon{top:22%;width:70vw}
+    }
+    @media(max-height:560px){header h1{font-size:21px}}
+.section #tour button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.section #tour{max-height:12vh;overflow-y:auto;pointer-events:auto}
+.section #tour button{flex:0 0 auto}
+.section #links{max-width:51%}
+.section .switch button{white-space:nowrap}
+.section #actions{flex-wrap:wrap;justify-content:flex-end}
+.section #actions button{font-size:clamp(10px,.87vw,15px)}
+.section #actions #sources{border:1px solid}
+.section #actions #compare{color:var(--red)}
+.section #actions #compare:hover,.section #actions #compare[aria-pressed=true]{color:var(--paper);background:var(--red)}
+.section.detail h1{font-size:clamp(23px,3.3vw,60px);display:block}
+.section header>div:first-child{width:auto}
+.section .switch{flex-shrink:0}
+.section #plant-tools:not([hidden]){top:14%}
+@media(max-width:950px){
+  .section #links{max-width:none}
+  .section section{flex-wrap:wrap}
+  .section #tour{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  .section #tour button{font-size:10px}
+  .section header h1,.section.detail header h1{font-size:21px}
+  .section #actions{justify-content:flex-start}
+  .section #plant-tools:not([hidden]){top:16%}
+}
+@media(max-height:600px){
+  .section #tour{position:static;margin-bottom:4px;flex-wrap:nowrap;overflow-x:auto}
+  .section header small{display:none}
+  .section section{flex-wrap:nowrap}
+  .section header{flex-wrap:nowrap}
+}
+
+#blueprint{position:absolute;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:multiply}
+#blueprint canvas,#blueprint img{position:absolute;height:auto;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#blueprint img{clip-path:inset(23% 4% 19% 4%)}
+#blueprint img[src*=tribal]{clip-path:inset(4% 1% 4% 1%)}
+@media(max-width:1150px){.switch button{padding:.69em .83em}header h1{font-size:clamp(20px,2.7vw,39px)}}
+@media(max-width:790px){header,.section header{flex-wrap:wrap;justify-content:center;gap:6px}header>div:first-child,.section header>div:first-child{width:auto;margin:0 auto 0 0}.switch{order:3}header button,.section header button,.section.detail header button{font-size:10px;padding:.68em .53em}.section #exit,#exit{position:static}.section #plant-tools:not([hidden]){top:17%}}

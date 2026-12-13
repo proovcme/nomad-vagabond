@@ -48,6 +48,30 @@
   small{color:#535951;font:12px system-ui}
   .links{display:flex;flex-wrap:wrap;gap:.5em 1.2em}
   @media(max-width:660px){main{display:block}aside{max-height:164px;margin-bottom:22px}header{padding-block:16px}}
+  :root{--ink:#163e49;--paper:#f6ebce;--red:#af3721}
+  body{color:var(--ink);background-color:var(--paper);background-image:linear-gradient(#1b465309 1px,transparent 1px),linear-gradient(90deg,#1b465309 1px,transparent 1px);background-size:52px 52px}
+  header{color:var(--ink);background:transparent;border-bottom:2px solid var(--ink);padding-block:3vh 2vh}
+  header h1,h2,.plate strong{font:900 clamp(32px,4.7vw,72px)/1 Arial;letter-spacing:-.05em;text-transform:uppercase}
+  header p{font:700 clamp(12px,1vw,17px) monospace;color:var(--red);text-transform:uppercase;letter-spacing:.1em}
+  button,input{border-radius:24px;padding:.62em 1em;color:var(--ink);border-color:#163e4980;background:#fff9e52e;font:700 13px Arial}
+  button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  nav button{border:0;border-radius:4px;padding:.54em .72em}
+  aside button{border-radius:0;border:0;border-bottom:1px solid #163e4940;font:600 15px/1.26 Arial}
+  .open-section{border:none;background:var(--red);color:var(--paper);margin-right:8px}
+  #cover{width:min(90%,1320px);margin:1.6em auto 4em;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  [hidden]{display:none!important}
+  .plate{display:block;color:var(--ink);border-top:3px solid;text-decoration:none;padding-top:.45em;min-width:0}
+  .plate:hover{color:var(--red)}
+  .plate strong{display:block;font-size:clamp(20px,2.1vw,34px);line-height:1.04}
+  .plate small{font:bold 13px monospace;letter-spacing:.07em;color:var(--red);text-transform:uppercase}
+  .plate img,.plate canvas{width:100%;aspect-ratio:2.1;object-fit:cover;margin:9px auto;display:block;background:#efe2c1}
+  .plate canvas,article canvas{object-fit:contain;display:block}
+  article canvas{width:min(100%,520px)}
+  .plate:first-child{grid-column:span 2;grid-row:span 2}
+  .plate:first-child strong{font-size:clamp(26px,4vw,60px)}
+  .plate:first-child img{aspect-ratio:2.05}
+  .plate:first-child p{font:18px/1.5 Georgia;max-width:62ch}
+  @media(max-width:720px){#cover{grid-template-columns:1fr 1fr;gap:14px}.plate:first-child{grid-row:span 1}.plate:first-child p{display:none}.plate strong{font-size:16px}.plate small{font-size:10px}header h1{font-size:26px}#close{padding:.52em}.bar a{display:none}nav{flex-wrap:nowrap;overflow-x:auto}nav button{white-space:nowrap}article h2{font-size:26px}.bar{flex-wrap:nowrap}.bar input{min-width:0}}
 </style>
 <header>
   <button type="button" id="close">Закрыть</button>
@@ -56,11 +80,13 @@
 </header>
 <section class="controls" aria-label="Поиск и фильтры атласа">
   <div class="bar">
+    <button id="contents">Оглавление</button>
     <input type="search" id="query" placeholder="Поиск по всему атласу" aria-label="Поиск по всему атласу">
     <a href="../../assets/encyclopedia/brodyaga-interbellum-poster.webp" target="_blank" rel="noopener">Выставочный плакат ↗</a>
   </div>
   <nav id="filters" aria-label="Разделы"></nav>
 </section>
+<div id="cover" hidden></div>
 <main>
   <aside id="list" aria-label="Статьи"></aside>
   <article id="article"></article>

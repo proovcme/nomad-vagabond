@@ -1,3 +1,4 @@
+import {trimShip} from '../content/fleetTrim.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { mountShipFlak, mountTorpedoRack } from './navalFittings.js';
 // Local bow faces -X. All fixed fittings are batched by finish on the moving ship.
@@ -155,5 +156,6 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     {x:-29,y:-8.6,offset:7.4,radius:6.3,anchorY:-2,anchorZ:3},
     {x:30,y:-8.1,offset:7.2,radius:6.4,anchorY:-2,anchorZ:3}
   ],{mount:mat('HullDark'),blade:mat('White')});
+  trimShip(root,stations,'escort');
   return root;
 }

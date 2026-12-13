@@ -156,3 +156,57 @@
 @media (pointer: coarse) {
   .menu-keys { display: none; }
 }
+
+/* The flight board is a single printed plate with a working 3D model. */
+#menu-overlay{
+  --ink:#163e49;--paper:#f6ebce;--red:#b64027;
+  background:radial-gradient(ellipse at 42% 52%,#fff5d9bb,transparent 70%),linear-gradient(169deg,#fcf2d6,#ebdbb7);
+  border:6px solid var(--ink);
+}
+#menu-overlay::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#1b46530d 1px, transparent 1px),linear-gradient(90deg,#1b46530d 1px,transparent 1px);background-size:4vw 4vw;box-shadow:inset 0 0 9vw #97551a20}
+.menu-sheet{background:none;position:relative;width:100%;margin:2.4vh 2vw;border:1px solid #163e4966;grid-template-rows:minmax(0,1fr) auto}
+.menu-col{background:transparent;border:0;padding:4dvh 8%;gap:1.55dvh}
+.menu-col::before{display:none}
+.menu-brand{text-align:left}
+.menu-brand .menu-emblem{display:none}
+.menu-brand .menu-subtitle{letter-spacing:.25em;text-indent:0}
+.menu-title{margin:0}
+#menu-nav{border-block:1.6px solid var(--ink)}
+.menu-item{min-height:max(40px,6.6dvh)}
+.menu-item:nth-last-child(n+3)::before{font:800 3.5cqw Arial,sans-serif}
+.menu-item.selected{background:var(--ink)}
+.menu-art{position:relative;min-height:0;height:100%;border:0;overflow:hidden}
+.lunar-print{position:absolute;top:-9%;right:3%;height:100%;aspect-ratio:1/1}
+.lunar-print canvas{height:100%;width:100%}
+#menu-cruiser{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.fleet-link{position:absolute;right:4%;top:5%;padding:.69em 1.24em;background:var(--ink);border-radius:24px;color:var(--paper);font:800 clamp(11px,1vw,17px) Arial,sans-serif;text-decoration:none;text-transform:uppercase;letter-spacing:.05em}
+.fleet-link:hover,.fleet-link:focus-visible{background:var(--red)}
+#mission-preview-card{margin:0 4% 3.8vh 1%;padding:2.3vh 0 0;gap:1vh;color:var(--ink);border-top:1.6px solid var(--ink)}
+.mp-tag,.mp-meta{color:var(--ink);font:700 clamp(10px,.95vw,16px) monospace}
+.mp-tag{display:none}
+.mp-title{color:var(--red);font:900 clamp(21px,2.1vw,42px)/1 Arial,sans-serif;text-transform:uppercase;letter-spacing:-.03em}
+.mp-desc{font-size:clamp(14px,1.18vw,22px)}
+.mp-meta{margin-top:.7em;text-transform:uppercase}
+body :is(#pause-modal,#defeat-modal,#victory-modal,#map-modal){--pilot-cream:#163e49;--pilot-dim:#3a5960;--pilot-brass:#ac3925;--pilot-edge:#163e49;--pilot-metal:#f6ebce;--pilot-bolts:none;--pilot-depth:none}
+body :is(.card-modal,.nav-device,.device-left,.device-right,.settings-pane,.ctrl-row,.setting-row){
+  background:#f6ebce;color:#163e49;text-shadow:none;border-color:#163e49;border-radius:0;box-shadow:none
+}
+body :is(.card-modal,.nav-device){border:2px solid #163e49;outline:1px solid #b98c4e;outline-offset:-7px}
+body .overlay :is(.device-title,.brass,.teal,.muted,.mode-badge,.device-header,.ctrl-row span,.setting-row span){color:#163e49;text-shadow:none}
+body .overlay :is(.btn-primary,.btn-secondary,.seg-btn,.kbd-tag,.tab-btn){background:#163e49;border:1px solid #163e49;color:#f6ebce;border-radius:1.7em;box-shadow:none;text-shadow:none}
+body .overlay :is(button:hover,button.active,button:focus-visible){background:#b64027;color:#fff4d6}
+@media (orientation:portrait),(max-width:685px){
+  .menu-sheet{margin:1vh 2vw;min-width:0;width:96%;height:fit-content;min-height:calc(98dvh - 12px)}
+  .menu-col{padding:0 6%;gap:1.45dvh}
+  .menu-brand{width:63%;margin:0}
+  .menu-art{height:28dvh;min-height:132px}
+  .lunar-print{right:1%;height:106%}
+  #mission-preview-card{margin:1.5vh 6% 2vh;padding:1.3vh 0 0}
+  .mp-meta,.menu-keys{display:none}
+  .menu-item{min-height:max(39px,5.2dvh)}
+}
+@media(max-height:590px) and (orientation:landscape){
+  .menu-col{padding:3vh 7%;gap:1vh}
+  .menu-item{min-height:9vh}
+  .menu-brand{width:55%}
+}

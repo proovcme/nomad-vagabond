@@ -1,3 +1,5 @@
+import {guides,machinery,fleet,plate,shipKey} from './atlasRooms.js';
+import {moonPlate} from './moon.js';
 import {references} from './references.js';
 import {gamePrototypes} from './gamePrototypes.js';
 
@@ -10,9 +12,9 @@ const history='Техника эпохи';
 const era='Об эпохе';
 const islands='Острова и порты';
 const people='Люди';
-const categories=[era,history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
-const shortcuts={era,history,game,islands,people,fleet:navy,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
-const records=[...references,...gamePrototypes];
+const categories=[fleet,machinery,era,history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
+const shortcuts={era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
+const records=[...references,...gamePrototypes,...guides];
 const get=id=>document.getElementById(id);
 const list=get('list'),article=get('article'),filters=get('filters'),query=get('query');
 const assets=new URL('../../assets/encyclopedia/',location.href);
@@ -56,7 +58,7 @@ function articleLink(entry){
     list.scrollTop=0;
     historyAPI.replaceState(null,'',href);
     render();
-    article.scrollIntoView({block:'start'});
+    window.scrollTo(0,0);
   });
   return a;
 }
@@ -119,21 +121,28 @@ function renderArticle(){
   const tag=node('div',(active.files?'Игра · ':'История · ')+(active.family||active.category));
   tag.className='tag';
   article.append(tag,node('h2',title));
-  if(active.section){
-    const show=node('button','Открыть «Бродягу» в разрезе · 3D');
-    show.className='open-section';
-    show.onclick=()=>{
-      if(parent===window) location.assign('./cruiser.html?from=atlas');
-      else parent.postMessage('nomad:open-section',location.origin);
-    };
-    article.append(show);
+  const key=shipKey(active);
+  function open(label,url){
+    const button=node('button',label);
+    button.className='open-section';button.onclick=()=>location.assign(url);article.append(button);
+  }
+  if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
+  if(active.moon)moonPlate(article);
+  if(key){
+    open('В галерее · 3D','./fleet.html?atlas#'+key);
+    if(!active.section)open('Разрез','./fleet.html?atlas&cut#'+key);
+    else open('Разрез','./cruiser.html?from=book');
   }
   const original=itemsFor(active);
   if(models || modelViews){
-    gallery(null,[...(modelViews||[]),...(models||[])]);
+    if(key)gallery(null,[{file:plate(key),caption:title+' · Модель из галереи кораблей'}]);
+    else gallery(null,[...(modelViews||[]),...(models||[])]);
     article.append(node('p',body));
     for(const paragraph of active.paragraphs||[])article.append(node('p',paragraph));
-    gallery('Схема игровой модели',plans);
+    if(!key)gallery('Схема игровой модели',plans);
+    if(active.section)article.append(...guides.filter(g=>g.room).map(g=>{
+      const p=node('p');p.append(articleLink(g));return p;
+    }));
     const historical=original.filter(item=>!item.file.startsWith('fleet-'));
     gallery('Исторические материалы',historical);
   }else{
@@ -172,7 +181,7 @@ function renderArticle(){
   if(rights)article.append(node('small',rights));
 }
 function matches(record,search){
-  const inCategory=category==='Все'||record.category===category||record.family===category||
+  const inCategory=(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
     (category===game&&(record.family||record.modelViews))||
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
   const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,
@@ -181,7 +190,34 @@ function matches(record,search){
     .filter(Boolean).join(' ').toLocaleLowerCase('ru').replaceAll('ё','е');
   return search ? searchable.includes(search) : inCategory;
 }
+function cover(){
+  active=null;query.value='';
+  document.querySelector('main').hidden=true;
+  const shelf=get('cover');
+  shelf.replaceChildren();shelf.hidden=false;
+  for(const button of filters.children)button.setAttribute('aria-pressed','false');
+  const leads=[gamePrototypes.find(r=>r.section),guides.find(r=>r.moon),guides.find(r=>r.room==='turbines'),
+    ...gamePrototypes.filter(r=>shipKey(r)&&!r.section),...guides.filter(r=>r.room),defaultCard];
+  const sequence=[...new Set([...leads,...records])];
+  for(const [i,entry] of sequence.entries()){
+    const item=articleLink(entry);item.className='plate';
+    item.replaceChildren(node('small',String(i+1).padStart(2,'0')+'  /  '+(shipKey(entry)?fleet:entry.family||entry.category)));
+    const source=shipKey(entry)?plate(shipKey(entry)):(entry.modelViews||entry.models||itemsFor(entry))[0]?.file;
+    if(entry.moon)moonPlate(item);
+    else if(source){
+      const image=node('img');image.alt='';image.src=new URL(source,assets);if(i>4)image.loading='lazy';
+      item.append(image);
+    }
+    item.append(node('strong',entry.section?'Крейсер «Бродяга»':entry.title));
+    if(!i)item.append(node('p','Восемь кораблей архипелага в трёх измерениях. Сравните их в одном масштабе, загляните под палубу и запустите механизмы.'));
+    shelf.append(item);
+  }
+  window.scrollTo(0,0);
+}
+get('contents').onclick=()=>{historyAPI.replaceState(null,'',workshop?'?studio':'./atlas.html');cover()};
 function render(){
+  document.querySelector('main').hidden=false;
+  get('cover').hidden=true;
   const search=query.value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
   const visible=records.filter(record=>matches(record,search));
   if(!visible.includes(active))active=visible[0];
@@ -214,4 +250,5 @@ for(const name of categories){
   filters.append(button);
 }
 query.addEventListener('input',render);
-render();
+document.querySelector('header p').textContent=records.length+' статей и иллюстраций · 8 кораблей в 3D';
+if(location.search)render();else cover();

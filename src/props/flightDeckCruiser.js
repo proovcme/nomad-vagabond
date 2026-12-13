@@ -146,6 +146,8 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
   const uvs = [], deckUvs = [];
   const ringPts = 13;
+  // A stem must not fold back across its first neighbour below the deck.
+  if(!decorate)bowRake=Math.min(bowRake,.89*(stations[1].x-stations[0].x));
   const xMin = stations[0].x;
   const xSpan = Math.max(1, stations[stations.length - 1].x - xMin);
 
@@ -262,6 +264,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   mesh.isPickable = false;
   if (solid) makeSolid(mesh);
   if (shadowGen) shadowGen.addShadowCaster(mesh, false);
+  if(scene.metadata?.fleetExhibit)parent.sectionLines={stations,bowRake};
   if (skin && !brokenStern) dressChannel([[parent,skin,[mesh]]],shadowGen,'flotilla');
   return mesh;
 }
