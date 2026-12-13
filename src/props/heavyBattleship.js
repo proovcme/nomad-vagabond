@@ -354,7 +354,8 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       return [shade,shade,shade+.01,1];
     }).flat();
     Object.assign(vd,{positions,indices,uvs,normals,colors});vd.applyToMesh(shell);
-    shell.convertToFlatShadedMesh();shell.parent=yawPivot;shell.material=castArmor;
+    shell.convertToFlatShadedMesh();shell.parent=yawPivot;
+    shell.material=scene.metadata?.fleetExhibit?castArmor.clone('colTurretArmor_'+t.id):castArmor;
     shell.isPickable=false;shell.receiveShadows=true;
 
     const pitchPivot = new B.TransformNode(`colTurretPitch_${t.id}`, scene);
@@ -381,7 +382,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     hood.position.set(1.87,5.78,-2.9);faces.push(hood);
     const mantlets=B.Mesh.MergeMeshes(faces,true,true);
     mantlets.name='colTurretMantlets_'+t.id;mantlets.parent=yawPivot;
-    mantlets.material=mat('HullDark');mantlets.isPickable=false;
+    mantlets.material=scene.metadata?.fleetExhibit?mat('HullDark').clone('colTurretMantletMat_'+t.id):mat('HullDark');mantlets.isPickable=false;
     const barMerged = B.Mesh.MergeMeshes(bParts, true, true);
     if (barMerged) {
       barMerged.name = `colTurretBarrels_${t.id}`;

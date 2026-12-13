@@ -167,7 +167,10 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     if(!clip)return;
     const {model,alpha,beta,key}=clip;
     camera.alpha=alpha;camera.beta=beta;camera.target.setAll(0);
-    if(key==='colossus')for(const {yawPivot,rest} of model.mainTurrets)yawPivot.rotation.y=rest;
+    if(key==='colossus'){
+      for(const {yawPivot,rest} of model.mainTurrets)yawPivot.rotation.y=clip.mode==='cut'&&yawPivot.name.endsWith('_X')?Math.PI:rest;
+      for(const t of model.turretCutaways||[])t.setOverride(null);
+    }
     if(key==='carrier')for(const {root,x,z} of wing.bays){
       root.position.set(x,18.55,z);root.rotation.set(0,Math.PI/2,0);
     }
@@ -268,7 +271,14 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     }
     const age=t-3.12;
     const turn=ease((t-.35)/2.44)*ease((duration-t)/1.56);
-    for(const {yawPivot,rest} of model.mainTurrets)yawPivot.rotation.y=lerp(rest,Math.PI/2,turn);
+    for(const {yawPivot,rest} of model.mainTurrets){
+      const baseYaw=section&&yawPivot.name.endsWith('_X')?Math.PI:rest;
+      yawPivot.rotation.y=lerp(baseYaw,Math.PI/2,turn);
+    }
+    if(model.turretCutaways?.length){
+      const loadPhase=t<3.12?.12+.60*clamp(t/2.95):.73+.25*clamp((t-3.12)/2.8);
+      for(const tc of model.turretCutaways)tc.setOverride(loadPhase);
+    }
     if(age>=0){
       effects.root.setEnabled(true);effects.draw(model,key,age);
       if(!stopAudio)stopAudio=thunder();

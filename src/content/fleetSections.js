@@ -1,4 +1,5 @@
 import {serviceRoom,services} from './serviceRooms.js';
+import {buildTurretCutaway} from './turretCutaway.js';
 import {workshop} from './workshop.js';
 import {openBridge} from './fleetBridge.js';
 import {buildPlant} from './cruiserPlant.js';
@@ -29,8 +30,8 @@ export const layouts={
   colossus:[
     [-129,-119,-6.42,1.4,'water'],[-119,-106,-6.42,1.4,'chain'],[-125,-106,1.4,8.14,'gear'],
     [-106,-91,-6.42,-.08,'pump'],[-106,-86,-.08,7.88,'crew'],[-86,-70,-.08,7.88,'clinic'],
-    [-70,-53,-6.52,7.88,'shell'],[-53,-49,-6.52,7.88,'passage'],[-49,-32,-6.52,7.88,'shell'],
-    [-32,-11,-.08,3.74,'shop'],[-32,-11,3.74,7.88,'crew'],[-11,6.66,-6.52,7.88,'shell'],
+    [-70,-53,-6.52,7.88,'turret'],[-53,-49,-6.52,7.88,'passage'],[-49,-32,-6.52,7.88,'turret'],
+    [-32,-11,-.08,3.74,'shop'],[-32,-11,3.74,7.88,'crew'],[-11,6.66,-6.52,7.88,'turret'],
     [6.66,24.47,-.08,7.88,'galley'],[24.47,50.12,-.08,14,'uptake'],[50.12,63.41,-.08,7.88,'vent'],
     [63.41,85,-.08,7.88,'crew'],[85,92,1.71,7.88,'passage'],[92,102.8,3.04,7.88,'gear'],
     [64,91,7.88,10.76,'gear'],[81,87,-5.24,1.71,'aft'],[87,92,-3.19,1.71,'pump'],
@@ -45,8 +46,16 @@ export const layouts={
     [.68,6.92,-1.64,1.16,'steam'],[6.92,10.94,-1.68,1.13,'crew'],[10.94,13,-1.68,1.13,'tank']],
   grain_tender:[[-6.4,-3.27,-.55,.91,'hold'],[-3.27,.31,-.64,.82,'steam'],[.31,2.18,-.64,.82,'motor'],[2.18,3.05,-.51,.82,'tank'],[3.05,5.45,-.22,.31,'stores']]
 };
-export const names={...Object.fromEntries(Object.entries(services).map(([id,[name]])=>[id,name])),steam:'Паровые котлы',bank:'Батареи',winch:'Лебёдка',dynamo:'Динамо',hangar:'Ангар',crew:'Кубрики',shop:'Мастерская',tank:'Цистерны',motor:'Машины',boiler:'Котельная',stores:'Запасы',hold:'Трюм'};
+export const names={...Object.fromEntries(Object.entries(services).map(([id,[name]])=>[id,name])),turret:'Башня ГК',steam:'Паровые котлы',bank:'Батареи',winch:'Лебёдка',dynamo:'Динамо',hangar:'Ангар',crew:'Кубрики',shop:'Мастерская',tank:'Цистерны',motor:'Машины',boiler:'Котельная',stores:'Запасы',hold:'Трюм'};
 const ink='#152e3f',teal='#285467',steel='#5b8392',cream='#ffe8b7',gold='#eaa13e',wood='#b6633c',red='#b83b25';
+
+const turretSpecs={
+  colossus:[
+    {id:'A',turretX:-61.57,turretY:8.86,turretW:12.6,turretH:4.0,barbetteR:6.3,dir:-1,calibre:1.0,phaseOffset:0.0,plaqueTitle:'БАШНЯ А'},
+    {id:'B',turretX:-40.71,turretY:11.84,turretW:12.6,turretH:4.0,barbetteR:6.3,dir:-1,calibre:1.0,phaseOffset:0.33,plaqueTitle:'БАШНЯ B'},
+    {id:'X',turretX:-1.05,turretY:9.67,turretW:12.6,turretH:4.0,barbetteR:6.3,dir:1,calibre:1.0,phaseOffset:0.66,plaqueTitle:'БАШНЯ X'}
+  ]
+};
 
 export function sectionFor(key,parent){
   const scene=parent.getScene(),root=new BABYLON.TransformNode('Longitudinal section '+key,scene);
@@ -127,11 +136,15 @@ export function sectionFor(key,parent){
       axle.parent.setEnabled(side<0);
       if(side<0)axle.parent.position.z=.036;
     }
+    if(key==='colossus')for(const t of parent.mainTurrets||[]){
+      if(t.id==='X')t.yawPivot.rotation.y=Math.PI;
+    }
     for(const m of parent.getChildMeshes()){
       if(!m.material||m.isDescendantOf(root)||/Power shaft|Screw blade|Cast bronze|Bearing pedestals/.test(m.name))continue;
+      const turretShell=/^colTurret(Body|Mantlets)_/.test(m.name);
       const house=/Superstructure|Bridge_/.test(m.name)||
         (/deck fittings/.test(m.name)&&['scout','carrier','colossus','destroyer','torpedo_boat'].includes(key));
-      if(m.parent!==parent&&!m.material.subMaterials)continue;
+      if(!turretShell&&m.parent!==parent&&!m.material.subMaterials)continue;
       for(const paint of m.material.subMaterials||[m.material]){
         if(!paint||saved.has(paint))continue;
         saved.set(paint,[paint.clipPlane,paint.backFaceCulling]);
@@ -148,6 +161,7 @@ export function sectionFor(key,parent){
     for(const {axle,side} of drive.shafts){
       axle.parent.setEnabled(true);axle.parent.position.z=side*drive.offset;
     }
+    if(key==='colossus')for(const t of parent.mainTurrets||[])t.yawPivot.rotation.y=t.rest;
   }
   // Double bottom, inspection covers and stringers follow the rising keel.
   const pitch=Math.min(3.21,(ends[1]-ends[0])/27);
@@ -162,10 +176,31 @@ export function sectionFor(key,parent){
       box(...v,.61*(b.x-a.x)/n,.18*pitch,.061*pitch,ink);
     }
   }
+  const turretCutaways=[];
+  let turretIndex=0;
   for(const [a,b,y,roof,type] of rooms){
     const x=(a+b)/2,w=b-a,h=roof-y,u=Math.min(1,h/4),z=-u;
     const floor=y+.18*u;
     const machinery=type==='motor'||type==='boiler';
+    if(type==='turret'){
+      const spec=(turretSpecs[key]||[])[turretIndex++];
+      if(spec){
+        const ctrl=buildTurretCutaway(root,k,{a,b,yLow:y,yDeck:roof,...spec},motions,crew);
+        turretCutaways.push(ctrl);
+        const topY=spec.turretY+spec.turretH;
+        entries.push({
+          name:spec.plaqueTitle?spec.plaqueTitle[0]+spec.plaqueTitle.slice(1).toLowerCase():names[type],
+          type:'turret_'+spec.id,
+          x:spec.turretX,
+          y:(y+topY)/2,
+          z:spec.zPlane||0,
+          w:Math.max(w,spec.turretW)+2,
+          h:topY-y+1.5,
+          note:'Внизу снарядный и зарядный погреба, выше перегрузочное отделение и боевое отделение башни. Замедлите ход, чтобы проследить подъём снаряда, работу досылателя, закрытие затвора и откат.'
+        });
+      }
+      continue;
+    }
     if(services[type]){
       serviceRoom(root,k,[a,b,y,roof,type],motions);
       if(!['shell','passage'].includes(type))entries.push({name:names[type],type,x,y:y+h/2,w,h,
@@ -347,6 +382,7 @@ export function sectionFor(key,parent){
     note:'Ближнее колесо возвращено на борт. Остановите машину, чтобы рассмотреть спицы и деревянные плицы.'});
   else entries.push({name:'Вал и винт',type:'shaft',x:(drive.start+drive.end)/2,
     y:(drive.high+drive.low)/2,w:drive.end-drive.start+drive.u*3,h:Math.max(drive.u*6,(drive.end-drive.start)*.32)});
+  parent.turretCutaways=turretCutaways;
   k.finish();
   let time=0;
   return {root,entries,state,plants,tank,reveal,restore,update(dt){
