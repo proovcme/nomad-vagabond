@@ -1718,7 +1718,11 @@ MENU_PREVIEW_INFO['helm-start-btn']={
 };
 MENU_PREVIEW_INFO['section-menu']={
   theme:'sunset',tag:'Атлас интербеллума',title:'Галерея кораблей',
-  desc:'Вращайте корабли, сравнивайте силуэты в одном масштабе и загляните внутрь каждого корпуса.',role:'8 моделей · 3D',
+  desc:'Вращайте корабли, сравнивайте силуэты в одном масштабе и загляните внутрь каждого корпуса.',role:'9 моделей · 3D',
+};
+MENU_PREVIEW_INFO['aircraft-menu']={
+  theme:'sunset',tag:'Атлас интербеллума',title:'Галерея самолётов',
+  desc:'Загляните в крыло Junkers, пройдите по палубам Do X и проследите за воздухом в канале Stipa-Caproni.',role:'3 модели · 3D',
 };
 MENU_PREVIEW_INFO['atlas-menu']={
   tag:'Справочник',title:'Атлас интербеллума',
@@ -1837,10 +1841,15 @@ sectionDialog.setAttribute('aria-label', 'Галерея кораблей');
 sectionDialog.style.cssText=galleryDialogStyle;
 
 sectionButton.disabled = false;
-sectionButton.onclick = () => {
+const aircraftButton=document.getElementById('aircraft-menu');
+aircraftButton.disabled=false;
+aircraftButton.onclick=()=>openGallery(true);
+sectionButton.onclick=()=>openGallery(false);
+function openGallery(aircraft) {
   const viewer = document.createElement('iframe');
-  viewer.title = 'Галерея кораблей';
-  const modelUrl=new URL(atlasDialog.open?'./src/content/cruiser.html':'./src/content/fleet.html#cruiser',location.href);
+  viewer.title = aircraft?'Галерея самолётов':'Галерея кораблей';
+  sectionDialog.setAttribute('aria-label',viewer.title);
+  const modelUrl=new URL(aircraft?'./src/content/aircraft.html':atlasDialog.open?'./src/content/cruiser.html':'./src/content/fleet.html#cruiser',location.href);
   if(atlasDialog.open)modelUrl.searchParams.set('from','atlas');
   if(new URLSearchParams(location.search).get('zfight')==='1')modelUrl.searchParams.set('zfight','1');
   viewer.src=modelUrl.href;

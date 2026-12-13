@@ -483,7 +483,7 @@ const objects = [
     "prototype": "Dornier Do X · летающий корабль",
     "article": "Пассажирская лодка проходит над дальним портом. У модели ступенчатое днище, боковые спонсоны и шесть тандемных гондол с двенадцатью винтами над крылом.",
     "sourceOverride": {"source":"Smithsonian · фотоальбом Dornier Do X","url":"https://sova.si.edu/record/nasm.xxxx.0653"},
-    "files": ["src/props/experimentalAircraft.js"],
+    "files": ["src/props/experimentalAircraft.js","src/props/airframeKit.js","src/props/historicAircraft.js"],
     "modelViews": [{"file":"plates/flying-boat.webp","caption":"Двенадцатимоторная пассажирская лодка над архипелагом."}]
   },
   {

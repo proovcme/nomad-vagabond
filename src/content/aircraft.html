@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../../">
+  <title>Галерея самолётов · Атлас интербеллума</title>
+  <link rel="stylesheet" href="src/content/cruiser.css">
+  <link rel="stylesheet" href="src/content/aircraft.css">
+</head>
+<body>
+  <div class="moon"></div>
+  <header>
+    <div><small>Атлас интербеллума</small><h1>Галерея самолётов</h1></div>
+    <div id="modes">
+      <button data-mode="volume">Объём</button><button data-mode="profile">Профиль</button>
+      <button data-mode="top">Сверху</button><button data-mode="cut">Разрез</button><button data-mode="compare">Сравнить</button>
+    </div>
+    <button id="exit">Закрыть ×</button>
+  </header>
+  <main>
+    <canvas id="model" tabindex="0" aria-label="Модель самолёта"></canvas>
+    <canvas id="trace" aria-hidden="true"></canvas>
+    <div id="ruler" hidden></div>
+    <div id="tools">
+      <button id="plus" aria-label="Приблизить">+</button>
+      <button id="minus" aria-label="Отдалить">−</button>
+      <button id="home" aria-label="Вернуть исходный ракурс">↺</button>
+    </div>
+    <div id="reference" hidden><label>Чертёж <input type="range" min="0" max="100" value="60" aria-label="Доля чертежа"></label><a id="scan-link" target="_blank" rel="noopener"></a></div>
+  </main>
+  <footer>
+    <div id="tour" hidden></div>
+    <section>
+      <div aria-live="polite"><small id="meta"></small><h2></h2><p></p></div>
+      <div id="links">
+        <button id="verify">Наложить чертёж</button><button id="start">Остановить</button>
+        <button id="speed">Скорость ×1</button><a id="record">В атласе ↗</a>
+      </div>
+    </section>
+    <nav aria-label="Самолёты"></nav>
+    <div class="notes"><span id="hint"></span><span>Интерьеры и окраска реконструированы для игры</span></div>
+  </footer>
+  <div id="status">Собираем самолёты…</div>
+  <script src="vendor/babylon.js"></script>
+  <script type="module" src="src/content/aircraft.js"></script>
+</body></html>
