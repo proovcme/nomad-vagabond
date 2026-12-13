@@ -73,10 +73,14 @@ function tour(){
     if(checking)endCheck();
     show.reset();
     for(const {pod,side} of models[selected][3].paddles||[])pod.setEnabled(side<0||room?.type==='wheel');
+    if(models[selected][0]==='tug'){
+      for(const m of section.root.getChildMeshes())if(m.name==='tug steam')m.setEnabled(room?.type!=='wheel');
+    }
     for(const {stand} of models[selected][3].antiAircraftMounts||[])stand.setEnabled(!room||stand.position.z<=0);
     for(const child of strip.children)child.setAttribute('aria-pressed',String(child===button));
     const x=room?(room.type==='hangar'?13:room.x)*s-cx:0,y=room?room.y*s-cy:0;
-    const target=room?Math.min(240,height/(room.h*s*1.52),span/(Math.min(room.w,room.h*3.94)*s*1.24)):1;
+    const padY=room?.type==='water'&&models[selected][0]==='colossus'?1.76:1.52;
+    const target=room?Math.min(240,height/(room.h*s*padY),span/(Math.min(room.w,room.h*3.94)*s*1.24)):1;
     camera.radius=530;
     camera.alpha=room?1.46:Math.PI/2;camera.beta=room?1.475:Math.PI/2;
     if(room?.type==='steering'){camera.alpha=.95;camera.beta=.92}

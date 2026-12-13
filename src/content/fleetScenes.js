@@ -8,7 +8,8 @@ const ink='#1c3745',cream='#ffe5ad',red='#bf4227',gold='#eaa13d';
 const actions={
   colossus:['Бортовой залп',9],carrier:['Вылет эскадрильи',14],
   destroyer:['Пуск торпед',6],torpedo_boat:['Пуск торпед',6],
-  tug:['Гребные колёса',10],coaster:['Работа кранов',13],scout:['Подъём самолёта',12]
+  tug:['Гребные колёса',10],coaster:['Работа кранов',13],scout:['Подъём самолёта',12],
+  grain_tender:['Ход и свисток',7.5]
 };
 
 // Dedicated gallery stage. Only visual transforms are changed, no game state.
@@ -77,6 +78,30 @@ function thunder(){
   return ()=>sources.forEach(n=>n.stop());
 }
 
+function whistle(){
+  if(!window.AudioContext)return;
+  audio??=new AudioContext();
+  audio.resume().catch(()=>{});
+  const ctx=audio,nodes=[];
+  for(const [start,dur] of [[.35,1.25],[2.1,.7]]){
+    const t=ctx.currentTime+start;
+    for(const [freq,amp] of [[523,.09],[659,.07],[784,.04]]){
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='triangle';
+      osc.frequency.setValueAtTime(freq*.96,t);
+      osc.frequency.exponentialRampToValueAtTime(freq,t+.14);
+      osc.frequency.exponentialRampToValueAtTime(freq*.94,t+dur);
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(amp,t+.09);
+      gain.gain.setValueAtTime(amp,t+dur-.16);
+      gain.gain.exponentialRampToValueAtTime(.0008,t+dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);osc.stop(t+dur+.05);nodes.push(osc);
+    }
+  }
+  return ()=>nodes.forEach(n=>{try{n.stop()}catch{}});
+}
+
 // Painted particle silhouettes in 3D. A single shared sphere per ink colour
 // gives the smoke a warm lit edge and a cooler, rising shadow.
 function stageEffects(scene){
@@ -107,6 +132,14 @@ function stageEffects(scene){
   function draw(model,key,t){
     root.parent=model;next=0;
     light.intensity=0;
+    if(key==='grain_tender'&&t>=0&&t<6.8){
+      for(let i=0;i<26;i++){
+        const u=(t*1.1+i/26)%1;
+        const burst=(t>.3&&t<1.7)||(t>2.0&&t<2.9)?1.35:.75;
+        const r=(.11+.34*u)*burst*(1-u*.35);
+        paint(-1.5+u*2.8+Math.sin(i*3.7)*.18,3.25+u*2.6,.12*Math.cos(i*2.1),r,r*.88,r,u<.25?8:u<.6?7:6);
+      }
+    }
     if(key==='colossus'&&t>=0&&t<4.2){
       light.position.set(-34,19,42);light.intensity=2.5*Math.exp(-t*7);
       const swell=1-Math.exp(-9*t);
@@ -195,7 +228,7 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
     button.onclick=()=>{
       if(clip){reset();return}
 
-      if(key==='colossus'&&window.AudioContext){
+      if((key==='colossus'||key==='grain_tender')&&window.AudioContext){
         audio??=new AudioContext();audio.resume().catch(()=>{});
       }
       onStart();
@@ -225,6 +258,14 @@ export function fleetScenes(scene,camera,models,wing,button,still,onStart){
       camera.target.set(90*cut,-4*cut,4*cut);
       camera.alpha=lerp(alpha,.94,cut);
       return 1-.68*cut;
+    }
+    if(key==='grain_tender'){
+      effects.root.setEnabled(true);effects.draw(model,key,t);
+      if(!stopAudio)stopAudio=whistle();
+      camera.target.set(.4*cut,.2*cut,0);
+      camera.alpha=lerp(alpha,section?1.44:1.18,cut);
+      camera.beta=lerp(beta,section?1.46:1.22,cut);
+      return 1-.42*cut;
     }
     if(key==='tug'){
       camera.target.set(-3.55*cut,-3.26*cut,4.54*cut);

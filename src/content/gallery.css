@@ -38,7 +38,7 @@ header h1{font-size:clamp(23px,3.3vw,60px)}
     }
     @media(max-height:560px){header h1{font-size:21px}}
 .section #tour button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.section #tour{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-height:12vh;overflow-y:auto;pointer-events:auto}
+.section #tour{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-height:12vh;overflow-y:auto;pointer-events:auto;padding-right:2.2em;-webkit-mask-image:linear-gradient(to right,#000 94%,transparent 100%);mask-image:linear-gradient(to right,#000 94%,transparent 100%)}
 .section #tour button{flex:0 0 auto}
 .section #links{max-width:51%}
 .section .switch button{white-space:nowrap}
