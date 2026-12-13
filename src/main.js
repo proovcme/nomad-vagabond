@@ -1717,6 +1717,18 @@ MENU_PREVIEW_INFO['section-menu']={
   theme:'sunset',tag:'Атлас интербеллума',title:'«Бродяга» в разрезе',
   desc:'Снимите обшивку и загляните в машинный зал. Проследите путь из ангара на верхнюю палубу.',role:'Модель',
 };
+MENU_PREVIEW_INFO['atlas-menu']={
+  tag:'Справочник',title:'Атлас интербеллума',
+  desc:'Рассмотрите корабли, самолёты и города архипелага. Сравните игровые модели с историческими прототипами.',
+};
+MENU_PREVIEW_INFO['menu-settings-btn']={
+  tag:'Параметры игры',title:'Настройки',
+  desc:'Выберите качество графики и масштаб интерфейса. Настройте звук и управление мышью.',
+};
+MENU_PREVIEW_INFO['menu-controls-btn']={
+  tag:'Памятка пилота',title:'Управление',
+  desc:'Посмотрите, какие клавиши нужны в полёте, на палубе и за штурвалом крейсера.',
+};
 function updateMenuPreview(btnId) {
   const info = MENU_PREVIEW_INFO[btnId];
   const card = document.getElementById('mission-preview-card');
@@ -1726,18 +1738,11 @@ function updateMenuPreview(btnId) {
   document.getElementById('mp-tag').textContent = info.tag;
   document.getElementById('mp-title').textContent = info.title;
   document.getElementById('mp-desc').textContent = info.desc;
-  document.getElementById('mp-role').textContent = info.role;
+  document.getElementById('mp-role').textContent = info.role || '';
   const rec = info.id ? getMissionRecord(info.id) : null;
-  document.getElementById('mp-record').textContent = rec ? `Рекорд: ${rec.time}с · ${rec.kills} сбито` : 'Рекорд: —';
-  if (gameState === 'menu' && world?.setPreviewTheme) world.setPreviewTheme(info.theme);
+  document.getElementById('mp-record').textContent = rec ? `Рекорд: ${rec.time}с · ${rec.kills} сбито` : info.id ? 'Рекорд: —' : '';
+  if (info.theme && gameState === 'menu' && world?.setPreviewTheme) world.setPreviewTheme(info.theme);
 }
-for (const btnId of Object.keys(MENU_PREVIEW_INFO)) {
-  const el = document.getElementById(btnId);
-  el?.addEventListener('mouseenter', () => updateMenuPreview(btnId));
-  el?.addEventListener('focus', () => updateMenuPreview(btnId));
-}
-updateMenuPreview('start-btn');
-
 document.getElementById('map-hud-btn').addEventListener('click', () => openDeviceModal('map', 'playing'));
 document.getElementById('help-hud-btn').addEventListener('click', () => openDeviceModal('controls', 'playing'));
 
@@ -1852,18 +1857,27 @@ window.addEventListener('message', e => {
       e.data === 'nomad:close-section') sectionDialog.close();
 });
 function setMenuFocus(idx) {
-  menuFocusIdx = (idx + menuBtns.length) % menuBtns.length;
+  menuFocusIdx = idx;
   menuBtns.forEach((b, i) => b.classList.toggle('selected', i === menuFocusIdx));
+  updateMenuPreview(menuBtns[menuFocusIdx].id);
 }
+menuBtns.forEach((button, index) => {
+  button.addEventListener('mouseenter', () => {
+    if (menuBtns[menuFocusIdx] !== button) menuBtns[menuFocusIdx].blur();
+    setMenuFocus(index);
+  });
+  button.addEventListener('focus', () => setMenuFocus(index));
+});
+setMenuFocus(0);
 window.addEventListener('keydown', (e) => {
   if(atlasDialog.open || sectionDialog.open)return;
   if (gameState === 'menu' && document.activeElement !== seedInput) {
     if (e.code === 'ArrowDown' || e.code === 'KeyS') {
       e.preventDefault();
-      setMenuFocus(menuFocusIdx + 1);
+      menuBtns[(menuFocusIdx + 1) % menuBtns.length].focus();
     } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
       e.preventDefault();
-      setMenuFocus(menuFocusIdx - 1);
+      menuBtns[(menuFocusIdx + menuBtns.length - 1) % menuBtns.length].focus();
     } else if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       menuBtns[menuFocusIdx]?.click();

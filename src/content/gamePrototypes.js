@@ -139,7 +139,7 @@ const objects = [
   {
     title:'Выставка техники архипелага', prototype:'exhibition', view:'arch_flotilla',
     article:'Над маяком Северного огня проходит «Бродяга» с красной «Осой». В восьми разделах плаката собраны 47 экспонатов. Сравните эсминцы № 27 и № 21, найдите почтовую «Ласточку» и загляните в ангар к механику. По ссылке «Посмотреть в игре» можно облететь восемь кораблей от «Чайки» до «Колосса».',
-    files:['src/props/illustrativeLighting.js','src/props/transportCamera.js','assets/encyclopedia/brodyaga-squadron.webp','assets/encyclopedia/brodyaga-interbellum-poster.webp'],
+    files:['src/props/illustrativeLighting.js','src/props/transportCamera.js','assets/encyclopedia/brodyaga-flight-deck.webp','assets/encyclopedia/brodyaga-interbellum-poster.webp'],
     modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}],
   },
   {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Деревянная полётная палуба лежит на бортах встроенного ангара. На правом борту стоят островная надстройка и бипланы, по оси палубы находятся два авиаподъёмника. Четыре спаренные зенитки стоят на выносных площадках ниже кромки палубы. В охранении «Чайки» два эсминца и миноносец. На палубе работают сигнальщики, бипланы по очереди выходят на воздушный дозор. На карте отмечена запретная зона ордера.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},

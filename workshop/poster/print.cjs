@@ -40,7 +40,7 @@ function image(id) {
   return 'data:image/'+(file.endsWith('.jpg')?'jpeg':'webp')+';base64,'+fs.readFileSync(file,'base64');
 }
 (async()=>{
-  const header='brodyaga-squadron';
+  const header='brodyaga-flight-deck';
   const images=Object.fromEntries([header,...sections.flatMap(([, ,items])=>items.map(([id])=>id))].map(id=>[id,image(id)]));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
@@ -50,7 +50,7 @@ function image(id) {
       await Promise.all(Object.entries(images).map(async([key,url])=>{
         const img=new Image();img.src=url;await img.decode();pictures[key]=img;
       }));
-      const width=2640,hero=width/2,margin=84,gap=20,caption=74,heading=124;
+      const width=2640,hero=1120,margin=84,gap=20,caption=74,heading=124;
       const span=width-2*margin;
       const cell=cols=>(span-(cols-1)*gap)/cols;
       const panel=cols=>Math.round(cell(cols)*.524);
@@ -71,9 +71,13 @@ function image(id) {
         ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);rect(-r,-r,r*2,r*2,color);ctx.restore();
       }
       rect(0,0,width,canvas.height,paper);
-      ctx.drawImage(pictures[header],0,0,width,hero);
+      const pictureWidth=hero*pictures[header].width/pictures[header].height;
+      rect(0,0,width,hero,ink);
+      ctx.drawImage(pictures[header],width-pictureWidth,0,pictureWidth,hero);
+      rect(width-pictureWidth-7,0,7,hero,brass);
       frame(25,25,width-50,hero-50,'#f8dca8b0',3);frame(36,36,width-72,hero-72,'#f8dca898',1);
-      const titleWidth=800;
+      const titleWidth=width-pictureWidth-2*margin;
+      ctx.save();ctx.translate(0,170);
       type('ВЫСТАВКА ТЕХНИКИ',margin,158,66,'#ffcb7c',titleWidth,7);
       type('БРОДЯГА',margin-6,401,308,cream,titleWidth);
       for(const d of [0,1,2]){
@@ -84,6 +88,7 @@ function image(id) {
       diamond(margin+titleWidth/2,459,15,cream);
       type('НЕБЕСНЫЙ АРХИПЕЛАГ',margin,554,60,cream,titleWidth,5);
       type('ЛА-МАНШ   •   1938',margin,630,43,'#ffd991',titleWidth,6,'Arial');
+      ctx.restore();
       rect(0,hero-5,width,6,red);
       let y=hero,count=0;
       const digits=n=>String(n).padStart(2,'0');

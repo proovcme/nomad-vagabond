@@ -2,7 +2,7 @@
 
 Браузерная игра по мотивам Project Nomads на Babylon.js 8.56.2. Летающие острова, винтовая авиация межвоенной Европы и авианесущий крейсер «Бродяга».
 
-[Играть](https://locia.work/nomad/) · [Открыть атлас](https://locia.work/nomad/src/content/atlas.html) · [Мастерская игры](#мастерская-игры) · [Как пополнить атлас](#атлас-интербеллума)
+[Играть](https://locia.work/nomad/) · [«Бродяга» в разрезе · 3D](https://locia.work/nomad/src/content/cruiser.html) · [Открыть атлас](https://locia.work/nomad/src/content/atlas.html) · [Мастерская игры](#мастерская-игры) · [Как пополнить атлас](#атлас-интербеллума)
 
 ## Запуск игры
 
@@ -93,7 +93,7 @@ blender -b workshop/blender/Flotilla.blend --python-exit-code 1 -P workshop/blen
 
 [Флотилия](workshop/blender/Flotilla.blend) содержит восемь вариантов корпусов для семи типов кораблей. Имена объектов и локальные начала координат связывают их с игровыми палубами, винтами и экипажем. Облёт кораблей можно посмотреть по адресу `?shot=arch_flotilla&hud=0`. Параметр `&ships=0` возвращает исходные корпуса. Крейсер «Бродяга» хранится в отдельной сцене.
 
-[Плакат выставки](assets/encyclopedia/brodyaga-interbellum-poster.webp) собирается командой `node workshop/poster/print.cjs` из иллюстрации для меню и игровых изображений. Для исходной вёрстки нужны Chromium из Playwright и шрифт DIN Condensed Bold с кириллицей. Переменная `CHROMIUM_PATH` позволяет указать путь к браузеру.
+[Плакат выставки](assets/encyclopedia/brodyaga-interbellum-poster.webp) собирается командой `node workshop/poster/print.cjs` из [иллюстрации для меню](assets/encyclopedia/brodyaga-flight-deck.webp) и игровых изображений. Для исходной вёрстки нужны Chromium из Playwright и шрифт DIN Condensed Bold с кириллицей. Переменная `CHROMIUM_PATH` позволяет указать путь к браузеру.
 
 [Техника Ла-Манша](workshop/blender/Channel1938.blend) собрана в одной сцене. [Источники и игровые допущения](workshop/blender/Channel1938.md) приведены отдельно. Положение объектов в мастерской можно менять. В игре важны их имена, локальные начала координат, применённые повороты и масштаб, а также цветовой слой `Livery`. Все маршруты используют одну копию геометрии каждого образца. Винты самолётов, люк почтовой машины, колёса наземной техники и тяги паровоза остаются в игровых узлах.
 
