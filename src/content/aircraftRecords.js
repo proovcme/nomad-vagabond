@@ -29,7 +29,23 @@ export const aircraft=[
     photoText:'Кольцевые шпангоуты и деревянный каркас канала до обшивки.',
     rooms:[['Винт',.84,1.57,3.71,'Две лопасти проходят у входной кромки. Включите замедление и посмотрите на винт со стороны носа.'],
       ['Канал',2.7,1.59,6,'В середине канал сужается, у хвоста снова расширяется. Зазор между стенками занимают шпангоуты.'],
-      ['Экипаж',1.87,2.9,2.91,'Оба места расположены над каналом, одно за другим. Перед каждым креслом стоит свой козырёк.']]}
+      ['Экипаж',1.87,2.9,2.91,'Оба места расположены над каналом, одно за другим. Перед каждым креслом стоит свой козырёк.']]},
+  {id:'akron',number:82,name:'USS Akron',place:'США · 1931',length:239.27,span:43.86,height:46.5,diameter:40.39,
+    doc:'NACA TR 443',report:'19930091517',page:5,fig:'Рис. 1 · обводы и поперечные сечения',size:1180,
+    profile:[45.7,775.2,2.293,0,[38,643,584,155]],top:[152.5,182,2.68,0,[146,101,658,151]],
+    sideSheet:{file:'aircraft/akron-profile.webp',size:980,doc:'NACA TR 430'},
+    text:'Жёсткий дирижабль длиной почти в четверть километра. Под двенадцатью гелиевыми баллонами помещался ангар. Откройте разрез и опустите биплан на трапеции.',
+    note:'На листе показан контур испытательной модели 1:40. Сверяйте оболочку. Гондола, ангар и внутренние отсеки реконструированы для игры.',
+    rooms:[['Гондола',44.65,4.87,18.3,'Внизу сидит вахта. По лестнице за последним креслом можно подняться из гондолы в корпус.'],
+      ['Ангар',80,2.4,44,'Створки расходятся, и трапеция выносит биплан под корпус. Самолёт остаётся на подвесе до обратного подъёма.'],
+      ['Каркас',27.5,22.5,71,'Жёсткую форму корпуса держат поперечные кольца и продольные балки. Внутри каркаса находятся мягкие баллоны с гелием.'],
+      ['Моторы',117,10,26,'Восемь двигателей расположены внутри корпуса. Винты вынесены за обшивку на поворотных опорах.'],
+      ['Кормовое оперение',206,23,105,'В хвосте четыре плоскости образуют крест. На виде сверху видна работа горизонтальной пары.']],
+    extras:[
+      {file:'aircraft/akron-profile.webp',caption:'Рис. 3 · очертания корпуса и сечения испытательной модели.',credit:'NACA TR 430',source:'https://ntrs.nasa.gov/api/citations/19930091507/downloads/19930091507.pdf#page=7'},
+      {file:'aircraft/akron-stations.webp',caption:'Таблица I · расстояния от носа и радиусы сечений. По этим данным построена оболочка.',credit:'NACA TR 443',source:'https://ntrs.nasa.gov/api/citations/19930091517/downloads/19930091517.pdf#page=13'},
+      {file:'aircraft/akron-photo.webp',caption:'Каркас испытательной модели и два варианта оперения.',credit:'NACA TR 432',source:'https://ntrs.nasa.gov/api/citations/19930091505/downloads/19930091505.pdf#page=6'}
+    ],sources:[['История USS Akron','https://www.history.navy.mil/research/histories/ship-histories/danfs/a/akron.html'],['Устройство дирижабля','https://www.nlhs.com/uss-akron-zrs-4/']]}
 ];
 export const sheetPath=a=>'aircraft/'+a.id+'.webp';
 export const reportLink=(a,page=a.page)=>'https://ntrs.nasa.gov/api/citations/'+a.report+'/downloads/'+a.report+'.pdf#page='+page;
@@ -37,6 +53,6 @@ export const drawings=aircraft.map(a=>({
   title:a.name+' · '+a.doc,category:'Чертежи',aircraftId:a.id,article:a.text,
   paragraphs:[a.note,'Обстановка, окраска и движение в разрезе реконструированы для игры.'],
   gallery:[{file:sheetPath(a),caption:a.fig+' · '+a.name,credit:a.doc,source:reportLink(a)},
-    {file:'aircraft/'+a.id+'-photo.webp',caption:a.photoText,credit:a.doc,source:reportLink(a,a.photo)}],
-  links:[['Отчёт в NASA NTRS','https://ntrs.nasa.gov/citations/'+a.report]]
+    ...(a.extras||[{file:'aircraft/'+a.id+'-photo.webp',caption:a.photoText,credit:a.doc,source:reportLink(a,a.photo)}])],
+  links:[['Отчёт в NASA NTRS','https://ntrs.nasa.gov/citations/'+a.report],...(a.sources||[])]
 }));

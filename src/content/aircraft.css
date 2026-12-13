@@ -53,3 +53,9 @@ nav button{border-radius:0;padding:.93em .35em;font-size:clamp(12px,1vw,18px)}
 @media(max-width:728px) and (min-height:570px){
   body[data-view=compare] #tools{display:flex;top:auto;bottom:2%;transform:none}
 }
+#trapeze{background:var(--ink);color:var(--paper)}
+#trapeze:hover{background:var(--red)}
+@media(max-width:620px){
+  nav{display:grid;grid-template-columns:repeat(2,1fr)}
+  nav button{padding:.68em .15em}
+}

@@ -31,7 +31,7 @@ async function review(){
       return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]>0;
     });
     await p.goto(new URL('src/content/aircraft.html',base).href);
-    for(const [id,count,length,span] of [['dox',12,40.05,48],['g38',4,23,45],['stipa',1,6.04,14.3]]){
+    for(const [id,count,length,span] of [['dox',12,40.05,48],['g38',4,23,45],['stipa',1,6.04,14.3],['akron',8,239.27,43.86]]){
       await p.click('[data-id='+id+']');
       await p.click('[data-mode=volume]');
       await snap(id);
@@ -50,6 +50,18 @@ async function review(){
       for(let i=1;i<await rooms.count();i++){
         await rooms.nth(i).click();await snap(id+'-'+i);
       }
+      if(id==='akron'){
+        for(const down of [true,false]){
+          await p.click('#trapeze');
+          await p.waitForFunction(down=>{
+            const scene=BABYLON.EngineStore.LastCreatedScene;
+            const y=scene.getTransformNodeByName('Trapeze carriage').position.y;
+            const doors=scene.transformNodes.filter(t=>t.name==='Hangar shutter');
+            return doors.length===2&&doors.every(t=>down?Math.abs(t.rotation.x)>1.41&&y<-2.76:Math.abs(t.rotation.x)<.001&&y>8.479);
+          },down);
+          if(down)await snap('akron-trapeze');
+        }
+      }
       await p.click('#home');await p.click('#verify');
       for(const mode of ['cut','profile','top']){
         await p.click('[data-mode='+mode+']');await trace();
@@ -65,9 +77,9 @@ async function review(){
       await p.waitForSelector('#verify');
     }
     await p.click('[data-mode=compare]');await snap('comparison');
-    assert.equal((await read()).count,17);
+    assert.equal((await read()).count,25);
     await p.click('[data-mode=volume]');
-    assert.equal((await read()).count,1);
+    assert.equal((await read()).count,8);
     await p.setViewportSize({width:390,height:844});await p.click('[data-mode=cut]');
     await p.click('#verify');await trace();await snap('phone');
     assert(await p.locator('main').evaluate(el=>el.clientHeight>200));

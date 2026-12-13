@@ -1722,7 +1722,7 @@ MENU_PREVIEW_INFO['section-menu']={
 };
 MENU_PREVIEW_INFO['aircraft-menu']={
   theme:'sunset',tag:'Атлас интербеллума',title:'Галерея самолётов',
-  desc:'Загляните в крыло Junkers, пройдите по палубам Do X и проследите за воздухом в канале Stipa-Caproni.',role:'3 модели · 3D',
+  desc:'Посмотрите три самолёта и дирижабль USS Akron в разрезе. Опустите биплан из воздушного ангара на трапеции.',role:'4 модели · 3D',
 };
 MENU_PREVIEW_INFO['atlas-menu']={
   tag:'Справочник',title:'Атлас интербеллума',
