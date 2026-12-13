@@ -2,11 +2,7 @@ import {trimShip} from '../content/fleetTrim.js';
 import {fleetDeckMaterial} from './fleetFittings.js';
 import {mountShipFlak} from './navalFittings.js';
 import { installLiftPropellers } from './liftPropellers.js';
-/**
- * Interwar Sky-Battleship «Колосс» (inspired by HMS Nelson / Rodney, 1927):
- * Three forward turrets, a compact citadel bridge, a tripod mast and a single funnel aft.
- * Built with lofted hull, flat-shaded beveled deckhouses, batched materials, and destructible subsystems.
- */
+// Sky battleship «Колосс». Hull stations follow the published N3 reconstruction.
 import { createLoftedHull, applyCruiserDeckMaterial } from './flightDeckCruiser.js';
 import { paintShipSteel } from './serviceFinish.js';
 
@@ -50,18 +46,18 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     deckSteel: timber,
   };
 
-  // Raked stem, gently rising forecastle and a visibly stepped-down quarterdeck.
+  // The sheer is almost level. The after deck rises behind the main bridge.
   const stations = [
-    [-133,.12,10.62,-.8],[-127,1.96,10.24,-4.2],[-116,4.75,9.71,-7.6],
-    [-104,8.16,9.26,-10.7],[-90,11.73,8.92,-12.6],[-72,14.8,8.62,-14.35],
-    [-51,17.36,8.36,-15.5],[-25,18.15,8.22,-15.8],[8,18.3,8.22,-15.78],
-    [31,18.2,8.22,-15.39],[52,17.76,8.21,-14.36],[67,16.36,8.2,-13.1],
-    [72,15.33,6.37,-12.2],[84,11.86,6.39,-10.31],[92,8.9,6.58,-8.03],
-    [99,5.12,6.76,-5.6],[102,2.37,6.88,-3.85],[104,.46,6.96,-2.45],
-  ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.80,halfBeamKeel:w*.21,yTop:y,yMid:Math.max(k+.96,-4.8),yKeel:k}));
-  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:4.85,skin:null,platedDeck:true});
+    [-133,.12,9.78,-8.19],[-129.8,1.1,9.68,-8.48],[-116,4.39,9.21,-8.48],
+    [-104,7.27,8.85,-8.48],[-90,10.05,8.44,-8.48],[-72,12.18,8.22,-8.48],
+    [-51,14.06,8.22,-8.48],[-25,14.97,8.22,-8.48],[8,15.31,8.22,-8.48],
+    [31,15.06,8.22,-8.48],[52,14.34,8.22,-8.48],[62,13.67,8.22,-8.48],
+    [63,13.53,10.92,-8.48],[84,9.52,11.15,-8.48],[89,8.35,11.2,-5.7],
+    [97,6.82,11.33,-3.96],[98,6.47,11.35,-1.49],[104,4.31,11.47,-.15],
+  ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.955,halfBeamKeel:w*.21,yTop:y,yMid:Math.max(k+3.1,-.28),yKeel:k}));
+  createLoftedHull(scene,'colossusHull',stations,mats,root,null,{decorate:false,solid:true,bowRake:2.2,platedDeck:true});
 
-  const groups = new Map();
+  let groups = new Map();
   const add = (finish, mesh, x, y, z) => {
     mesh.position.set(x, y, z);
     if (!groups.has(finish)) groups.set(finish, []);
@@ -104,7 +100,8 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     B.VertexData.ComputeNormals(positions, indices, data.normals);
     data.applyToMesh(mesh);
     mesh.convertToFlatShadedMesh();
-    return add(finish, mesh, 0, 0, 0);
+    const bridge=scene.metadata?.fleetExhibit&&offset===0&&fore<42;
+    return add(bridge?'Bridge_'+finish:finish, mesh, 0, 0, 0);
   }
 
   function halfBreadth(station,y){
@@ -159,61 +156,35 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     sidePlates(side);
   }
 
-  // The projecting armored conning tower and the bridge share a single sloped base.
-  house('Hull',-4,55,13.4,8.12,13.34,7.6,.97);
-  house('ShadowSteel',1,51.4,12.8,13.31,16.34,6.4,.94);
-  house('Shoulder',9,46,8.82,16.30,24.48,5.5,.89);
-  drum('Shoulder',8.1,19.38,0,6.44,7.36,8.2,.79,18,-.08);
-  drum('Casting',7.83,23.62,0,5.20,6.12,.98,.94,18,-.08);
-  house('ShadowSteel',11.2,41.3,8.31,24.43,26.14,3.4);
-  house('Shoulder',10.6,42.4,8.69,26.10,26.59,3.8,.97);
-  house('Casting',15.4,31.2,5.58,26.49,31.66,3.1,.78);
-  drum('HullDark',20.91,32.67,0,2.93,2.21,2.25,.74,16);
-  spar('ArmorTrim',[20.59,33.25,-5.1],[20.59,33.25,5.1],.51,.46);
+  // The N3 study separates its narrow bridge, the broad stack and the two
+  // open masts. They are individual masses, with clear deck between them.
+  house('Hull',-29.1,-11,6.85,8.12,12.41,3.8,.93);
+  house('Shoulder',-26.52,-11.2,6.3,12.33,17.42,3.2,.92);
+  house('ShadowSteel',-23.9,-11.2,5.6,17.4,25.1,1.9,.95);
+  house('Casting',-23.5,-11.6,4.6,25.05,31.66,1.8,.93);
   for(const side of [-1,1]){
-    const optic=drum('Casting',20.59,33.25,side*5.01,.87,.64,1.29,.88,12);
-    optic.rotation.x=Math.PI/2;
-    house('ShadowSteel',7,32.8,3.45,8.11,11.90,5.6,.91,side*14.7);
-    house('Casting',12.5,29.1,2.86,11.61,12.41,3.14,.88,side*14.7);
-    spar('ArmorTrim',[14.4,12.45,side*15.73],[24.43,12.45,side*15.73],.082);
+    house('ShadowSteel',17.1,32.8,2.48,8.11,11.90,3.6,.91,side*11.87);
+    house('Casting',18.2,29.1,2.34,11.61,12.41,2.14,.88,side*11.87);
+    spar('ArmorTrim',[18.4,12.45,side*12.73],[24.43,12.45,side*12.73],.082);
+    spar('ShadowSteel',[29.3,10.6,side*4.3],[24.72,27.28,0],.26,.14);
+    spar('ShadowSteel',[84,11.05,side*3.4],[83.42,28,0],.21,.13);
+    if(side===1)spar('DarkSteel',[83.42,28,0],[83.42,44.3,0],.15,.095);
+    spar('DarkSteel',[83.42,32.35,0],[83.42,32.35,side*6.38],.16,.11);
+    spar('DarkSteel',[83.42,43.6,0],[83.42,32.35,side*6.38],.04);
   }
-  // Tripod mast seated on the bridge shoulders. The lookout has a small enclosed cab.
-  for(const side of [-1,1])spar('ShadowSteel',[33.6,24.9,side*6.1],[40.66,40.1,0],.53,.20);
-  spar('DarkSteel',[41,23.6,0],[40.82,50.1,0],.51,.12);
-  drum('ShadowSteel',40.64,39.30,0,1.79,1.96,2.14,.81,12);
-  drum('Casting',40.64,40.56,0,1.77,1.96,.42,.94,12);
-  spar('DarkSteel',[40.72,43.2,-8.2],[40.72,43.2,8.2],.18,.13);
-  for(const side of [-1,1]){
-    spar('DarkSteel',[40.72,43.25,side*7.92],[40.83,49.82,0],.045);
-    spar('DarkSteel',[40.72,43.25,side*7.92],[77,11.1,side*3.5],.042);
-  }
-  // A single dark-rimmed funnel rises aft of the bridge.
-  house('HullDark',47.5,66,6.87,8.1,13.2,2.7,.89);
-  drum('Hull',55.71,18.94,0,4.0,3.27,11.96,.88,22,-.14);
-  drum('Shoulder',56.18,22.73,0,3.72,3.04,.41,.98,22,-.14);
-  drum('DarkSteel',56.42,24.99,0,3.86,3.14,1.21,.94,22,-.14);
-  drum('ShadowSteel',56.42,25.66,0,2.99,2.42,.10,.96,22,-.14);
-  spar('ArmorTrim',[52.71,13.3,0],[53.63,24.38,0],.23,.19);
-
+  spar('DarkSteel',[24.72,8.2,0],[24.72,27.28,0],.36,.15);
+  house('HullDark',18,60,6.47,8.12,11.76,3,.94);
+  house('Shoulder',28,47,5.21,11.61,14.18,3,.86);
   // 3. Aft secondary 6-inch twin turrets flanking the funnel & quarterdeck
   for (const side of [-1, 1]) {
     for (const sx of [61, 75]) {
-      const deck=sx===61?8.21:6.37;
-      drum('HullDark', sx, deck+1.1, side * 9.8, 2.6, 2.4, 2.2);
-      house('Hull', sx - 2.6, sx + 2.8, 2.3, deck+2.13, deck+4.24, 1.1, 0.85,side * 9.8);
+      const deck=sx===61?8.22:11.05;
+      drum('HullDark', sx, deck+1.1, side * 8.44, 2.6, 2.4, 2.2);
+      house('Hull', sx - 2.6, sx + 2.8, 2.3, deck+2.13, deck+4.24, 1.1, 0.85,side * 8.44);
       for (const bz of [-0.65, 0.65]) {
-        spar('DarkSteel', [sx + 2.2, deck+3.46, side * 9.8 + bz], [sx + 8.6, deck+3.78, side * 9.8 + bz], 0.24, 0.16);
+        spar('DarkSteel', [sx + 2.2, deck+3.46, side * 8.44 + bz], [sx + 8.6, deck+3.78, side * 8.44 + bz], 0.24, 0.16);
       }
     }
-    // Slit glazing sits below the projecting visor.
-    for(const x of [17.1,19.9,22.7,25.5,28.3,31.1,33.9,36.7]){
-      spar('DarkSteel',[x-.85,25.44,side*8.36],[x+.85,25.44,side*8.36],.31,.31);
-    }
-    for(const x of [19.9,25.5,31.1]){
-      spar('AmberGlow',[x-.27,25.36,side*8.66],[x+.27,25.36,side*8.66],.064);
-    }
-    spar('DarkSteel',[15.65,27.34,side*8.33],[40.38,27.34,side*8.33],.055);
-    for(let x=15.65;x<41;x+=3.4)spar('ArmorTrim',[x,26.52,side*8.33],[x,27.34,side*8.33],.046);
     // Guardrails follow the actual sheer. Rails and deck fittings expose the hull's scale.
     for(let i=1;i<stations.length-2;i++){
       const a=stations[i],b=stations[i+1],steps=Math.ceil((b.x-a.x)/4.1);
@@ -222,10 +193,10 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       for(let j=0;j<steps;j++)spar('DarkSteel',point(j/steps,.03),point(j/steps,1.11),.075);
       for(const h of [.51,1.08])spar('DarkSteel',point(0,h),point(1,h),.061);
     }
-    for(const [x,inner,outer] of [[11.5,10.7,13.9],[27,10,15.8],[42,10.1,14.9]]){
-      spar('ArmorTrim',[x,13.4,side*inner],[x,15.3,side*outer],.17);
+    for(const [x,inner,outer] of [[42,4.7,11.9]]){
+      spar('ArmorTrim',[x,11.5,side*inner],[x,15.3,side*outer],.17);
       spar('DeckSteel',[x-1.37,15.36,side*outer],[x+1.37,15.36,side*outer],.13);
-      spar('DarkSteel',[x-1.37,16.24,side*outer],[x+1.37,16.24,side*outer],.048);
+
     }
     for(const [start,end] of [[-90,-74],[79,89]]){
       for(let x=start;x<=end;x+=4.3){
@@ -270,10 +241,13 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
   }
 
   const liftStations=[
-    {x:-62,y:-16.78,offset:13.10,radius:9.5,anchorY:-7.80,anchorZ:8.05},
-    {x:0,y:-17.35,offset:14.80,radius:10.9,anchorY:-8.10,anchorZ:8.70},
-    {x:65,y:-14.68,offset:12.65,radius:9.15,anchorY:-6.50,anchorZ:7.93}
+    {x:-62,y:-10.08,offset:13.10,radius:9.5,anchorY:-2.8,anchorZ:8.05},
+    {x:0,y:-10.22,offset:14.80,radius:10.9,anchorY:-2.6,anchorZ:8.70},
+    {x:65,y:-10.04,offset:12.65,radius:9.15,anchorY:-2.5,anchorZ:7.93}
   ];
+  // Batch the optional sky conversion separately for the drawing comparison.
+  const airframe=new Map();
+  const shipGroups=groups;groups=airframe;
   for(const {x,y,offset,anchorY,anchorZ} of liftStations){
     for(const side of [-1,1]){
       const profile=[[.87,-.16],[1.50,.21],[2.04,.89],[2.32,1.78],[2.30,2.55],[1.60,3.34],[.90,3.61],[0,3.72]];
@@ -297,11 +271,28 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     }
   }
 
+  groups=shipGroups;
+  // Capped tripod, tiered observation platform and aft rigging.
+  for(const [x,y,r] of [[24.72,27.28,2.13],[83.42,32.35,2.47]]){
+    drum('HullDark',x,y,0,r,r*.81,.38);
+    drum('ArmorTrim',x,y+.22,0,r*1.06,r*.87,.143);
+    for(let j=0;j<12;j++){
+      const at=(a,h)=>[x+r*Math.cos(a),y+h,r*.81*Math.sin(a)];
+      const a=j*Math.PI/6;
+      spar('Casting',at(a,.26),at(a,1.15),.056);
+      spar('ArmorTrim',at(a,1.15),at(a+Math.PI/6,1.15),.06);
+    }
+  }
+  for(const sign of [-1,1]){
+    spar('DarkSteel',[83.42,41.71,0],[99.1,11.5,sign*2.72],.046);
+    spar('DarkSteel',[24.72,27.34,0],[38.11,14.01,sign*3.08],.053);
+  }
+
   // Crimson battle ensign streaming from the aft mast
   const flag = B.MeshBuilder.CreateRibbon('colossusEnsign', {
     pathArray: [
-      [[40.82,49.9,0],[44.8,49.48,.47],[49.2,49.88,-.39]],
-      [[40.82,46.85,0],[44.8,47.39,.47],[48.7,48.03,-.39]],
+      [[83.42,44.2,0],[87.4,43.78,.47],[91.8,44.18,-.39]],
+      [[83.42,41.15,0],[87.4,41.69,.47],[91.3,42.33,-.39]],
     ].map(row => row.map(p => B.Vector3.FromArray(p))),
     sideOrientation: B.Mesh.DOUBLESIDE,
   }, scene);
@@ -309,32 +300,38 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
 
   // Merge static batches by material
   const finishes={Hull:mats.hull,ArmorTrim:fittings,Casting:castArmor,ShadowSteel:shadowSteel,Shoulder:shoulder};
-  for (const [finish, meshes] of groups) {
+  for (const [finish, meshes] of [...groups,...airframe]) {
     const batch = B.Mesh.MergeMeshes(meshes, true, true);
     if (!batch) continue;
-    batch.name = 'colossus' + finish;
-    batch.material=finishes[finish]??mat(finish)??mats.hull;
+    batch.name = (airframe.get(finish)===meshes?'liftSupport':'colossus') + finish;
+    const name=finish.replace(/^Bridge_/,'');
+    const material=finishes[name]??mat(name)??mats.hull;
+    batch.material=name===finish?material:material.clone(batch.name);
     if(finish==='DeckSteel')applyCruiserDeckMaterial(batch,batch.material);
     batch.parent = root;
     batch.isPickable = false;
     batch.receiveShadows = true;
   }
 
-  // 4. THREE Animated All-Forward Triple 16-inch Main Turrets (A, B, X — exact HMS Nelson silhouette!)
+  // Existing gallery animation pivots follow the revised silhouette.
   root.mainTurrets = [];
   const turretSpecs = [
-    { id: 'A', x: -74, y: 9.88, elev: 0.12 },
-    { id: 'B', x: -47, y: 15.5, elev: 0.14 },
-    { id: 'X', x: -18, y: 10.8, elev: 0.10 },
+    { id: 'A', x: -61.57, y: 8.86, elev: 0.01 },
+    { id: 'B', x: -40.71, y: 11.84, elev: 0.01 },
+    { id: 'X', x: -1.05, y: 9.67, elev: 0.01 },
   ];
   for (const t of turretSpecs) {
-    const barbH = Math.max(1.6, t.y - 7.8);
-    const barb = B.MeshBuilder.CreateCylinder(`colBarb_${t.id}`, { diameter: 16.4, height: barbH, tessellation: 20 }, scene);
+    const barbH = t.y - 7.8 + .17;
+    const barb = B.MeshBuilder.CreateCylinder(`colBarb_${t.id}`, { diameter: 13.45, height: barbH, tessellation: 20 }, scene);
     barb.parent = root; barb.position.set(t.x, 7.8 + barbH * 0.5, 0); barb.material = mats.hull; barb.isPickable = false;
 
     const yawPivot = new B.TransformNode(`colTurretYaw_${t.id}`, scene);
     yawPivot.parent = root;
     yawPivot.position.set(t.x, t.y, 0);
+    // Keep trim and caps attached when fitting the whole silhouette.
+    yawPivot.scaling.set(.91,.76,.82);
+    const rest=t.id==='X'?2.17:0;
+    yawPivot.rotation.y=rest;
 
     // The armored faces rise out of a narrow turret ring, then fold into a raked roof.
     const lower=[[-6.68,-3.62],[-5.02,-5.04],[4.48,-4.83],[5.76,-3.32],[5.76,3.32],[4.48,4.83],[-5.02,5.04],[-6.68,3.62]];
@@ -357,7 +354,8 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       return [shade,shade,shade+.01,1];
     }).flat();
     Object.assign(vd,{positions,indices,uvs,normals,colors});vd.applyToMesh(shell);
-    shell.convertToFlatShadedMesh();shell.parent=yawPivot;shell.material=castArmor;
+    shell.convertToFlatShadedMesh();shell.parent=yawPivot;
+    shell.material=scene.metadata?.fleetExhibit?castArmor.clone('colTurretArmor_'+t.id):castArmor;
     shell.isPickable=false;shell.receiveShadows=true;
 
     const pitchPivot = new B.TransformNode(`colTurretPitch_${t.id}`, scene);
@@ -384,7 +382,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     hood.position.set(1.87,5.78,-2.9);faces.push(hood);
     const mantlets=B.Mesh.MergeMeshes(faces,true,true);
     mantlets.name='colTurretMantlets_'+t.id;mantlets.parent=yawPivot;
-    mantlets.material=mat('HullDark');mantlets.isPickable=false;
+    mantlets.material=scene.metadata?.fleetExhibit?mat('HullDark').clone('colTurretMantletMat_'+t.id):mat('HullDark');mantlets.isPickable=false;
     const barMerged = B.Mesh.MergeMeshes(bParts, true, true);
     if (barMerged) {
       barMerged.name = `colTurretBarrels_${t.id}`;
@@ -392,12 +390,12 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       barMerged.material = castArmor;
       barMerged.isPickable = false;
     }
-    root.mainTurrets.push({ id: t.id, yawPivot, pitchPivot, baseElev: t.elev });
+    root.mainTurrets.push({ id: t.id, yawPivot, pitchPivot, rest, baseElev: t.elev });
   }
 
   for(const side of [-1,1]){
-    mountShipFlak(root,[23,12.40,side*14.7],{scale:1.42,gallery:true});
-    mountShipFlak(root,[54,8.23,side*15.8],{scale:1.31});
+    mountShipFlak(root,[23,12.40,side*11.87],{scale:1.42,gallery:true});
+    mountShipFlak(root,[54,8.23,side*12.71],{scale:1.31});
   }
 
   // 6. Three Destructible Combat Subsystems (for Dover Convoy mission & torpedo/bomb strikes!)
@@ -415,6 +413,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     mesh.receiveShadows=true;
     shadowGenerator.addShadowCaster(mesh,false);
   }
+  root.scaling.setAll(250/237);
   trimShip(root,stations,'colossus');
   return root;
 }
@@ -424,7 +423,7 @@ export function mountBattleshipExhaust(ship,texture){
   const B=BABYLON,scene=ship.getScene();
   const outlet=new B.TransformNode('colossusFunnelOutlet',scene);
   outlet.parent=ship;
-  outlet.position.set(56.55,25.71,0);
+  outlet.position.set(37.2,24.09,0);
   const wake=new B.ParticleSystem('colossusFunnelWake',92,scene);
   wake.particleTexture=texture;
   wake.emitter=outlet;

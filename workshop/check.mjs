@@ -15,7 +15,7 @@ try{
    const plates=entry.gallery||[];
    if(['Авиация','Корабли','Живопись'].includes(entry.category)&&!entry.image&&!plates.length)throw Error('Нет иллюстрации: '+entry.title);
    for(const plate of plates)if(!plate.caption||!plate.credit||!plate.license||!plate.source?.startsWith('https://')||
-     !fs.existsSync(path.join(root,'assets/encyclopedia',plate.file)))throw Error('Проверьте иллюстрацию: '+entry.title);
+     (!(entry.category==='Чертежи'&&plate.file.startsWith('https://')&&new URL(plate.file).origin===new URL(plate.source).origin)&&!fs.existsSync(path.join(root,'assets/encyclopedia',plate.file))))throw Error('Проверьте иллюстрацию: '+entry.title);
  }
  for(const entry of gamePrototypes){
    if(entry.family && !entry.models?.length)throw Error('Нет игрового вида: '+entry.title);

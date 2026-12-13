@@ -1,4 +1,6 @@
-import {blueprint} from './fleetDrawing.js';
+import {buildScout} from '../props/scoutCruiser.js';
+import {deckReview} from './deckReview.js';
+import {blueprint,drawings,registration,sheetURL,layer} from './fleetDrawing.js';
 import {ballastButton} from './shipService.js';
 import {galleryBar} from './galleryBar.js';
 import {fleetScenes} from './fleetScenes.js';
@@ -24,15 +26,17 @@ const [coaster,tug]=buildHarbourShips(scene);
 const tender=buildGrainTender(scene,finishes(scene));
 const battleship=buildHeavyBattleship(scene);
 const models=[
-  ['carrier','Чайка','Авианосец «Чайка»',carrier,259,-3.1,13,'Плавучий аэродром конвоя. «Чайка» поднимает разведчиков и принимает самолёты с дальних маршрутов. За основу взяли ангар и боковую надстройку британского Ark Royal.'],
-  ['colossus','Колосс','Линкор «Колосс»',battleship,237,-14.5,12,'Флагман тяжёлой эскадры прикрывает караваны у проливов. Силуэт навеян британскими линкорами Nelson и Rodney. Вся носовая группа вынесена перед мостиком, высокая рубка сдвинута к корме.'],
+  ['carrier','Чайка','Авианосец «Чайка»',carrier,214.6,-2.59,13,'Воздушный аэродром конвоя по американскому эскизу S-584-183. Лифт разделяет высокий ангар крупных самолётов и низкий носовой ангар.'],
+  ['colossus','Колосс','Линкор «Колосс»',battleship,250,-15.3,12,'Флагман тяжёлой эскадры. В основе британский проект N3 1921 года. Башенный мостик стоит перед средней башней, за ней расположены машины и котельные.'],
   ['cruiser','Бродяга','Крейсер, палуба и ангар',cruiser,199,-12.6,10,'Дом и мастерская пилота. Крейсер возит самолёты между островами и ремонтирует их в ангаре. За основу взят американский эскиз S-511-4 1939 года. Подъёмные винты придуманы для архипелага.'],
-  ['destroyer','Эсминец','Эсминец преследования',escort,118,-3,6,'Быстроходный дозорный сопровождает «Чайку» и уходит вперёд на перехват. Обводы корпуса взяты с теоретического чертежа британских эсминцев типа Tribal.'],
-  ['torpedo_boat','Стриж','Миноносец «Стриж»',swift,71,-.5,4,'Ближнее охранение караванов. «Стриж» проходит там, где большому кораблю тесно. Узкий корпус и силуэт с одной трубой подсмотрены у итальянских миноносцев типа Spica.'],
-  ['coaster','Сухогруз','Каботажный сухогруз',coaster,50,0,3,'Возит муку и оборудование между Мельничной пристанью и заводским портом. Ориентиром послужил британский каботажник St Clement верфи Hall Russell. Две стрелы позволяют разгружаться без берегового крана.'],
-  ['tug','Буксир','Портовый буксир',tug,22,0,2,'Разворачивает сухогрузы у заводской стенки. Образец — британский буксир Challenge 1931 года. За короткой рубкой оставлена открытая корма, чтобы трос свободно ходил по буксирной дуге.'],
-  ['grain_tender','Катер','Рейдовый катер',tender,15,0,1.3,'Доставляет людей и мелкие грузы с Мельничной пристани на рейд. Пропорции выбраны по музейной модели парового катера из Гринвича. Корму отвели под грузовую площадку.']
+  ['destroyer','Эсминец','Эсминец преследования',escort,118,-3,9,'Быстроходный дозорный сопровождает «Чайку» и уходит вперёд на перехват. Силуэт основан на британском типе Tribal. Подводные обводы и отсеки реконструированы для игры.'],
+  ['torpedo_boat','Стриж','Миноносец «Стриж»',swift,71,-.5,7.8,'Ближнее охранение караванов. «Стриж» проходит там, где большому кораблю тесно. Узкий корпус и силуэт с одной трубой подсмотрены у итальянских миноносцев типа Spica.'],
+  ['coaster','Сухогруз','Каботажный сухогруз',coaster,66,0,10.8,'Возит муку и оборудование между Мельничной пристанью и заводским портом. Прототип — паровая лесовозная шхуна Wapama. Рубка у кормовой мачты оставляет длинную палубу для груза. Две стрелы позволяют разгружаться без берегового крана.'],
+  ['tug','Буксир','Портовый буксир',tug,31.9,0,4.29,'Разворачивает сухогрузы у заводской стенки. Прототип — Eppleton Hall 1914 года. Два бортовых колеса вращаются с разной скоростью на повороте. За короткой рубкой оставлена открытая корма, чтобы трос свободно ходил по буксирной дуге.'],
+  ['grain_tender','Катер','Рейдовый катер',tender,15.26,-.27,1.54,'Доставляет людей и мелкие грузы с Мельничной пристани на рейд. За основу взят 50-футовый паровой баркас с низкой кормовой рубкой по чертежу Нормана Оу.'],
+  ['scout','Шквал','Крейсер «Шквал»',buildScout(scene),200,0,10,'Разведчик дальнего дозора по эскизу Wichita, вариант B. Самолёт возвращают на корму краном. Длина модели оценена по ватерлинии на эскизе от 2 ноября 1939 года.']
 ];
+let deckTime=0;
 let mode='whole',selected=0,zoom=1,span=1,height=1;
 const params=new URLSearchParams(location.search);
 const sections=new Map(),buttons=galleryBar(key=>{location.hash=key});
@@ -50,7 +54,6 @@ const stories={
   boiler:'Остановите и снова запустите установку. Сначала оживут вентиляторы, затем появится пламя.',
   motor:'Замедлите ход и проследите за поршнем. Шатун передаёт движение на кривошип.',
   turbine:'Жёлтым показан путь пара, голубым — возврат воды. После остановки ротор ещё вращается по инерции.',
-  shop:'Ярусы мастерской разделены настилами. У переборок стоят верстаки с ящиками для инструмента.',
   stores:'Ящики стоят ярусами на настиле над двойным дном. Поперечные связи удерживают груз.',
   hold:'Под палубой идёт грузовая тележка. Проследите за крюком и подвешенной к нему кладью.'
 };
@@ -67,13 +70,22 @@ function tour(){
   strip.replaceChildren();
   const [,short,,,length,cx,cy]=models[selected],s=models[selected][3].scaling.x;
   function go(button,room){
+    if(checking)endCheck();
     show.reset();
+    for(const {pod,side} of models[selected][3].paddles||[])pod.setEnabled(side<0||room?.type==='wheel');
+    if(models[selected][0]==='tug'){
+      for(const m of section.root.getChildMeshes())if(m.name==='tug steam')m.setEnabled(room?.type!=='wheel');
+    }
+    for(const {stand} of models[selected][3].antiAircraftMounts||[])stand.setEnabled(!room||stand.position.z<=0);
     for(const child of strip.children)child.setAttribute('aria-pressed',String(child===button));
-    const x=room?(room.type==='hangar'?-10.8:room.x)*s-cx:0,y=room?room.y*s-cy:0;
-    const target=room?Math.min(240,height/(room.h*s*1.52),span/(Math.min(room.w,room.h*3.94)*s*1.24)):1;
+    const x=room?(room.type==='hangar'?13:room.x)*s-cx:0,y=room?room.y*s-cy:0;
+    const padY=room?.type==='water'&&models[selected][0]==='colossus'?1.76:1.52;
+    const target=room?Math.min(240,height/(room.h*s*padY),span/(Math.min(room.w,room.h*3.94)*s*1.24)):1;
     camera.radius=530;
     camera.alpha=room?1.46:Math.PI/2;camera.beta=room?1.475:Math.PI/2;
-    frame={x,y,zoom:target};
+    if(room?.type==='steering'){camera.alpha=.95;camera.beta=.92}
+    if(room?.type==='optics'){camera.alpha=2.51;camera.beta=1.19}
+    frame={x,y,z:(room?.z||0)*s,zoom:target};
     button.scrollIntoView({block:'nearest',inline:'nearest'});
     const type=room?.type==='motor'&&plants.length?'turbine':room?.type;
     $('#room').textContent=room?short+' · '+button.textContent:models[selected][2]+' · '+length+' м';
@@ -102,29 +114,110 @@ function tour(){
   $('#speed').onclick=()=>{state.speed=state.speed===1?.25:state.speed?0:1;sync()};
   sync();
 }
-let sheet=null,overlay=false,historical=false;
-function labels(){
-  const data=models[selected];
+const diagram=document.createElement('canvas');
+diagram.id='station-plan';diagram.hidden=true;canvas.after(diagram);
+const topView=i=>!!i&&!layer(drawings[models[selected][0]],i).side;
+function resetLayer(){
+  diagram.hidden=true;
+  document.body.classList.remove('port-sheet','station-view');
+}
+let sheet=null,overlay=false,checking=false,part=0,panX=0,panY=0,drag=null;
+const register=registration(index=>{
+  if(index<0){
+    if(checking)endCheck();
+    else {overlay=false;labels()}
+    return;
+  }
+  if(section&&topView(part)!==topView(index)){
+    if(topView(index)){section.restore();section.root.setEnabled(false)}
+    else {section.root.setEnabled(true);section.reveal()}
+  }
+  part=index;panX=panY=0;
+  labels(false);
+});
+function airframe(visible){
+  const model=models[selected][3];
+  for(const m of model.getChildMeshes())if(/^(lift(Gearboxes|Propeller|Support)|tenderLiftPropeller)/.test(m.name))m.setEnabled(visible);
+}
+function verificationURL(enabled){
+  const url=new URL(location.href);
+  if(enabled)url.searchParams.set('verify','');else url.searchParams.delete('verify');
+  history.replaceState(null,'',url);
+}
+function endCheck(){
+  resetLayer();
+  if(topView(part)){section.root.setEnabled(true);section.reveal()}
+  for(const m of section.root.getChildMeshes()){
+    const texture=m.material?.diffuseTexture;
+    if(texture instanceof BABYLON.DynamicTexture)texture.uScale=1;
+  }
+  verificationURL(false);airframe(true);
+  checking=false;sheet=null;part=0;zoom=1;
+  register(null);$('#blueprint').hidden=true;
+  document.body.classList.remove('review');
+  camera.lowerBetaLimit=.06;camera.attachControl(canvas,false);
+  camera.inputs.removeByType('ArcRotateCameraMouseWheelInput');
+  $('#tour button').click();
+}
+function labels(reset=true){
+  const key=models[selected][0],data=drawings[key];
+  const together=overlay||checking;
+  if(reset){part=0;register(together?data:null)}
+  resetLayer();
+  const info=layer(data,part);
+  document.body.classList.toggle('port-sheet',!!info.port);
+  if(info.level!=null){
+    deckReview(diagram,key,models[selected][3],info.level);
+    document.body.classList.add('station-view');diagram.hidden=false;
+  }
+  if(section)for(const m of section.root.getChildMeshes()){
+    const texture=m.material?.diffuseTexture;
+    if(texture instanceof BABYLON.DynamicTexture)texture.uScale=info.port?1:-1;
+  }
+  $('#overlay').hidden=checking;
   $('#overlay').textContent=overlay?'Разнести профили':'Наложить чертёж';
   $('#overlay').setAttribute('aria-pressed',String(overlay));
-  $('#prototype').textContent=historical?'Схема модели':'Прототип';
-  $('#caption').textContent=historical?(data[0]==='destroyer'?'Исторический профиль Tribal':'Справочный силуэт HMS Nelson')+' · Масштаб подогнан по длине корпуса.':
-    'Рабочая схема игровой модели. Поперечные линии показывают сечения корпуса. Цена деления '+(data[4]/10).toLocaleString('ru')+' м.';
-  document.body.classList.toggle('register',overlay);
+  $('#room').textContent=models[selected][1]+' · '+data.caption;
+  const caution={
+    colossus:'Поздняя реконструкция. Расположение кают условное.',
+    carrier:'Эскиз проекта. Оснащение помещений восстановлено по аналогам.',
+    scout:'Эскиз проекта. Длина корпуса оценена по ватерлинии.',
+    destroyer:'Силуэт над водой. Днище и помещения на листе не показаны.',
+    torpedo_boat:'Справочный силуэт. Внутренние помещения на листе не показаны.',
+    coaster:'Обмеры Wapama. Положение рабочего люка изменено под портовый кран.',
+    tug:'Обмеры HAER. На профиле нос направлен влево.',
+    grain_tender:'Авторская разметка обводов. Интерьер восстановлен частично.'
+  };
+  const how=info.level!=null?'Полосы показывают длину отсеков модели. Ширина помещений условная. ':
+    topView(part)?'Вид сверху. Совмещение по длине и оси корпуса. ':'Совмещение по длине и высотной отметке. ';
+  $('#caption').textContent=how+caution[key];
+  $('#prototype').href=sheetURL(data);
 }
 $('#overlay').onclick=()=>{overlay=!overlay;labels()};
-$('#prototype').onclick=()=>{historical=!historical;labels()};
-function cruiserCut(drawing=false){
-  location.replace('src/content/cruiser.html?from=fleet'+(params.has('atlas')?'&atlas':'')+(drawing?'#drawing':''));
+$('#verify').onclick=()=>{
+  if(checking){endCheck();return}
+  $('#tour button').click();frame=null;zoom=1;camera.target.setAll(0);
+  panX=panY=0;checking=true;verificationURL(true);airframe(false);
+  const [key,,,,length]=models[selected];
+  sheet=blueprint($('#blueprint'),key,length);
+  camera.detachControl();$('#blueprint').hidden=false;
+  document.body.classList.add('review');
+  labels();
+};
+function cruiserCut(drawing=false,verify=false){
+  location.replace('src/content/cruiser.html?from=fleet'+(params.has('atlas')?'&atlas':'')+(drawing?'#drawing':verify?'#verify':''));
 }
 function view(next){
   if(['cut','drawing'].includes(next)&&selected===2){cruiserCut(next==='drawing');return}
-  mode=next;zoom=1;
+  if(checking)endCheck();
+  airframe(true);panX=panY=0;mode=next;zoom=1;register(null);
   const url=new URL(location.href);
-  url.searchParams.delete('cut');url.searchParams.delete('mode');
+  url.searchParams.delete('verify');url.searchParams.delete('cut');url.searchParams.delete('mode');
   if(mode==='cut')url.searchParams.set('cut','');
   else if(mode!=='whole')url.searchParams.set('mode',mode);
   history.replaceState(null,'',url);
+  show.reset();
+  if(section)for(const {stand} of section.root.parent.antiAircraftMounts||[])stand.setEnabled(true);
   section?.root.setEnabled(false);
   section?.restore();
   section=null;
@@ -136,9 +229,10 @@ function view(next){
   const pair=mode==='pair',perspective=mode==='whole',drawing=mode==='drawing';
   document.body.classList.toggle('compare',drawing);
   document.body.classList.remove('register');
-  sheet=null;overlay=historical=false;
+  resetLayer();sheet=null;overlay=false;part=0;
   $('#blueprint').hidden=$('#overlay').hidden=!drawing;
-  $('#prototype').hidden=!drawing||![1,3].includes(selected);
+  $('#prototype').hidden=!drawing;
+  $('#verify').hidden=mode!=='cut';
   if(drawing)camera.detachControl();else camera.attachControl(canvas,false);
   camera.inputs.removeByType('ArcRotateCameraMouseWheelInput');
   document.body.classList.toggle('paired',pair);
@@ -156,7 +250,7 @@ function view(next){
   if(perspective&&selected===1){camera.alpha=2.24;camera.beta=1.405}
   camera.lowerBetaLimit=.06;camera.upperBetaLimit=3.08;
   span=(pair?Math.max(length,models[ref][4]):length)*1.14;
-  height=pair?139:Math.max(length*.32,[70,70,55,36,23,23,16,9][selected]);
+  height=pair?139:Math.max(length*.32,[70,70,55,40,30,44,23,10,65][selected]);
   $('#room').textContent=(selected===2?'Крейсер «Бродяга»':title)+' · '+length+' м';
   $('#caption').textContent=pair?'Сверху — '+label+' · '+length+' м. Снизу — '+models[ref][1]+' · '+models[ref][4]+' м. Масштаб одинаковый.':note;
   if(mode==='cut'){
@@ -168,16 +262,22 @@ function view(next){
     camera.beta=camera.alpha=Math.PI/2;
   }
   if(drawing){
-    const [key,,,model]=models[selected];
-    sheet=blueprint($('#blueprint'),model,length,[1,3].includes(selected)?key:null);
+    airframe(false);
+    const [key]=models[selected];
+    sheet=blueprint($('#blueprint'),key,length);
     labels();
   }
   $('#record').href='src/content/atlas.html?card='+encodeURIComponent(title);
 }
 function select(){
   const index=models.findIndex(([id])=>id===location.hash.slice(1));
+  const verify=checking||new URLSearchParams(location.search).has('verify');
+  if(checking)endCheck();
+  airframe(true);
   selected=index===-1?2:index;
+  if(verify&&selected===2){cruiserCut(false,true);return}
   view(mode);
+  if(verify&&section&&selected!==2)$('#verify').click();
 }
 window.addEventListener('hashchange',select);
 if(params.has('cut'))mode='cut';
@@ -195,7 +295,7 @@ function close(){
 }
 $('#exit').onclick=close;
 window.addEventListener('keydown',e=>{
-  if(e.key==='Escape')close();
+  if(e.key==='Escape'){if(checking)endCheck();else close()}
   if(e.key==='Home')view('whole');
   if(e.key==='+'||e.key==='=')scale(1.25);
   if(e.key==='-')scale(.8);
@@ -203,27 +303,51 @@ window.addEventListener('keydown',e=>{
 camera.pinchToPanMaxDistance=0;camera.useNaturalPinchZoom=true;
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-Math.sign(e.deltaY)*.14))},{passive:false});
 
-canvas.addEventListener('pointerdown',()=>{frame=null});
+canvas.addEventListener('pointerdown',e=>{
+  frame=null;
+  if(!sheet)return;
+  drag={x:e.clientX-panX,y:e.clientY-panY};
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag||!sheet)return;
+  panX=e.clientX-drag.x;panY=e.clientY-drag.y;
+});
+canvas.addEventListener('lostpointercapture',()=>{drag=null});
 engine.runRenderLoop(()=>{
   const dt=Math.min(.09,engine.getDeltaTime()*.001);
   if(frame){
     const t=still?1:1-Math.exp(-dt*9);
     const p=camera.target;
-    p.x+=(frame.x-p.x)*t;p.y+=(frame.y-p.y)*t;
+    p.x+=(frame.x-p.x)*t;p.y+=(frame.y-p.y)*t;p.z+=(frame.z-p.z)*t;
     zoom+=(frame.zoom-zoom)*t;
-    if(Math.abs(zoom-frame.zoom)+Math.abs(p.x-frame.x)+Math.abs(p.y-frame.y)<.001)frame=null;
+    if(Math.abs(zoom-frame.zoom)+Math.abs(p.x-frame.x)+Math.abs(p.y-frame.y)+Math.abs(p.z-frame.z)<.001)frame=null;
   }
 
-  if(section){section.update(dt);reading?.()}
+  if(selected===0&&sheet)carrier.updateCrane(0);
+  else if(!section&&selected===0&&!still)carrier.updateCrane(deckTime+=dt);
+  if(section&&!sheet){section.update(dt);reading?.()}
   else if(!still)for(const model of models)if(model[3].isEnabled())model[3].shafts?.update(dt,1);
   if(sheet){
     const aspect=innerWidth/innerHeight;
-    const h=height*(overlay?1.86:3.26);
+    const [key,,,model,length,cx,cy]=models[selected],data=drawings[key];
+    const together=checking||overlay;
+    const info=layer(data,part),top=topView(part);
+    const h=top?length*(key==='tug'?.89:.54):height*(together?1.98:3.64);
     const width=Math.max(span,h*aspect)/zoom;
     const unit=innerWidth/width;
-    camera.radius=530;camera.alpha=camera.beta=Math.PI/2;
-    camera.target.set(0,(overlay?-.043:.084)*innerHeight/unit,0);
-    sheet(unit,(overlay?.457:.292)*innerHeight,historical);
+    camera.radius=530;camera.alpha=Math.PI/2;
+    camera.lowerBetaLimit=0;camera.beta=top?.00001:Math.PI/2;
+    const center=innerHeight*(together?.434:.582);
+    const delta=(center+panY-innerHeight*.5)/unit;
+    camera.target.set((info.port?-panX:panX)/unit,top?0:delta,top?-delta:0);
+    if(!diagram.hidden){
+      diagram.style.width=unit*length+'px';
+      diagram.style.left=innerWidth/2+panX+'px';
+      diagram.style.top=center+panY+'px';
+    }
+    const datum=cy-data.datum[1]*model.scaling.y;
+    sheet(unit,innerWidth/2+panX,panY+(together?center:innerHeight*.287)+(top?0:datum*unit),part);
     draw(width,width/aspect,0);
     if(!$('#status').hidden&&scene.getActiveMeshes().length)$('#status').hidden=true;
     return;

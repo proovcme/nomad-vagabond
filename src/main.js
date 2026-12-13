@@ -232,7 +232,6 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
     printShapes,
     brushLighting: printShapes && urlParams.get('brush') === '1',
     authoredLight: printShapes && urlParams.get('light') !== '0',
-    flotilla: paintedIllustration && urlParams.get('ships') !== '0',
     channel1938: paintedIllustration && urlParams.get('transport') !== '0',
     posterPeople: paintedIllustration && urlParams.get('people') !== '0',
     posterPorts: paintedIllustration && urlParams.get('islands') !== '0' && urlParams.get('ports') !== '0',
@@ -728,10 +727,10 @@ if (shotMode && worldMode === 'sky') {
     player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
     const tug=shotMode==='arch_tug',line=world.airLine,vessel=line.harbourShips[tug?1:0];
     world.simTime=tug?8:57;line.update(world.simTime);
-    const offset=new BABYLON.Vector3(tug?-13:-24,tug?7:11,tug?23:-38);
+    const offset=new BABYLON.Vector3(tug?-19:-31,tug?10:21,tug?33:-53);
     scene.onBeforeRenderObservable.add(()=>{
       camera.position.copyFrom(BABYLON.Vector3.TransformCoordinates(offset,vessel.computeWorldMatrix(true)));
-      camera.setTarget(vessel.getAbsolutePosition().add(new BABYLON.Vector3(0,2.7,0)));
+      camera.setTarget(vessel.getAbsolutePosition().add(new BABYLON.Vector3(0,tug?4.6:10,0)));
     });
     camera.fov=.84;
   } else if (shotMode === 'arch_poster') {

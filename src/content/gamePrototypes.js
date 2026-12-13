@@ -9,8 +9,8 @@ const sources = {
   spica:{source:'Marina Militare · Torpediniere classe Spica',date:'1930-е',url:'https://www.marina.difesa.it/noi-siamo-la-marina/pilastro-operativo/mezzi/mezzi-storici/Pagine/torpediniere/spica_classe.aspx'},
   exhibition:{source:'Smithsonian · Imperial Airways Travel in Comfort',date:'1930-е',url:'https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000'},
   dockSilo:{source:'Historic England · Silo D, Royal Victoria Dock',url:'https://historicengland.org.uk/listing/the-list/list-entry/1245030',date:'портовая архитектура'},
-  "tug": {"source": "National Historic Ships · Challenge, 1931", "date": "1930-е", "url": "https://www.nationalhistoricships.org.uk/register/13/challenge", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
-  "coaster": {"source": "Aberdeen City Archives · Hall Russell, St Clement", "date": "1930-е", "url": "https://archives.aberdeencity.gov.uk/calmview/GetDocument.ashx?db=Catalog&fname=Hall+Russell+Records.pdf", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
+  "tug": {"source": "Eppleton Hall · National Park Service", "date": "1914", "url": "https://www.nps.gov/safr/learn/historyculture/eppleton-hall.htm", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
+  "coaster": {"source": "Wapama · обмеры HAER", "date": "1915", "url": "https://www.loc.gov/pictures/item/ca1521/", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
   "skua": {"source": "Royal Navy · Blackburn Skua", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-skua.webp", "caption": "Игровая модель · Палубный пикировщик «Поморник»"}]},
   "swordfish": {"source": "Royal Navy · Swordfish и авиагруппа Ark Royal", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-swordfish.webp", "caption": "Игровая модель · Палубный торпедоносец «Рыба-меч»"}]},
   "fieldOak": {
@@ -43,10 +43,7 @@ const sources = {
     "date": "1939",
     "url": "https://www.rafmuseum.org.uk/our-collection/supporting-research/archive-exhibitions/pilots-controls-stirling-i/"
   },
-  "pinnace": {
-    "source": "Royal Museums Greenwich · модель парового катера",
-    "date": "морская традиция",
-    "url": "https://www.rmg.co.uk/collections/objects/rmgc-object-67218"
+  "pinnace": {"source": "Норман Оу · On the Slipway", "date": "50-футовый паровой баркас", "url": "https://ontheslipway.com/50ft-steam-pinnace/"
   },
   "croydon": {
     "source": "Historic England · Airport House, Croydon",
@@ -136,13 +133,14 @@ const sources = {
 };
 
 const objects = [
+  {title:'Крейсер «Шквал»',prototype:'S-511-3 · крейсер «Шквал»',article:'Разведчик дальней линии. В корме расположен самолётный кран, ближе к середине корпуса попарно чередуются машины и котельные. Вариант B, 2 ноября 1939 года.',files:['src/props/scoutCruiser.js'],family:'Типы кораблей',modelViews:[{file:'ships/plate-scout.webp',caption:'«Шквал» · общий вид'}]},
   {
     title:'Выставка техники архипелага', prototype:'exhibition', view:'arch_flotilla',
     article:'Над маяком Северного огня проходит «Бродяга» с красной «Осой». В восьми разделах плаката собраны 47 экспонатов. Сравните эсминцы № 27 и № 21, найдите почтовую «Ласточку» и загляните в ангар к механику. По ссылке «Посмотреть в игре» можно облететь восемь кораблей от «Чайки» до «Колосса».',
     files:['src/props/illustrativeLighting.js','src/props/transportCamera.js','assets/encyclopedia/brodyaga-flight-deck.webp','assets/encyclopedia/brodyaga-interbellum-poster.webp'],
     modelViews:[{file:'brodyaga-interbellum-poster.webp',caption:'Выставочный плакат «Бродяги»'}],
   },
-  {title:'Авианосец «Чайка»',prototype:'Ark Royal · ангарная и верхняя палубы',article:'Длина игровой модели «Чайки» — 259 м. Деревянная полётная палуба лежит на бортах встроенного ангара. На правом борту стоят островная надстройка и бипланы, по оси палубы находятся два авиаподъёмника. Четыре спаренные зенитки стоят на выносных площадках ниже кромки палубы. В охранении «Чайки» два эсминца и миноносец. На палубе работают сигнальщики, бипланы по очереди выходят на воздушный дозор. На карте отмечена запретная зона ордера.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
+  {title:'Авианосец «Чайка»',prototype:'S-584-183 · защищённый авианосец',article:'За основу авианосца взят американский бумажный проект 1923 года. За открытой носовой палубой начинаются два ангара. В сторону кормы высота под полётной палубой увеличивается. Лифт разделяет помещения для малых и крупных самолётов. В игре длина корпуса составляет 214,6 м. Воздушные винты, меблировка и мастерская добавлены для архипелага.',files:['src/props/carrierGroup.js','src/props/fleetFittings.js','src/props/navalFittings.js','assets/textures/nomad/fleet-deck-teak.webp'],view:'arch_carrier'},
   {title:'Миноносец «Стриж»',prototype:'spica',article:'Небольшой корабль охранения с узким корпусом и одной трубой. За трубой два двухместных торпедных аппарата с видимыми торпедами. На баке и корме стоят лёгкие зенитки. Итальянские корабли типа Spica послужили ориентиром для силуэта.',files:['src/props/carrierGroup.js','src/props/navalFittings.js'],view:'arch_torpedo_boat'},
   {title:'Дирижабль снабжения «Альбатрос»',prototype:'ZR-3 Los Angeles · жёсткий дирижабль',article:'Крейсер может пополнить запасы у летучего транспорта. Ремкомплекты прибывают с Западного порта и учитываются в портовой ведомости.',files:['src/skyLife.js']},
   {title:'Местный пассажирский поезд',prototype:'gwr',article:'За образец для обтекаемых кабин взяли британские автомотрисы GWR. Местный поезд связывает остановки по обе стороны железнодорожного пролёта. Меловая ветка соединяет Бичи-Хед и Дандженесс. Четыре грузовые линии соединяют мыс Ла-Аг, Барфлёр, Этрету, Дьеп и порт Булони. У платформ поезда останавливаются. Между островами стальные фермы опираются на подъёмные винты.',view:'arch_transport',viewParams:{subject:'rail'},files:[...channelModels,'src/props/railwayTraffic.js','src/props/channelRailway.js']},
@@ -176,8 +174,8 @@ const objects = [
   ]},
   {title:'Остовы кораблей',prototype:'dover',article:'Ржавый набор и надломленные края обшивки читаются в разрезе корпуса. Два остова сели на скалы, три секции дрейфуют в проливе.',sourceOverride:{source:'National Trust · остов SS Falcon у Дувра',url:'https://www.nationaltrust.org.uk/visit/kent/the-white-cliffs-of-dover/things-to-see-and-do-at-the-white-cliffs-of-dover'},files:['src/props/channelWrecks.js'],view:'arch_wrecks'},
   {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
-  {"title": "Портовый буксир", "prototype": "tug", "article": "Игра · портовая служба. Короткий широкий корпус, высокая труба, открытая рабочая корма с буксирной дугой и кранцы вдоль борта. Курсирует у промышленного причала. На баке стоит лёгкая зенитка.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
-  {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "Игра · грузовая линия. Две грузовые стрелы, поднятый бак и кормовая рубка. Средний трюм открыт под краном на причале. Ходит между промышленным и мельничным портами. Лёгкая зенитка установлена на корме.", "files": ["src/props/harbourShips.js"], "view": "arch_coaster"},
+  {"title": "Портовый буксир", "prototype": "tug", "article": "Колёсный буксир по обмерам Eppleton Hall разворачивает суда у заводской стенки. Загляните под кожух колеса, затем откройте разрез. На одной высоте с осью колёс видна паровая машина.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
+  {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "За основу взята паровая шхуна Wapama. Между двумя мачтами остаётся длинная грузовая палуба. Средний трюм открыт под краном на причале. Ходит между промышленным и мельничным портами.", "files": ["src/props/harbourShips.js"], "view": "arch_coaster"},
   {"title": "Палубный пикировщик «Поморник»", "prototype": "skua", "article": "Игра · пикировщик. Одно низкое крыло, длинный остеклённый фонарь и убирающееся шасси. Воздушный тормоз S замедляет машину на снижении. F сбрасывает бомбу.", "files": ["assets/aircraft/fleet_diver.glb"], "view": "arch_skua"},
   {"title": "Палубный торпедоносец «Рыба-меч»", "prototype": "swordfish", "article": "Игра · торпедоносец. Два крыла с расчалками, три открытых места, неподвижное шасси. В ангаре свободного полёта занимает место у ворот. Клавиша T отделяет воздушную торпеду от фюзеляжа.", "files": ["assets/aircraft/fleet_biplane.glb"], "view": "arch_swordfish"},
   {
@@ -341,8 +339,8 @@ const objects = [
   {
     "title": "Линкор «Колосс»",
     "view": "arch_colossus",
-    "prototype": "Линейные корабли типа Nelson (HMS Nelson / Rodney)",
-    "article": "У линкора длинный узкий корпус, наклонный форштевень и пониженная корма. Верхний броневой пояс повторяет линию палубы. Три носовые башни стоят перед броневой рубкой и треногой мачтой. Снизу редукторы подъёмных винтов закрыты броневыми гондолами. Четыре спаренные зенитки стоят по бортам.",
+    "prototype": "N3 · британский проект линкора",
+    "article": "Линкор длиной 250 м охраняет пути конвоев. В башенной надстройке видны переходы между постами. За ней корпус продолжается к отдельной дымовой трубе и кормовой мачте. Расположение главных объёмов взято с реконструкции N3. Меблировка и мастерская показаны по аналогам.",
     "files": [
       "src/props/heavyBattleship.js",
       "assets/textures/nomad/fleet-deck-teak.webp",
@@ -353,7 +351,7 @@ const objects = [
     "title": "Рейдовый катер",
     "view": "arch_grain_tender",
     "prototype": "pinnace",
-    "article": "Стальной портовый катер обслуживает Мельничную пристань. Остеклённая рубка оставляет кормовую площадку свободной для погрузки, вдоль бортов подвешены кранцы. На носу стоит лёгкая зенитка.",
+    "article": "Рейдовый катер обслуживает Мельничную пристань. На чертеже 50-футового баркаса видны кормовая рубка, низкий кожух машины и наклонная труба. Сопоставьте этот профиль с разрезом модели.",
     "files": [
       "assets/workshop/harbor-launch.glb",
       "src/props/harbourShips.js"
@@ -733,9 +731,7 @@ const objects = [
 ];
 
 const historicalAliases={croydon:'Кройдон · аэровокзал и вышка'};
-const flotillaViews = new Set(['arch_flotilla','arch_carrier','arch_torpedo_boat','arch_grain_tender','arch_destroyer','arch_coaster','arch_tug','arch_colossus']);
 export const gamePrototypes = objects.map(({title,prototype,article,files,view,viewParams,modelViews,sourceOverride,family})=>{
-  if (flotillaViews.has(view)) files = [...files, 'assets/models/flotilla.glb'];
   const historical=references.find(entry=>entry.title===(historicalAliases[prototype]||prototype));
   const record=sources[prototype] || historical;
   if(!record) throw new Error('Нет источника для '+title);

@@ -21,11 +21,11 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   const mat=name=>name==='Hull'?hull:name==='Deckhouse'?deckhouse:scene.getMaterialByName('cfCruiser'+name+'Mat');
   const mats={hull,crimson:keel,white:mat('White'),deckSteel:mat('DeckSteel')};
   const stations=[
-    [-62,.25,8,-1],[-57,1.9,7.0,-3.7],[-48,3.95,6.2,-5.1],[-36,5.2,6,-5.8],
-    [-15,5.95,5.9,-6],[-12,6,3.35,-6],[12,5.95,3.35,-5.85],[34,5.45,3.5,-5.5],
+    [-62,.25,6.91,-1],[-57,1.9,6.61,-3.7],[-48,3.95,6.23,-5.1],[-36,5.2,6,-5.8],
+    [-14.6,5.95,5.9,-6],[-11.6,6,3.35,-6],[12,5.95,3.35,-5.85],[34,5.45,3.5,-5.5],
     [46,4.7,3.65,-4.75],[54,3.4,3.8,-3.75],[56,2.25,3.85,-2.65],
   ].map(([x,w,y,k])=>({x,halfBeamTop:w,halfBeamMid:w*.86,halfBeamKeel:w*.26,yTop:y,yMid:.25,yKeel:k}));
-  const hullMesh=createLoftedHull(scene,name+'Hull',stations,mats,root,null,{decorate:false,solid:true,bowRake:2.5,platedDeck:true,skin:name==='fleetDestroyer2'?'Escort 21':'Escort 27'});
+  const hullMesh=createLoftedHull(scene,name+'Hull',stations,mats,root,null,{decorate:false,solid:true,bowRake:2.5,platedDeck:true});
   hullMesh.isPickable=true;
   const groups=new Map();
   const add=(finish,mesh,x,y,z)=>{
@@ -47,7 +47,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     const mid=a.add(b).scale(.5);return add(finish,m,mid.x,mid.y,mid.z);
   }
   // Deckhouse plans are laid out from bow to stern, with clipped forward corners.
-  function house(finish, fore, aft, beam, bottom, top, cut, taper=1) {
+  function house(finish, fore, aft, beam, bottom, top, cut, taper=1, turret=false) {
     const plan=[[fore,-beam*.6],[fore+cut,-beam],[aft-.6,-beam],[aft,-beam*.85],
       [aft,beam*.85],[aft-.6,beam],[fore+cut,beam],[fore,beam*.6]];
     const center=(fore+aft)/2, positions=[], indices=[];
@@ -63,7 +63,9 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     data.positions=positions;data.indices=indices;data.normals=[];
     data.uvs=positions.flatMap((v,i)=>i%3===0?[v/9,(positions[i+1]+positions[i+2])/9]:[]);
     B.VertexData.ComputeNormals(positions,indices,data.normals);
-    data.applyToMesh(mesh);mesh.convertToFlatShadedMesh();add(finish,mesh,0,0,0);
+    data.applyToMesh(mesh);mesh.convertToFlatShadedMesh();
+    const bridge=!turret&&scene.metadata?.fleetExhibit&&fore<0&&aft<=-13;
+    add(bridge?'Bridge_'+finish:finish,mesh,0,0,0);
   }
   house('Hull',-35,-13,4.45,5.75,8.65,2.5);
   house('Deckhouse',-26,-13.5,4.15,8.6,11.65,2.25,.95);
@@ -105,7 +107,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
       spar('Hull',[x,12.1,side*3.84],[x,13.7,side*3.84],.1);
     spar('HullDark',[-14,6,side*3.9],[-12.5,21,0],.32,.16);
     spar('DarkSteel',[-34,8.7,side*3.5],[-12.5,21,0],.065);
-    spar('DarkSteel',[-12.5,22,side*.2],[22,12,side*1.1],.065);
+    spar('DarkSteel',[-12.5,22,side*.2],[23.18,10.73,side*1.1],.065);
     drum('Hull',3.4,6.6,side*4.2,4.1,1,1.0,1.18);
     drum('DarkSteel',3.4,7.14,side*4.2,4.2,.85,.12);
     for(const x of [.8,3.4,6]) spar('DeckSteel',[x,7.24,side*4.2-.78],[x,7.24,side*4.2+.78],.1);
@@ -123,9 +125,9 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   spar('DarkSteel',[-13.3,6.2,0],[-12.05,27,0],.31,.085);
   spar('DarkSteel',[-12.5,20.7,-4.5],[-12.5,20.7,4.5],.13);
   for(const side of [-1,1]) spar('DarkSteel',[-12.5,19,0],[-12.5,20.7,side*4.5],.072);
-  spar('HullDark',[22,3.4,0],[22,12.4,0],.21,.085);
-  spar('DarkSteel',[22,10.8,-2.5],[22,10.8,2.5],.11);
-  for(const [x,top,rx,rz] of [[-9,16.2,2.65,1.67],[5,13.55,1.94,1.43]]){
+  spar('HullDark',[23.18,3.4,0],[23.18,11.22,0],.21,.085);
+  spar('DarkSteel',[23.18,10.73,-2.5],[23.18,10.73,2.5],.11);
+  for(const [x,top,rx,rz] of [[-9.33,13.03,2.18,1.67],[3.83,11.29,1.54,1.35]]){
     const base=5.35,shift=y=>x+(y-base)*.12;
     drum('HullDark',x,4.4,0,rx+1,rz+.85,2.2,.93);
     const stack=(f,y,wide,height)=>drum(f,shift(y),y,0,rx*wide,rz*wide,height,1,20,-.119);
@@ -137,7 +139,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   }
   for(const [x,y,dir] of [[-43,6.14,-1],[-30.8,8.65,-1],[35.3,6.6,1],[44,3.7,1]]){
     drum('HullDark',x,y+.36,0,2.05,1.85,.78);
-    house('Hull',x-2.35,x+2.35,1.95,y+.72,y+2.85,1,.82);
+    house('Hull',x-2.35,x+2.35,1.95,y+.72,y+2.85,1,.82,true);
     for(const z of [-.54,.54]) spar('DarkSteel',[x+dir*1.7,y+1.94,z],[x+dir*6.9,y+2.17,z],.23,.15);
   }
   mountTorpedoRack(root,[14.7,3.37,0],{count:4,scale:1.25,yaw:.49});
@@ -149,7 +151,7 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
   add('Crimson',flag,0,0,0);
   for(const [finish,meshes] of groups){
     const batch=B.Mesh.MergeMeshes(meshes,true,true);
-    batch.name='escort'+finish;batch.material=mat(finish);batch.parent=root;batch.isPickable=false;batch.receiveShadows=true;
+    batch.name='escort'+finish;batch.material=finish.startsWith('Bridge_')?mat(finish.slice(7)).clone(batch.name):mat(finish);batch.parent=root;batch.isPickable=false;batch.receiveShadows=true;
   }
   for(const side of [-1,1])mountShipFlak(root,[-26,10.47,side*4.25],{scale:1.13,gallery:true});
   root.liftDrive=installLiftPropellers(root,[

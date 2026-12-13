@@ -1,6 +1,5 @@
 import { FLIGHT_DECK_Y } from '../deckLanding.js';
 import { addFlightGallery } from './shipInteriors.js';
-import { dressChannel } from './channel1938.js';
 import { installLiftPropellers } from './liftPropellers.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { mountServiceEnsign } from './serviceEnsign.js';
@@ -135,12 +134,8 @@ function createNavalHullTextures(scene, deck = false) {
   return { albedo, normal, surface };
 }
 
-const fleetPaint = {
-  coasterHull:'Petrel', tugHull:'Harbour', tenderHull:'Packet', fleetCarrierHull:'Seagull',
-  fleetTorpedoBoatHull:'Swift', colossusHull:'Colossus',
-};
-
-export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bands = [-128,-126,-122,-120], bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false, skin = fleetPaint[name] } = {}) {
+// The station mesh carries the finish in both flight and the gallery.
+export function createLoftedHull(scene, name, stations, mats, parent, shadowGen = null, { decorate = true, bands = [-128,-126,-122,-120], bowRake = decorate ? 9.5 : 0, deckHatch = null, platedDeck = false, solid = false, brokenStern = false } = {}) {
   const B = BABYLON;
   const positions = [];
   const steel = [], oxide = [], redBand = [], stripe = [], foredeck = [];
@@ -161,7 +156,7 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
       [s.yMid, s.halfBeamMid],
       [s.yMid + (s.yKeel - s.yMid) * .41, s.halfBeamMid * .84 + s.halfBeamKeel * .16],
       [s.yMid + (s.yKeel - s.yMid) * .74, s.halfBeamMid * .48 + s.halfBeamKeel * .52],
-      [s.yKeel + .75, s.halfBeamKeel * .69],
+      [s.yKeel + Math.min(.75,(s.yMid-s.yKeel)*.21), s.halfBeamKeel * .69],
     ];
     const section = [...side, [s.yKeel, 0], ...side.slice().reverse().map(([y,z]) => [y,-z])];
     const pts = section.map(([y,z],j) => {
@@ -264,8 +259,12 @@ export function createLoftedHull(scene, name, stations, mats, parent, shadowGen 
   mesh.isPickable = false;
   if (solid) makeSolid(mesh);
   if (shadowGen) shadowGen.addShadowCaster(mesh, false);
-  if(scene.metadata?.fleetExhibit)parent.sectionLines={stations,bowRake};
-  if (skin && !brokenStern) dressChannel([[parent,skin,[mesh]]],shadowGen,'flotilla');
+  if(scene.metadata?.fleetExhibit){
+    // Share the actual far-side chines with the exhibit, including stem rake.
+    const halfSections=stations.map((_,i)=>Array.from({length:7},(_,j)=>
+      B.Vector3.FromArray(positions,3*(i*ringPts+12-j))));
+    parent.sectionLines={stations,bowRake,halfSections};
+  }
   return mesh;
 }
 

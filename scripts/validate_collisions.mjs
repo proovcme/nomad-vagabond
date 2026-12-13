@@ -303,14 +303,16 @@ if(process.argv.includes('--hangar')) {
     for(const [from,to,name] of [
       [[-35,42,0],[-35,10,0],/FlightDeckPaint/],
       [[-34,15,-35],[-34,15,0],/HangarSide/],
-      [[2,30,34],[2,23,14],/Superstructure/],
+      // The S-584-183 island sits ahead of the stack, on the starboard side.
+      [[-30,26,34],[-30,26,11.72],/Superstructure/],
+      [[-6.51,31,34],[-6.51,31,11.72],/Superstructure/],
     ]){
       const start=local(carrier,from),desired=local(carrier,to);
       const safe=collision.move(start,desired,'aircraft');
       assert(B.Vector3.Distance(safe,desired)>2,`No carrier collision at ${to}`);
       assert.match(collision.lastHit,name);
     }
-    return {escorts:escorts.length,blocked:3};
+    return {escorts:escorts.length,blocked:4};
   });
   check('Powered cable ferry clears both coasts and delivers stock in each direction',()=>{
     const ferry=world.channel.cableFerry;

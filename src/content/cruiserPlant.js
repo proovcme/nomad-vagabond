@@ -197,9 +197,14 @@ export function buildPlant(scene,parent,liningZ,{standalone=false}={}){
     }
     if(!standalone){
     const end=a<0?-3.88:.65,center=a+6.75;
-    const flue=[[center,-1.59,2.05],[center,-1.59,-8.97],[center,-1.41,-9.33],[center,.1,-9.41],
-      [center,2.8,-10.64],[center,4.94,-10.64],[center+(end-center)*.14,6.96,-10.64],
-      [end+(center-end)*.17,8.09,-10.64],[end,9.25,-10.64],[end,23.72,-10.64]].map(([x,y,z],i)=>[x,y,i===0?z:z-liningZ]);
+    // Stay inboard of the hangar wall (z = -9.07) up to the deckhead.
+    // The last elbow returns outboard inside the foot of the island.
+    const inset=-7.65;
+    const flue=[[center,-1.59,2.05],[center,-1.59,-6.8],[center,-1.28,-7.42],[center,-.46,inset],
+      [center,4.52,inset],[center+(end-center)*.16,5.79,inset],
+      [end+(center-end)*.15,6.83,inset],[end,7.62,inset],
+      [end,8.48,-8.12],[end,9.33,-10.16],[end,10.23,-10.64],[end,23.72,-10.64]]
+      .map(([x,y,z],i)=>[x,y,i===0?z:z-liningZ]);
     const duct=B.MeshBuilder.CreateTube('Uptake',{path:flue.map(p=>V.FromArray(p)),radius:1.04,tessellation:20},scene);
     duct.material=new B.StandardMaterial('Hot copper',scene);
     duct.material.diffuseColor.set(.49,.19,.075);duct.parent=uptakes;

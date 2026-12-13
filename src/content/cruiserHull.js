@@ -26,6 +26,7 @@ const stations=[
 
 export function atlasHull(scene,ship,{stairs=false}={}){
   const B=BABYLON,V=B.Vector3,root=ship.group;
+  root.sectionLines={stations:stations.map(([x,halfBeamTop,yTop,yKeel])=>({x,halfBeamTop,yTop,yKeel}))};
   const outer=new B.TransformNode('Removable plating',scene);outer.parent=root;
   const k=fittings(scene,outer,'Hull trim');
   const {box,bar,pipe}=k;
@@ -40,7 +41,7 @@ export function atlasHull(scene,ship,{stairs=false}={}){
   // Cap the two narrow ends where the centre plane cuts the skin.
   const ends=new B.TransformNode('Sawn peaks',scene);ends.parent=root;
   for(const rows of [stations.slice(0,9),[[82,0,3.38,-2.41],...stations.slice(-2)]]){
-    const edge=f=>rows.map(([x,,y,b])=>[x,b+(y-b)*f,-.67]);
+    const edge=f=>rows.map(([x,,y,b])=>[x,b+(y-b)*f,x>=-108&&x<=-75?-1.84:-.67]);
     skin('Peak frame',[edge(0),edge(.075)],'#893729',ends);
     skin('Peak ceiling',[edge(.075),edge(.98)],'#213e4d',ends);
     skin('Sawn deck',[edge(.98),edge(1)],cream,ends);
@@ -48,25 +49,13 @@ export function atlasHull(scene,ship,{stairs=false}={}){
     for(let i=1;i<rows.length;i++){
       const [x,,top,bottom]=rows[i-1],[x1,,top1,bottom1]=rows[i];
       const count=Math.ceil((x1-x)/1.53);
+      if(x>=-108&&x< -75)continue;
       for(let j=0;j<count;j++){
         const t=(j+.5)/count,h=top+(top1-top)*t,k=bottom+(bottom1-bottom)*t;
         web.box(x+t*(x1-x),(h+k)*.5,-.058,.11,(h-k)*.93,.057,steel);
       }
       for(const f of [.09,.42,.71,.96]){
         web.bar([x,bottom+(top-bottom)*f,-.072],[x1,bottom1+(top1-bottom1)*f,-.072],.069,f===.09?ochre:steel);
-      }
-    }
-    if(rows[0][0]<0){
-      for(const y of [-7.93,-4.73,-.93,2.38]){
-        web.box(-92.42,y,-.235,34.84,.22,.35,ink);
-        web.box(-92.42,y+.061,-.053,34.8,.079,.082,cream);
-      }
-      for(const x of [-106,-99,-92,-85,-78]){
-        web.box(x,-2.36,-.227,.25,12.58,.29,steel);
-        for(const y of [-7.78,-4.58,-.78,2.55]){
-          web.bar([x,y,-.138],[x+1.23,y+1.18,-.138],.084,steel);
-          web.pipe([x,y+.56,-.075],[x,y+.56,-.012],.073,cream);
-        }
       }
     }
     web.finish();
@@ -105,14 +94,6 @@ export function atlasHull(scene,ship,{stairs=false}={}){
     skin('Antifouling',[path(boot),path(bilge),path(keel),path(bottom)],red);
   }
   skin('Flat keel',[bottom,mirror(bottom)],'#792e29');
-  // The aft run rises well above the deep, narrow rudder.
-  const fin=[ [71,-3.69],[71.42,-9.54],[77.55,-9.54],[77.88,-7.14],
-    [74.18,-6.57],[74.18,-3.21],[71,-3.69] ];
-  const rim=fin.map(([x,y])=>[x,y,.27]);
-  skin('Rudder edge',[rim,mirror(rim)],'#822e29');
-  for(const path of [rim,mirror(rim)])
-    skin('Rudder face',[path,path.map(([, ,z])=>[72.1,-7.42,z])],red);
-  pipe([73.12,-6.72,0],[73.12,-2.82,0],.37,'#812f2b');
   for(const i of [0,stations.length-1]){
     const end=[top,stem,belt,boot,bilge,keel,bottom].map(r=>r[i]);
     skin('Transom',[end,mirror(end)],navy);
@@ -225,6 +206,9 @@ export function atlasHull(scene,ship,{stairs=false}={}){
   function terrace(x,y,w,d,h,c){
     t.rounded(x,y,-10.64,w,h,d,c);
   }
+  // Enclose the return elbows under the common stack, clear of the walkway.
+  t.box(-1.61,8.57,-10.08,8.14,1.66,2.68,navy);
+  t.box(-1.61,7.76,-10.08,8.22,.14,2.75,steel);
   // Stepped galleries flanking the funnel, on the outboard side.
   for(const [x,w,h] of [[-26.25,10.51,2.45],[11.74,15.92,2.62],[8.93,9.73,5.22]]){
     const y=h>4?12.96:10.11,dh=h>4?h-2.74:h+.11;

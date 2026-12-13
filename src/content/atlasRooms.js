@@ -1,7 +1,7 @@
 export const machinery='На борту';
 export const fleet='Флот · 3D';
 export const plate=id=>'ships/plate-'+id+'.webp';
-export const shipKey=entry=>entry.section?'cruiser':/^arch_(carrier|colossus|destroyer|torpedo_boat|coaster|tug|grain_tender)$/.test(entry.view)?entry.view.slice(5):null;
+export const shipKey=entry=>entry.files&&entry.drawingKey==='scout'?'scout':entry.section?'cruiser':/^arch_(carrier|colossus|destroyer|torpedo_boat|coaster|tug|grain_tender)$/.test(entry.view)?entry.view.slice(5):null;
 
 const tour=[
   ['bridge','Ходовая рубка','Вахтенный смотрит вдоль полётной палубы. У правого борта обзор закрывает труба, поэтому рубка вынесена вперёд. В разрезе видны штурвал, компас и ограждение открытого крыла мостика.'],

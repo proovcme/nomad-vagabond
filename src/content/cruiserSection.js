@@ -1,3 +1,4 @@
+import {serviceRoom} from './serviceRooms.js';
 import {shipCat} from './shipCat.js';
 import {duty,tanks} from './shipService.js';
 import {buildBridge} from './cruiserBridge.js';
@@ -20,6 +21,14 @@ export function buildSection(scene,ship){
   const root=node('Longitudinal section',ship);
   // Room dimensions use the far lining as local zero. The cut face,
   // lift wells and hull all meet on the global centre plane, Z = 0.
+  const equipment=fittings(scene,root,'Forepeak and mooring deck'),serviceMotions=[];
+  for(const bay of [
+    [-108,-99,-8.38,1.34,'water'],[-99,-90,-8.38,1.34,'chain'],
+    [-90,-75,-8.38,-4.41,'pump'],[-90,-75,-4.41,1.34,'vent'],
+    [-106,-94,1.34,4.71,'gear'],[-94,-86,1.34,4.38,'passage'],[-86,-75,1.34,3.86,'gear'],
+    [71,82,-.76,2.94,'gear']
+  ])serviceRoom(root,equipment,bay,serviceMotions);
+  equipment.finish();
   const rooms=node('Inner half breadth',root);
   rooms.position.z=-6.14;
   let kit=fittings(scene,rooms,'Exposed frames');
@@ -101,14 +110,29 @@ export function buildSection(scene,ship){
     const a=i*tau/24;
     box(-62+3.54*Math.cos(a),0,1+3.54*Math.sin(a),.105,7.5,.105,steel);
   }
-  // The travelling exhibit is separate from the closed deck silhouette.
-  for(const [a,b] of [[-74.58,-65.82],[-65.65,-63.34],[-60.55,-56.56]]){
-    const x=(a+b)*.5,w=b-a;
-    box(x,-6.27,3,w,4.29,5.25,blue);
-    for(const y of [-7.98,-4.58])box(x,y,5.65,w-.06,.14,.12,red);
-    for(let i=a+.29;i<b;i+=1.02)box(i,-6.27,5.69,.062,4.17,.08,steel);
+  // Open shell and charge magazine below the forward barbette.
+  // Left bay: vertical racks of 8-inch shells; right bay: cordite charge canisters.
+  box(-69.1,-6.27,1.45,10.6,4.28,.16,ink);
+  box(-58.4,-6.27,1.45,4.1,4.28,.16,ink);
+  for(const yShelf of [-8.28,-6.28]){
+    box(-69.1,yShelf,3.2,10.4,.14,3.1,steel);
+    for(let sx=-73.8;sx<=-64.2;sx+=.86){
+      pipe([sx,yShelf+.08,3.8],[sx,yShelf+1.04,3.8],.22,red);
+      pipe([sx,yShelf+.26,3.8],[sx,yShelf+.42,3.8],.245,gold);
+      pipe([sx,yShelf+1.04,3.8],[sx,yShelf+1.44,3.8],.17,linen);
+      box(sx,yShelf+1.52,3.8,.16,.16,.16,linen);
+    }
   }
-  sign('ПОГРЕБ',-70.1,-6.23,5.82);
+  for(const yShelf of [-8.28,-6.92,-5.56]){
+    box(-58.4,yShelf,3.2,3.9,.12,3.0,steel);
+    for(const cx of [-59.5,-57.3]){
+      pipe([cx-.72,yShelf+.44,3.8],[cx+.72,yShelf+.44,3.8],.24,linen);
+      for(const dx of [-.42,0,.42])pipe([cx+dx-.06,yShelf+.44,3.8],[cx+dx+.06,yShelf+.44,3.8],.26,gold);
+    }
+  }
+  // Overhead shell-handling monorail in the magazine
+  box(-69.1,-4.34,3.8,10.2,.14,.18,gold);
+  sign('ПОГРЕБ',-69.1,-4.95,5.2,5.88);
   floor(-75,-63.27,-3.92);floor(-60.73,-56,-3.92);
   const carriage=node('Exhibit platform',rooms);
   carriage.position.set(-62,-7.42,5.31);
@@ -117,8 +141,8 @@ export function buildSection(scene,ship){
   tray.box(0,-.018,0,1.89,.084,1.27,gold);
   for(const side of [-1,1]){
     tray.box(side*.86,-.18,.677,.13,.24,.062,white);
-    box(-62+side*1.12,-2.14,5.34,.14,11.86,.34,steel);
-    box(-62+side*1.12,-2.14,5.54,.069,11.83,.083,gold);
+    box(-62+side*1.12,-.95,5.34,.14,14.25,.34,steel);
+    box(-62+side*1.12,-.95,5.54,.069,14.22,.083,gold);
   }
   tray.finish();
   const cargo=node('Exhibit cargo',carriage);
@@ -132,10 +156,43 @@ export function buildSection(scene,ship){
   },scene);
   cap.parent=cargo;cap.material=new B.StandardMaterial('Red lacquer',scene);
   cap.material.diffuseColor.set(.84,.16,.056);
-  box(-62,4.88,5.99,2.7,2.42,.18,blue);
-  box(-62,3.71,6.09,2.69,.105,.07,gold);
+  // Cutaway forward gun house (боевое отделение) inside the clipped turret shell
+  box(-62,4.24,5.08,7.2,.2,1.85,steel);
+  box(-62,4.34,5.96,7.1,.12,.14,gold);
+  box(-62,5.88,4.16,6.8,3.1,.14,ink);
+  // Trunnion cheek and elevating arc
+  box(-64.25,5.15,5.12,.75,1.65,.62,blue);
+  hoop(-63.4,5.35,5.28,1.05,.12,gold,'z');
+  hoop(-62.9,4.95,5.48,.52,.07,white,'z');
+  // Animated breech & hydraulic recoil cradle (aligned with exterior 8-inch barrels)
+  const breech=node('Turret breech',rooms);
+  breech.position.set(-64.25,6.04,5.31);
+  const bk=fittings(scene,breech,'Breech and recoil cylinders');
+  bk.pipe([1.25,0,0],[-1.55,0,0],.42,steel);
+  bk.box(1.05,0,0,.55,1.02,.92,blue);
+  bk.hoop(1.32,0,0,.94,.11,gold,'x');
+  for(const dy of [.56,-.54]){
+    bk.pipe([1.1,dy,.06],[-1.45,dy,.06],.16,blue);
+    bk.pipe([1.35,dy,.06],[-1.65,dy,.06],.08,gold);
+  }
+  bk.finish();
+  // Sliding breech block
+  const breechBlock=node('Breech block',breech);
+  const bb=fittings(scene,breechBlock,'Sliding breech block');
+  bb.box(1.42,0,0,.28,.82,.72,gold);
+  bb.box(1.52,0,.08,.1,.52,.14,red);
+  bb.finish();
+  // Rear rammer housing and telescoping rammer rod
+  box(-59.1,6.04,5.25,.72,.78,.62,blue);
+  hoop(-59.1,6.04,5.52,.44,.08,gold,'z');
+  const rammer=node('Turret rammer',rooms);
+  rammer.position.set(-59.1,6.04,5.31);
+  const rm=fittings(scene,rammer,'Rammer rod');
+  rm.pipe([0,0,0],[-1.95,0,0],.11,gold);
+  rm.box(-2.0,0,0,.2,.44,.36,white);
+  rm.finish();
   for(const s of [-1,1]){
-    for(let i=0;i<14;i++)box(-62+s*1.12,-7.3+i*.779,5.607,.13,.116,.064,white);
+    for(let i=0;i<16;i++)box(-62+s*1.12,-7.3+i*.82,5.607,.13,.116,.064,white);
   }
   const backdrop=fittings(scene,rooms,'Exhibit recess');
   backdrop.box(-62,-6.22,3.98,2.4,4.24,.39,ink);
@@ -179,13 +236,13 @@ export function buildSection(scene,ship){
     box(-51,y+.055,5.56,9.77,.061,.084,gold);
   }
   for(const y of [-8.52,-4.72,-.92]){
-    room(-41,-26,y,3.8,y< -1?'#ae7951':'#c8975e');
+    room(-41,-26.6,y,3.8,y< -1?'#ae7951':'#c8975e');
     box(-43.5,y+1.9,.63,4.92,3.62,.43,ink);
     floor(-46,-41,y,3.85);
     if(y< -1){
       stairs(-45.45,y,3.8);
       for(const x of [-39.42,-36.74,-34.06,-31.38,-28.7])bunk(x,y);
-      locker(-26.84,y);
+      locker(-27.19,y);
     }
   }
   sign('КУБРИКИ',-33.5,-4.83,6.12);
@@ -214,7 +271,7 @@ export function buildSection(scene,ship){
   }
   sign('КАМБУЗ',-29.54,2.47,5.56);
   // Aft sick bay, service spaces and separate liquid stores.
-  room(28,41,-.92,3.8,'#88a79d');
+  room(27.1,41,-.92,3.8,'#88a79d');
   for(const x of [30,33,36])bunk(x,-.92,true);
   box(39,.45,2,2.2,2.74,1.4,white);
   box(39,.79,2.75,.41,1.56,.08,red);
@@ -224,7 +281,7 @@ export function buildSection(scene,ship){
   for(let j=0;j<8;j++)locker(42+j*1.24,-.92);
   room(35,52,-5.37,4.45,blue);
   const tank=tanks(root,43.5,-5.32,16.76,4.25);
-  for(const [a,b,c,text] of [[28,35,teal,'ПРЕСНАЯ ВОДА']]){
+  for(const [a,b,c,text] of [[27.1,35,teal,'ПРЕСНАЯ ВОДА']]){
     room(a,b,-5.37,4.45,blue);
     // Integral tanks: swash bulkheads, floors, vents and a separate
     // service main. Only the near skin is removed at the cut.
@@ -256,21 +313,27 @@ export function buildSection(scene,ship){
     pipe([a+.74,-1.82,5.17],[b-.74,-1.82,5.17],.129,copper);
     sign(text,(a+b)/2,-1.41,6.42);
   }
-  floor(28,52,-8.52);
+  floor(27.1,52,-8.52);
   for(const [a,b,y] of [[52,61,-5.36],[61,71,-3.57],[71,82,-1.84]]){
     room(a,b,y,2.89-y,blue);
     floor(a,b,-.87);
     for(let x=a+1.35;x<b-1;x+=2.26){
       for(let j=0;j<Math.floor((-.87-y)/1.82);j++)crate(kit,x,y+j*1.82,3,1.81);
-      if(x<b-3)crate(kit,x,-.87,3.83,1.72);
+      if(a<71&&x<b-3)crate(kit,x,-.87,3.83,1.72);
     }
   }
   sign('ПРОВИЗИЯ',66,2.17,7.34);
+  // Unequal room lengths on the longitudinal profile of S-511-4.
+  const plantWalls=[-26.6,-12.05,.35,14.9,27.1];
+  ship.sectionLines.plant=plantWalls;
+  const plantBays=plantWalls.slice(1).map((b,i)=>[plantWalls[i],b]);
   const plant=node('Steam plant',rooms), engineering=buildPlant(scene,plant,rooms.position.z);
-  for(const a of [-26,-12.5,1,14.5]){
-    room(a,a+13.5,-8.52,8.64,'#29404a');
-    room(a,a+13.5,.12,2.94,blue);
-    for(const h of [2.13,2.43])pipe([a,h,1.31],[a+13.5,h,1.31],.105,h>2.2?red:gold);
+  plant.position.x=-.66;
+  plant.scaling.x=.994;
+  for(const [a,b] of plantBays){
+    room(a,b,-8.52,8.64,'#29404a');
+    room(a,b,.12,2.94,blue);
+    for(const h of [2.13,2.43])pipe([a,h,1.31],[b,h,1.31],.105,h>2.2?red:gold);
   }
   // Cut edge of the inner bottom. The floors follow the rise towards the
   // stern. The lightening holes are inset dark discs on the transverse webs.
@@ -311,8 +374,8 @@ export function buildSection(scene,ship){
   girder(-41,-33.5,2.72,5.8);
   girder(-20.5,82,2.72,5.8);
   for(const [a,b] of [[-41,-33.5],[-20.5,21.9],[26.1,84.8]])girder(a,b,9.18,5.81);
-  for(const y of [-1.52,-5.32])girder(-41,-26,y,5.76);
-  for(const a of [-26,-12.5,1,14.5]){
+  for(const y of [-1.52,-5.32])girder(-41,-26.6,y,5.76);
+  for(const [a,b] of plantBays){
     // Watertight access door, dogs, wheel, cable racks and ventilation trunk.
     const x=a+3.03;
     box(x,1.28,1.03,1.32,2.3,.21,ink);
@@ -322,7 +385,7 @@ export function buildSection(scene,ship){
       bar([x-.19,1.23+d*.19,1.41],[x+.19,1.23-d*.19,1.41],.027,white);
       for(const h of [.46,1.26,1.97])box(x+d*.53,h,1.32,.19,.085,.081,gold);
     }
-    pipe([a,2.19,2.17],[a+13.5,2.19,2.17],.239,steel);
+    pipe([a,2.19,2.17],[b,2.19,2.17],.239,steel);
     for(let j=0;j<6;j++){
       const px=a+.7+2.21*j;
       hoop(px,2.19,2.17,.49,.038,white);
@@ -330,8 +393,8 @@ export function buildSection(scene,ship){
       box(px,1.33,1.51,.086,1.29,.21,ink);
       for(const h of [.96,1.12,1.28])box(px,h,1.84,.086,.055,.83,ink);
     }
-    for(const h of [1.035,1.195,1.355])pipe([a+4.43,h,1.88],[a+13.42,h,1.88],.055,h>1.3?gold:copper);
-    for(const h of [.27,.43])pipe([a,h,4.96],[a+13.5,h,4.96],.054,blue);
+    for(const h of [1.035,1.195,1.355])pipe([a+4.43,h,1.88],[b-.08,h,1.88],.055,h>1.3?gold:copper);
+    for(const h of [.27,.43])pipe([a,h,4.96],[b,h,4.96],.054,blue);
     for(let j=0;j<5;j++)box(a+.85+j*2.83,.29,4.96,.093,.37,.229,steel);
     box(a+8.8,.86,2.86,3.98,1.48,1.07,blue);
     for(let j=0;j<5;j++){
@@ -346,7 +409,18 @@ export function buildSection(scene,ship){
     box(f,(lo+hi)/2,3,.21,hi-lo-.1,5.6,blue);
     box(f,(lo+hi)/2,5.83,.15,hi-lo-.17,.18,white);
   }
-  kit.finish();
+  // Keep the rear lining, floors and frames inside the narrowing forward
+  // bilge. The near face of the longitudinal section stays on the centreline.
+  const lining=kit.finish();
+  const vertices=lining.getVerticesData('position');
+  for(let i=0;i<vertices.length;i+=3){
+    const x=vertices[i],y=vertices[i+1];
+    if(x>=-52||y>4)continue;
+    const depth=Math.min(6.6,3.54+(x+75)*.133);
+    const z=vertices[i+2]+rooms.position.z;
+    if(z<0)vertices[i+2]=z*depth/6.6-rooms.position.z;
+  }
+  lining.setVerticesData('position',vertices);
   kit=fittings(scene,root,'Hangar framing');
   ({box,bar,pipe,hoop}=kit);
   // Recessed hangar, including two moving platforms and clear openings.
@@ -435,7 +509,7 @@ export function buildSection(scene,ship){
   }
   const bridge=buildBridge(scene,root,engineering.cycle,galleries);
   let elapsed=0;
-  return {root,cat,tank,bridge,plant,engineering,carriage,cargo,elevator,lift,raised:true,up:false,update(dt,still,step=dt){
+  return {root,cat,tank,bridge,plant,engineering,carriage,cargo,breech,breechBlock,rammer,elevator,lift,raised:true,up:false,update(dt,still,step=dt){
     const move=(mesh,up)=>{
       const shift=(up?deck:hangar)-mesh.position.y;
       const end=Math.min(mesh.position.y-hangar,deck-mesh.position.y);
@@ -446,7 +520,7 @@ export function buildSection(scene,ship){
     for(const follow of cables)follow();
     engineering.update(step);
     bridge.update(still?0:step);
-    elapsed+=step;tank.update(step);cat.update(still?0:elapsed);
+    elapsed+=step;for(const spin of serviceMotions)spin(elapsed);tank.update(step);cat.update(still?0:elapsed);
     if(!still)crew.forEach((p,i)=>{
       if(i===3)duty(p,-17,-8,elapsed);
       else if(i===6)duty(p,32,41,elapsed+5);
