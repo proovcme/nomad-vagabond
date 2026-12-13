@@ -39,8 +39,8 @@ export function demonstrations(scene,ship,hull,inside,plane){
   let turn=0,flight='parked',time=0,clock=0,shot=5,spool=0;
   return {
     get showing(){return showing},
-    get deliveryTitle(){return delivery<.62?'Погреб':delivery<4.96?'Подъём':delivery<5.96?'У башни':'Возврат платформы'},
-    present(){delivery=0;showing=true;inside.cargo.setEnabled(true)},
+    get deliveryTitle(){return delivery<.62?'Погреб':delivery<4.2?'Подъём':delivery<5.6?'Досылание':delivery<6.2?'Затвор закрыт':'Возврат платформы'},
+    present(){delivery=0;showing=true;inside.cargo.setEnabled(true);inside.cargo.position.set(0,0,0);inside.cargo.rotation.z=0},
     get moving(){return flight!=='parked'&&flight!=='away'},
     get away(){return flight==='away'},
     get running(){return cycle.demand},
@@ -58,7 +58,7 @@ export function demonstrations(scene,ship,hull,inside,plane){
       return '';
     },
     toggle(){cycle.demand=!cycle.demand},
-    fire(){if(this.ready)shot=-.62},
+    fire(){if(this.ready){shot=-.62;if(!showing)this.present()}},
     fly(){
       if(this.moving)return;
       inside.raised=true;
@@ -71,10 +71,28 @@ export function demonstrations(scene,ship,hull,inside,plane){
       // connection to the flight game's inventory or combat model.
       if(showing){
         delivery+=step;
-        const travel=ease((delivery-.62)/4.34)-ease((delivery-5.96)/3.62);
-        inside.carriage.position.y=-7.42+11.03*travel;
-        if(delivery>=5.52)inside.cargo.setEnabled(false);
-        if(delivery>=9.58)showing=false;
+        const up=ease((delivery-.62)/3.58);
+        const down=ease((delivery-6.2)/2.6);
+        const travel=up*(1-down);
+        inside.carriage.position.y=-7.42+12.76*travel;
+        // Open breech block as carriage reaches gun house, close after rammer retracts
+        const openB=ease((delivery-3.35)/.65)*(1-ease((delivery-5.55)/.55));
+        if(inside.breechBlock)inside.breechBlock.position.y=-openB*.72;
+        // Rammer extends forward to push shell into open breech, then retracts
+        const ram=ease((delivery-4.25)/.7)*(1-ease((delivery-4.95)/.6));
+        if(inside.rammer)inside.rammer.position.x=-59.1-ram*2.1;
+        // Tilt shell horizontal at top and push into breech
+        const tilt=ease((delivery-3.75)/.5);
+        const push=ease((delivery-4.25)/.7);
+        inside.cargo.rotation.z=tilt*Math.PI*.5;
+        inside.cargo.position.set(-push*2.35,tilt*.68,0);
+        if(delivery>=4.95)inside.cargo.setEnabled(false);
+        if(delivery>=8.8){
+          showing=false;
+          inside.cargo.position.set(0,0,0);inside.cargo.rotation.z=0;
+          if(inside.breechBlock)inside.breechBlock.position.y=0;
+          if(inside.rammer)inside.rammer.position.x=-59.1;
+        }
       }
       cycle.advance(step);
       drive.power=cycle.load;
@@ -87,7 +105,9 @@ export function demonstrations(scene,ship,hull,inside,plane){
         m.position.set((j%2?.65:-3.88)+t*t*18+Math.sin(j*23)*t,24+t*9,-10.64+Math.sin(j*9)*t);
         m.scaling.setAll((1.21+2.42*t)*cycle.flame);m.visibility=.63*(1-t)*cycle.flame;
       }
-      hull.recoil.position.x=shot<.76?1.03*ease(shot/.105)*(1-ease((shot-.105)/.655)):0;
+      const recoilX=shot<.76?1.03*ease(shot/.105)*(1-ease((shot-.105)/.655)):0;
+      hull.recoil.position.x=recoilX;
+      if(inside.breech)inside.breech.position.x=-64.25+recoilX;
       for(const [j,m] of flash.entries()){
         m.setEnabled(!compare&&shot>=0&&shot<.29);m.position.set(-74.2-j*.57,6.51+j*.07,0);
         const size=Math.sin(Math.PI*clamp(shot/.29))*(.79+.41*j);

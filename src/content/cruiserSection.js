@@ -110,14 +110,29 @@ export function buildSection(scene,ship){
     const a=i*tau/24;
     box(-62+3.54*Math.cos(a),0,1+3.54*Math.sin(a),.105,7.5,.105,steel);
   }
-  // The travelling exhibit is separate from the closed deck silhouette.
-  for(const [a,b] of [[-74.58,-65.82],[-65.65,-63.34],[-60.55,-56.56]]){
-    const x=(a+b)*.5,w=b-a;
-    box(x,-6.27,3,w,4.29,5.25,blue);
-    for(const y of [-7.98,-4.58])box(x,y,5.65,w-.06,.14,.12,red);
-    for(let i=a+.29;i<b;i+=1.02)box(i,-6.27,5.69,.062,4.17,.08,steel);
+  // Open shell and charge magazine below the forward barbette.
+  // Left bay: vertical racks of 8-inch shells; right bay: cordite charge canisters.
+  box(-69.1,-6.27,1.45,10.6,4.28,.16,ink);
+  box(-58.4,-6.27,1.45,4.1,4.28,.16,ink);
+  for(const yShelf of [-8.28,-6.28]){
+    box(-69.1,yShelf,3.2,10.4,.14,3.1,steel);
+    for(let sx=-73.8;sx<=-64.2;sx+=.86){
+      pipe([sx,yShelf+.08,3.8],[sx,yShelf+1.04,3.8],.22,red);
+      pipe([sx,yShelf+.26,3.8],[sx,yShelf+.42,3.8],.245,gold);
+      pipe([sx,yShelf+1.04,3.8],[sx,yShelf+1.44,3.8],.17,linen);
+      box(sx,yShelf+1.52,3.8,.16,.16,.16,linen);
+    }
   }
-  sign('ПОГРЕБ',-70.1,-6.23,5.82);
+  for(const yShelf of [-8.28,-6.92,-5.56]){
+    box(-58.4,yShelf,3.2,3.9,.12,3.0,steel);
+    for(const cx of [-59.5,-57.3]){
+      pipe([cx-.72,yShelf+.44,3.8],[cx+.72,yShelf+.44,3.8],.24,linen);
+      for(const dx of [-.42,0,.42])pipe([cx+dx-.06,yShelf+.44,3.8],[cx+dx+.06,yShelf+.44,3.8],.26,gold);
+    }
+  }
+  // Overhead shell-handling monorail in the magazine
+  box(-69.1,-4.34,3.8,10.2,.14,.18,gold);
+  sign('ПОГРЕБ',-69.1,-4.95,5.2,5.88);
   floor(-75,-63.27,-3.92);floor(-60.73,-56,-3.92);
   const carriage=node('Exhibit platform',rooms);
   carriage.position.set(-62,-7.42,5.31);
@@ -126,8 +141,8 @@ export function buildSection(scene,ship){
   tray.box(0,-.018,0,1.89,.084,1.27,gold);
   for(const side of [-1,1]){
     tray.box(side*.86,-.18,.677,.13,.24,.062,white);
-    box(-62+side*1.12,-2.14,5.34,.14,11.86,.34,steel);
-    box(-62+side*1.12,-2.14,5.54,.069,11.83,.083,gold);
+    box(-62+side*1.12,-.95,5.34,.14,14.25,.34,steel);
+    box(-62+side*1.12,-.95,5.54,.069,14.22,.083,gold);
   }
   tray.finish();
   const cargo=node('Exhibit cargo',carriage);
@@ -141,10 +156,43 @@ export function buildSection(scene,ship){
   },scene);
   cap.parent=cargo;cap.material=new B.StandardMaterial('Red lacquer',scene);
   cap.material.diffuseColor.set(.84,.16,.056);
-  box(-62,4.88,5.99,2.7,2.42,.18,blue);
-  box(-62,3.71,6.09,2.69,.105,.07,gold);
+  // Cutaway forward gun house (боевое отделение) inside the clipped turret shell
+  box(-62,4.24,5.08,7.2,.2,1.85,steel);
+  box(-62,4.34,5.96,7.1,.12,.14,gold);
+  box(-62,5.88,4.16,6.8,3.1,.14,ink);
+  // Trunnion cheek and elevating arc
+  box(-64.25,5.15,5.12,.75,1.65,.62,blue);
+  hoop(-63.4,5.35,5.28,1.05,.12,gold,'z');
+  hoop(-62.9,4.95,5.48,.52,.07,white,'z');
+  // Animated breech & hydraulic recoil cradle (aligned with exterior 8-inch barrels)
+  const breech=node('Turret breech',rooms);
+  breech.position.set(-64.25,6.04,5.31);
+  const bk=fittings(scene,breech,'Breech and recoil cylinders');
+  bk.pipe([1.25,0,0],[-1.55,0,0],.42,steel);
+  bk.box(1.05,0,0,.55,1.02,.92,blue);
+  bk.hoop(1.32,0,0,.94,.11,gold,'x');
+  for(const dy of [.56,-.54]){
+    bk.pipe([1.1,dy,.06],[-1.45,dy,.06],.16,blue);
+    bk.pipe([1.35,dy,.06],[-1.65,dy,.06],.08,gold);
+  }
+  bk.finish();
+  // Sliding breech block
+  const breechBlock=node('Breech block',breech);
+  const bb=fittings(scene,breechBlock,'Sliding breech block');
+  bb.box(1.42,0,0,.28,.82,.72,gold);
+  bb.box(1.52,0,.08,.1,.52,.14,red);
+  bb.finish();
+  // Rear rammer housing and telescoping rammer rod
+  box(-59.1,6.04,5.25,.72,.78,.62,blue);
+  hoop(-59.1,6.04,5.52,.44,.08,gold,'z');
+  const rammer=node('Turret rammer',rooms);
+  rammer.position.set(-59.1,6.04,5.31);
+  const rm=fittings(scene,rammer,'Rammer rod');
+  rm.pipe([0,0,0],[-1.95,0,0],.11,gold);
+  rm.box(-2.0,0,0,.2,.44,.36,white);
+  rm.finish();
   for(const s of [-1,1]){
-    for(let i=0;i<14;i++)box(-62+s*1.12,-7.3+i*.779,5.607,.13,.116,.064,white);
+    for(let i=0;i<16;i++)box(-62+s*1.12,-7.3+i*.82,5.607,.13,.116,.064,white);
   }
   const backdrop=fittings(scene,rooms,'Exhibit recess');
   backdrop.box(-62,-6.22,3.98,2.4,4.24,.39,ink);
@@ -450,7 +498,7 @@ export function buildSection(scene,ship){
   }
   const bridge=buildBridge(scene,root,engineering.cycle,galleries);
   let elapsed=0;
-  return {root,cat,tank,bridge,plant,engineering,carriage,cargo,elevator,lift,raised:true,up:false,update(dt,still,step=dt){
+  return {root,cat,tank,bridge,plant,engineering,carriage,cargo,breech,breechBlock,rammer,elevator,lift,raised:true,up:false,update(dt,still,step=dt){
     const move=(mesh,up)=>{
       const shift=(up?deck:hangar)-mesh.position.y;
       const end=Math.min(mesh.position.y-hangar,deck-mesh.position.y);
