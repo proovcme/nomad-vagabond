@@ -137,3 +137,7 @@ nav button{font-size:clamp(10px,.91vw,16px);padding-inline:.38em}
 
 nav button{padding-inline:.25em;font-size:clamp(10px,.84vw,15px)}
 dialog{max-height:85dvh;overflow-y:auto}
+
+#actions.hangar :is(#verify,#sources,#drain,#power,#fire,#flight){display:none}
+#baySource{align-self:center;color:var(--ink);font-weight:bold;white-space:nowrap;margin-inline:.4em}
+#bayNext{background:var(--red);color:var(--paper)}

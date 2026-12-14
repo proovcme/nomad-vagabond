@@ -1,3 +1,5 @@
+import {buildTatlin} from './props/tatlin.js';
+import {buildChannelIndustry} from './props/channelIndustry.js';
 import {drawMoon} from './content/moon.js';
 import { dressCruiser } from './props/shipInteriors.js';
 import { installPortTown } from './props/portTowns.js';
@@ -37,10 +39,12 @@ import { AssetManager } from './engine/assetManager.js?v=mission1';
 import { getLevel } from './levels/levelRegistry.js?v=mission1';
 import { buildBiomeIsland } from './islands/biomeIslands.js?v=mission1';
 import { channelHeadlands, channelPorts, projectChannel } from './content/channelGeography.js';
+import { portTerrain } from './content/portTerrain.js';
 import { placeChannelWrecks } from './props/channelWrecks.js';
 import { buildChannelCableService, buildChannelRailways } from './props/channelRailway.js';
 import { dressHeadland } from './props/channelFields.js';
-import { buildIslandStations, buildIslandPacketRoutes } from './props/islandStations.js';
+import { buildIslandStations, buildIslandPacketRoutes, finishes as islandStationFinishes } from './props/islandStations.js';
+import { placeIslandWindGenerators } from './props/windGenerator.js';
 
 function c3(hex) {
   return BABYLON.Color3.FromHexString(hex);
@@ -71,6 +75,7 @@ function registerSkyShaders() {
       varying vec3 vLocalDir;
       uniform vec3 uSunDir;
       uniform float uTime;
+      uniform float uFront;
       uniform float uTimeOfDay;
       uniform vec3 uCameraPosition;
       uniform sampler2D uSkyArtwork;
@@ -269,6 +274,7 @@ function registerSkyShaders() {
         col = mix(col, mix(vec3(1.00, 0.96, 0.88), vec3(0.84, 0.92, 1.00), nightMask), solarCore);
         col += mix(vec3(0.16, 0.14, 0.10), vec3(0.14, 0.20, 0.32), nightMask) * solarCore;
 
+        col=mix(col,vec3(.29,.39,.49)*(.42+.58*col)*(1.-nightMask*.66),uFront*.79);
         gl_FragColor = vec4(col, 1.0);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),uLinearOutput);
       }
@@ -1589,7 +1595,7 @@ export class ForestIsland {
     this.type = 'forest';
     this.biomeLabel = 'Сельское предгорье · дубравы и ржаные поля';
     this.seedNum = seedNum;
-    this.radius = 124;
+    this.radius = portTerrain.boulogne.terrain.radiusX;
     this.topY = 6.0;
     this.bottomY = -125;
     this.group = new BABYLON.TransformNode('forestIslandGroup', scene);
@@ -1649,7 +1655,9 @@ export class ForestIsland {
   }
 
   _buildIslandBody(shadowGen) {
-    this.generated = buildGeneratedIsland(this.scene, {seed:this.seedNum, radiusX:118, radiusZ:87, depth:105, millFields:true, river:true, style:'forest', parent:this.group, shadowGenerator:shadowGen});
+    this.generated = buildGeneratedIsland(this.scene, {
+      ...portTerrain.boulogne.terrain, seed: this.seedNum, parent: this.group, shadowGenerator: shadowGen,
+    });
     applyRockProjection(this.generated.rock.material, this.scene, 'forest');
     this.getTopHeightLocal = this.generated.getHeight;
     this.readyPromise = this.generated.readyPromise;
@@ -1946,7 +1954,7 @@ export class IndustrialIsland {
     this.type = 'industrial';
     this.biomeLabel = 'Промышленный комплекс';
     this.seedNum = seedNum;
-    this.radius = 117;
+    this.radius = portTerrain.dover.terrain.radiusX;
     this.topY = 5.0;
     this.bottomY = -107;
     this.group = new BABYLON.TransformNode('industrialIslandGroup', scene);
@@ -1967,7 +1975,9 @@ export class IndustrialIsland {
     grateMat.metallic = 0.76;
     grateMat.roughness = 0.54;
 
-    this.generated = buildGeneratedIsland(this.scene, {seed:this.seedNum, radiusX:102, radiusZ:66, topY:1.6, depth:88, style:'industrial', parent:this.group, shadowGenerator:shadowGen});
+    this.generated = buildGeneratedIsland(this.scene, {
+      ...portTerrain.dover.terrain, seed: this.seedNum, parent: this.group, shadowGenerator: shadowGen,
+    });
     applyRockProjection(this.generated.rock.material, this.scene, 'industrial');
     this.getTopHeightLocal = this.generated.getHeight;
     this.readyPromise = this.generated.readyPromise;
@@ -2469,7 +2479,7 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista','uFront'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);
@@ -2687,8 +2697,17 @@ export class SkyArchipelagoWorld {
     const forestPos = this.levelConfig?.archipelago?.forestPos || lay.forest;
     const indPos = this.levelConfig?.archipelago?.industrialPos || lay.ind;
     this.forestIsland = new ForestIsland(this.scene, new BABYLON.Vector3(...forestPos), seedValue, this.shadowGenerator);
+    const stationFinishes=islandStationFinishes(this.scene);
+    this.forestIsland.windGenerators=placeIslandWindGenerators(this.scene,this.forestIsland,
+      [[103,-32],[131,-37],[156,-31]],stationFinishes);
+    const lighthouseSite=new BABYLON.Vector3(111,this.forestIsland.generated.getHeight(111,38),38);
+    this.forestIsland.lighthouseLandmark=buildSkyLighthouseLandmark(this.scene,this.forestIsland.group,
+      lighthouseSite,this.shadowGenerator,this.theme==='night',true);
+    this.forestIsland.lighthouseLandmark.root.name='boulogneLighthouse';
     yield;
     this.industrialIsland = new IndustrialIsland(this.scene, new BABYLON.Vector3(...indPos), seedValue + 201, this.shadowGenerator, this.theme === 'night');
+    this.industrialIsland.windGenerators=placeIslandWindGenerators(this.scene,this.industrialIsland,
+      [[-111,-23],[-139,-28],[-164,-30]],stationFinishes);
     yield;
     this.islands.push(this.forestIsland, this.industrialIsland);
     this.portsReady=Promise.all([
@@ -2696,10 +2715,7 @@ export class SkyArchipelagoWorld {
       installPortTown(this.forestIsland,'boulogne',this.shadowGenerator),
     ]).then(towns=>{
       // Routes may have been built while the GLBs were still downloading.
-      if(towns.some(Boolean) && !this.scene.isDisposed && this.flightRoutes){
-        this.flightRoutes=new ArchipelagoFlightRoutes(this);
-        this.airLine.setNavigation(this.flightRoutes);
-      }
+      if(towns.some(Boolean))this._refreshFlightRoutes();
     });
     this.shatteredFieldRoot = new BABYLON.TransformNode('shatteredWorldFieldRoot', this.scene);
     this.islandSeed = seedValue;
@@ -2711,6 +2727,21 @@ export class SkyArchipelagoWorld {
     this.landmarks = new ArchipelagoLandmarks(this.scene, this, this.shadowGenerator);
     yield* this._buildShatteredWorldField(seedValue);
     yield* this._buildChannelShores();
+    if(this.levelConfig?.id==='hangar'){
+      this.channel.tower=buildTatlin(this);
+      this.islands.push(this.channel.tower);
+      yield;
+    }
+    const signalIsland=this.satelliteNodes.get('sky_sat_1');
+    this.channel.navigationBeacons=[signalIsland.original];
+    const portModels=[...this.satelliteNodes.values()].filter(island=>island.ready);
+    if(portModels.length){
+      Promise.all(portModels.map(island=>island.ready)).then(()=>{
+        if(portModels.some(island=>island.mooringMast))this._refreshFlightRoutes();
+      });
+    }
+    this.channel.industry=buildChannelIndustry(this.scene,this.channel);
+    yield;
     this.channel.wrecks=placeChannelWrecks(this);
     yield;
     const ports=[...this.channel.headlands,this.industrialIsland,this.forestIsland];
@@ -2783,6 +2814,8 @@ export class SkyArchipelagoWorld {
       makeSolid(generated.rock);
       const island={group,generated,name:spec.name,biomeLabel:labels[spec.surface],shore:spec.shore,radius:radiusX};
       buildIslandStations(this.scene,island,spec);
+      const turbineSite=[-radiusX*.35,-quaySide*radiusZ*.33];
+      island.windGenerators=placeIslandWindGenerators(this.scene,island,[turbineSite],islandStationFinishes(this.scene));
       if (spec.hamlet) {
         const houses=new B.TransformNode('chalkCliffHamlet',this.scene);
         houses.parent=group;
@@ -2818,6 +2851,7 @@ export class SkyArchipelagoWorld {
         const light=buildSkyLighthouseLandmark(this.scene,group,new B.Vector3(lightX,generated.getHeight(lightX,lightZ),lightZ),null,this.theme==='night');
         light.root.name=group.name+'Lighthouse';
         light.root.scaling.setAll(.72);
+        island.lighthouseLandmark=light;
         island.update=time=>{light.lanternHub.rotation.y=time*.62;};
       }
       this.islands.push(island);
@@ -3057,6 +3091,7 @@ export class SkyArchipelagoWorld {
       this.airLine = new AirLine(this.scene, this.industrialIsland, this.forestIsland, this.shadowGenerator);
       yield;
       this.serviceLandingSites=[
+        this.channel.industry.rig,
         ...this.islands.filter(island=>island.landingZone),
         ...this.airLine.fields.services.map(({root},index)=>({
           group:root,name:channelPorts[index].airfield,
@@ -3229,8 +3264,18 @@ export class SkyArchipelagoWorld {
     };
   }
 
+  _refreshFlightRoutes() {
+    if(this.scene.isDisposed || !this.flightRoutes)return;
+    this.flightRoutes=new ArchipelagoFlightRoutes(this);
+    this.airLine.setNavigation(this.flightRoutes);
+  }
+
   windAt(position,result=new BABYLON.Vector3()) {
     const time=this.simTime;
+    if(this.air){
+      const w=this.air.sample(position,time,this._weatherSample??={});
+      return result.set(w.x,w.y,w.z);
+    }
     const front=time*.27+position.x*.0021+position.z*.0015;
     const gust=Math.max(0,Math.sin(front))**4;
     const heading=.51+Math.sin(time*.065+position.z*.0018)*.77;
@@ -3245,13 +3290,29 @@ export class SkyArchipelagoWorld {
     for(const train of this.horizonRail.trains)train.update(this.simTime);
     // The menu preview builds only the horizon scenery.
     if (this.channel) {
-      for (const train of this.channel.railways || []) train.update(this.simTime);
+      this.channel.tower?.update(this.simTime);
+      if(!this.channel.traffic)this.channel.industry?.update(this.simTime);
+      for (const train of this.channel.railways || []){
+        if(train!==this.channel.traffic?.train)train.update(this.simTime);
+      }
       for (const route of this.channel.packetRoutes || []) route.update(this.simTime);
       const ferry=this.channel.cableFerry;
       if(ferry)ferry.update(this.simTime,this.windAt(ferry.ends[0]),this.windAt(ferry.ends[1]));
     }
     this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime,this.sampleWind);
+    const traffic=this.channel?.traffic;
+    if(traffic?.train)traffic.train.update(traffic.life.press.trainTime(this.simTime));
+    traffic?.update(this.simTime,dt,cameraPos);
+    const wind=new BABYLON.Vector3();
+    for(const island of this.islands){
+      for(const generator of island.windGenerators||[]){
+        generator.update(dt,this.windAt(generator.root.getAbsolutePosition(),wind));
+      }
+    }
+    if(this.forestIsland?.lighthouseLandmark){
+      this.forestIsland.lighthouseLandmark.lanternHub.rotation.y=this.simTime*.72;
+    }
     this.forestIsland?.updateFieldTractor(this.simTime);
     this.groundPatrols?.forEach((tank,i)=>{
       tank.turret.rotation.y=.24*Math.sin(this.simTime*.38+i);
@@ -3328,13 +3389,21 @@ export class SkyArchipelagoWorld {
     if (this.cloudBankMaterial) {
       this.cloudBankMaterial.alpha = this.timeOfDay < .1 ? .17 : this.timeOfDay < .4 ? .57 : .95;
     }
+    if(cameraPos)this.weather?.clouds(this.simTime,cameraPos);
     for (const cl of this.cloudClusters) {
+      if(cl.front)continue;
       if (cl.anchored) {
         cl.node.position.x = this.cruiserCloudCenter.x + cl.offset.x + 40*Math.sin(this.simTime*cl.speed/40);
         cl.node.material.alpha = this.timeOfDay < .1 ? .23 : this.timeOfDay < .4 ? .52 : 1;
         if (cl.sculpted && cameraPos) updateCloudField(cl,cameraPos,this.timeOfDay);
       } else {
-        cl.node.position.x += cl.speed * dt;
+        if(this.air){
+          this.windAt(cl.node.position,wind);
+          cl.node.position.addInPlaceFromFloats(wind.x*dt,wind.y*dt*.18,wind.z*dt);
+          if(cl.node.position.z>1200)cl.node.position.z-=5200;
+          if(cl.node.position.z< -4000)cl.node.position.z+=5200;
+          if(cl.node.position.x< -1150)cl.node.position.x+=2300;
+        }else cl.node.position.x += cl.speed * dt;
         if (cl.node.position.x > 1150) cl.node.position.x = -1150;
       }
     }

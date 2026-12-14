@@ -8,7 +8,8 @@ globalThis.BABYLON=require('../vendor/babylon.js');
 const B=BABYLON;
 const {HANGAR_FLEET_BAYS,CRUISER_HANGAR:HANGAR_BOUNDS}=await import('../src/hangar.js');
 const {HANGAR_FLEET}=await import('../src/hangarFleet.js');
-const files={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',bomber:'scrapyard_bomber.glb',fighter:'osa.glb',attacker:'scrapyard_attacker.glb'};
+import { hangarAirframes, hangarFiles as files } from '../src/content/hangarAirframes.js';
+
 function readAsset(file){
  const bytes=fs.readFileSync(new URL(`../assets/aircraft/${file}`,import.meta.url));
  assert.equal(bytes.toString('ascii',0,4),'glTF');assert.equal(bytes.readUInt32LE(4),2);
@@ -20,6 +21,11 @@ function boundsOfAsset(file){
  const {document:doc,binary}=readAsset(file),cache=new Map(),yaw=B.Matrix.RotationY(-Math.PI/2);
  const min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);
  let vertices=0,meshNodes=0;
+ const art=doc.meshes.find(m=>m.name==='nose_art')?.primitives[0];
+ assert(art && Number.isInteger(art.attributes.TEXCOORD_0),'painted skin UVs');
+ const tex=doc.materials[art.material].pbrMetallicRoughness.baseColorTexture.index;
+ const view=doc.bufferViews[doc.images[doc.textures[tex].source].bufferView];
+ assert.equal(binary.readUInt32BE(view.byteOffset||0),0x89504e47,'embedded PNG');
  function positions(index){
   if(cache.has(index))return cache.get(index);
   const a=doc.accessors[index],view=doc.bufferViews[a.bufferView];
@@ -47,12 +53,16 @@ function boundsOfAsset(file){
 const checks=[],bays=[];let failures=0;
 function check(name,fn){try{checks.push({name,status:'pass',evidence:fn()});}catch(error){failures++;checks.push({name,status:'fail',error:error.message});}}
 check('Fleet module coordinates match the shared six-bay hangar contract',()=>{
+ assert.equal(new Set(HANGAR_FLEET.map(r=>r.file)).size,6);
  assert.equal(HANGAR_FLEET.length,6);assert.equal(HANGAR_FLEET_BAYS.length,6);
- for(const bay of HANGAR_FLEET_BAYS){const actual=HANGAR_FLEET.find(r=>r.variant===bay.variant);assert(actual);assert.equal(actual.x,bay.x);assert.equal(actual.z,bay.z);}
+ for(const bay of HANGAR_FLEET_BAYS){const actual=HANGAR_FLEET.find(r=>r.variant===bay.variant);assert(actual);assert.equal(actual.file,files[bay.variant]);assert.equal(actual.x,bay.x);assert.equal(actual.z,bay.z);}
  return {variants:HANGAR_FLEET_BAYS.map(b=>b.variant)};
 });
 for(const bay of HANGAR_FLEET_BAYS)check(`${bay.variant}: authored GLB geometry fits its floor-mounted bay`,()=>{
  const raw=boundsOfAsset(files[bay.variant]);
+ assert(Math.abs(raw.min.y)<.001,'tyres on floor');
+ assert(Math.abs(raw.max.z-raw.min.z-hangarAirframes[bay.variant].span)<.05,'authored span');
+ if(bay.variant==='fighter')assert(raw.max.x-raw.min.x<12.88 && raw.max.z-raw.min.z<11.56,'lift fit');
  const placed={variant:bay.variant,file:files[bay.variant],centerX:bay.x,centerZ:bay.z,minX:bay.x+raw.min.x,maxX:bay.x+raw.max.x,minZ:bay.z+raw.min.z,maxZ:bay.z+raw.max.z,floorY:HANGAR_BOUNDS.floorY,topY:HANGAR_BOUNDS.floorY+raw.max.y-raw.min.y,floorOffset:-raw.min.y,verticesChecked:raw.vertices,authoredMeshNodes:raw.meshNodes};
  assert(placed.minX>=HANGAR_BOUNDS.minX&&placed.maxX<=HANGAR_BOUNDS.maxX,'longitudinal floor fit');
  assert(placed.minZ>=HANGAR_BOUNDS.minZ&&placed.maxZ<=HANGAR_BOUNDS.maxZ,'wingtip floor fit');

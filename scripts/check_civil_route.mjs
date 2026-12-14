@@ -119,3 +119,55 @@ for(const {clip} of portCalls)assert.ok(readFileSync(new URL('../assets/audio/fo
 assert.equal(coasterVisitAt(east.departure).index,1);
 assert.equal(coasterVisitAt(west.start).index,2);
 console.log('PASS inspection holds cargo and crane, changes berth signal, and delays delivery without affecting the air service');
+
+// Observer mode uses both existing services and a feeder at each industrial site.
+const {ChannelLife,portTime,mealPrice,settlements}=await import('../src/channelLife.js');
+const economy=new PortLedger();
+const life=economy.life=new ChannelLife(economy,0);
+line.ledger=freighter.ledger=economy;
+line.lastClock=freighter.freightClock=undefined;
+let yesterday=[0,0,0,0];
+for(let t=0;t<=7200;t++){
+  economy.update(t);
+  updateFreightQuays(freighter,t);
+  updateShuttle(line,t);
+  const sites=Object.values(life.sites);
+  if(t===8){
+    assert.equal(life.vessels[0].hold.lots,5);
+    assert.equal(life.sites.mine.ore,2);
+    assert.equal(life.sites.dover.ore,3);
+  }
+  if(t===46)assert.equal(life.sites.dover.ore,8);
+  if(t===77)assert.ok(sites.every(s=>s.breakTime&&s.onShift===0));
+  if(t===180)assert.ok(sites.every(s=>s.shift===1&&s.onShift>0));
+  for(const [id,s] of Object.entries(life.sites)){
+    assert.ok(s.crews.every(c=>c.wallet>=0));
+    const householdTokens=s.crews.reduce((n,c)=>n+c.wallet*c.size,0);
+    assert.equal(s.till+householdTokens,settlements[id].people*18,'pay and meal tokens balance');
+    for(const kind of ['food','ore','fuel']){
+      if(kind in s)assert.ok(s[kind]>=0&&life.space(id,kind)>=0,id+' '+kind+' at '+t);
+    }
+  }
+  for(const key of ['grain','flour','millParts','portFlour','kits','spares'])assert.ok(economy[key]>=0&&economy[key]<=12,key);
+  if(t%720===0&&t){
+    sites.forEach((s,i)=>assert.ok(s.output>yesterday[i]&&s.meals>0,'daily output and meals'));
+    yesterday=sites.map(s=>s.output);
+    const before=JSON.stringify(sites);
+    economy.update(t);
+    assert.equal(JSON.stringify(sites),before,'no duplicate ticks');
+  }
+}
+assert.equal(portTime(life.now).day,11);
+const outage=new PortLedger();
+const testLife=outage.life=new ChannelLife(outage,0);
+const pit=testLife.sites.mine;
+const firstPrice=mealPrice(pit);
+pit.food=1;
+assert.ok(mealPrice(pit)>firstPrice,'last portion costs more');
+pit.food=0;
+outage.update(90);
+assert.ok(pit.missed>0&&!pit.fed&&pit.onShift<pit.watch);
+outage.update(180);
+assert.ok(pit.fed&&pit.onShift===pit.watch,'return cargo restores the next shift');
+assert.equal(new PortLedger().life,undefined);
+console.log('PASS observer — ten days of freight and production, finite stocks, missed meals and recovery');

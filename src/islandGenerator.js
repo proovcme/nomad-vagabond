@@ -190,6 +190,8 @@ export function generateIslandGeometry(options = {}) {
     top.colors.push(...green.map((v, k) => v * (1 - blend) + stone[k] * blend), 1);
   }
   const rock = {positions: [], indices: [], uvs: [], colors: []};
+  // Wide escarpments need less horizontal displacement between strata.
+  const cliffRelief = options.cliffRelief ?? 1;
   // Tall sheer upper cliff wall (t=0..0.44) with stepped lower strata and multi-lobed roots
   const profile = forest
     ? [[0,1],[.05,.99],[.17,.97],[.23,.88],[.30,.90],[.47,.85],[.52,.71],[.64,.65],[.79,.42],[.9,.22],[.97,.07],[1,.015]]
@@ -211,7 +213,7 @@ export function generateIslandGeometry(options = {}) {
       const stepShelf = (shelf - fractures) * (1 - t);
       const angularCrag = fault3 * 0.15 + rib5 * 0.15 + rib8 * 0.09 + rib13 * 0.04 + cragNoise * 0.22 + stepShelf;
       const cleft = Math.pow(Math.max(0, Math.cos(a * 6 + phase + t * 1.4)), 5);
-      const buttress = Math.max(0.38, 1 + (angularCrag - cleft * .31) * Math.sin(Math.pow(t, 0.65) * Math.PI));
+      const buttress = Math.max(0.38, 1 + cliffRelief * (angularCrag - cleft * .31) * Math.sin(Math.pow(t, 0.65) * Math.PI));
       const x = ex * width * buttress - rx * 0.14 * t;
       const z = ez * width * buttress + rz * 0.09 * t;
       const rootLobe = (Math.pow(Math.max(0, fault3), 2) * 0.22 + Math.pow(Math.max(0, rib5), 2) * 0.16) * depth;

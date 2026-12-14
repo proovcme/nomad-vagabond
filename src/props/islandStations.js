@@ -32,6 +32,25 @@ export function finishes(scene) {
   return materials;
 }
 
+export function buildVillageMooringMast(scene, parent, position) {
+  const B=BABYLON,paint=finishes(scene);
+  const root=new B.TransformNode(parent.name+'MooringMast',scene);
+  root.parent=parent;root.position.copyFrom(position);
+  const make=(name,options,y,material)=>{
+    const mesh=B.MeshBuilder.CreateCylinder(name,options,scene);
+    mesh.parent=root;mesh.position.y=y;mesh.material=paint.get(material);
+    mesh.receiveShadows=true;makeSolid(mesh);
+    return mesh;
+  };
+  make('mooringFooting',{diameterTop:2.6,diameterBottom:3.3,height:2.2,tessellation:8},-.42,'ivory');
+  make('mooringColumn',{diameterTop:.58,diameterBottom:1.75,height:11,tessellation:8},5.8,'blue');
+  make('mooringGallery',{diameter:2.8,height:.38,tessellation:12},10,'ochre');
+  make('mooringSwivelHead',{diameterTop:.6,diameterBottom:1.16,height:1.85,tessellation:12},11.7,'red');
+  const lamp=B.MeshBuilder.CreateSphere('mooringHeadLight',{diameter:.6,segments:8},scene);
+  lamp.parent=root;lamp.position.y=12.8;lamp.material=paint.get('lamp');lamp.isPickable=false;
+  return root;
+}
+
 export function buildIslandStations(scene, island, spec) {
   const B=BABYLON, paint=finishes(scene), {group,generated}=island;
   const groups=new Map();

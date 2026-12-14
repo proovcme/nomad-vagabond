@@ -9,7 +9,9 @@ export function valleyElevation(x, z) {
   const pasture = 2.1 * Math.sin(u / 19) * Math.sin(z / 17);
   // The approach track occupies a shallow level cutting below the station.
   const verge=Math.min(1,Math.max(0,(Math.abs(z)-3)/5));
-  const cutting=Math.min(1,Math.max(0,(x+7)/7));
+  // Start the cutting before the first sleeper so the triangulated ground
+  // cannot bury the end of the line or the buffer stop.
+  const cutting=Math.min(1,Math.max(0,(x+16)/8));
   return (ridge+pasture)*(1-cutting*(1-verge));
 }
 

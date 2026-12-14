@@ -1,6 +1,7 @@
 import { buildGroundCrew, poseGroundCrew } from './groundCrew.js';
 import { makeSolid } from '../collisions.js?v=mission1';
 import { applyIllustrativeLighting } from './illustrativeLighting.js';
+import { buildVillageMooringMast } from './islandStations.js';
 
 // Both versions inherit the same orbit, tilt and floating-origin corrections.
 // The original settlement stays active until the entire replacement is ready.
@@ -43,6 +44,8 @@ export async function installPosterIsland(scene,satellite,name) {
     kit.addAllToScene();
     root.parent = node;
     satellite.model = root;
+    const berth=name==='bellevue'?new B.Vector3(31.5,2.1,10.1):new B.Vector3(-32,2.1,11.8);
+    satellite.mooringMast=buildVillageMooringMast(scene,node,berth);
     original.setEnabled(false);
     if (satellite.wreck) satellite.wreck.position.set(6,2.15,-17);
   } catch (error) {

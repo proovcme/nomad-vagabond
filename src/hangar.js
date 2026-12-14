@@ -4,10 +4,7 @@ import { makeSolid } from './collisions.js?v=mission1';
 import {FLIGHT_DECK_Y} from './deckLanding.js';
 import {deck,hangar} from './content/cruiserHull.js';
 export const HANGAR_Y=FLIGHT_DECK_Y-deck+hangar;
-export const HANGAR_FLEET_BAYS=Object.freeze([
-  ['fighter',-27,0],['diver',-14,-.94],['attacker',17,-1.2],
-  ['torpedo',33,-1.18],['cargo',51,-.99],['bomber',72,-.24],
-].map(([variant,x,z])=>Object.freeze({variant,x,z})));
+export { HANGAR_FLEET_BAYS } from './content/hangarAirframes.js';
 export const CRUISER_HANGAR={minX:-41,maxX:84,minZ:-8.94,maxZ:8.94,floorY:HANGAR_Y,ceilingY:FLIGHT_DECK_Y-.92};
 export const HANGAR_BOUNDS=Object.freeze({minX:-38,maxX:9,minZ:-9,maxZ:29,floorY:3.38,ceilingY:15.3,entranceMinZ:-9,entranceMaxZ:10.6});
 // Cut a real tunnel through the rock kit, then furnish the sheltered lower deck.

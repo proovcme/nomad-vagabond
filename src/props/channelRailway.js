@@ -1,4 +1,5 @@
-import {buildRailService} from './railwayTraffic.js';
+import {buildRailService,installRailBufferStops} from './railwayTraffic.js';
+import {buildWindGenerator} from './windGenerator.js';
 import {installLiftPropellers} from './liftPropellers.js';
 import {makeSolid} from '../collisions.js?v=mission1';
 import {mountHyperboloid,mountShipFlak,mountTorpedoRack} from './navalFittings.js';
@@ -215,6 +216,7 @@ export function buildChannelRailways(scene, headlands) {
       if(mat===limestone || mat===canopy)makeSolid(mesh);
     }
     installLiftPropellers(line,rotors,{mount:iron,blade:timber},{cowled:true});
+    installRailBufferStops(line,length,grade);
     const stops = [from,to].map(x=>{const point=at(x,0);point.y+=x*grade;return point;});
     return [{name,line,vehicle,update,stationNames:stations,stations:stops,length,grade,from,to,phase,run}];
   });
@@ -271,33 +273,7 @@ export function buildChannelCableService(scene,headlands){
     box(root,'cableStationWinchHouse',enamel,[i?5:-5,7.1+rise,-7.6],[4,6,5],true);
     for(const side of [-1,1])box(root,'cablePortalColumn',wire,[0,(rise+17)*.5,side*5],[1.6,rise+29,1.45],true);
     box(root,'cablePortalCrossarm',wire,[0,22.5+rise,0],[2.45,.8,13],true);
-    {
-      const tower=new B.TransformNode('channelWindGenerator'+i,scene);
-      tower.parent=root;tower.position.set(2,0,13.7);
-      box(tower,'windGeneratorFooting',enamel,[0,1.2,0],[6,2.4,6],true);
-      for(const x of [-1.8,1.8])for(const z of [-1.8,1.8]){
-        const foot=new B.Vector3(x,2.4,z),top=new B.Vector3(x*.35,21,z*.35);
-        const leg=B.MeshBuilder.CreateTube('windGeneratorLatticeLeg',{path:[foot,top],radius:.18,tessellation:5},scene);
-        leg.parent=tower;leg.material=wire;
-      }
-      for(const y of [5,10,15,20])box(tower,'windGeneratorBrace',wire,[0,y,0],[3.7-y*.10,.22,3.7-y*.10]);
-      const turbineHead=new B.TransformNode('windGeneratorYaw',scene);
-      turbineHead.parent=tower;turbineHead.position.y=21.4;
-      box(turbineHead,'windGeneratorNacelle',enamel,[0,0,-.85],[1.1,1,2.4]);
-      box(turbineHead,'windGeneratorTail',timber,[0,.58,-3.1],[.18,1.15,2.4]);
-      const turbineRotor=new B.TransformNode('windGeneratorRotor',scene);
-      turbineRotor.parent=turbineHead;turbineRotor.position.z=.8;
-      const sails=[];
-      for(let i=0;i<8;i++){
-        const angle=i*Math.PI/4;
-        const blade=box(null,'windGeneratorSail',timber,[-Math.sin(angle)*2.59,Math.cos(angle)*2.59,0],[.72,4.25,.12]);
-        blade.rotation.set(0,.25,angle);
-        sails.push(blade);
-      }
-      const rotorMesh=B.Mesh.MergeMeshes(sails,true,true);
-      rotorMesh.parent=turbineRotor;rotorMesh.material=timber;
-      generators.push({turbineHead,turbineRotor});
-    }
+    generators.push(buildWindGenerator(scene,'channelWindGenerator'+i,root,new B.Vector3(2,0,13.7),{wire,timber,enamel}));
     if(i===1){
       defense=root;
       mountShipFlak(root,[0,4.5+rise,-9.5],{scale:.92,twin:true,gallery:true});
@@ -336,10 +312,8 @@ export function buildChannelCableService(scene,headlands){
       lastTime=time;
       let output=0;
       [wind,otherWind].forEach((stream,i)=>{
-        const speed=Math.hypot(stream.x,stream.z),{turbineHead,turbineRotor}=generators[i];
+        const speed=generators[i].update(dt,stream);
         output+=.5*Math.min(1.3,(speed/8)**2);
-        turbineHead.rotation.y=Math.atan2(stream.x,stream.z)-heading;
-        turbineRotor.rotation.z+=dt*.54*speed;
       });
       charge=Math.max(0,Math.min(1,charge+dt*(output-.40)*.036));
       route.power=Math.min(1,.60*charge+.42*output);

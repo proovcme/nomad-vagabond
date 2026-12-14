@@ -5,6 +5,7 @@ const checks=[['native island winding and static irradiance','scripts/validate_s
 checks.push(['depth inspector fixtures','scripts/check_depth_scan.mjs']);
 checks.push(['cruiser cutaway, both lifts and terminals','scripts/validate_surfaces.mjs','--atlas']);
 checks.push(['moving deck recovery and cruiser inertia','scripts/validate_deck_landing.mjs']);
+checks.push(['channel press, railway and dock recovery','scripts/check_channel_press.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}

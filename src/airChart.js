@@ -7,11 +7,26 @@ export function drawAirChart(canvas,world,ship,base){
   canvas.width=w*2;canvas.height=h*2;
   const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
   const islands=[...world.islands,...(world.woodlandIslands??[]).map(({root,island,name})=>({group:root,generated:island,name}))];
-  const patrol=world.airLine?.carrierGroup.ships.map(vessel=>vessel.getAbsolutePosition())||[];
-  const bounds=[...islands.map(i=>i.group.getAbsolutePosition()),ship.group.position,...patrol];
-  if(world.missionTarget)bounds.push(world.missionTarget.position);
   const toChart=world.channel?.toChart||((x,z)=>[x,z]);
-  const projected=bounds.map(p=>toChart(p.x,p.z));
+  const rimByIsland=new Map();
+  for(const island of islands){
+    const g=island.generated?.geometry;
+    if(!g)continue;
+    const rim=[],start=1+(g.rings-1)*g.segments;
+    const B=BABYLON,matrix=island.group.computeWorldMatrix(true);
+    for(let j=0;j<g.segments;j+=2){
+      const {x,z}=B.Vector3.TransformCoordinates(B.Vector3.FromArray(g.top.positions,(start+j)*3),matrix);
+      rim.push(toChart(x,z));
+    }
+    rimByIsland.set(island,rim);
+  }
+  const lights=[...islands.map(island=>island.lighthouseLandmark?.root).filter(Boolean),
+    ...(world.channel?.navigationBeacons||[])];
+  const patrol=world.airLine?.carrierGroup.ships.map(vessel=>vessel.getAbsolutePosition())||[];
+  const bounds=[...islands.map(i=>i.group.getAbsolutePosition()),ship.group.position,...patrol,
+    ...lights.map(light=>light.getAbsolutePosition())];
+  if(world.missionTarget)bounds.push(world.missionTarget.position);
+  const projected=[...bounds.map(p=>toChart(p.x,p.z)),...[...rimByIsland.values()].flat()];
   for(const coast of world.channel?.coasts||[])for(const point of coast)projected.push(toChart(...point));
   const xs=projected.map(p=>p[0]),zs=projected.map(p=>p[1]);
   const left=Math.min(...xs)-95,right=Math.max(...xs)+95,top=Math.max(...zs)+85,bottom=Math.min(...zs)-85;
@@ -63,19 +78,13 @@ export function drawAirChart(canvas,world,ship,base){
     }
   }
   for(const island of islands){
-    const center=island.group.getAbsolutePosition(),[x,y]=point(center.x,center.z),g=island.generated?.geometry;
+    const center=island.group.getAbsolutePosition(),[x,y]=point(center.x,center.z),outline=rimByIsland.get(island);
     if(island===base){
       const [vx,vz]=toChart(Math.cos(island.group.rotation.y),-Math.sin(island.group.rotation.y));
       c.save();c.translate(x,y);c.rotate(Math.atan2(-vz,vx));
       c.beginPath();c.moveTo(-17,0);c.lineTo(-8,-4);c.lineTo(14,-3);c.lineTo(16,2);c.lineTo(-8,4);c.closePath();c.fillStyle=ink;c.fill();c.restore();
-    }else if(g){
-      const rim=[],start=1+(g.rings-1)*g.segments;
-      const B=BABYLON,matrix=island.group.computeWorldMatrix(true);
-      for(let j=0;j<g.segments;j+=2){
-        const worldPoint=B.Vector3.TransformCoordinates(B.Vector3.FromArray(g.top.positions,(start+j)*3),matrix);
-        const [edgeX,edgeY]=point(worldPoint.x,worldPoint.z);
-        rim.push([edgeX-x,edgeY-y]);
-      }
+    }else if(outline){
+      const rim=outline.map(([east,north])=>[px(east)-x,py(north)-y]);
       c.save();c.translate(x,y);
       for(const [size,fill,edge] of [[1.12,'#c2c9ac','#89998b'],[1,'#aeb48a','#526f65'],[.76,'#d2ca9d','#a3a37b'],[.44,'#e6d5a8','#b7ac85']]){
         stroke(rim.map(([a,b])=>[a*size,b*size]),edge,.85,true);c.fillStyle=fill;c.fill();c.stroke();
@@ -88,6 +97,26 @@ export function drawAirChart(canvas,world,ship,base){
       c.restore();
     }
     label(x,y,island.name,ink);
+  }
+  for(const light of lights){
+    const worldPoint=light.getAbsolutePosition(),[x,y]=point(worldPoint.x,worldPoint.z);
+    stroke([[x,y-4],[x+3.5,y],[x,y+4],[x-3.5,y]],red,1.3,true);
+    c.fillStyle=red;c.fillRect(x-1,y-1,2,2);
+  }
+  if(world.channel?.industry){
+    const {rig,dredger}=world.channel.industry;
+    for(const site of [rig,dredger]){
+      const pos=site.group.getAbsolutePosition(),[x,y]=point(pos.x,pos.z);
+      if(site===rig){
+        stroke([[x-5,y+4],[x,y-8],[x+5,y+4]],red,2);
+        stroke([[x-6,y],[x+6,y]],red,1.5);
+        stroke([[x-7,y+6],[x+7,y+6]],ink,2.4);
+      }else{
+        stroke([[x-7,y-1],[x-4,y+4],[x+4,y+4],[x+7,y-1]],ink,2,true);
+        stroke([[x-3,y-2],[x-2,y-7],[x+6,y+1]],red,2);
+      }
+      label(x,y,site.name,red);
+    }
   }
   const railways=world.channel?.railways||[];
   const railwayInk='#725232';
@@ -173,6 +202,12 @@ export function drawAirChart(canvas,world,ship,base){
   if(packets.length){
     c.setLineDash([3,3]);stroke([[w-169,h-57],[w-142,h-57]],'#376975',1.1);c.setLineDash([]);
     c.fillStyle=ink;c.fillText('Почтовые катера',w-136,h-53);
+  }
+  if(lights.length){
+    const x=w-156,y=h-73;
+    stroke([[x,y-4],[x+3.5,y],[x,y+4],[x-3.5,y]],red,1.3,true);
+    c.fillStyle=red;c.fillRect(x-1,y-1,2,2);
+    c.fillStyle=ink;c.fillText('Маяки',w-136,h-69);
   }
   c.setTransform(1,0,0,1,0,0);
 }

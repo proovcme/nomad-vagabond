@@ -13,20 +13,22 @@ export class PortLedger {
   update(time){
     while(Math.min(this.nextHarvest,this.nextMilling,this.nextShift)<=time){
       const tick=Math.min(this.nextHarvest,this.nextMilling,this.nextShift);
+      this.life?.update(tick);
       if(tick===this.nextHarvest){this.grain=Math.min(12,this.grain+2);this.nextHarvest+=50;}
       if(tick===this.nextMilling){
-        if(this.grain>=2 && this.millParts>0 && this.flour<=6){
+        if(this.grain>=2 && this.millParts>0 && this.flour<=6 && (!this.life||this.life.shift('boulogne'))){
           this.grain-=2;this.flour+=2;this.millParts--;
         }
         this.nextMilling+=36;
       }
       if(tick===this.nextShift){
-        if(this.portFlour>0 && (this.kits<4 || this.spares<8)){
+        if(this.portFlour>0 && (this.kits<4 || this.spares<8) && (!this.life||this.life.shift('dover'))){
           this.portFlour--;this.kits=Math.min(4,this.kits+1);this.spares=Math.min(8,this.spares+2);
         }
         this.nextShift+=48;
       }
     }
+    this.life?.update(time);
   }
   unload(east,hold='cargo'){
     const {kind,lots}=this[hold];
@@ -35,6 +37,7 @@ export class PortLedger {
     else if(!east && kind==='flour')this.portFlour+=lots;
     else return;
     this.lastDelivery=east?'Мельница получила запчасти, партий — '+lots+'.':'Мука для рабочих доставлена, партий — '+lots+'.';
+    this.life?.event((hold==='cargo'?'«Ласточка»':'Сухогруз')+' → '+(east?'Булонь · запчасти':'Дувр · мука')+' +'+lots);
     this[hold]={kind:null,lots:0};
   }
   load(east,hold='cargo'){

@@ -1,3 +1,5 @@
+import {installWeather} from './channelWeather.js';
+import {observeChannel} from './channelBook.js';
 import {resolveShipContacts} from './shipContacts.js';
 import {HANGAR_Y} from './hangar.js';
 import {installCruiser} from './props/cruiserExterior.js';
@@ -412,7 +414,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
 
   if(world.graphics && selectedQuality!==world.graphics.quality)world.graphics.applyQuality(selectedQuality,world.shadowGenerator);
   if (world.graphics) {
-    world.graphics.posterPaper = urlParams.get('paper') === '1';
+    world.graphics.posterPaper = urlParams.get('paper') === '1' && urlParams.get('observe') !== '1';
     if (urlParams.get('poster') === '0') world.graphics.setPosterEnabled(false);
   }
   document.querySelectorAll('#quality-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.val===selectedQuality));
@@ -840,7 +842,7 @@ if (shotMode && worldMode === 'sky') {
     player.boardShip();
     controlMode = 'aircraft';
     ui.setMode('aircraft');
-    camera.position.copyFrom(fPos).addInPlace(new BABYLON.Vector3(95, 48, 135));
+    camera.position.copyFrom(fPos).addInPlace(new BABYLON.Vector3(125, 108, 310));
     camera.upVector.set(0, 1, 0);
     camera.setTarget(fPos.add(new BABYLON.Vector3(0, -6, 0)));
     camera.fov = 0.94;
@@ -853,7 +855,7 @@ if (shotMode && worldMode === 'sky') {
     player.boardShip();
     controlMode = 'aircraft';
     ui.setMode('aircraft');
-    camera.position.copyFrom(iPos).addInPlace(new BABYLON.Vector3(82, 24, 108));
+    camera.position.copyFrom(iPos).addInPlace(new BABYLON.Vector3(102, 98, 290));
     camera.upVector.set(0, 1, 0);
     camera.setTarget(iPos.add(new BABYLON.Vector3(0, -4, 0)));
     camera.fov = 0.92;
@@ -873,6 +875,16 @@ if (shotMode && worldMode === 'sky') {
       camera.setTarget(view.target);
     }
     camera.fov=.79;
+  } else if (shotMode==='arch_dredger'||shotMode==='arch_oilfield') {
+    player.boardShip();controlMode='aircraft';ui.setMode('aircraft');
+    const oil=shotMode==='arch_oilfield',detail=urlParams.has('detail');
+    const site=world.channel.industry[oil?'rig':'dredger'];
+    const matrix=site.group.computeWorldMatrix(true);
+    const local=xyz=>BABYLON.Vector3.TransformCoordinates(BABYLON.Vector3.FromArray(xyz),matrix);
+    const [eye,target]=oil?
+      (detail?[[-78,27,42],[-14,10,0]]:[[-99,68,-131],[0,16,-7]]):
+      (detail?[[31,23,37],[4,7,3]]:[[56,32,93],[6,-7,4]]);
+    camera.position.copyFrom(local(eye));camera.setTarget(local(target));camera.fov=oil?.78:.76;
   } else if (shotMode === 'arch_island_post') {
     const island=world.channel.headlands.find(site=>site.name===(urlParams.has('dieppe')?'Дьеп':'Остров Уайт'));
     const field=island.group.computeWorldMatrix(true),B=BABYLON;
@@ -1355,13 +1367,14 @@ async function streamFogScenery(passage, currentWorld, currentScene) {
   if (!currentScene.isDisposed) await passage.addFleet(currentScene,currentWorld.fleet);
 }
 
-async function startRun(seedStr, { skipPrologue = false, fastStream = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
+async function startRun(seedStr, { skipPrologue = false, fastStream = false, observing = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
   if (gameState === 'loading') return;
+  document.getElementById('nav-weather').hidden=true;
   const generation = ++runGeneration;
   gameState = 'loading';
   buildingWorld = true;
   document.body.classList.add('in-prologue');
-  Prologue.showLoading(levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
+  Prologue.showLoading(observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
   audio.init();
   audio.preloadPassageClips(skipPrologue?[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]:
     [RADIO_CUES.reserve.clip,RADIO_CUES.chase.clip,RADIO_CUES.escape.clip]);
@@ -1545,9 +1558,41 @@ function takeCarrierHelm(){
   ui.setMode('asteroid');
 }
 
+let observer=null;
+async function startObserver(){
+  if(gameState!=='menu')return;
+  hideCombatOverlays();
+  const generation=runGeneration+1;
+  await startRun(seedInput.value,{skipPrologue:true,observing:true});
+  if(generation!==runGeneration||gameState!=='playing')return;
+  installWeather(world);
+  gameState='observer';
+  demoState.stage='observe';
+  prologue?.hide();
+  document.body.classList.remove('in-prologue');
+  ui.showHUD(false);
+  ui.hideRadio();
+  player.boardShip();
+  ship.group.setEnabled(false);
+  observer=observeChannel(world,camera,()=>{
+    observer.dispose();
+    observer=null;
+    gameState='menu';
+    menuOverlay.style.display='flex';
+    audio.stopPassageRadio();
+    const url=new URL(location.href);
+    url.searchParams.delete('observe');
+    url.searchParams.delete('paper');
+    url.searchParams.delete('view');
+    if(url.href!==location.href)history.replaceState(null,'',url);
+  });
+}
+document.getElementById('observe-btn').addEventListener('click',startObserver);
+
 async function startFreeFlight(seed,{atHelm=false}={}){
   hideCombatOverlays();
   const generation=runGeneration+1;await startRun(seed,{skipPrologue:true});if(generation!==runGeneration)return;
+  installWeather(world);
   demoState.freeFlight=true;demoState.powerOn=true;demoState.stage='free_flight';prologue?.hide();document.body.classList.remove('in-prologue');
   construction.stage=null;
   if (!construction.restoreSavedState()) {
@@ -1712,6 +1757,10 @@ const MENU_PREVIEW_INFO = Object.fromEntries(
     role: lvl.menuRole,
   }])
 );
+MENU_PREVIEW_INFO['observe-btn']={
+  theme:'sunset',tag:'Наблюдатель',title:'Жизнь Ла-Манша',
+  desc:'Проведите смену с механиком драги, следуйте за грузовым судном или откройте ведомость и узнайте, почему встала мельница.',role:'4 поселения · 16 героев',
+};
 MENU_PREVIEW_INFO['helm-start-btn']={
   theme:'sunset',tag:'Свободный полёт',title:'Штурвал «Бродяги»',
   desc:'Ведите крейсер между островами. Из ангара можно вылететь на самолёте.',role:'Крейсер',
@@ -2090,7 +2139,7 @@ function updateInteractions() {
     }
 
     if(demoState?.passage)return;
-    // Civil runways and the two island service fields are reachable in free flight.
+    // Civil runways, the offshore deck and island service fields are reachable in free flight.
     if (worldMode === 'sky' && world.islands) {
       for (const isl of world.serviceLandingSites || world.islands) {
         if (!isl.landingZone || isl === asteroidBase || !isl.group) continue;
@@ -4352,6 +4401,8 @@ engine.runRenderLoop(() => {
     world.jobs?.update(dt,{ship,controlMode,onFoot:controlMode==='foot',landed:ship.dockedAsteroid===asteroidBase});
     ui.updateHUD(ship, player, world, controlMode, keysAttuned, asteroidBase, getQuestState());
     ui.updateScanner(controlMode === 'foot' && player.scannerActive, camera, world, ship, audio);
+  } else if (gameState === 'observer') {
+    observer?.update(dt);
   } else if (gameState === 'menu') {
     world.motion?.update(dt,false);
     world.industrialCranes?.update(dt);
@@ -4428,7 +4479,13 @@ engine.runRenderLoop(() => {
       activeFlakRig || ship?.cockpitView || ship?.dockedAsteroid || construction?.isOpen);
     // Keep depth precision in the long flight views while retaining the near cockpit and foot view.
     asteroidBase?.exterior?.update(gameState==='playing'?dt:0);
-    camera.minZ = controlMode==='asteroid'?3:closeView || shotMode === 'arch_hero' || shotMode === 'arch_people' ? .2 : 1;
+    camera.minZ = controlMode==='asteroid'?3:gameState==='observer' || closeView || shotMode === 'arch_hero' || shotMode === 'arch_people' ? .2 : 1;
+  }
+  if(world.weather&&(gameState==='observer'||gameState==='playing')){
+    const at=gameState==='observer'?observer.focus:controlMode==='foot'?player.group.position:
+      controlMode==='asteroid'?asteroidBase.group.position:ship.group.position;
+    const sheltered=gameState==='playing'&&controlMode==='foot'&&player.localPos?.y<20.86;
+    world.weather.render(camera,at,gameState==='observer',sheltered);
   }
   scene.render();
   scene.metadata.performanceProbe?.record();
@@ -4457,6 +4514,16 @@ if (urlParams.get('qa') === '1') {
   panel.id='qa-checkpoints'; panel.style.cssText='position:fixed;bottom:4px;left:38%;z-index:120;display:flex;gap:5px;font:12px monospace';
   const checkpoint = (label, fn) => {const b=document.createElement('button');b.textContent=label;b.onclick=()=>{prologue?.hide();document.body.classList.remove('in-prologue');menuOverlay.style.display='none';gameState='playing';ui.showHUD(true);fn();ship.keys={};player.keys={};b.blur();canvas.focus();};panel.append(b);};
   checkpoint('QA: взрыв',()=>{spawnDemoExplosion(ship.group.position.add(new BABYLON.Vector3(12,5,-12)),1.8);});
+  if(world.channel?.industry)checkpoint('QA: вышка',()=>{
+    if(!world.weather)installWeather(world);
+    const {rig}=world.channel.industry,axis=rig.landingZone.heading;
+    demoState.freeFlight=true;demoState.powerOn=true;demoState.stage='free_flight';
+    player.boardShip();ship.undockFromAsteroid({force:true});
+    ship.group.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-35,10,-26),rig.group.computeWorldMatrix(true)));
+    ship.group.rotationQuaternion=aircraftHeading(axis);
+    ship.velocity.copyFrom(axis.scale(19));ship.throttle=.2;
+    controlMode='aircraft';ui.setMode('aircraft');
+  });
   checkpoint('QA: заход',()=>{demoState.stage='approach';player.boardShip();ship.undockFromAsteroid({force:true});ship.group.position.copyFrom(deckPoint(105,FLIGHT_DECK_Y+5.62,0));ship.group.rotationQuaternion=aircraftHeading(new BABYLON.Vector3(-1,0,0));ship.velocity.set(-20,0,0);ship.throttle=.1;controlMode='aircraft';ui.setMode('aircraft');});
   checkpoint('QA: ангар',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(2,HANGAR_Y,-5.5));demoState.stage='find_lever';controlMode='foot';ui.setMode('foot');});
   checkpoint('QA: лестница',()=>{ship.dockOnAsteroid(asteroidBase);player.placeOnAsteroid(asteroidBase,new BABYLON.Vector3(6.6,HANGAR_Y,7.3));player.yaw=Math.PI/2;demoState.powerOn=true;demoState.stage='build_generator';controlMode='foot';ui.setMode('foot');});
@@ -4502,3 +4569,5 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
     el.textContent = `FPS:${Math.round(engine.getFps())} (${engine.getDeltaTime().toFixed(1)}ms) | Draws:${draws} | Tris:${Math.round(scene.getActiveIndices() / 3)} | Lights:${activeLights}/${scene.lights.length} | Lvl:${demoState?.freeFlight ? 'hangar' : 'prologue'}`;
   }, 400);
 }
+
+if(urlParams.get('observe')==='1'&&!shotMode)startObserver();

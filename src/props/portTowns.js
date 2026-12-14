@@ -2,11 +2,12 @@ import {portTerminal} from './streamline.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {makeSolid} from '../collisions.js?v=mission1';
 import {applyIllustrativeLighting} from './illustrativeLighting.js';
+import {portTerrain} from '../content/portTerrain.js';
 
 // Blender's top ring is an ellipse at y=0. Register each radial section to
 // the seeded grass edge, fading the displacement towards the hanging keel.
-export function registerCliffVertices(pos,geometry) {
-  const {radiusX:rx,radiusZ:rz,depth,segments,top}=geometry;
+export function registerCliffVertices(pos,geometry,[rx,rz]) {
+  const {depth,segments,top}=geometry;
   const edge=top.positions.length-segments*3;
   for(let i=0;i<pos.length;i+=3){
     const x=pos[i],y=pos[i+1],z=pos[i+2];
@@ -24,10 +25,10 @@ export function registerCliffVertices(pos,geometry) {
   }
 }
 
-function fitCliffs(mesh,geometry) {
+function fitCliffs(mesh,geometry,modelRadii) {
   const B=BABYLON;
   const pos=mesh.getVerticesData('position');
-  registerCliffVertices(pos,geometry);
+  registerCliffVertices(pos,geometry,modelRadii);
   const normals=new Float32Array(pos.length);
   B.VertexData.ComputeNormals(pos,mesh.getIndices(),normals,{useRightHandedSystem:true});
   mesh.setVerticesData('position',pos,false,3);
@@ -86,7 +87,7 @@ export async function installPortTown(island,name,shadow){
     const blocks=new Map(kit.meshes.filter(m=>m.getTotalVertices()).map(m=>[m.name,m]));
     const cliff=blocks.get('Strata');
     if(!root||!cliff||!blocks.has(name==='dover'?'Castle Hill':'Haute Ville'))throw Error('Incomplete town');
-    fitCliffs(cliff,island.generated.geometry);
+    fitCliffs(cliff,island.generated.geometry,portTerrain[name].coastModelRadii);
     const heights=new Map();
     for(const [key,mesh] of blocks){
       if(key.endsWith(' proxy'))heights.set(key.slice(0,-6),terraceLevel(island,mesh));
@@ -153,14 +154,16 @@ function paintLanes(island,dover){
   ctx.setTransform(size/(geometry.radiusX*2.4),0,0,size/(geometry.radiusZ*2.4),size/2,size/2);
   if(dover){
     // Grass survives outside the paved works yard.
-    const lawn=ctx.createRadialGradient(0,0,29,0,0,104);
+    const lawn=ctx.createRadialGradient(0,0,29,0,0,geometry.radiusX*.72);
     lawn.addColorStop(0,'#85614100');lawn.addColorStop(.52,'#818033da');lawn.addColorStop(.9,'#667838f0');lawn.addColorStop(1,'#b3a052eb');
-    ctx.fillStyle=lawn;ctx.fillRect(-145,-98,290,196);
+    const {radiusX,radiusZ}=geometry;
+    ctx.fillStyle=lawn;ctx.fillRect(-radiusX*1.2,-radiusZ*1.2,radiusX*2.4,radiusZ*2.4);
   }
   const streets=dover?[
     [[-24,-9],[-30,-14],[-30,-21],[-43,-22],[-47,-19]],
     [[-28,-22],[-29,24],[-32,34],[-31,39],[-17,43],[-10,36],[-8,26]],
     [[-29,3],[-80,3],[-85,10],[-82,28],[-70,44],[-52,46],[-30,39]],
+    [[-80,3],[-110,-8],[-140,-14],[-165,-22]],
     [[-31,-21],[-9,-21],[4,-33],[22,-33],[34,-29],[40,-18],[40,21],[31,32],[17,32],[3,29],[-8,26]],
     [[38,21],[53,25],[69,22],[82,9],[82,-16],[70,-19],[40,-18]],
     [[82,9],[94,5],[98,-5],[92,-13],[82,-16]],
@@ -170,6 +173,8 @@ function paintLanes(island,dover){
     [[-43,30],[-30,30],[-9,31],[3,38],[1,55],[-4,62]],
     [[-39,39],[-36,55],[-37,66],[-30,71]],
     [[28,-12],[38,-1],[38,16],[36,25],[43,45],[55,48],[76,37],[82,24],[79,6],[66,-5],[38,-1]],
+    [[79,6],[93,2],[103,-22],[131,-27],[155,-21]],
+    [[82,24],[95,30],[111,38]],
     [[-36,-12],[-49,-47],[-51,-58],[-33,-60],[-13,-52],[-5,-33]],
   ];
   ctx.lineJoin='round';ctx.lineCap='round';

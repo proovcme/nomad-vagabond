@@ -24,6 +24,7 @@ function exclusions(island,spec,channel){
   const reserves=channel.wrecks.grounded.filter(w=>w.parent===island.group).map(w=>[w.position.x,w.position.z,24]);
   const [rx,rz]=spec.size, runway=spec.airstrip;
   if(spec.lighthouse)reserves.push([rx*.43,-rz*.26,10]);
+  for(const {root} of island.windGenerators||[])reserves.push([root.position.x,root.position.z,9]);
   if(spec.surface==='shingle'){
     const p=local(channel.cableFerry.positionAt(0));
     reserves.push([p.x,p.z,28]);

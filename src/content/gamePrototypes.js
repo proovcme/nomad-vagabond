@@ -1,8 +1,16 @@
+import {hangarAirframes} from './hangarAirframes.js';
 import {fleetIllustrations} from './atlasPlates.js';
 import { references } from './references.js';
 
 const channelModels = ['assets/models/channel1938.glb','src/props/channel1938.js','src/props/surfaceSides.js','src/props/transportCamera.js'];
 const sources = {
+  tatlin:{links:[['Осмотреть башню','../../?observe=1&view=tower'],['Читать газету','../../?observe=1&paper=1']],source:'Русский музей · Памятник III Интернационала',date:'1919–1920',url:'https://rusmuseumvrm.ru/data/collections/engraving/gr-45048/index.php'},
+  buckau:{links:[['Наблюдать за рейсом','../../?observe=1&view=fuel']],source:'DLR · роторное судно Buckau',date:'1924',url:'https://www.dlr.de/en/media/publications/magazines/all-digital-magazines/dlrmagazine-177/a-voyage-of-rotating-cylinders'},
+  deepworker:{source:'Dublin Port Archive · Deepworker',date:'около 1930',url:'https://www.dublinportarchive.com/collection/dredging/'},
+  steelIsland:{source:'Steel Island · Калифорния, рис. 2.2',date:'1932',url:'https://www.govinfo.gov/content/pkg/GOVPUB-I-51cf6a08a3bcabd863d066fb8f807ebc/pdf/GOVPUB-I-51cf6a08a3bcabd863d066fb8f807ebc.pdf#page=13'},
+  ...Object.fromEntries(Object.entries(hangarAirframes).map(([id,spec])=>['hangar-'+id,{
+    date:spec.year, source:spec.prototype, url:spec.source, room:'hangar-'+id,
+  }])),
   zveno:{date:'1935',source:'Виртуальный музей авиации · «Звено» Вахмистрова',url:'https://avia-museum.narod.ru/russia/vakhmistrov_zveno.html'},
   akron:{date:'1931',source:'NACA TR 443 · таблица I',url:'https://ntrs.nasa.gov/api/citations/19930091517/downloads/19930091517.pdf#page=13'},
   pClass:{source:'Bluebell Railway · SE&CR P Class № 323',date:'1910',url:'https://bluebell-railway.co.uk/bluebell/locos/p-appeal.html'},
@@ -11,6 +19,7 @@ const sources = {
   spica:{source:'Marina Militare · Torpediniere classe Spica',date:'1930-е',url:'https://www.marina.difesa.it/noi-siamo-la-marina/pilastro-operativo/mezzi/mezzi-storici/Pagine/torpediniere/spica_classe.aspx'},
   exhibition:{source:'Smithsonian · Imperial Airways Travel in Comfort',date:'1930-е',url:'https://www.si.edu/object/imperial-airways-travel-comfort%3Anasm_A19900591000'},
   dockSilo:{source:'Historic England · Silo D, Royal Victoria Dock',url:'https://historicengland.org.uk/listing/the-list/list-entry/1245030',date:'портовая архитектура'},
+  windcharger:{source:'The Henry Ford · Wincharger',url:'https://www.thehenryford.org/collections/explore/artifact/23599',date:'1930-е'},
   "tug": {"source": "Eppleton Hall · National Park Service", "date": "1914", "url": "https://www.nps.gov/safr/learn/historyculture/eppleton-hall.htm", "gallery": [{"file": "fleet-tug.webp", "caption": "Игровая модель · Портовый буксир"}]},
   "coaster": {"source": "Wapama · обмеры HAER", "date": "1915", "url": "https://www.loc.gov/pictures/item/ca1521/", "gallery": [{"file": "fleet-coaster.webp", "caption": "Игровая модель · Каботажный сухогруз"}]},
   "skua": {"source": "Royal Navy · Blackburn Skua", "date": "1930-е", "url": "https://sccd.royalnavy.mod.uk/-/media/rnweb/locations-and-operations/navy-historical-branch/pdfs/war-at-sea/vol1-the-war-at-sea--sw-roskill.pdf", "gallery": [{"file": "fleet-skua.webp", "caption": "Игровая модель · Палубный пикировщик «Поморник»"}]},
@@ -135,6 +144,18 @@ const sources = {
 };
 
 const objects = [
+  {title:'Башня Татлина',family:'Острова и порты',prototype:'tatlin',
+    article:'Для Петрограда Владимир Татлин задумал стальную спираль высотой 400 м с четырьмя вращающимися залами. В 1920 году показали макет. В нашем проливе башню достроили. Куб поворачивается за год, пирамида за месяц, цилиндр с редакцией за сутки, полусфера за час. В режиме «Жизнь Ла-Манша» ускорьте время и проследите за светящимся окном радиорубки.',
+    files:['src/props/tatlin.js'],modelViews:[{file:'plates/tatlin.webp',caption:'Башня на острове. Игровая версия проекта 1919–1920 годов'},{file:'plates/tatlin-press.webp',caption:'Вращающийся цилиндр с балконом редакции и номером выпуска'}]},
+  {title:'Роторный катер «Фитиль»',family:'Острова и порты',prototype:'buckau',
+    article:'Два цилиндра на палубе немецкого судна Buckau работали как паруса. Вращение при боковом ветре создаёт поперечную силу. В проливе такую пару получил катер, доставляющий топливо со Стального острова. У причала роторы замирают. За подъём над облаками отвечают винты под корпусом.',
+    files:['src/channelTraffic.js','src/props/harbourShips.js'],modelViews:[{file:'plates/rotor-sail.webp',caption:'«Фитиль» у нефтяного причала перед отправлением в Булонь'}]},
+  {title:'Рудокоп',family:'Острова и порты',prototype:'deepworker',view:'arch_dredger',
+    article:'Между двумя понтонами проходит наклонная рама. Проследите за жёлтым ковшом от железной жилы до верхнего барабана. Здесь порода ссыпается в лоток и скатывается в баржу. У дублинского Deepworker подсмотрели ковшовую цепь и способ перегрузки. В Ла-Манше оба судна держатся на подъёмных винтах.',
+    files:['src/props/channelIndustry.js'],modelViews:[{file:'plates/dredger.webp',caption:'Рудокоп и баржа у рудной жилы'},{file:'plates/dredger-detail.webp',caption:'Верхний барабан и перегрузочный лоток'}]},
+  {title:'Стальной остров',family:'Острова и порты',prototype:'steelIsland',view:'arch_oilfield',
+    article:'Решётчатая вышка с двумя обходными площадками повторяет силуэт калифорнийской Steel Island. Для воздушной станции добавили посадочную палубу длиной 124 м и вынесли причал танкера на противоположную сторону. Скважина уходит под облака. В свободном полёте снизьте скорость у полосы ниже 34 м/с и нажмите E для посадки и заправки.',
+    files:['src/props/channelIndustry.js'],modelViews:[{file:'plates/oilfield.webp',caption:'Посадочная палуба со стороны захода'},{file:'plates/oilfield-detail.webp',caption:'Причал, насосная и диспетчерская'}]},
   {title:'Крейсер «Шквал»',prototype:'S-511-3 · крейсер «Шквал»',article:'Разведчик дальней линии. В корме расположен самолётный кран, ближе к середине корпуса попарно чередуются машины и котельные. Вариант B, 2 ноября 1939 года.',files:['src/props/scoutCruiser.js'],family:'Типы кораблей',modelViews:[{file:'ships/plate-scout.webp',caption:'«Шквал» · общий вид'}]},
   {
     title:'Выставка техники архипелага', prototype:'exhibition', view:'arch_flotilla',
@@ -161,6 +182,9 @@ const objects = [
     {file:'plates/wight-quay.webp',caption:'На причале Уайта. Почтовый катер у настила, груз подготовлен к отправке.'},
     {file:'plates/wight-airstrip.webp',caption:'Травяная полоса Уайта у маяка и почтового причала.'},{file:'plates/dieppe-airstrip.webp',caption:'Полоса Дьепа рядом с железной дорогой.'}]},
   {title:'Зерновая набережная',family:'Острова и порты',prototype:'dockSilo',article:'Порт Булони принимает запчасти и отгружает муку сухогрузу. У края палубы стоят силосы, над трюмом работает мостовой кран.',files:['src/props/freightQuays.js'],view:'arch_east_quay',modelViews:[{file:'plates/mill-quay.webp',caption:'Сухогруз у силосов Булони. За портовым краном видна посадочная полоса.'}]},
+  {title:'Островные ветрогенераторы',prototype:'windcharger',
+    article:'На береговых островах генераторы стоят на открытых участках. Головка разворачивается по ветру. Две установки питают тросовую переправу между Дандженессом и Дувром. Решётчатая опора и хвостовой флюгер опираются на образцы сельской ветроэнергетики 1930-х.',
+    view:'arch_industrial',files:['src/props/windGenerator.js']},
   {title:'Воздушный вокзал и приморская гостиница',family:'Острова и порты',prototype:'dover',
     article:'На фасадах вокзала в Дувре и гостиницы в Булони заметны две линии стиля 1930-х. Ступенчатый силуэт башни с часами и веер над входом относятся к ар-деко. Закруглённые крылья и ленты остекления характерны для стримлайна.',
     sourceOverride:{date:'1934–1935',source:'Historic England · пассажирский терминал Шорхэма',url:'https://historicengland.org.uk/listing/the-list/list-entry/1353731',
@@ -184,8 +208,14 @@ const objects = [
   {title:'Фоторазведчик',prototype:'aerofilms',article:'Съёмка с воздуха стала работой гражданских и военных экипажей. В свободном полёте у «Осы» нажмите Shift+E. Для картографов нужны два кадра, над мельничным и промышленным островами. Затвор — P.',files:['src/aircraftJobs.js']},
   {"title": "Портовый буксир", "prototype": "tug", "article": "Колёсный буксир по обмерам Eppleton Hall разворачивает суда у заводской стенки. Загляните под кожух колеса, затем откройте разрез. На одной высоте с осью колёс видна паровая машина.", "files": ["src/props/harbourShips.js"], "view": "arch_tug"},
   {"title": "Каботажный сухогруз", "prototype": "coaster", "article": "За основу взята паровая шхуна Wapama. Между двумя мачтами остаётся длинная грузовая палуба. Средний трюм открыт под краном на причале. Ходит между промышленным и мельничным портами.", "files": ["src/props/harbourShips.js"], "view": "arch_coaster"},
-  {"title": "Палубный пикировщик «Поморник»", "prototype": "skua", "article": "Игра · пикировщик. Одно низкое крыло, длинный остеклённый фонарь и убирающееся шасси. Воздушный тормоз S замедляет машину на снижении. F сбрасывает бомбу.", "files": ["assets/aircraft/fleet_diver.glb"], "view": "arch_skua"},
-  {"title": "Палубный торпедоносец «Рыба-меч»", "prototype": "swordfish", "article": "Игра · торпедоносец. Два крыла с расчалками, три открытых места, неподвижное шасси. В ангаре свободного полёта занимает место у ворот. Клавиша T отделяет воздушную торпеду от фюзеляжа.", "files": ["assets/aircraft/fleet_biplane.glb"], "view": "arch_swordfish"},
+  {title:'Палубный пикировщик «Поморник»', prototype:'hangar-diver',
+    article:'У «Поморника» почти весь корпус спрятан в толстом крыле. Как на раннем Avion, за двумя открытыми кабинами вращается толкающий винт. Морячку нарисовали на левом крыле. Игровая роль и роспись «Морячка» придуманы для игры.',
+    files:['assets/aircraft/'+hangarAirframes.diver.file, "assets/aircraft/fleet_diver.glb"]
+  },
+  {title:'Палубный торпедоносец «Рыба-меч»', prototype:'hangar-torpedo',
+    article:'У «Рыбы-меча» два яруса крыльев и неподвижное шасси. За местом пилота у настоящего Queen Bee размещалась аппаратура радиоуправления. Название биплана подсказало сюжет росписи. Игровая роль и роспись «Королева пчёл» придуманы для игры.',
+    files:['assets/aircraft/'+hangarAirframes.torpedo.file, "assets/aircraft/fleet_biplane.glb"]
+  },
   {
     "title": "Черешчатый дуб у мельничной дороги",
     "prototype": "fieldOak",
@@ -238,46 +268,33 @@ const objects = [
     ]
   },
   {
-    "title": "Истребитель",
-    "view": "arch_poster",
-    "prototype": "hurricane",
-    "article": "Низкое крыло и пропорции одномоторной машины служат ориентиром для ангара. У красной «Осы» открытая кабина, кремовая полоса по борту и обтекатели колёс.",
-    "files": [
-      "assets/aircraft/osa.glb",
+    title:'Истребитель', prototype:'hangar-fighter',
+    article:'У синей «Осы» узкий нос, длинный фонарь кабины и два винта, которые вращаются в разные стороны. У гоночного прототипа Bugatti два двигателя стояли за пилотом. Игровая роль и роспись «Лётчица» придуманы для игры.',
+    files:['assets/aircraft/'+hangarAirframes.fighter.file, "assets/aircraft/osa.glb",
       "assets/aircraft/scrapyard_fighter.glb",
       "src/props/interbellumAircraft.js",
       "src/props/openCockpitFighter.js",
-      "assets/textures/nomad/fighter-painted-sheet.webp"
-    ]
+      "assets/textures/nomad/fighter-painted-sheet.webp"]
   },
   {
-    "title": "Штурмовик",
-    "prototype": "Hawker Hart II",
-    "article": "Образец раннего армейского самолёта для сравнения капота, приспособлений экипажа и окраски. Игровая машина имеет собственную геометрию.",
-    "files": [
-      "assets/aircraft/scrapyard_attacker.glb",
-      "src/props/interbellumAircraft.js"
-    ]
+    title:'Штурмовик', prototype:'hangar-attacker',
+    article:'Если взглянуть на «Клык» спереди, сквозь фюзеляж видно ангар. У экспериментального Stipa-Caproni воздушный винт стоял прямо в этом канале. Пилоты сидели сверху друг за другом. Игровая роль и роспись «Воздушный поцелуй» придуманы для игры.',
+    files:['assets/aircraft/'+hangarAirframes.attacker.file, "assets/aircraft/scrapyard_attacker.glb",
+      "src/props/interbellumAircraft.js"]
   },
   {
-    "title": "Бомбардировщик",
-    "prototype": "stirling",
-    "article": "«Молот» — четырёхмоторный бомбардировщик с двумя мотогондолами под каждым крылом. Исторический ориентир — четырёхмоторный Short Stirling, первый полноразмерный прототип которого поднялся в воздух в 1939 году.",
-    "files": [
-      "assets/aircraft/scrapyard_bomber.glb"
-    ]
+    title:'Бомбардировщик', prototype:'hangar-bomber',
+    article:'У «Молота» длинный красный нос и сдвинутая назад кабина. Номер 34 на киле и буквы G-ACSS на крыле пришли с гоночного Comet, победившего в перелёте из Англии в Австралию. Игровая роль и роспись «Лунная ночь» придуманы для игры.',
+    files:['assets/aircraft/'+hangarAirframes.bomber.file, "assets/aircraft/scrapyard_bomber.glb"]
   },
   {
-    "title": "Транспорт пилота",
-    "prototype": "Lockheed Vega 5B Амелии Эрхарт",
-    "article": "Непрерывная окрашенная поверхность фюзеляжа и крупный контрастный знак читаются в полёте. Конструкция транспорта собрана в мире игры.",
-    "files": [
-      "assets/aircraft/scrapyard_plane.glb",
+    title:'Транспорт пилота', prototype:'hangar-cargo',
+    article:'У грузового «Бродяги» широкая кабина между моторами сама создаёт подъёмную силу. Две узкие балки тянутся от двигателей к хвосту. Чтобы поместиться в ангаре, машина уменьшена до ⅔ размера UB-14. Игровая роль и роспись «Механик» придуманы для игры.',
+    files:['assets/aircraft/'+hangarAirframes.cargo.file, "assets/aircraft/scrapyard_plane.glb",
       "src/explorerAircraft.js",
       "assets/textures/nomad/airframe-sheet.webp",
       "assets/textures/nomad/cargo-cowling.webp",
-      "assets/textures/nomad/ochre-aircraft-canvas.png"
-    ]
+      "assets/textures/nomad/ochre-aircraft-canvas.png"]
   },
   {
     "title": "Бортовая живопись и ремонт",

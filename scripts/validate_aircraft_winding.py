@@ -19,6 +19,7 @@ def accessor(doc,blob,index):
  return np.ndarray((a['count'],width),dtype=dtype,buffer=blob,offset=offset,strides=(stride,dtype.itemsize)).copy()
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 NAMES=['osa','scrapyard_plane','scrapyard_fighter','scrapyard_bomber','scrapyard_attacker']
+NAMES.extend(p.stem for p in sorted((ROOT/'assets/aircraft').glob('hangar_*.glb')))
 def audit(doc,blob):
  rows=[]
  for mi,mesh in enumerate(doc['meshes']):

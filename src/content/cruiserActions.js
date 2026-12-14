@@ -1,3 +1,4 @@
+import {propDirection} from './hangarAirframes.js';
 import {deck,hangar,liftX} from './cruiserHull.js';
 import {animateLiftPropellers} from '../props/liftPropellers.js';
 
@@ -22,8 +23,8 @@ function sample(keys,time){
 }
 export function demonstrations(scene,ship,hull,inside,plane){
   const B=BABYLON;
-  const prop=plane.getChildMeshes().find(m=>m.name.endsWith('propeller_L'));
-  if(prop){prop.rotationQuaternion?.toEulerAnglesToRef(prop.rotation);prop.rotationQuaternion=null}
+  const props=plane.getChildMeshes().filter(m=>m.name.startsWith('propeller_'));
+  for(const prop of props){prop.rotationQuaternion?.toEulerAnglesToRef(prop.rotation);prop.rotationQuaternion=null}
   const particles=(n,name,c)=>{
     const mat=new B.StandardMaterial(name,scene);mat.disableLighting=true;mat.emissiveColor.set(...c);mat.alpha=.67;
     return Array.from({length:n},()=>{
@@ -139,7 +140,7 @@ export function demonstrations(scene,ship,hull,inside,plane){
       }
 
       spool+=(Number(this.moving&&flight!=='raising')-spool)*(1-Math.exp(-dt*3));
-      if(prop)prop.rotation.z+=dt*spool*27;
+      for(const prop of props)prop.rotation.z+=propDirection('fighter',prop)*dt*spool*27;
     }
   };
 }

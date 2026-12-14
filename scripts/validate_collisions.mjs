@@ -122,6 +122,33 @@ if(process.argv.includes('--hangar')) {
     assert(result.end[1]<3.8,`Did not reach apron: ${result.end}`);return result;
   });
   const local=(node,v)=>B.Vector3.TransformCoordinates(B.Vector3.FromArray(v),node.computeWorldMatrix(true));
+  check('Channel works: ore travels from the ladder to the lighter, clear flight deck and animated hoist',()=>{
+    const {rig,dredger,update}=world.channel.industry;
+    assert(world.serviceLandingSites.includes(rig));
+    const deck=scene.getMeshByName('Oilfield runway');
+    const {startX,endX,centerZ}=rig.runway;
+    for(const x of [startX,0,endX])for(const offset of [-7.3,0,7.3]){
+      const ray=new B.Ray(local(rig.group,[x,10,centerZ+offset]),new B.Vector3(0,-1,0),11);
+      const hit=scene.pickWithRay(ray,m=>m.checkCollisions&&m.isDescendantOf(rig.group));
+      assert(hit.hit&&hit.pickedMesh===deck&&Math.abs(hit.distance-10)<.002,'runway obstructed or disconnected');
+    }
+    const block=scene.getTransformNodeByName('Oilfield travelling block'),load=scene.getMeshByName('Ore load');
+    let prior,rose=false,discharged=false,peak=-Infinity,low=Infinity;
+    assert(load.isDescendantOf(dredger.group));
+    for(let i=0;i<36*60;i++){
+      update(i/60);
+      peak=Math.max(peak,block.position.y);low=Math.min(low,block.position.y);
+      if(!load.isVisible){prior=null;continue}
+      const p=load.position;
+      if(prior)assert(B.Vector3.Distance(prior,p)<.32,'ore jumped between mechanisms');
+      if(p.x>26&&p.y<0)rose=true;
+      if(rose&&p.y<1&&p.z>19&&p.z<26)discharged=true;
+      prior=p.clone();
+    }
+    update(0);
+    assert(discharged&&peak-low>35);
+    return {travel:peak-low,discharged};
+  });
   check('Civil piers carry a continuous surface to open airfield space',()=>{
     const {fields}=world.airLine;
     for(const [index,{root,pier}] of fields.services.entries()){
@@ -151,16 +178,30 @@ if(process.argv.includes('--hangar')) {
     assert.equal(collision.lastHit,'eastAirfield_limeRender');
     return actual.asArray();
   });
-  check('All three railway routes meet their spans at rail height',()=>{
-    for(const {line,span,vehicle} of world.horizonRail.trains){
+  check('Every horizon railway has both approaches, continuous joins and buffer stops',()=>{
+    const {trains,staticTracks}=world.horizonRail;
+    assert.equal(staticTracks.length,1,'missing approaches on the distant aerostat bridge');
+    for(const {line,span,vehicle} of [...trains,...staticTracks]){
       for(const [entry,landing] of [[36,0],[111,75]]){
         const approach=local(line,[entry,1.02,0]),track=local(span,[landing,12.02,0]);
         assert(B.Vector3.Distance(approach,track)<.005,`Gap at ${line.name} / ${entry}`);
       }
       assert(span.liftDrive.rotors.length===4&&span.getChildMeshes().some(mesh=>mesh.checkCollisions&&mesh.name.endsWith('_deck')));
-      assert(vehicle.getChildMeshes().some(mesh=>mesh.checkCollisions));
+      const approaches=line.getChildMeshes().find(mesh=>mesh.name==='branchLineApproaches');
+      assert(approaches?.checkCollisions);
+      if(vehicle)assert(vehicle.getChildMeshes().some(mesh=>mesh.checkCollisions));
+      const stops=line.getChildMeshes().filter(mesh=>mesh.name==='railBufferStop');
+      assert.equal(stops.length,2);
+      assert(stops.every(mesh=>mesh.checkCollisions));
     }
-    return {railwayRoutes:world.horizonRail.trains.length};
+    const valley=trains[0].line;
+    for(const x of [.9,3,7]){
+      const rail=local(valley,[x,1.02,0]);
+      const ray=new B.Ray(rail.add(new B.Vector3(0,20,0)),new B.Vector3(0,-1,0),30);
+      const soil=scene.pickWithRay(ray,mesh=>mesh.name==='viaductValleyFields');
+      assert(soil.hit&&soil.pickedPoint.y<rail.y-.3,'The valley cutting buries the track end');
+    }
+    return {railwayRoutes:trains.length,staticTracks:staticTracks.length};
   });
   check('Civil flight paths clear the authored islands, including drifting rocks and both runway transitions',()=>{
     const {shuttle,...loops}=world.airLine.routes;
@@ -254,7 +295,8 @@ if(process.argv.includes('--hangar')) {
   });
   check('Channel trains stop at both stations and run on clear solid track',()=>{
     const {headlands,railways}=world.channel;
-    const shores=headlands.map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
+    const shores=[...headlands,world.forestIsland,world.industrialIsland]
+      .map(island=>({island,inverse:B.Matrix.Invert(island.group.computeWorldMatrix(true))}));
     assert.equal(railways.length,5);
     return railways.map(({line,vehicle,update,length,grade,from,to,phase,run})=>{
       assert(Math.abs(grade)<=.0481);
@@ -266,6 +308,7 @@ if(process.argv.includes('--hangar')) {
       assert(line.liftDrive.rotors.length>=4);
       const ballast=line.getChildMeshes().filter(mesh=>mesh.name.endsWith('_channelRailBallast'));
       assert(ballast.length>=4&&ballast.every(mesh=>mesh.checkCollisions));
+      assert.equal(line.getChildMeshes().filter(mesh=>mesh.name==='railBufferStop'&&mesh.checkCollisions).length,2);
       for(let x=0;x<length;x+=2)for(const width of [-2.05,0,2.05]){
         const point=local(line,[x,x*grade+.65,width]);
         for(const {island,inverse} of shores){
@@ -376,6 +419,40 @@ if(process.argv.includes('--hangar')) {
     branch.update(17);assert(Math.abs(branch.vehicle.rotation.y-Math.PI)<.001);
     branch.update(45);assert(Math.abs(branch.vehicle.rotation.y)<.001);
     return {propellers:flyingBoat.props.length,rotor:autogiro.rotor.name,turntables:branch.turntables.length};
+  });
+  const {buildTatlin}=await import('../src/props/tatlin.js');
+  check('Tatlin tower clocks, axis, height and rotating hall clearances',()=>{
+    const tower=world.channel.tower||buildTatlin(world);
+    const periods=[365*720,30*720,720,30];
+    assert.equal(tower.rooms.length,periods.length);
+    tower.rooms.forEach((room,i)=>{
+      const {x,y}=room.position;
+      assert(Math.abs(Math.atan2(-x,y)*180/Math.PI-23.5)<.001);
+      tower.update(periods[i]/4);
+      assert(Math.abs(room.rotation.y-Math.PI/2)<1e-6);
+      tower.update(periods[i]);
+      assert.equal(room.rotation.y,0);
+    });
+    const frame=tower.root.getChildMeshes().find(m=>m.name.includes('double spiral'));
+    assert(frame.checkCollisions);
+    assert.equal(frame.getBoundingInfo().boundingBox.maximum.y,400);
+    // Sample truss edges against the swept volumes, excluding the bearing seats.
+    const pos=frame.getVerticesData('position'),tri=frame.getIndices();
+    for(let i=0;i<tri.length;i++){
+      const a=3*tri[i],b=3*tri[i%3===2?i-2:i+1];
+      for(let j=0;j<=16;j++){
+        const u=j/16,y=pos[a+1]*(1-u)+pos[b+1]*u;
+        let k,r;
+        if(y>29.3&&y<123){k=0;r=68}
+        else if(y>141.3&&y<231){k=1;r=61*(232-y)/91}
+        else if(y>242.3&&y<304){k=2;r=Math.abs(y-273)<10?36:29}
+        else if(y>326.3&&y<351){k=3;r=24}
+        else continue;
+        const x=pos[a]*(1-u)+pos[b]*u,z=pos[a+2]*(1-u)+pos[b+2]*u;
+        if(Math.hypot(x-tower.rooms[k].position.x,z)<r)assert.fail('Truss crosses room '+k+' at '+[x,y,z]);
+      }
+    }
+    return {periods,edgeSamples:tri.length*17};
   });
   if (process.argv.includes('--diagnose')) {
     stair.diagnostics=[];

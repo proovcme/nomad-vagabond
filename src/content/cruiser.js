@@ -1,3 +1,4 @@
+import {HANGAR_FLEET_BAYS,hangarAirframes} from './hangarAirframes.js';
 import {registration} from './fleetDrawing.js';
 import {ballastButton} from './shipService.js';
 import {galleryBar} from './galleryBar.js';
@@ -44,7 +45,7 @@ const views = [
   ['Нос', -64, .6, -2, 34, 20, 'Внизу открыт погреб со снарядами и зарядами. Элеватор поднимает снаряд в боевое отделение башни, где досылатель подаёт его в казённик.'],
   ['Экипаж', -36, -2.4, 3, 28, 16, 'За трапом два яруса кубриков. Над ними столовая и камбуз с общей перегородкой.'],
   ['Мостик', -8.7, 16.65, islandZ, 31, 14.5, 'Продольный разрез «острова» смещён от оси корабля к борту. Справа внутри кожуха видны два дымохода.'],
-  ['Ангар', 4, 6, 2, 50, 16, 'Пять «Ос» стоят под полётной палубой. Шестую машину обслуживает носовой подъёмник.'],
+  ['Ангар', 22, 5.85, 0, 122, 18, 'Шесть стоянок под полётной палубой. Выберите самолёт, чтобы рассмотреть его и открыть исторический прототип.'],
   ['Грузовой лифт', cargoX, 7, cargoZ, 26, 15, 'Бортовая платформа поднимает ящики с ангарной палубы.'],
   ['Авиалифт', liftX, 7, 0, 32, 19, 'Поднимите «Осу» на палубу или начните вылет прямо из ангара.'],
   ['Трюм', 66, -1.6, 3, 43, 16, 'За цистернами идут два яруса провизии. К корме днище поднимается.'],
@@ -100,15 +101,40 @@ async function openModel() {
   const reading=ballastButton($('#drain'),interior.tank,()=>{
     focus(8);paused=false;setRate();
   });
-  const aircraft=await B.SceneLoader.LoadAssetContainerAsync('./assets/aircraft/','osa.glb',scene);
-  const parked=[];
-  let lifted;
-  for(const x of [-12,3,17,40,59,liftX]){
-    const model=aircraft.instantiateModelsToScene(undefined,x===liftX).rootNodes[0];
+  const planes=await Promise.all(HANGAR_FLEET_BAYS.map(async ({variant,x,z})=>{
+    const spec=hangarAirframes[variant];
+    const {meshes}=await B.SceneLoader.ImportMeshAsync('','./assets/aircraft/',spec.file,scene);
+    const model=meshes[0];
+    model.name=spec.prototype;
     model.parent=ship.group;
-    if(x===liftX)lifted=model;else parked.push(model);
-    model.position.set(x,hangar+.034,x===liftX?0:-2.36);
+    model.position.set(x,hangar+.034,z);
     model.rotationQuaternion=B.Quaternion.RotationAxis(B.Axis.Y,-halfPi);
+    return {variant,model,spec,x,z};
+  }));
+  const lifted=planes.find(p=>p.x===liftX).model;
+  const parked=planes.filter(p=>p.model!==lifted).map(p=>p.model);
+  let bayIndex=-1, painting=false;
+  const normalMask=camera.layerMask, paintMask=0x10000000;
+  function paintView(on){
+    painting=on;
+    camera.layerMask=on?paintMask:normalMask;
+    for(const [i,p] of planes.entries()){
+      for(const m of p.model.getChildMeshes()){
+        if(on&&i===bayIndex)m.layerMask|=paintMask;
+        else m.layerMask&=~paintMask;
+      }
+    }
+    const button=$('#bayPaint');
+    pressed(button,on);
+    button.textContent=on?'Весь самолёт':'Роспись';
+    if(bayIndex<0)return;
+    const {spec,variant}=planes[bayIndex];
+    const wing=variant==='diver';
+    zoom=1;
+    const stipa=variant==='attacker';
+    azimuth=on?(wing?Math.PI:halfPi-(stipa?.46:.18)):halfPi-(wing?-.61:.62);
+    elevation=on?(wing?.35:stipa?1.18:1.47):wing?1.13:1.35;
+    $('#caption').textContent=on?'«'+spec.paint.name+'» · Бортовая живопись':spec.detail;
   }
   const cutMaterials=new Set([
     ...interior.root.getChildMeshes(),...hull.turret.getChildMeshes(),
@@ -166,6 +192,14 @@ async function openModel() {
     const openIsland=cut&&!exposed;
     interior.bridge.root.setEnabled(openIsland);
     $('#plant-tools').hidden=![1,3,9,10,11].includes(index);
+    bayIndex=-1;
+    if(painting)paintView(false);
+    $('#bayPaint').hidden=true;
+    if(index===4&&!action.moving&&!action.away)interior.raised=false;
+    $('#bayPrev').hidden=$('#bayNext').hidden=index!==4;
+    $('#bayNext').textContent='Самолёты →';
+    $('#baySource').hidden=true;
+    $('#actions').classList.toggle('hangar',index===4);
     $('#aft').hidden=index!==11;
     $('#aft').textContent=cut?'Оба винта':'Валопровод';
     ship.stern.gear.setEnabled(!exposed);
@@ -223,6 +257,30 @@ async function openModel() {
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
     buttons[index]?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
+  function inspectBay(direction){
+    // Include the aisle overview as the seventh stop.
+    const count=planes.length+1;
+    const next=(bayIndex+1+direction+count)%count-1;
+    if(next===-1){focus(4);return}
+    bayIndex=next;
+    const {model,spec}=planes[next];
+    for(const parkedModel of parked){
+      for(const mesh of parkedModel.getChildMeshes()){
+        if(mesh.material)mesh.material.clipPlane=model===parkedModel?null:plane;
+      }
+    }
+    const empty=model===lifted&&(action.away||action.moving);
+    $('#room').textContent=(next+1)+' / '+planes.length+' · '+spec.prototype;
+    $('#bayNext').textContent=next===planes.length-1?'Весь ангар →':'Дальше →';
+    $('#baySource').href=spec.source;
+    $('#baySource').hidden=false;
+    $('#bayPaint').hidden=empty;
+    paintView(painting&&!empty);
+    if(empty)$('#caption').textContent='«Оса» покинула стоянку.';
+  }
+  $('#bayPaint').onclick=()=>paintView(!painting);
+  $('#bayPrev').onclick=()=>inspectBay(-1);
+  $('#bayNext').onclick=()=>inspectBay(1);
   views.forEach(([name],i)=>{
     const button=document.createElement('button');
     button.textContent=i?name:'Весь корабль';
@@ -310,6 +368,12 @@ async function openModel() {
   });
   function openView(){
     const view=location.hash.slice(1);
+    const bay=planes.findIndex(p=>view==='hangar-'+p.variant);
+    if(bay!==-1){
+      focus(4);inspectBay(bay+1);
+      if(params.has('paint')&&!$('#bayPaint').hidden)paintView(true);
+      return;
+    }
     if(view==='verify')focus(0,'verify');
     else if(view==='drawing')focus(0,'compare');
     else if(view==='screws')focus(11,'whole');
@@ -345,6 +409,16 @@ async function openModel() {
     $('#lift').disabled=selected===6&&(action.moving||action.away);
     liftLabel();
     let [,x,y,z,w,h]=selected===9?parts[part]:views[selected];
+    if(selected===4&&bayIndex>=0){
+      const bay=planes[bayIndex];
+      x=bay.x;y=(bay.model===lifted?interior.elevator.position.y:hangar)+1.75;z=bay.z;
+      w=Math.max(11.8,bay.spec.span*1.14);h=5.1;
+      if(painting){
+        const {center:[px,py,pz],size}=bay.spec.paint;
+        x-=pz;y+=py-1.75;z+=px;
+        w=size*1.75;h=size*1.28;
+      }
+    }
     if(selected===1){
       $('#delivery').disabled=action.showing;
       const title=action.showing?'Доставка · '+action.deliveryTitle:views[1][0];

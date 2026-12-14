@@ -3,7 +3,8 @@ const require=createRequire(import.meta.url);globalThis.BABYLON=require('../vend
 const gradient={addColorStop(){}};const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),measureText:()=>({width:100})},{get:(t,k)=>t[k]||(()=>{})});
 const el=()=>({width:256,height:256,style:{},getContext:()=>ctx,addEventListener(){},removeEventListener(){},setAttribute(){},appendChild(){},classList:{add(){},remove(){},toggle(){}}});globalThis.document={createElement:el,getElementById:el,addEventListener(){},removeEventListener(){},body:{appendChild(){},append(){}}};globalThis.window={addEventListener(){},removeEventListener(){},devicePixelRatio:1};globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
 const {ExplorerAircraft,deriveAircraftLightSockets}=await import('../src/explorerAircraft.js');const {CollisionWorld}=await import('../src/collisions.js');const {SkyArchipelagoWorld}=await import('../src/skyArchipelago.js');const {AsteroidBase}=await import('../src/asteroidBase.js');
-const FILES={torpedo:'fleet_biplane.glb',diver:'fleet_diver.glb',cargo:'scrapyard_plane.glb',fighter:'osa.glb',bomber:'scrapyard_bomber.glb',attacker:'scrapyard_attacker.glb'};const report={checks:[],variants:{}};let failures=0;const engines=[];const audio=new Proxy({},{get:()=>()=>{}});
+import { hangarFiles as FILES } from '../src/content/hangarAirframes.js';
+const report={checks:[],variants:{}};let failures=0;const engines=[];const audio=new Proxy({},{get:()=>()=>{}});
 function check(name,fn){try{const evidence=fn();report.checks.push({name,status:'pass',evidence});}catch(error){failures++;report.checks.push({name,status:'fail',error:error.message});}}
 function loadGLB(aircraft,variant,scene){
  const raw=fs.readFileSync(new URL(`../assets/aircraft/${FILES[variant]}`,import.meta.url)),length=raw.readUInt32LE(12),doc=JSON.parse(raw.subarray(20,20+length)),binary=raw.subarray(28+length);
@@ -46,6 +47,23 @@ for(const variant of Object.keys(FILES))check(`${variant}: authored gear contact
  assert(groundedFrames>20&&groundTravel>10,`No real roll: ${groundTravel}`);assert(maxWheelError<.004,`Wheel penetration/floating ${maxWheelError}`);
  assert(a.lastTakeoff,`Never lifted off; x=${lastLocalX},speed=${a.driveSpeed}`);assert(a.lastTakeoff.localX>=profile.noseClearX);assert(a.lastTakeoff.speed>=profile.liftoffSpeed);assert(a.lastTakeoff.pitch>=.055);assert(collisionAdjustments===0,`Takeoff hit floor/walls ${collisionAdjustments}times: ${scene.collisionWorld.snapshot.lastHit}`);
  const evidence={profile,movingBaseDistance:B.Vector3.Distance(baseStart,base.group.position),initialWheelError:initial-deck,maxWheelError,groundTravel,groundedFrames,takeoffTime,lastTakeoff:a.lastTakeoff,collisionAdjustments};report.variants[variant]=evidence;scene.dispose();return evidence;
+});
+for(const variant of Object.keys(FILES))check(variant+': wheels rest on Steel Island and clear the end of the service strip',()=>{
+ const {scene,world,aircraft,gears}=fixture(variant);
+ try {
+   const rig=world.channel.industry.rig;
+   assert(world.serviceLandingSites.includes(rig));
+   const stand=rig.landingZone.localPos.clone();
+   stand.x=rig.runway.startX;
+   aircraft.positionForTakeoff(rig,stand);
+   const deck=scene.getMeshByName('Oilfield runway').getBoundingInfo().boundingBox.maximumWorld.y;
+   assert(Math.abs(lowestWheelWorld(gears)-deck)<.002);
+   aircraft.keys={KeyW:true};
+   for(let frame=0;frame<600&&aircraft.dockedAsteroid;frame++)aircraft.update(1/60,world,'aircraft');
+   assert(!aircraft.dockedAsteroid && aircraft.lastTakeoff?.localX<rig.runway.endX);
+   assert(B.Vector3.Dot(aircraft.velocity,rig.landingZone.heading)>0);
+   return {x:aircraft.lastTakeoff.localX,deck};
+ }finally{scene.dispose()}
 });
 check('Propeller inflow, shaft inertia and windmilling',()=>{
  const {scene,aircraft:a}=fixture('cargo');

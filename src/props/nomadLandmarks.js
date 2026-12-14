@@ -293,7 +293,7 @@ export function buildAncientWindmillLandmark(scene, parent, pos, shadowGen = nul
  * Iconic Sky-Lighthouse & Airship Mooring Mast (Industrial Island landmark, 28m tall!).
  * Returns { root, lanternHub } so update loop can rotate the warm beacon.
  */
-export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null, night = false) {
+export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null, night = false, deco = false) {
   const pal = getNomadPalette(scene);
   const root = new BABYLON.TransformNode('nomadLighthouseLandmark', scene);
   root.parent = parent;
@@ -311,10 +311,26 @@ export function buildSkyLighthouseLandmark(scene, parent, pos, shadowGen = null,
     { y: 20.6, h: 4.0, dTop: 3.3, dBot: 4.0, red: true },
   ];
   tiers.forEach((t, idx) => {
-    const seg = BABYLON.MeshBuilder.CreateCylinder(`lhSeg_${idx}`, { diameterTop: t.dTop, diameterBottom: t.dBot, height: t.h, tessellation: 14 }, scene);
+    const seg = BABYLON.MeshBuilder.CreateCylinder(`lhSeg_${idx}`, {
+      diameterTop: deco?t.dBot:t.dTop, diameterBottom: t.dBot, height: t.h, tessellation: deco?8:14,
+    }, scene);
     seg.position.set(0, t.y, 0);
-    (t.red ? redParts : stoneParts).push(seg);
+    (t.red && !deco ? redParts : stoneParts).push(seg);
   });
+  if(deco){
+    for(let i=0;i<4;i++){
+      const angle=Math.PI*i/2,x=Math.sin(angle),z=Math.cos(angle);
+      for(const [reach,height,width] of [[3.11,9.3,.46],[2.58,15.2,.34],[1.94,19.1,.24]]){
+        const rib=BABYLON.MeshBuilder.CreateBox('lhVerticalRib',{width,depth:.48,height},scene);
+        rib.position.set(reach*x,height*.5+.18,reach*z);
+        rib.rotation.y=angle;
+        (reach===1.94?brassParts:redParts).push(rib);
+      }
+    }
+    const belt=BABYLON.MeshBuilder.CreateCylinder('lhRedParapet',{diameter:4.22,height:.48,tessellation:12},scene);
+    belt.position.y=22.66;
+    redParts.push(belt);
+  }
 
   // Brass gallery ring + cupola + airship mooring spire
   const gallery = BABYLON.MeshBuilder.CreateTorus('lhGallery', { diameter: 4.6, thickness: 0.45, tessellation: 16 }, scene);

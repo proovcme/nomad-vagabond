@@ -1,15 +1,18 @@
 import {HANGAR_FLEET_BAYS,HANGAR_Y} from './hangar.js';
 import { AircraftStores } from './weapons/aircraftStores.js';
-import { fitInterbellumAircraft } from './props/interbellumAircraft.js?v=mission1';
+import { hangarAirframes } from './content/hangarAirframes.js';
 import { configureImportedAircraftMaterial } from './explorerAircraft.js?v=mission1';
 export const HANGAR_FLEET=Object.freeze([
- {variant:'torpedo',name:'Торпедоносец «Рыба-меч»',role:'Палубный биплан · учебная торпеда',file:'fleet_biplane.glb'},
- {variant:'diver',name:'Пикировщик «Поморник»',role:'Палубный моноплан · воздушный тормоз',file:'fleet_diver.glb'},
- {variant:'cargo',name:'Грузовой «Бродяга»',role:'Доставка припасов',file:'scrapyard_plane.glb'},
- {variant:'bomber',name:'Бомбардировщик «Молот»',role:'Бомбометание по складам',file:'scrapyard_bomber.glb'},
- {variant:'fighter',name:'Истребитель «Оса»',role:'Воздушный перехват',file:'osa.glb'},
- {variant:'attacker',name:'Штурмовик «Клык»',role:'Подавление наземных орудий',file:'scrapyard_attacker.glb'},
-].map(r=>({...r,...HANGAR_FLEET_BAYS.find(b=>b.variant===r.variant)})));
+ {variant:'torpedo',name:'Торпедоносец «Рыба-меч»',role:'Палубный биплан · учебная торпеда'},
+ {variant:'diver',name:'Пикировщик «Поморник»',role:'Палубный моноплан · воздушный тормоз'},
+ {variant:'cargo',name:'Грузовой «Бродяга»',role:'Доставка припасов'},
+ {variant:'bomber',name:'Бомбардировщик «Молот»',role:'Бомбометание по складам'},
+ {variant:'fighter',name:'Истребитель «Оса»',role:'Воздушный перехват'},
+ {variant:'attacker',name:'Штурмовик «Клык»',role:'Подавление наземных орудий'},
+].map(r=>{
+  const {file,prototype}=hangarAirframes[r.variant];
+  return {...r,file,prototype,role:prototype+' · '+r.role,...HANGAR_FLEET_BAYS.find(b=>b.variant===r.variant)};
+}));
 /** Six airframes. Active aircraft is controlled by ExplorerAircraft, not duplicated. */
 export class HangarFleet {
  constructor(scene,base,shadowGenerator=null){this.scene=scene;this.base=base;this.shadowGenerator=shadowGenerator;this.activeVariant='cargo';this.disposed=false;this.records=HANGAR_FLEET.map(d=>({...d,root:null,loaded:false,error:null}));this.readyPromise=Promise.all(this.records.map(r=>this._load(r)));scene.onDisposeObservable.addOnce(()=>{this.disposed=true;});}
@@ -21,7 +24,6 @@ export class HangarFleet {
    const root=new BABYLON.TransformNode(`parkedAircraft_${record.variant}`,this.scene);
    root.rotationQuaternion=BABYLON.Quaternion.RotationYawPitchRoll(-Math.PI/2,0,0);
    for(const n of res.meshes.filter(m=>!m.parent))n.parent=root;
-   fitInterbellumAircraft(res.meshes,this.scene,record.variant,this.shadowGenerator);
    root.computeWorldMatrix(true);const bounds=root.getHierarchyBoundingVectors(true);
    root.position.set(record.x,HANGAR_Y-bounds.min.y,record.z);root.parent=this.base.group;
    for(const m of res.meshes){m.isPickable=false;m.checkCollisions=true;if(!m.sourceMesh)m.receiveShadows=true;configureImportedAircraftMaterial(m.material,this.scene.getEngine(),record.variant);if(m.getTotalVertices()>0)this.shadowGenerator?.addShadowCaster(m,false);}

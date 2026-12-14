@@ -1,3 +1,4 @@
+import {HANGAR_FLEET_BAYS} from './hangarAirframes.js';
 import {serviceRoom} from './serviceRooms.js';
 import {shipCat} from './shipCat.js';
 import {duty,tanks} from './shipService.js';
@@ -433,17 +434,17 @@ export function buildSection(scene,ship){
       for(let x=a+.5;x<b;x+=2)box(x,8.13,z+.16,.17,.22,.038,white);
     }
   }
-  for(const x of [-7,32,72]){
+  for(const x of [-7,41,64]){
     box(x,8.5,-3.54,1.06,.37,7.04,steel);
     box(x,8.11,-1.32,1.24,.49,1.15,gold);
     for(const s of [-1,1])pipe([x+s*.22,7.99,-1.36],[x,6.69,-1.36],.029,ink);
     hoop(x,6.47,-1.36,.4,.077,red,'z');
   }
-  for(let x=69;x<=81;x+=2.21){
+  for(let x=78;x<=82.5;x+=2.21){
     crate(kit,x,hangar,-3.88,1.81);
-    if(x>74)crate(kit,x,hangar+1.81,-3.88,1.81);
+    if(x>79)crate(kit,x,hangar+1.81,-3.88,1.81);
   }
-  for(const [x,w] of [[-38,6.83],[8,6.51],[51,9.81]]){
+  for(const [x,w] of [[-38,6.83],[8,6.51],[60,9.81]]){
     box(x,hangar+1,-2.4,w*.69,.21,1.17,oak);
     for(const s of [-1,1])box(x+s*w*.31,hangar+.445,-2.4,.15,.9,1.05,ink);
   }
@@ -453,8 +454,11 @@ export function buildSection(scene,ship){
     box(x+1.87,7.42,-8.46,3.32,1.27,.13,blue);
     box(x+1.87,7.78,-8.34,3.22,.42,.1,'#93b7b9');
     if((x> -34&&x< -20)||(x>20&&x<28))continue;
-    box(x,6.36,-.18,.16,6,.21,steel);
-    bar([x,7.58,-.18],[x+1.5,9.26,-.18],.082,gold);
+    // Leave clear openings in the cut face at the six parking positions.
+    if(!HANGAR_FLEET_BAYS.some(bay=>Math.abs(x-bay.x)<5.2)){
+      box(x,6.36,-.18,.16,6,.21,steel);
+      bar([x,7.58,-.18],[x+1.5,9.26,-.18],.082,gold);
+    }
     box(x,9.07,0,.24,.31,16.9,steel);
     box(x,8.86,-2,.48,.12,2.14,amber);
   }

@@ -4,13 +4,15 @@ import {generateIslandGeometry} from '../src/islandGenerator.js';
 import {createRequire} from 'node:module';
 globalThis.BABYLON=createRequire(import.meta.url)('../vendor/babylon.js');
 const {registerCliffVertices}=await import('../src/props/portTowns.js');
+const {portTerrain}=await import('../src/content/portTerrain.js');
 
 // Exercise the exported Blender vertices, including duplicated vertices at
 // sharp edges. A modelling change must not leave the upper coast unstitched.
-for(const [name,opts,x,z,radius] of [
-  ['dover',{style:'industrial',radiusX:102,radiusZ:66,depth:88,topY:1.6},18,14,14],
-  ['boulogne',{style:'forest',radiusX:118,radiusZ:87,depth:105,river:true},-22,16,13],
+for(const [name,x,z,radius] of [
+  ['dover',18,14,14],
+  ['boulogne',-22,16,13],
 ]){
+  const {terrain,coastModelRadii}=portTerrain[name];
   const bytes=fs.readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
   const end=20+bytes.readUInt32LE(12);
   const doc=JSON.parse(bytes.toString('utf8',20,end));
@@ -34,9 +36,9 @@ for(const [name,opts,x,z,radius] of [
   }
   const cliff=positions(nodes.get('Strata'));
   for(const seed of [742,502017,'archipelago',1938]){
-    const geometry=generateIslandGeometry({...opts,seed});
+    const geometry=generateIslandGeometry({...terrain,seed});
     const p=cliff.slice();
-    registerCliffVertices(p,geometry);
+    registerCliffVertices(p,geometry,coastModelRadii);
     assert(p.every(Number.isFinite));
     const key=(x,y,z)=>[x,y,z].map(v=>Math.round(v*100)).join(',');
     const edge=new Set();

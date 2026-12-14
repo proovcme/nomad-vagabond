@@ -3,7 +3,7 @@ import { AircraftStores } from './weapons/aircraftStores.js';
 import { applyIllustrativeLighting } from './props/illustrativeLighting.js';
 import { fieldRepairTexture } from './props/repairTexture.js';
 import { finishNavalAircraft } from './props/serviceFinish.js';
-import { fitInterbellumAircraft } from './props/interbellumAircraft.js?v=mission1';
+import { hangarAirframes, hangarFiles, propDirection } from './content/hangarAirframes.js';
 import { BOMB_EJECT_SPEED, BOMB_GRAVITY, BULLET_GRAVITY, gunLeadPoint } from './combatAim.js?v=mission1';
 import { createRustedMetalTexture } from './textures.js?v=mission1';
 import { resolveCameraCollision, createContactShadowTexture } from './graphics.js?v=mission1';
@@ -348,7 +348,7 @@ class NomadAviationPaint extends BABYLON.MaterialPluginBase {
 
 export function configureImportedAircraftMaterial(material, engine, variant = 'cargo') {
   if (!material || material.getClassName?.() !== 'PBRMaterial') return false;
-  if (material.name === 'Osa enamel') {
+  if (material.name === 'Osa enamel' || material.name === 'Hangar enamel' || material.name === 'Hangar paint') {
     // Blender stores the enamel in COLOR_0, including the painted wing tapes.
     material.environmentIntensity = .62;
     material.specularIntensity = .36;
@@ -586,12 +586,12 @@ AIRCRAFT_SPECS.torpedo = {...AIRCRAFT_SPECS.attacker, name:'Торпедонос
 AIRCRAFT_SPECS.diver = {...AIRCRAFT_SPECS.fighter, name:'Пикировщик «Поморник»', maxSpeed:61, boostSpeed:84, accel:48, rollRate:2.5, brake:60, special:'bomb', specialCd:1.7};
 
 export const AIRCRAFT_GROUND_PROFILES = Object.freeze({
-  torpedo: {gearBottom:-.72, rotationSpeed:15,liftoffSpeed:18,groundAccel:11,wingspan:14,noseClearX:12,autoRotateX:43},
-  diver: {gearBottom:-.72, rotationSpeed:18,liftoffSpeed:21,groundAccel:12,wingspan:12.3,noseClearX:12,autoRotateX:44},
-  cargo: {gearBottom:-.744974918, rotationSpeed:20, liftoffSpeed:22, groundAccel:10, wingspan:13.64, noseClearX:12, autoRotateX:45},
-  fighter: {gearBottom:-.747499999, rotationSpeed:17, liftoffSpeed:20, groundAccel:13, wingspan:10.28, noseClearX:12, autoRotateX:43},
-  bomber: {gearBottom:-.744974918, rotationSpeed:22, liftoffSpeed:24, groundAccel:9, wingspan:16.30, noseClearX:14, autoRotateX:46},
-  attacker: {gearBottom:-.747499999, rotationSpeed:19, liftoffSpeed:22, groundAccel:11.5, wingspan:11.30, noseClearX:12, autoRotateX:44},
+  torpedo: {gearBottom:-.72, rotationSpeed:15,liftoffSpeed:18,groundAccel:11,wingspan:hangarAirframes.torpedo.span,noseClearX:12,autoRotateX:43},
+  diver: {gearBottom:-.72, rotationSpeed:18,liftoffSpeed:21,groundAccel:12,wingspan:hangarAirframes.diver.span,noseClearX:12,autoRotateX:44},
+  cargo: {gearBottom:-.72, rotationSpeed:20, liftoffSpeed:22, groundAccel:10, wingspan:hangarAirframes.cargo.span, noseClearX:12, autoRotateX:45},
+  fighter: {gearBottom:-.72, rotationSpeed:17, liftoffSpeed:20, groundAccel:13, wingspan:hangarAirframes.fighter.span, noseClearX:12, autoRotateX:43},
+  bomber: {gearBottom:-.72, rotationSpeed:22, liftoffSpeed:24, groundAccel:9, wingspan:hangarAirframes.bomber.span, noseClearX:14, autoRotateX:46},
+  attacker: {gearBottom:-.72, rotationSpeed:19, liftoffSpeed:22, groundAccel:11.5, wingspan:hangarAirframes.attacker.span, noseClearX:12, autoRotateX:44},
 });
 
 /**
@@ -711,14 +711,7 @@ export class ExplorerAircraft {
   }
 
   async _loadGlbAircraft(variant = 'cargo') {
-    const fileMap = {
-      torpedo:'fleet_biplane.glb', diver:'fleet_diver.glb',
-      cargo: 'scrapyard_plane.glb',
-      fighter: 'osa.glb',
-      bomber: 'scrapyard_bomber.glb',
-      attacker: 'scrapyard_attacker.glb',
-    };
-    const file = fileMap[variant] || fileMap.cargo;
+    const file = hangarFiles[variant] || hangarFiles.cargo;
     const loadId = this.assetLoadId = (this.assetLoadId || 0) + 1;
     try {
       const res = await BABYLON.SceneLoader.ImportMeshAsync('', './assets/aircraft/', file, this.scene);
@@ -729,7 +722,6 @@ export class ExplorerAircraft {
       // Source GLBs already face -Z (propellers z=-3.82, tail gear z=+4.15).
       glbRoot.rotationQuaternion = BABYLON.Quaternion.Identity();
 
-      fitInterbellumAircraft(res.meshes, this.scene, variant, null, true);
       const tunedMaterials = new Set();
       for (const m of res.meshes) {
         if (m.name === '__root__') {
@@ -799,7 +791,7 @@ export class ExplorerAircraft {
             bm.alpha = 0.0;
             this._propBlurMat = bm;
           }
-          const discRadius = variant === 'fighter' ? 1.15 : (variant === 'bomber' ? 1.35 : 1.25);
+          const discRadius = hangarAirframes[variant].propRadius;
           glbProps.forEach((prop, idx) => {
             const disc = BABYLON.MeshBuilder.CreateDisc(`acPropBlurDisc_${variant}_${idx}`, { radius: discRadius, tessellation: 24 }, this.scene);
             disc.parent = prop;
@@ -851,11 +843,14 @@ export class ExplorerAircraft {
     airframe.setVerticesData(BABYLON.VertexBuffer.PositionKind, livePos, true);
 
     const cfg = {
-      cargo:    { wingYMin: 2.38, wingYMax: 3.12, wingYMid: 2.78, flapXMin: 1.45, flapXMax: 3.65, flapHZ: -0.78, ailXMin: 3.70, ailXMax: 6.75, ailHZ: -0.88, htXMin: 0.32, htYMin: 1.65, htYMax: 2.28, htYMid: 1.96, htHZ: 4.30, vtXMax: 0.26, vtYMin: 2.22, vtHZ: 4.42 },
-      fighter:  { wingYMin: 1.32, wingYMax: 1.92, wingYMid: 1.64, flapXMin: 1.25, flapXMax: 2.85, flapHZ: -0.92, ailXMin: 2.90, ailXMax: 5.05, ailHZ: -1.06, htXMin: 0.28, htYMin: 1.68, htYMax: 2.18, htYMid: 1.92, htHZ: 2.94, vtXMax: 0.24, vtYMin: 2.10, vtHZ: 2.98 },
-      attacker: { wingYMin: 1.28, wingYMax: 1.92, wingYMid: 1.60, flapXMin: 1.35, flapXMax: 3.10, flapHZ: -0.96, ailXMin: 3.15, ailXMax: 5.55, ailHZ: -1.10, htXMin: 0.30, htYMin: 1.72, htYMax: 2.22, htYMid: 1.96, htHZ: 3.38, vtXMax: 0.24, vtYMin: 2.10, vtHZ: 3.30 },
-      bomber:   { wingYMin: 2.52, wingYMax: 3.32, wingYMid: 2.92, flapXMin: 1.45, flapXMax: 4.85, flapHZ: -1.05, ailXMin: 4.90, ailXMax: 8.05, ailHZ: -1.15, htXMin: 0.34, htYMin: 2.38, htYMax: 2.98, htYMid: 2.69, htHZ: 4.72, vtXMax: 0.28, vtYMin: 2.15, vtHZ: 5.42 },
-    }[variant] || { wingYMin: 2.38, wingYMax: 3.12, wingYMid: 2.78, flapXMin: 1.45, flapXMax: 3.65, flapHZ: -0.78, ailXMin: 3.70, ailXMax: 6.75, ailHZ: -0.88, htXMin: 0.32, htYMin: 1.65, htYMax: 2.28, htYMid: 1.96, htHZ: 4.30, vtXMax: 0.26, vtYMin: 2.22, vtHZ: 4.42 };
+      fighter: { wingYMin: 1.08, wingYMax: 1.64, wingYMid: 1.39, flapXMin: 0.8, flapXMax: 2.29, flapHZ: 0.55, ailXMin: 2.3, ailXMax: 4.12, ailHZ: -0.52, htXMin: 0.32, htYMin: 1.84, htYMax: 2.68, htYMid: 2.18, htHZ: 3.51, vtXMax: 0.13, vtYMin: 0.53, vtHZ: 3.51 },
+      attacker: { wingYMin: 1.22, wingYMax: 2, wingYMid: 1.69, flapXMin: 1.35, flapXMax: 3.68, flapHZ: 0.82, ailXMin: 3.68, ailXMax: 7.16, ailHZ: 0.7, htXMin: 0.25, htYMin: 1.48, htYMax: 1.74, htYMid: 1.61, htHZ: 2.87, vtXMax: 0.12, vtYMin: 1.94, vtHZ: 2.96 },
+      torpedo: { wingYMin: 1.17, wingYMax: 1.59, wingYMid: 1.37, flapXMin: 1.1, flapXMax: 2.2, flapHZ: -0.01, ailXMin: 2.2, ailXMax: 4.47, ailHZ: 0.24, htXMin: 0.29, htYMin: 1.53, htYMax: 1.78, htYMid: 1.64, htHZ: 3.11, vtXMax: 0.12, vtYMin: 1.8, vtHZ: 3.32 },
+      cargo: { wingYMin: 2.05, wingYMax: 2.83, wingYMid: 2.52, flapXMin: 1.9, flapXMax: 3.8, flapHZ: 0.83, ailXMin: 3.8, ailXMax: 7.22, ailHZ: 0.436, htXMin: 0.06, htYMin: 2.3, htYMax: 2.54, htYMid: 2.43, htHZ: 4.02, vtXMax: 0, vtYMin: 2.5, vtHZ: 4.11 },
+      bomber: { wingYMin: 1.18, wingYMax: 1.91, wingYMid: 1.54, flapXMin: 0.74, flapXMax: 2.7, flapHZ: 0.43, ailXMin: 2.71, ailXMax: 6.71, ailHZ: 0.194, htXMin: 0.38, htYMin: 1.54, htYMax: 1.78, htYMid: 1.63, htHZ: 3.77, vtXMax: 0.13, vtYMin: 1.83, vtHZ: 3.985 },
+      diver: { wingYMin: 1.03, wingYMax: 1.83, wingYMid: 1.51, flapXMin: 1.5, flapXMax: 2.6, flapHZ: 0.37, ailXMin: 2.61, ailXMax: 4.65, ailHZ: 0.06, htXMin: 0.05, htYMin: 2.04, htYMax: 2.19, htYMid: 2.12, htHZ: 3.146, vtXMax: 0, vtYMin: 2.19, vtHZ: 3.11 },
+    }[variant];
+    if (!cfg) return;
 
     const ailL = [], ailR = [], flapL = [], flapR = [], elev = [], rud = [], flex = [];
     for (let i = 0; i < basePos.length; i += 3) {
@@ -867,7 +862,7 @@ export class ExplorerAircraft {
         } else if (ax >= cfg.flapXMin && ax <= cfg.flapXMax && z > cfg.flapHZ) {
           (x < 0 ? flapL : flapR).push(i);
         }
-        if (ax > 2.2) flex.push(i);
+        if (ax > (variant === 'diver' ? 2.52 : 2.2)) flex.push(i);
       } else if (z > cfg.htHZ && ax >= cfg.htXMin && y >= cfg.htYMin && y <= cfg.htYMax) {
         elev.push(i);
       } else if (z > cfg.vtHZ && ax <= cfg.vtXMax && y >= cfg.vtYMin) {
@@ -1793,7 +1788,7 @@ export class ExplorerAircraft {
   }
 
   _setLandingGear(deployed, immediate = false) {
-    this._gearDeployTarget = deployed || this.variant === 'fighter' || this.variant === 'torpedo' ? 1 : 0;
+    this._gearDeployTarget = deployed || ['fighter','torpedo','attacker'].includes(this.variant) ? 1 : 0;
     if (immediate || this._gearDeployProgress === undefined) {
       this._gearDeployProgress = this._gearDeployTarget;
       this._applyGearPose(this._gearDeployProgress);
@@ -2126,11 +2121,12 @@ export class ExplorerAircraft {
       : (this.propellerNode ? [this.propellerNode] : []);
     for (const p of props) {
       if (!p) continue;
+      const spin = angle * propDirection(this.variant, p);
       if (p.rotationQuaternion) {
-        const dq = BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, angle);
+        const dq = BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, spin);
         p.rotationQuaternion.multiplyInPlace(dq).normalize();
       } else {
-        p.rotation.z += angle;
+        p.rotation.z += spin;
       }
     }
   }
@@ -2333,9 +2329,12 @@ export class ExplorerAircraft {
     // 3. Dual Flight Physics (Continuous blend via atmospheric density [0..1])
     const dens = this.computeAtmosphere(world);
     let refVel = this.nearPlanet ? this.velocity.subtract(this.nearPlanet.velocity) : this.velocity;
-    if (world.isSkyWorld && world.sampleWind) {
+    if (world.isSkyWorld && (world.air || world.sampleWind)) {
       this._windVelocity ??= new BABYLON.Vector3();
-      world.sampleWind(this.group.position,this._windVelocity);
+      if(world.air){
+        const air=world.air.sample(this.group.position,world.simTime,this._airState??={});
+        this._windVelocity.set(air.x,air.y,air.z);
+      }else world.sampleWind(this.group.position,this._windVelocity);
       const exposure=1-Math.min(1,(this._takeoffPitchGrace||0)/1.4);
       refVel=this.velocity.subtract(this._windVelocity.scaleInPlace(exposure));
     }
@@ -2564,18 +2563,19 @@ export class ExplorerAircraft {
       const forwardFlow = Math.max(0, BABYLON.Vector3.Dot(forward, refVel));
       const aoa = Math.atan2(-BABYLON.Vector3.Dot(up, refVel), Math.max(2, forwardFlow));
       const load = this.stores.loadFactor;
-      const stallSpeed = wing.stall * (1 + load + .28 * banking) * (1 - .13 * flapTarget);
+      const rho=world.air?clamp(this._airState.density/1.225,.68,1.12):1;
+      const stallSpeed = wing.stall * (1 + load + .28 * banking) * (1 - .13 * flapTarget) / Math.sqrt(rho);
       const overAngle = clamp((Math.abs(aoa) - wing.criticalAoA) / .30, 0, 1);
       const lift = clamp((forwardFlow / stallSpeed) ** 2 * .80, 0, 1);
       const stall = Math.max(0, 1 - forwardFlow / stallSpeed, overAngle);
       this.liftRatio = lift * (1 - .64 * overAngle);
       this.isStalling = stall > .02 && this._takeoffPitchGrace <= 0;
       const brakes = isBrake && this.airspeed > 16 ? (this.variant === 'diver' ? .54 : .22) : 0;
-      netForce.addInPlace(refVel.scale(-(wing.drag + brakes + .32 * load + .09 * banking + (this.isStalling ? .18 * stall : 0))));
+      netForce.addInPlace(refVel.scale(-rho*(wing.drag + brakes + .32 * load + .09 * banking + (this.isStalling ? .18 * stall : 0))));
       if (isPiloted && this.isStalling && this.airspeed > 6) {
         this.recoilShake = Math.max(this.recoilShake || 0, .085 * stall);
       }
-      if (this._windVelocity && this._takeoffPitchGrace <= 0) netForce.y += this._windVelocity.y*.65;
+      if (!world.air && this._windVelocity && this._takeoffPitchGrace <= 0) netForce.y += this._windVelocity.y*.65;
       if (this._takeoffPitchGrace <= 0) {
         if (forward.y < -0.06) {
           // Diving converts potential energy into airspeed
@@ -2612,8 +2612,9 @@ export class ExplorerAircraft {
       }
       // Subtle atmospheric micro-turbulence at high speed
       if (isPiloted && this.airspeed > 26 && this._takeoffPitchGrace <= 0) {
-        const tNow = performance.now() * 0.001;
-        const turb = Math.sin(tNow * 2.9) * Math.cos(tNow * 4.7) * 0.45 * clamp((this.airspeed - 26) / 50, 0, 1);
+        const tNow = world.simTime ?? 0;
+        const buffet = world.air ? this._airState.turbulence*2.1 : .45;
+        const turb = Math.sin(tNow * 2.9) * Math.cos(tNow * 4.7) * buffet * clamp((this.airspeed - 26) / 50, 0, 1);
         netForce.y += turb;
       }
       // Realistic airframe damage model below 38% hull: smoking engine, mild thrust loss & slight roll drift
@@ -2670,6 +2671,10 @@ export class ExplorerAircraft {
     }
 
     this.velocity.addInPlace(netForce.scale(dt));
+    // Align and limit the air-relative velocity. Restore ground velocity
+    // before integration so that a crosswind can carry the aircraft sideways.
+    const flow=world.isSkyWorld&&world.air&&this._windVelocity;
+    if(flow)this.velocity.subtractInPlace(flow);
     if (world.isSkyWorld) {
       // Prevent reverse horizontal flight when braking, without zeroing vertical gravity sink
       const fwdHoriz = new BABYLON.Vector3(forward.x, 0, forward.z);
@@ -2701,6 +2706,7 @@ export class ExplorerAircraft {
     if (this.velocity.length() > maxV) {
       this.velocity.normalize().scaleInPlace(maxV);
     }
+    if(flow)this.velocity.addInPlace(flow);
 
     this.group.position.addInPlace(this.velocity.scale(dt));
 

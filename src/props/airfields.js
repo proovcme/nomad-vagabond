@@ -125,11 +125,15 @@ export function buildAirfields(scene, islands, materials) {
     counter('limeRender',19,2.3,4,8.5,4.6,22);
     counter('glass',19,3.5,4,8.7,1.23,21.6);
     for(let z=-5;z<=13;z+=3)counter('ivory',14.62,3.5,z,.25,1.3,.2);
-    // Steel casements divide the apron-facing ribbon of windows.
+    // The workshop-like steel grid remains legible within the terminal's
+    // horizontal glazing, particularly from the apron at walking height.
     counter('blue',14.63,3.63,4,.09,.07,21.5);
-    for(let z=-6;z<=14;z+=1.5)counter('blue',14.61,3.48,z,.08,1.17,.068);
+    counter('blue',14.62,3.27,4,.10,.055,21.5);
+    for(let z=-6;z<=14;z+=.75)counter('blue',14.61,3.48,z,.08,1.17,.068);
     counter('red',19,4.68,4,9,.32,22.5);
+    counter('ivory',19,4.89,4,8.72,.10,22.18);
     counter('blue',14.6,2.7,8,3,.24,13.8);
+    counter('ivory',13.05,2.71,8,.15,.11,13.68);
     for(const z of [2,8,14])counter('blue',13.4,1.25,z,.13,2.5,.13);
     for(const z of [-2,4,10])counter('blue',14.6,1,z,.17,2,1.4);
     drum('limeRender',19*terminal,4.2,-6*terminal,5,6,8);

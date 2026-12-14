@@ -146,7 +146,10 @@ function renderArticle(){
   }
   if(active.drawingKey&&!active.files)open('Сверить в 3D','./fleet.html?atlas&cut&verify#'+active.drawingKey);
   if(title.startsWith('S-511-4 ·'))open('Сверить в 3D','./cruiser.html?from=book#verify');
-  if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
+  if(active.room?.startsWith('hangar-')){
+    open('В ангаре · 3D','./cruiser.html?from=book#'+active.room);
+    open('Роспись крупно','./cruiser.html?from=book&paint#'+active.room);
+  }else if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
   if(active.moon)moonPlate(article);
   if(key){
     open('В галерее · 3D','./fleet.html?atlas#'+key);

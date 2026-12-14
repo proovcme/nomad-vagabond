@@ -775,7 +775,7 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   ];
 
   const tiledRoofs=[], valleyGrass=[], valleyRock=[], graniteParts=[];
-  const railwayViews=[],rotors=[],trains=[];
+  const railwayViews=[],rotors=[],trains=[],staticTracks=[];
   const paint=(name,color)=>{
     const m=new B.StandardMaterial(name,scene);
     m.diffuseColor=c3(color).toLinearSpace();
@@ -878,7 +878,12 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
       put(tiledRoofs,B.MeshBuilder.CreateCylinder('stationBelfry',{diameterTop:.6*s,diameterBottom:10*s,height:6*s,tessellation:4},scene),tx,y+(32+hill)*s,tz,0,heading+Math.PI*.25);
       const support=railwayViews.length===1?'rotor':'balloon';
       const span=bridgeLift(scene,support,s,heading,new B.Vector3(bx,y-2*s,bz),liftPaint,rotors);
-      if(railwayViews.length<2) trains.push({...buildRailService(scene,center,heading,s,splitValley),span});
+      if(railwayViews.length<2){
+        trains.push({...buildRailService(scene,center,heading,s,splitValley),span});
+      }else{
+        const {line}=buildRailService(scene,center,heading,s,false,false,{name:'distantRail'+idx,trackOnly:true});
+        staticTracks.push({line,span});
+      }
       {
         const [x,z]=at(50,0),[eyeX,eyeZ]=at(splitValley?94:63,splitValley?207:175);
         railwayViews.push({target:new B.Vector3(x,y+9*s,z),eye:new B.Vector3(eyeX,y+(splitValley?69:28)*s,eyeZ)});
@@ -942,5 +947,5 @@ export function buildEuropeHorizonArchipelago(scene, sculptCraggyRock) {
   finalize(roofParts, 'horizonEuropeSpires', pal.slateRoof);
   finalize(waterfallParts, 'horizonEuropeWaterfalls', pal.waterfallMat);
   finalize(tiledRoofs,'horizonTerracottaRoofs',pal.terracotta);
-  return {views:railwayViews,rotors,trains};
+  return {views:railwayViews,rotors,trains,staticTracks};
 }

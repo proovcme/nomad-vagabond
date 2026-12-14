@@ -17,12 +17,35 @@ export function propellerTrainHeading(time,phase){
   return t<35?Math.PI-turn:turn;
 }
 
+export function installRailBufferStops(line,end,grade=0){
+  const B=BABYLON,scene=line.getScene();
+  let paint=scene.getMaterialByName('railBufferEnamel');
+  if(!paint){
+    paint=new B.StandardMaterial('railBufferEnamel',scene);
+    paint.diffuseColor=B.Color3.FromHexString('#a04430').toLinearSpace();
+    paint.specularColor.setAll(.09);
+  }
+  for(const [x,side] of [[.9,1],[end-.9,-1]]){
+    const root=new B.TransformNode(line.name+'BufferStop',scene);
+    root.parent=line;root.position.set(x,x*grade,0);root.rotation.z=Math.atan(grade);
+    const crossbar=B.MeshBuilder.CreateBox('railBufferCrossbar',{width:.35,height:.42,depth:2.86},scene);
+    crossbar.position.y=1.98;
+    const pieces=[crossbar];
+    for(const z of [-1,1]){
+      const post=B.MeshBuilder.CreateBox('railBufferBrace',{width:.21,height:1.55,depth:.19},scene);
+      post.position.set(side*.28,1.36,z);post.rotation.z=side*.38;
+      pieces.push(post);
+    }
+    const stop=B.Mesh.MergeMeshes(pieces,true,true);
+    stop.name='railBufferStop';stop.parent=root;stop.material=paint;
+    makeSolid(stop);
+  }
+}
+
 export function buildRailService(scene,origin,heading,scale,steam,inspection=false,route=null){
   const B=BABYLON;
   const line=new B.TransformNode(route?.name ?? (inspection?'signalInspectionLine':steam?'valleyGoodsLine':'ridgePassengerLine'),scene);
   line.position.copyFrom(origin);line.rotation.y=heading;line.scaling.setAll(scale);
-  const vehicle=new B.TransformNode(route ? route.name+'Train' : inspection?'signalInspectorRailcar':steam?'valleyTankEngine':'ridgeRailcar',scene);
-  vehicle.parent=line;vehicle.position.y=1.02; // bridge rail head above valley datum
   const metal='#293331',steel='#9a9e93',cream='#e5d0a8',glass='#28434b',gold='#c39a5c';
   const material=scene.getMaterialByName('railwayEnamel')||new B.PBRMaterial('railwayEnamel',scene);
   material.roughness=.84;material.metallic=.14;
@@ -52,7 +75,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     for(let x=start+.48;x<end-.25;x+=1.18)box('#5c4840',x,.76,0,.40,.14,2.92);
     for(const z of [-1,1])box(steel,mid,.92,z,len,.20,.16);
   }
-  const stations=route?[]:[[0,36,inspection?27:17],[111,145,inspection?132:125]];
+  const stations=route&&!route.trackOnly?[]:[[0,36,inspection?27:17],[111,145,inspection?132:125]];
   const turntables=[];
   for(const [start,end,stop] of stations){
     for(const [a,b] of inspection?[[start,stop-8.15],[stop+8.15,end]]:[[start,end]]){
@@ -66,7 +89,13 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
     for(const dx of [-6,0,6])box(metal,stop+dx,3.15,-4.6-setBack,.19,3.4,.19);
     box('#354f55',stop,4.92,-4.25-setBack,16,.25,2.45).rotation.x=.08;
   }
-  if(parts.length)makeSolid(batch('branchLineApproaches',line));
+  if(stations.length){
+    makeSolid(batch('branchLineApproaches',line));
+    installRailBufferStops(line,stations.at(-1)[1]);
+  }
+  if(route?.trackOnly)return {line};
+  const vehicle=new B.TransformNode(route ? route.name+'Train' : inspection?'signalInspectorRailcar':steam?'valleyTankEngine':'ridgeRailcar',scene);
+  vehicle.parent=line;vehicle.position.y=1.02; // bridge rail head above valley datum
   if(inspection)for(const [, ,stop] of stations){
     const table=new B.TransformNode('schienenzeppelinTurntable',scene);
     table.parent=line;table.position.x=stop;
