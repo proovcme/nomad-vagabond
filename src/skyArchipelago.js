@@ -1,3 +1,4 @@
+import {buildPortAval} from './props/portAval.js';
 import {buildTatlin} from './props/tatlin.js';
 import {buildChannelIndustry} from './props/channelIndustry.js';
 import {drawMoon} from './content/moon.js';
@@ -2734,6 +2735,9 @@ export class SkyArchipelagoWorld {
       this.channel.tower=buildTatlin(this);
       this.islands.push(this.channel.tower);
       yield;
+      this.channel.yard=buildPortAval(this);
+      this.islands.push(this.channel.yard);
+      yield;
     }
     const signalIsland=this.satelliteNodes.get('sky_sat_1');
     this.channel.navigationBeacons=[signalIsland.original];
@@ -3307,6 +3311,7 @@ export class SkyArchipelagoWorld {
     const traffic=this.channel?.traffic;
     if(traffic?.train)traffic.train.update(traffic.life.press.trainTime(this.simTime));
     traffic?.update(this.simTime,dt,cameraPos);
+    this.channel?.yard?.update(this.simTime,cameraPos);
     const wind=new BABYLON.Vector3();
     for(const island of this.islands){
       for(const generator of island.windGenerators||[]){

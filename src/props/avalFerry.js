@@ -1,0 +1,250 @@
+import {fittings,plaque} from './shipInteriors.js';
+import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
+import {crossing} from '../avalLine.js';
+import {makeSolid} from '../collisions.js?v=mission1';
+
+const blue='#13394b',red='#b63a24',ivory='#ffedbd',teal='#2b797b',steel='#5b7782',gold='#efa129';
+const clamp=t=>Math.max(0,Math.min(1,t));
+function smooth(t){const u=clamp(t);return u*u*(3-2*u)}
+
+// Both berths use metres, +Z outboard. Deck at y=0. The hull, ramp, baggage
+// trucks and passengers stay in the same frame through the whole transfer.
+export function avalFerry(channel,east,state){
+  const B=BABYLON,V=B.Vector3,scene=east.getScene(),yard=channel.yard.root;
+  function pivot(parent,name,x=0,y=0,z=0){
+    const p=new B.TransformNode(name,scene);p.parent=parent;p.position.set(x,y,z);return p;
+  }
+  function board(parent,title,x,y,z,w){
+    if(!(scene.getEngine() instanceof B.NullEngine))plaque(scene,parent,title,title,[x,y,z],0,w,.95,blue);
+  }
+  const mill=pivot(east,'Boulogne · rolling mill',-39,0,57);
+  const quay=pivot(yard,'Aval landing',86,0,22);quay.rotation.y=Math.PI/2;
+  for(const port of [mill,quay]){
+    const f=fittings(scene,port,'Ferry quay');
+    const deep=port===mill?23:5.2;
+    f.box(0,-.52,-deep/2,20,1.04,deep,steel);
+    f.box(0,-.36,0,20,.36,.19,ivory);
+    for(const s of [-1,1]){
+      f.bar([s*8,-1,0],[s*8,-6,-deep],.33,blue);
+      for(let j=0;j<deep;j+=3)f.box(s*9.7,.53,-j, .09,1.12,.09,gold);
+      f.box(s*9.7,1.08,-deep/2,.12,.12,deep,gold);
+      f.box(s*7,.61,-1,.46,1.22,.46,blue);
+      f.box(s*7,1.4,-1,.42,.42,.42,red);
+    }
+    for(let i=0;i<8;i++)f.box(-5+i*.67,.03,-.35,.34,.04,.48,ivory);
+    for(const x of [-5.7,.95])f.box(x,1.7,-1,.18,3.4,.18,teal);
+    f.box(-2.37,3.41,-2.16,7.23,.26,3.6,red);
+    board(port,port===mill?'PORT-AVAL  →':'BOULOGNE  →',-2.37,2.9,-.64,6.83);
+    // Keep a clear passage from the gangway through to the square.
+    f.box(-2.51,2.52,-5.7,5.04,.28,4.59,teal);
+    for(const s of [-1,1]){
+      f.box(-2.51+s*1.98,1.22,-5.7,.58,2.48,4.43,ivory);
+      f.box(-2.51+s*1.69,1.32,-5.71,.12,1.27,3.98,blue);
+    }
+    f.box(-2.51,2.23,-7.83,3.54,.35,.19,ivory);
+    if(port===mill)f.box(-2.51,1.09,-7.83,2.92,2.18,.15,blue);
+    else{
+      // Two steps up to the square and another two to the customs arcade.
+      for(let j=0;j<2;j++){
+        f.box(-2.51,.045+j*.05,-6.37-j*.42,3.39,.09+j*.10,.43,steel);
+        f.box(-5.65-j*.36,.23+j*.08,-11.4,.37,.46+j*.16,3.72,ivory);
+      }
+    }
+    f.box(-2.51,2.24,-3.53,3.42,.45,.16,red);
+    if(port===mill){
+      f.box(4.65,2.8,-15,9.3,5.6,12,red);
+      f.box(4.65,4.52,-8.93,8.5,1.26,.15,blue);
+      f.box(4.65,5.81,-15,9.86,.47,12.6,ivory);
+      f.box(4,1.67,-8.9,5.93,3.33,.26,blue);
+      f.pipe([7,5,-18],[7,14,-18],.72,red);
+      f.pipe([7,12,-18],[7,13,-18],.74,ivory);
+      board(port,'LAMINOIR',4.65,4.5,-8.81,6.7);
+      for(const s of [-1,1])f.box(4+s*2.7,1.16,-7,.45,2.33,1.11,blue);
+      for(const y of [.65,1.9])f.pipe([1.25,y,-7],[6.75,y,-7],.52,steel);
+      for(let j=0;j<6;j++)f.pipe([1.41,.84,-6+j*.62],[6.6,.84,-6+j*.62],.21,blue);
+    }else{
+      // Receiving shed at the inner end of the rail, separate from the queue.
+      f.box(4,2.19,-9.6,6.1,3.86,5.12,teal);
+      f.box(4,4.26,-9.6,6.58,.36,5.62,ivory);
+      f.box(4,1.69,-6.98,5.26,2.77,.16,blue);
+      board(port,'TÔLES',4,3.55,-6.88,4.3);
+      for(const s of [-1,1])f.bar([4+s*1.77,.055,0],[4+s*1.77,.36,-7.12],.06,steel);
+    }
+    makeSolid(f.finish());
+  }
+  const boat=pivot(null,'«Чайка»');
+  const deck=fittings(scene,boat,'Ferry · passenger saloon');
+  deck.rounded(0,-.48,0,19.5,.96,6.6,blue);
+  deck.rounded(0,-1.34,0,17,.81,5.52,red);
+  deck.rounded(0,-.18,0,19.72,.23,6.78,ivory);
+  deck.rounded(-3,1.42,1.23,9.45,2.84,3.52,ivory);
+  deck.rounded(-3,2.91,1.23,10,.23,4,teal);
+  for(const z of [-.56,3.005])for(let i=0;i<8;i++)deck.box(-6.86+i*1.1,1.78,z,.87,1.13,.14,blue);
+  deck.box(-2.5,1.13,-.65,1.4,2.25,.12,blue);
+  deck.box(-5,3.82,1,3.6,1.92,3.1,red);
+  deck.box(-5,4.16,1,3.72,.81,3.2,blue);
+  deck.box(-5,4.95,1,4,.34,3.6,ivory);
+  deck.pipe([-.84,2,1.38],[-.84,5.4,1.38],.74,red);
+  deck.pipe([-.84,4.41,1.38],[-.84,4.95,1.38],.75,ivory);
+  board(boat,'LA MOUETTE',-3,.6,3.05,5.5);
+  const fans=[];
+  for(const x of [-7,7])for(const z of [-1,1]){
+    const h=pivot(boat,'Lift',x,-.65,z*4.52),r=fittings(scene,h,'Ferry · vanes');
+    deck.bar([x,-.88,2*z],[x,-.65,4.52*z],.15,blue);
+    deck.hoop(x,-.65,z*4.52,2.63,.18,gold,'y');
+    for(let j=0;j<3;j++)r.box(0,0,0,2.48,.08,.23,steel,j*Math.PI/3);
+    r.finish();fans.push(h);
+  }
+  deck.finish();
+  const ramp=pivot(boat,'Gangway',0,0,-3.3),gang=fittings(scene,ramp,'Gangway deck');
+  for(const [x,w] of [[-2.5,2.3],[4,5.2]]){
+    gang.box(x,-.04,-1.51,w,.1,3.08,blue);
+    for(const s of [-1,1])gang.box(x+s*(w/2-.09),.02,-1.51,.18,.06,3.07,gold);
+  }
+  gang.finish();
+  const load=pivot(boat,'Sheet wagon',4,0,0);
+  const bundle=fittings(scene,load,'Stamped plate');
+  for(let i=0;i<6;i++)bundle.box(0,.41+.147*i,0,4.72,.12,2.14,steel);
+  for(const s of [-1,1]){
+    bundle.box(s*1.54,.72,0,.135,.99,2.24,gold);
+    for(const j of [-1,1])bundle.pipe([1.77*s,.176,.78*j],[1.77*s,.176,1.06*j],.18,blue);
+  }
+  bundle.finish();
+  const roles=['mechanic','traveller','dispatch'];
+  const people=roles.map((role,i)=>buildGroundCrew(boat,'Mouette '+i,i,role));
+  // Two files pass under the canopy. Keep arrivals in the island frame so
+  // the ferry can leave while they are still clearing customs.
+  const arrivals=roles.map((role,i)=>buildGroundCrew(yard,'Douane '+i,i,role));
+  const paths=[-1,1].map(side=>{
+    const lane=side*.45;
+    const points=[[91.7,24.5+lane],[78.2,24.5+lane],[71.7,31.7+lane],[62+lane,31.7+lane],[62+lane,35.8]];
+    let length=0;
+    const legs=points.slice(1).map(([x,z],i)=>{
+      const [x0,z0]=points[i],dx=x-x0,dz=z-z0,start=length,len=Math.hypot(dx,dz);
+      length+=len;
+      return {x0,z0,dx,dz,start,len,yaw:Math.atan2(dx,dz)};
+    });
+    return {length,legs};
+  });
+  function promenade(p,age,inbound,near,t){
+    const path=paths[+inbound],travel=age*1.36;
+    const walking=near&&travel>=0&&travel<=path.length;
+    if(p.root.isEnabled()!==walking)p.root.setEnabled(walking);
+    if(!walking)return;
+    if(p.root.parent!==yard)p.root.parent=yard;
+    const d=inbound?travel:path.length-travel;
+    const l=path.legs.find(leg=>d<=leg.start+leg.len)||path.legs.at(-1);
+    const q=(d-l.start)/l.len,x=l.x0+l.dx*q,z=l.z0+l.dz*q;
+    const y=.035+.27*smooth((79.9-x)/1.07)+.48*smooth((z-27.32)/1.12);
+    p.root.position.set(x,y,z);
+    p.root.rotation.y=l.yaw+(inbound?0:Math.PI);
+    poseGroundCrew(p,t,1,false,{travel});
+  }
+  const berths=[mill,quay],at=berths.map(p=>V.TransformCoordinates(new V(0,0,6.3),p.computeWorldMatrix(true)));
+  const angles=[east.rotation.y,Math.PI/2];
+  const delta=Math.atan2(Math.sin(angles[1]-angles[0]),Math.cos(angles[1]-angles[0]));
+  function update(t,camera){
+    const a=state.from,elapsed=t-state.since,u=state.sailing?clamp(elapsed/crossing):0;
+    const h=smooth((u-.22)/.56);
+    V.LerpToRef(at[a],at[1-a],h,boat.position);
+    boat.position.y=u<.5?at[a].y+(295-at[a].y)*smooth(u/.22):at[1-a].y+(295-at[1-a].y)*smooth((1-u)/.22);
+    boat.rotation.y=angles[0]+delta*(a?1-h:h);
+    const open=state.sailing?0:smooth(Math.min(elapsed,23-elapsed)/1.8);
+    ramp.rotation.x=(1-open)*1.47;
+    for(const [i,p] of fans.entries())p.rotation.y=t*(i%2?1:-1)*10;
+    load.setEnabled(!!state.hold);
+    load.position.z=state.sailing?0:a?-15.3*smooth((elapsed-2)/7):-14.5*(1-smooth((elapsed-12)/8));
+    load.position.y=clamp((-load.position.z-6.3)/6.7)*(a ? .30 : 1.04);
+    const near=V.DistanceSquared(camera,boat.position)<95**2;
+    const nearby=V.DistanceSquared(camera,at[1])<110**2;
+    const docked=state.sailing&&!a?state.since+crossing:state.arrival;
+    arrivals.forEach((p,i)=>promenade(p,t-state.arrival-2-i*.82,true,nearby&&state.arrival!==null,t));
+    people.forEach((p,i)=>{
+      if((a&&!state.sailing)||(!a&&state.sailing)){
+        promenade(p,t-docked+paths[0].length/1.36-19.5-i*.82,false,nearby,t);
+        return;
+      }
+      if(p.root.parent!==boat)p.root.parent=boat;
+      const step=elapsed-i*.76;
+      const arrive=state.trips&&step>=2&&step<11,depart=step>=11&&step<20;
+      const walking=near&&!state.sailing&&(arrive||depart);
+      if(p.root.isEnabled()!==walking)p.root.setEnabled(walking);
+      if(!walking)return;
+      const distance=1.36*(arrive?step-2:20-step);
+      p.root.position.set(-2.5,.04,-.48-distance);
+      p.root.rotation.y=arrive?Math.PI:0;
+      poseGroundCrew(p,t,1,false,{travel:arrive?distance:12.24-distance});
+    });
+  }
+  return {boat,mill,quay,at,update};
+}
+
+// Dispatch piers on the print island and behind the post office, connected
+// to the public decks. The courier is idle unless the press has a new issue.
+export function newsLaunch(channel,mail){
+  const B=BABYLON,V=B.Vector3,scene=channel.yard.root.getScene();
+  const anchors=[];
+  for(const [root,x,z,dir,depth] of [[channel.tower.root,0,222,0,73],[channel.yard.root,-84,22,-Math.PI/2,4]]){
+    const landing=new B.TransformNode('Poste · mail pier',scene);
+    landing.parent=root;landing.position.set(x,0,z);landing.rotation.y=dir;
+    const f=fittings(scene,landing,'Postal landing');
+    f.box(0,-.54,-depth/2,9,1.08,depth,blue);
+    for(const s of [-1,1]){
+      f.box(s*4.29,1,-depth/2,.095,.104,depth,gold);
+      for(let j=0;j<depth;j+=3.8)f.box(s*4.29,.5,-j,.13,1,.13,blue);
+      f.bar([s*4,0,0],[s*4,-6,-Math.min(14,depth)],.31,steel);
+      f.box(3*s,1.21,-.5,.4,2.42,.4,red);
+      f.box(3*s,2.54,-.5,.42,.29,.42,ivory);
+    }
+    for(let i=0;i<depth-1;i+=3)f.box(0,.01,-i,.21,.03,1.2,ivory);
+    makeSolid(f.finish());
+    anchors.push(V.TransformCoordinates(new V(0,.62,3.54),landing.computeWorldMatrix(true)));
+  }
+  const boat=new B.TransformNode('Le Martinet',scene);
+  const c=fittings(scene,boat,'Courrier express');
+  c.rounded(0,0,0,12.8,1.14,4.1,red);
+  c.rounded(0,-.82,0,11.1,.69,3.5,blue);
+  c.rounded(0,.43,0,12.92,.17,4.15,ivory);
+  c.rounded(-2.6,1.63,0,5.3,2.22,3.1,ivory);
+  c.rounded(-2.6,2.18,0,5.38,.83,3.2,blue);
+  c.rounded(-2.6,2.78,0,5.62,.21,3.43,red);
+  c.pipe([0,.56,0],[0,4.83,0],.07,gold);
+  c.cloth([0,4.81,0],[2.43,4.53,.1],1.22,red);
+  if(!(scene.getEngine() instanceof B.NullEngine))plaque(scene,boat,'Postal flag','POSTE',[-2.6,1.14,1.58],0,3.38,.87,blue);
+  const rotors=[];
+  for(const s of [-1,1]){
+    c.bar([5*s,-.38,0],[s*8.81,-.38,0],.22,gold);
+    c.hoop(s*8.81,-.38,0,4.79,.16,blue,'y');
+    const axle=new B.TransformNode('Courier fan',scene);axle.parent=boat;axle.position.set(s*8.81,-.38,0);
+    const blades=fittings(scene,axle,'Postal lift');
+    for(let i=0;i<3;i++)blades.box(0,0,0,4.48,.14,.29,ivory,i*Math.PI/3);
+    blades.finish();rotors.push(axle);
+  }
+  c.finish();
+  const gate=new B.TransformNode('Postal gangway',scene);
+  gate.parent=boat;gate.position.set(2,.54,-2);
+  const ramp=fittings(scene,gate,'Postal ladder');
+  ramp.box(0,0,-1.08,1.57,.14,2.16,blue);
+  for(let i=1;i<7;i++)ramp.box(0,.08,-i*.29,1.46,.048,.075,ivory);
+  ramp.finish();
+  const papers=fittings(scene,boat,'Bundled newsprint');
+  for(const x of [1.32,2.85,4.38])for(const z of [-.61,.61]){
+    papers.box(x,1.07,z,1.31,1,1.14,ivory);
+    papers.box(x,1.07,z,.14,1.04,1.16,red);
+    papers.box(x,1.07,z,1.33,1.06,.08,blue);
+  }
+  const cargo=papers.finish();
+  function update(t){
+    const age=mail.start===null?0:t-mail.start;
+    const u=clamp(Math.min(age,88-age)/36),h=smooth((u-.24)/.52);
+    V.LerpToRef(anchors[0],anchors[1],h,boat.position);
+    boat.position.y=u<.5?anchors[0].y+(318-anchors[0].y)*smooth(u/.24):anchors[1].y+(318-anchors[1].y)*smooth((1-u)/.24);
+    boat.rotation.y=-h*Math.PI/2;
+    const up=age<36?smooth(age/2)*smooth((36-age)/2):smooth((age-50)/2)*smooth((88-age)/2);
+    gate.rotation.x=-.57+up*2.13;
+    const spin=age>0&&age<88?9:.24;
+    rotors[0].rotation.y=t*spin;rotors[1].rotation.y=-t*spin;
+    if(cargo.isEnabled()!==mail.carrying)cargo.setEnabled(mail.carrying);
+  }
+  return {boat,anchors,update};
+}

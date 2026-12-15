@@ -29,7 +29,7 @@
 #observer .focus{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:.7em 0}
 #observer :is(h2,h3,p){margin:0;color:inherit;font-family:Arial,sans-serif;letter-spacing:normal}
 #observer h2{color:var(--brick);font-weight:900;letter-spacing:-.04em;text-transform:uppercase;line-height:1.1;font-size:1.8em;margin-bottom:.12em}
-#observer nav{display:grid;grid-template-columns:repeat(10,1fr);border-top:2px solid var(--ink)}
+#observer nav{display:grid;grid-template-columns:repeat(12,1fr);border-top:2px solid var(--ink)}
 #observer nav button{padding:.92em .25em}
 #observer nav button:nth-child(5){border-left:1px solid var(--rule)}
 #observer.reading footer,#obsLedger[hidden]{display:none}
@@ -54,7 +54,7 @@
   #observer button{padding:.6em}
   #obsLedger .ports{grid-template-columns:repeat(2,1fr)}
   #obsLedger{grid-template-columns:minmax(0,1fr) 28%}
-  #observer nav{grid-template-columns:repeat(5,1fr)}
+  #observer nav{grid-template-columns:repeat(6,1fr)}
   #observer nav button:nth-child(5){border:0}
 }
 @media(max-width:760px){
@@ -80,7 +80,7 @@
   #observer .masthead b{display:none}
   #obsTime{margin:0;padding:0;border:0}
   #observer .focus{display:flex}
-  #observer nav{grid-template-columns:repeat(10,1fr)}
+  #observer nav{grid-template-columns:repeat(12,1fr)}
   #obsLedger{top:66px}
 }
 #observer .purse:not(:empty){font-weight:700;color:var(--brick);margin-top:.22em;font-size:.92em}
@@ -178,3 +178,25 @@
   #observer header{display:flex;flex-wrap:nowrap}
   #newsPanel:not([hidden]){top:62px}
 }
+#observer .cameraModes{position:absolute;z-index:1;top:calc(var(--edge) + 60px);left:var(--edge);display:flex;background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+#observer .cameraModes button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#observer.reading .cameraModes{display:none}
+#observer.rolling footer nav,#observer.rolling .watch,#observer.rolling #windReport{display:none}
+#observer.rolling footer{right:auto;max-width:calc(100% - var(--edge)*2)}
+#observer.rolling h2{font-size:1.28em}
+@media(max-width:980px){#observer .cameraModes{top:105px}}
+@media(max-width:760px){#observer .cameraModes{top:82px}}
+@media(max-height:520px) and (orientation:landscape){#observer .cameraModes{top:60px}}
+#observer.flying .watch,#obsPad{display:none}
+#observer .cameraModes button+button{border-left:1px solid var(--ink)}
+@media(pointer:coarse){
+ #observer.flying:not(.reading) #obsPad{position:absolute;display:grid;grid-template-columns:1fr 44px;left:14px;right:14px;bottom:30%;pointer-events:none;touch-action:none}
+ #obsPad div,#obsPad button{background:#ffefcdcf;border:1px solid var(--ink);pointer-events:auto;touch-action:none}
+ #obsPad div{grid-row:span 2;width:88px;height:88px;border-radius:50%;display:grid;place-items:center}
+ #obsPad i{width:26px;height:26px;background:#103744;border-radius:50%}
+}
+#obsLedger .connections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));gap:4px;margin:.5em 0 1em}
+#obsLedger .connections button{background:#1037440b;text-align:left;text-transform:none;font-size:.92em;letter-spacing:0}
+#obsLedger .connections button:hover{background:#eccb91}
+#observer .tower-stops{flex-wrap:wrap;justify-content:flex-end}
+@media(min-width:761px){#observer .tower-stops button{padding-inline:.58em}}

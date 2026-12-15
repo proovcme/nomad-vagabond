@@ -1,3 +1,6 @@
+import {dieppePit} from './props/dieppePit.js';
+import {buildHomes,walkToWork,watchAt} from './props/channelHomes.js';
+import {avalFerry,newsLaunch} from './props/avalFerry.js';
 import {fittings} from './props/shipInteriors.js';
 import {ChannelPress} from './channelPress.js';
 import {ChannelLife,tenderPosition} from './channelLife.js';
@@ -30,10 +33,9 @@ export function startChannelLife(world){
   const {rig,dredger}=world.channel.industry;
   const local=(root,x,y,z)=>V.TransformCoordinates(new V(x,y,z),root.computeWorldMatrix(true));
   const [west,east]=line.quays.map(q=>q.root);
-  const stops={
-    dover:local(west,-77,4,36),boulogne:local(east,-77,4,-36),
-    mine:local(dredger.group,-4,2,34),rig:local(rig.group,0,3,33),
-  };
+  const ferry=avalFerry(world.channel,east,life.aval);
+  const news=newsLaunch(world.channel,life.post);
+  const stops={tower:news.anchors[0],yard:ferry.at[1]};
   // The harbourmaster evaluates the weather at the actual departure quay.
   life.closed=(id,t)=>world.air?.sample(stops[id],life.origin+t).rain>.55;
   const well=world.channel.tower.well;
@@ -41,7 +43,6 @@ export function startChannelLife(world){
   life.cloudAtWell=t=>world.air.sample(intake,life.origin+t).cloud;
   life.water.collecting=life.cloudAtWell(0)>.4;
   const train=world.channel.railways.find(r=>r.name==='picardyRail');
-  if(train)life.press=new ChannelPress(life,train);
   const materials=finishes(scene);
   for(const [i,v] of life.vessels.entries()){
     const boat=v.boat=buildGrainTender(scene,materials);
@@ -64,6 +65,13 @@ export function startChannelLife(world){
     ['mine',dredger.group,-24,0,-7.21,-6,'mechanic','Механик',['Ян','Карл','Виктор','Рудольф']],
     ['rig',rig.group,-36,0,-13.55,25,'fuel','Нефтяник',['Эмиль','Жюль','Феликс','Леон']],
   ];
+  const homes=Object.fromEntries(paths.map(([id,root])=>[id,buildHomes(root,id)]));
+  for(const [id,h] of Object.entries(homes))stops[id]=h.berth;
+  if(train)life.press=new ChannelPress(life,train);
+  const pit=train&&dieppePit(train,life.press);
+  for(const v of life.vessels){
+    v.relief=['porter','mechanic'].map((role,i)=>buildGroundCrew(homes[v.from].root,'Relief '+v.name+i,i,role));
+  }
   const columns=[];
   for(let col=0;col<3;col++)for(let row=0;row<8;row++){
     const rule=B.MeshBuilder.CreateBox('Print',{width:row===7 ? .072 : .114,height:.009,depth:.016},scene);
@@ -85,13 +93,16 @@ export function startChannelLife(world){
       mug.parent=crew.root;mug.material=materials.get('ivory');mug.isPickable=false;
       const tea=B.MeshBuilder.CreateCylinder('Tea',{diameter:.09,height:.004,tessellation:12},scene);
       tea.parent=mug;tea.position.y=.057;tea.material=materials.get('timber');tea.isPickable=false;
-      return {crew,paper,mug,id,root,x,y,z,end,watch,name,title,alongX:i>1};
+      const home=homes[id],path=walkToWork(home,watch,x,z,end);
+      return {crew,paper,mug,id,root,home,path,watch,name,title,alongX:i>1};
     }));
   newsprint.dispose();
   const smooth=u=>u*u*(3-2*u);
   const machineTimes={rig:world.simTime,mine:world.simTime};
   function update(time,dt,camera){
     const t=time-life.origin;
+    pit?.update(t);
+    ferry.update(t,camera);news.update(t);
     well.show(life.water.volume);
     for(const v of life.vessels){
       const leg=tenderPosition(v,t),a=stops[leg.a],b=stops[leg.b];
@@ -100,9 +111,26 @@ export function startChannelLife(world){
       V.LerpToRef(a,b,smooth(Math.max(0,Math.min(1,(u-.18)/.64))),boat.position);
       boat.position.y=u<.18?a.y+(v.ceiling-a.y)*smooth(u/.18):
         u>.82?b.y+(v.ceiling-b.y)*smooth((1-u)/.18):v.ceiling;
-      const start=stops[v.from],finish=stops[v.to];
-      const yaw=Math.atan2(finish.z-start.z,start.x-finish.x);
-      boat.rotation.y=yaw+(leg.outward?0:Math.PI)+Math.PI*(smooth(Math.min(1,leg.elapsed/8))-1);
+      // Turn only above the roofs. At either end the same rail gate
+      // lines up with the after deck. A held tender stays alongside.
+      const quay=homes[leg.a],dest=homes[leg.b];
+      const yaw=Math.atan2(b.z-a.z,a.x-b.x);
+      const turn=(from,to,f)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*smooth(Math.max(0,Math.min(1,f)));
+      boat.rotation.y=u<.5?turn(quay.yaw,yaw,(u-.1)/.18):turn(yaw,dest.yaw,(u-.72)/.18);
+      const elapsed=leg.elapsed;
+      dest.ramp.rotation.z=-Math.PI/2;
+      quay.ramp.rotation.z=-Math.PI/2*(1-smooth(Math.max(0,Math.min(1,elapsed*2,(8-elapsed)*2))));
+      const walking=elapsed>.5&&elapsed<7.5&&!v.waiting&&(!camera||V.DistanceSquared(camera,a)<110**2);
+      v.relief.forEach((visitor,i)=>{
+        if(visitor.root.isEnabled()!==walking)visitor.root.setEnabled(walking);
+        if(!walking)return;
+        if(visitor.root.parent!==quay.root)visitor.root.parent=quay.root;
+        const travel=(elapsed-.5)*1.32,d=i?9.24-travel:travel;
+        const lane=i?.36:-.36;
+        visitor.root.position.set(Math.min(-6+lane,-12.63+d+lane),.06,3.04+lane-Math.max(0,d-6.63));
+        visitor.root.rotation.y=(d<6.63?Math.PI/2:Math.PI)+(i?Math.PI:0);
+        poseGroundCrew(visitor,time,1,false,{travel});
+      });
       if(v.rotors&&u>0&&dt){
         const w=world.air.sample(boat.position,time);
         const cross=w.x*Math.sin(boat.rotation.y)+w.z*Math.cos(boat.rotation.y);
@@ -115,43 +143,37 @@ export function startChannelLife(world){
         if(enabled)box.material=materials.get(v.hold.kind==='food'?'ivory':v.id==='fuel'?'red':'blue');
       });
     }
+    for(const [id,home] of Object.entries(homes)){
+      const s=life.sites[id];
+      home.update(s.breakTime?s.fed:s.food>=s.rations);
+    }
     for(const person of people){
-      const {crew,id,root,x,y,z,end,alongX,watch}=person;
-      const near=!camera||V.DistanceSquared(camera,root.getAbsolutePosition())<360**2;
-      if(crew.root.isEnabled()!==near)crew.root.setEnabled(near);
-      const shift=(t+720-180*watch)%720;
+      const {crew,id,root,home,watch,path,alongX}=person;
       const site=life.sites[id];
-      const length=Math.abs(end-(alongX?x:z));
-      const phase=shift%90,active=shift<180;
-      // Each relief has its own resting place. A separate passing lane keeps
-      // the worker on duty clear of the readers and the crane uprights.
-      const offset=watch*length*.18;
-      const commute=Math.min(31,(length-offset)/1.18);
-      const u=active?Math.max(0,Math.min(1,phase/commute,(77-phase)/commute)):0;
-      const idle=phase-watch*4;
-      const stroll=Math.max(0,Math.min(1,idle/6,(36-idle)/6));
-      const distance=active?offset+u*(length-offset):offset+stroll*length*.105;
-      const walking=active?u>0&&u<1:stroll>0&&stroll<1;
-      const onSite=active&&u===1;
-      const work=onSite&&life.working(id)&&!life.reason(id);
-      const reading=!active&&!walking&&idle>=36;
+      const {age,phase,active,inside,asleep,reading,moving,reverse,distance,atWork}=watchAt(path,watch,t);
+      const near=!inside&&(!camera||V.DistanceSquared(camera,root.getAbsolutePosition())<175**2);
+      if(crew.root.isEnabled()!==near)crew.root.setEnabled(near);
+      const window=home.windows[watch],lit=!asleep&&!active&&age<720-path.length/path.speed;
+      if(window.isEnabled()!==lit)window.setEnabled(lit);
+      person.inside=inside;person.asleep=asleep;
+      const work=atWork&&life.working(id)&&!life.reason(id);
       const task={mine:'Проверяет ковши',rig:'Обходит насосную',dover:'Принимает груз',boulogne:'Проверяет силосы'};
-      person.activity=!active?(reading?'Читает газету':walking?'На прогулке':'Смотрит на рейд'):
+      person.activity=!active?(asleep?'Спит после смены':inside?'Дома':reading?'Читает на галерее':
+        moving?(reverse?'Возвращается домой':age>600?'Идёт на смену':'Вышел на галерею'):'Дышит воздухом'):
         site.breakTime?(site.fed?'Обеденный перерыв':site.food<site.rations?'Столовая закрыта':'Не хватило жетонов'):
-        walking?(phase>45?'Возвращается на перерыв':'Идёт на рабочее место'):
+        moving?(reverse?'Идёт в столовую':'Идёт на рабочее место'):
         work?task[id]:life.reason(id)||'Перерыв';
-      const lane=active ? .9*Math.min(1,u*10,(1-u)*10):0;
-      crew.root.position.set(x+(alongX?distance:lane),y,z+(alongX?lane:distance));
-      const forward=alongX?Math.PI/2:0;
-      const lookout=alongX?Math.PI:-Math.PI/2;
-      crew.root.rotation.y=walking?forward+((active?phase>45:idle>24)?Math.PI:0):
-        onSite?forward:lookout+(reading?-.5:.3);
+      const pos=path.at(distance,reverse);
+      // The relief passes the returning watch on the open side of the walk.
+      const lane=!active&&age>600?Math.min(.62,Math.max(0,distance-path.canteen),path.length-distance):0;
+      crew.root.position.set(pos.x+(alongX?0:lane),.02,pos.z+(alongX?lane:0));
+      crew.root.rotation.y=site.breakTime&&active?(alongX?0:-Math.PI/2):pos.yaw;
       if(near){
         const holding=reading||work;
         person.paper.setEnabled(holding);
         const lunch=active&&site.breakTime&&site.fed;
         person.mug.setEnabled(lunch);
-        const pose={travel:distance};
+        const pose={travel:reverse?-distance:distance};
         if(lunch){
           const sip=smooth(Math.max(0,Math.sin((phase-77)*1.12)));
           person.mug.position.set(.19-.14*sip,1.14+.39*sip,.35-.15*sip);
@@ -166,7 +188,7 @@ export function startChannelLife(world){
           pose.right=V.TransformCoordinates(new V(.21,-.055,0),m);
           pose.lookDown=.42;
         }
-        poseGroundCrew(crew,time,walking?1:0,work,pose);
+        poseGroundCrew(crew,time,moving?1:0,work,pose);
       }
     }
     for(const [id,site] of [['rig',rig],['mine',dredger]]){
@@ -174,6 +196,6 @@ export function startChannelLife(world){
       site.update(machineTimes[id]);
     }
   }
-  world.channel.traffic={life,people,stops,train,update};
+  world.channel.traffic={life,people,homes,pit,stops,train,update,ferry,news};
   update(world.simTime,0,scene.activeCamera?.position);
 }

@@ -1,0 +1,111 @@
+// Port seconds. A bundle comes from straightening sound plate recovered from
+// two dock jobs. Count it once, from scrap bin to roll stand to the slip.
+export const stopTime=24,crossing=36;
+const stops=['Булонь','Порт-Авал'];
+export class AvalLine {
+  constructor(){
+    this.end=0;this.since=0;this.waiting=false;this.trips=0;this.arrival=null;
+    this.pressTime=0;this.rolled=0;this.hold=0;this.delivered=0;this.installed=0;
+    // Steam from the shared mill boiler. One charge left from the night.
+    this.steam=24;
+    this.fitting=0;this.reel=false;this.premiere=null;
+  }
+  get stock(){return this.rolled-this.delivered-this.hold}
+  get sailing(){return this.end>=2}
+  get from(){return this.end%2}
+  get destination(){return stops[1-this.from]}
+  update(t,life){
+    if(this.rolled<4&&life.press.repaired>=2*(this.rolled+1)&&life.working('boulogne')&&this.steam){
+      this.steam--;
+      if(++this.pressTime===24){
+        this.pressTime=0;this.rolled++;
+        life.event('Булонь · вальцы выправили годные листы из дока. Пакет № '+this.rolled+' ждёт парома.');
+      }
+    }
+    let elapsed=t-this.since;
+    if(this.sailing&&elapsed>=crossing){
+      this.end=1-this.from;this.since=t;this.trips++;elapsed=0;
+      if(this.end)this.arrival=t;
+      if(this.end&&this.reel){
+        this.reel=false;this.premiere=t+24;
+        life.event('Механик привёз из Булони последнюю часть фильма. Сеанс у ворот Леклер.');
+      }
+    }
+    if(!this.sailing){
+      if(elapsed===9&&this.end&&this.hold){
+        this.hold=0;this.delivered++;this.fitting=28;
+        life.event('Порт-Авал · сошли клепальщики. Пакет № '+this.delivered+' принят у сходни.');
+      }
+      if(elapsed===12&&!this.end){
+        this.hold=Number(this.stock>0);
+        if(life.press.serialFinished&&this.premiere===null)this.reel=true;
+      }
+      if(elapsed>=stopTime){
+        const closed=life.closed?.('boulogne',t)||life.closed?.('yard',t);
+        if(closed){
+          if(!this.waiting)life.event('Паром «Чайка» · шквал на линии. Пассажиры ждут у причала.');
+          this.waiting=true;
+        }else{
+          this.waiting=false;this.since=t;this.end+=2;
+          if(this.hold||this.reel)life.event('«Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
+        }
+      }
+    }
+    if(this.fitting&&!--this.fitting){
+      this.installed++;
+      life.event('Стапель № 2 · обшита секция '+this.installed+' из четырёх.');
+    }
+  }
+  report(t){
+    const who=this.hold?'бригада с обшивкой':this.from?'смена с верфи':'пассажиры';
+    const route=stops[this.from]+' → '+this.destination;
+    const eta=Math.max(0,(this.sailing?crossing:stopTime)-(t-this.since))*2;
+    return route+' · '+(this.waiting?'ждём погоды':this.sailing?'в пути, ещё '+eta+' мин':t-this.since<10&&this.trips?'высадка':'отход через '+eta+' мин')+' · '+who+(this.reel?' · кинолента':'');
+  }
+  // The damaged print can be shown at the garage. Its missing ending must
+  // physically arrive before the premiere and subsequent evening shows.
+  show(t){
+    if(this.premiere!==null&&t>=this.premiere&&t<this.premiere+74)return this.premiere;
+    const day=Math.floor(t/720)*720;
+    for(const start of [day+36,day+330,day+406]){
+      if(t>=start&&t<start+74&&!(this.premiere!==null&&Math.abs(start-this.premiere)<74))return start;
+    }
+    return null;
+  }
+}
+
+// Letters go up to the editorial office. Bundles of printed editions come
+// back. Stop at the print works until a new number is actually ready.
+export class PostRun {
+  constructor(){
+    this.start=null;this.waiting=false;this.last=0;this.bundle=0;this.atHotel=0;this.read=0;
+  }
+  update(t,life){
+    if(this.start===null&&life.press.number>this.last&&t>=5){
+      this.waiting=!!(life.closed?.('tower',t)||life.closed?.('yard',t));
+      if(!this.waiting){
+        this.bundle=life.press.number;this.start=t;
+        life.event('С острова печати вышел «Стриж». На борту «Вестник» по № '+this.bundle+'.');
+      }
+    }
+    if(this.start!==null){
+      const age=t-this.start;
+      if(age===40){
+        this.last=this.bundle;this.bundle=0;
+        life.event('Почта Порт-Авала приняла «Вестник» № '+this.last+'.');
+      }
+      if(age===61)this.atHotel=this.last;
+      if(age>=88)this.start=null;
+    }
+    if(t%90===17&&this.atHotel>this.read)this.read=this.atHotel;
+  }
+  get carrying(){return !!this.bundle}
+  report(t){
+    if(this.waiting)return 'Шквал · ждёт вылета у типографии';
+    if(this.start===null)return 'У типографии · ждёт следующего выпуска';
+    const age=t-this.start;
+    if(age<36)return 'Башня Татлина → Порт-Авал · «Вестник» № '+this.bundle;
+    if(age<52)return 'Порт-Авал · выгрузка газет и приём писем';
+    return 'Порт-Авал → башня Татлина · письма в редакцию';
+  }
+}

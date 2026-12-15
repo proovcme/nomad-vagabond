@@ -1,3 +1,5 @@
+import {AvalLine,PostRun} from './avalLine.js';
+import {Meridian} from './meridian.js';
 // The same stocks are read by PortLedger and the two tenders.
 // One game second is two minutes on the port clock.
 export const settlements = {
@@ -37,6 +39,9 @@ export class ChannelLife {
     this.now=0;
     this.sites={dover:{food:8,ore:3},boulogne:{food:7,fuel:3},mine:{food:3,ore:7},rig:{food:3,fuel:6}};
     this.history=[];
+    this.aval=new AvalLine();
+    this.post=new PostRun();
+    this.meridian=new Meridian();
     this.water={volume:8,collecting:false,washed:0,missed:0};
     this.vessels=lines.map(line=>({...line,hold:null}));
     for(const [id,s] of Object.entries(this.sites)){
@@ -182,7 +187,9 @@ export class ChannelLife {
     const s=this.sites[id],kind=id==='dover'?'ore':'fuel';
     if(!this.working(id))return false;
     if(!s[kind]){this.status(id,id==='dover'?'Ожидают руду':'Нет топлива');return false}
-    s[kind]--;s.output++;s.productionToday++;this.status(id,'');return true;
+    s[kind]--;s.output++;s.productionToday++;this.status(id,'');
+    if(id==='boulogne')this.aval.steam=Math.min(48,this.aval.steam+12);
+    return true;
   }
   space(id,kind){
     const waiting=this.vessels.reduce((n,v)=>{

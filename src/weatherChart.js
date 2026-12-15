@@ -2,12 +2,13 @@ import {weatherName} from './channelAir.js';
 import {settlements} from './channelLife.js';
 
 export function weatherChart(panel,world,traffic,visit){
+  const station=id=>id==='tower'?'Остров печати':id==='yard'?'Порт-Авал':settlements[id].name;
   const air=world.air,sites=Object.entries(traffic.stops);
   panel.innerHTML='<div class="synoptic"><h2>Карта ветров</h2><canvas aria-label="Ла-Манш. Выберите точку для измерения"></canvas>'+
     '<div class="key"><b>↗</b> Куда дует ветер　 <b>▲</b> Подъём　 <b>▼</b> Спуск　 <b>▧</b> Дождь</div></div>'+
     '<div class="soundings"><button class="scale">Приблизить</button><h3></h3>'+
     '<div class="layers">'+[50,120,280].map(y=>'<button data-h="'+y+'">'+y+' м</button>').join('')+'</div>'+
-    '<section></section><button class="visit">Осмотреть в 3D ↗</button><div class="stations">'+sites.map(([key])=>'<button data-station="'+key+'">'+settlements[key].name+'<span></span></button>').join('')+
+    '<section></section><button class="visit">Осмотреть в 3D ↗</button><div class="stations">'+sites.map(([key])=>'<button data-station="'+key+'">'+station(key)+'<span></span></button>').join('')+
     '</div><p>Коснитесь карты, чтобы измерить ветер. У скал сравните потоки на разных высотах. При шквале катера ждут у причала.</p></div>';
   const $=s=>panel.querySelector(s),canvas=$('canvas'),g=canvas.getContext('2d');
   const ink='#143e49',red='#b54224',cream='#fff0ce';
@@ -96,7 +97,7 @@ export function weatherChart(panel,world,traffic,visit){
       g.fillStyle=g.strokeStyle;g.beginPath();g.arc(length*((t*w.speed*.03+x*.11)%1),0,1.8,0,Math.PI*2);g.fill();g.restore();
     }
     for(const [id,p] of sites){
-      const [e,n]=air.chart(p),x=X(e),z=Y(n),name=settlements[id].name;
+      const [e,n]=air.chart(p),x=X(e),z=Y(n),name=station(id);
       g.font=W<500?'bold 11px Arial':'bold 14px Arial';g.textAlign='center';
       const width=g.measureText(name).width+16;
       const labelX=Math.min(W-width/2-3,Math.max(width/2+3,x));

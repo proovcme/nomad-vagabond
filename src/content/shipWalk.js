@@ -1,3 +1,4 @@
+import {channelRadio} from '../channelRadio.js';
 import {ships} from './galleryBar.js';
 import {deck,hangar} from './cruiserHull.js';
 import {walkUse} from './walkUse.js';
@@ -34,7 +35,7 @@ export function shipWalk(engine,current){
   function exit(){
     if(!session)return;
     const old=session;session=null;
-    reset();interaction.reset();old.scene.dispose();
+    old.radio.dispose();reset();interaction.reset();old.scene.dispose();
     document.body.classList.remove('aboard');
     document.querySelector('#aboard').focus({preventScroll:true});
   }
@@ -69,7 +70,7 @@ export function shipWalk(engine,current){
     scene.useRightHandedSystem=true;
     const camera=new B.FreeCamera('Пешком',B.Vector3.Zero(),scene);
     camera.minZ=.036;camera.maxZ=1350;camera.fov=1.09;
-    const visit=session={scene,key,camera};
+    const visit=session={scene,key,camera,radio:channelRadio(ui)};
     document.body.classList.add('aboard');
     el('small').textContent=ships.find(([id])=>id===key)[1];
     loading.hidden=false;loading.textContent='Поднимаемся на борт…';
@@ -118,6 +119,10 @@ export function shipWalk(engine,current){
   window.addEventListener('keydown',e=>{
     if(!session||e.ctrlKey||e.metaKey||e.altKey)return;
     e.stopImmediatePropagation();
+    if(e.code==='KeyR'||(e.code==='Escape'&&session.radio.open)){
+      e.preventDefault();if(!e.repeat)session.radio.toggle();return;
+    }
+    if(e.target.matches('input[type=range],summary'))return;
     if(e.code==='Tab'||(e.target instanceof HTMLButtonElement&&['Enter','Space'].includes(e.code)))return;
     e.preventDefault();
     if(e.code==='Escape'){exit();return}

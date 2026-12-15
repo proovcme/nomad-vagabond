@@ -1,0 +1,44 @@
+#walkUI .radioKey,#observer .radioKey{background:#a13b21;color:#fff0c8;white-space:nowrap;pointer-events:auto}
+#walkUI .radioKey{position:absolute;right:var(--edge);top:calc(var(--edge) + 52px);padding:.78em 1.17em}
+:is(#observer,#walkUI) .wireless{
+  position:absolute;z-index:6;top:calc(var(--edge) + 58px);right:var(--edge);pointer-events:auto;
+  width:min(386px,100% - 2 * var(--edge));max-height:calc(100% - 94px);box-sizing:border-box;
+  overflow:auto;overscroll-behavior:contain;color:#fff0c8;background:#103744;border:2px solid #08232b;
+  box-shadow:inset 0 0 0 1px #e2bf80,0 6px 16px #091a2559;padding:9px 14px 14px;
+  font:500 15px/1.35 Arial,sans-serif;letter-spacing:normal;text-align:left;text-transform:none;
+}
+#walkUI .wireless{top:calc(var(--edge) + 54px)}
+.wireless[hidden]{display:none!important}
+:is(#observer,#walkUI) .wireless button{
+  font:700 12px/1.24 Arial,sans-serif;color:inherit;pointer-events:auto;cursor:pointer;min-height:32px;
+  border:0;background:none;box-shadow:none;padding:6px;letter-spacing:.025em;text-transform:uppercase;
+}
+.wireless .callSign,.wireless .knobs,.wireless label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wireless .callSign{font:bold 12px Arial;letter-spacing:.1em;text-transform:uppercase;color:#ffd689}
+:is(#observer,#walkUI) .wireless [data-close]{font-size:24px;padding:0 6px}
+.wireless .scale{display:grid;grid-template-columns:repeat(4,1fr);background:#ffdf9a;color:#173846;border:3px solid #092832}
+.wireless .scale b{display:block;font:800 21px/1.5 Georgia;border-bottom:7px solid transparent;
+  border-image:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 5px) 7;margin-bottom:5px}
+:is(#observer,#walkUI) .wireless button:is(:hover,:focus-visible,[aria-pressed=true],[data-power]){background:#a73920;color:#fff2cf}
+.wireless .airText{margin:12px 0;font:17px/1.32 Georgia,serif}
+.wireless .airText strong{display:block;font:700 13px/1.4 Arial,sans-serif;color:#ffd689;margin-bottom:6px}
+.wireless label{font-size:12px}
+.wireless input{width:clamp(75px,24vw,127px);accent-color:#ffc763;pointer-events:auto;cursor:pointer}
+.wireless summary{cursor:pointer;padding:9px 0 0;margin-top:12px;border-top:1px solid #e4c78c66;font-size:14px}
+.wireless .wires{display:grid;margin-top:5px;max-height:29vh;overflow-y:auto}
+.wireless .wires button{text-align:left}
+@media(max-width:760px){
+  #observer .wireless{top:104px;max-height:calc(100% - 114px)}
+  #observer .tools{flex:auto;justify-content:space-between}
+  :is(#observer,#walkUI) .wireless button{font-size:11px;padding:5px}
+}
+@media(max-height:520px){:is(#observer,#walkUI) .wireless{top:6px;max-height:calc(100% - 12px)}}
+#observer .radioKey:hover,#walkUI .radioKey:hover{background:#843018;color:#fff4d5}
+@media(max-width:480px){
+  #observer header{grid-template-columns:1fr}
+  #observer .tools,#observer .rates{justify-content:space-between}
+  #observer .tools button,#observer .rates button{flex:1 0 auto;white-space:nowrap;min-height:28px}
+  #observer .cameraModes{top:108px}
+  #observer #newsPanel:not([hidden]),#observer #weatherPanel:not([hidden]),#observer #obsLedger{top:115px}
+  #observer .wireless{top:110px;max-height:calc(100% - 118px)}
+}

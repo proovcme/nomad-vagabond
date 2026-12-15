@@ -63,7 +63,7 @@ async function fitUniform(scene,person) {
   const parts = await wardrobes.get(scene);
   if (!parts || scene.isDisposed || person.root.isDisposed()) return;
   const jointParts = [[person.neck,'head'],[person.torso,'coat']].map(([joint,label])=>[
-    joint.getChildMeshes(true)[0],parts.get(person.duty+' '+label),
+    joint.getChildMeshes(true)[0],parts.get((label==='head'?person.portrait:person.duty)+' '+label),
   ]);
   if (jointParts.some(([mesh,source])=>!mesh || !source?.geometry)) return;
   person.neck.position.y -= .046;
@@ -78,7 +78,7 @@ async function fitUniform(scene,person) {
   }
 }
 
-export function buildGroundCrew(parent,name,style=0,duty='porter'){
+export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
   const B=BABYLON,scene=parent.getScene();
   const root=new B.TransformNode(name,scene);
   root.parent=parent;
@@ -90,7 +90,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
     dispatch:['#a96431','#444d56'], driver:['#815039','#444758'],
   }[duty] : null;
   const fitted=duty==='marshal',overalls=duty==='mechanic',fuel=duty==='fuel';
-  const seated=duty==='driver'||duty==='farmer';
+  const {portrait=duty,seated=duty==='driver'||duty==='farmer'}=options;
   const boot='#3c3029',canvas='#b8a17c',brass='#a9854b';
   let material=scene.getMaterialByName('groundCrewCanvas');
   if(!material){
@@ -251,7 +251,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter'){
     mesh.receiveShadows=true;mesh.isPickable=false;mesh.metadata={visualOnly:true};
   }
   if(!seated)addGroundContact(root,name,.72,.67);
-  const person={root,arms,legs,torso,neck,duty,seated,phase:.71*style};
+  const person={root,arms,legs,torso,neck,duty,portrait,seated,phase:.71*style};
   person.updateCloth=buildCrewCloth(person,material,cloth ? {sleeves:cloth[0],trousers:cloth[1]} : {sleeves,trousers});
   poseGroundCrew(person,0);
   person.ready = fitUniform(scene,person);

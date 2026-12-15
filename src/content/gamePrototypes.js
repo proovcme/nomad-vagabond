@@ -144,6 +144,11 @@ const sources = {
 };
 
 const objects = [
+  {title:'Верфь Порт-Авала',family:'Острова и порты',prototype:'dockSilo',
+    article:'Порт-Авал — вымышленная почтовая верфь. Вдоль проспекта тянутся ленточные окна, угол гостиницы занимает круглая лестничная башня. Из дока Булони годные листы идут в прокатный цех. Паром «Чайка» доставляет их вместе с бригадой клепальщиков. Включите приёмник на 411 кГц. По эту сторону облаков уже три года никто не слышал радистку «Меридиана».',
+    sourceOverride:{gameConnection:null,links:[['На верфь','../../?observe=1&view=yard'],['Сесть на паром','../../?observe=1&view=ferry']]},
+    files:['src/props/portAval.js','src/meridian.js','src/channelRadio.js','src/avalAir.js','src/channelReel.js','src/props/avalFerry.js','src/props/avalCinema.js','src/avalLine.js','src/channelFlight.js','src/channelSight.js'],
+    modelViews:[{file:'plates/port-aval.jpg',caption:'Порт-Авал · на втором стапеле собирают почтовое судно «Июнь»'}]},
   {title:'Колодец на острове печати',family:'Острова и порты',prototype:'Прованс · воздушный колодец',
     article:'У подножия башни Татлина туман превращается в воду. В «Жизни Ла-Манша» включите 16× и последите за голубой шкалой. Домам выдают воду каждый час, прачечной каждые два. По красным делениям видно, сколько воды оставляют жильцам. Сравните уровень на фасаде с показанием в последней газете.',
     sourceOverride:{gameConnection:null,seeAlso:['Башня Татлина','Прованс · воздушный колодец']},
@@ -153,7 +158,7 @@ const objects = [
     files:['src/props/tatlin.js'],modelViews:[{file:'plates/tatlin.webp',caption:'Башня на острове. Игровая версия проекта 1919–1920 годов'},{file:'plates/tatlin-press.webp',caption:'Вращающийся цилиндр с балконом редакции и номером выпуска'}]},
   {title:'Роторный катер «Фитиль»',family:'Острова и порты',prototype:'buckau',
     article:'Два цилиндра на палубе немецкого судна Buckau работали как паруса. Вращение при боковом ветре создаёт поперечную силу. В проливе такую пару получил катер, доставляющий топливо со Стального острова. У причала роторы замирают. За подъём над облаками отвечают винты под корпусом.',
-    files:['src/channelTraffic.js','src/props/harbourShips.js'],modelViews:[{file:'plates/rotor-sail.webp',caption:'«Фитиль» у нефтяного причала перед отправлением в Булонь'}]},
+    files:['src/channelTraffic.js','src/props/channelHomes.js','src/props/dieppePit.js','src/props/harbourShips.js'],modelViews:[{file:'plates/rotor-sail.webp',caption:'«Фитиль» у нефтяного причала перед отправлением в Булонь'}]},
   {title:'Рудокоп',family:'Острова и порты',prototype:'deepworker',view:'arch_dredger',
     article:'Между двумя понтонами проходит наклонная рама. Проследите за жёлтым ковшом от железной жилы до верхнего барабана. Здесь порода ссыпается в лоток и скатывается в баржу. У дублинского Deepworker подсмотрели ковшовую цепь и способ перегрузки. В Ла-Манше оба судна держатся на подъёмных винтах.',
     files:['src/props/channelIndustry.js'],modelViews:[{file:'plates/dredger.webp',caption:'Рудокоп и баржа у рудной жилы'},{file:'plates/dredger-detail.webp',caption:'Верхний барабан и перегрузочный лоток'}]},

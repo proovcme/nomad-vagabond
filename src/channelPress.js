@@ -12,6 +12,12 @@ export class ChannelPress {
     this.serialFinished=false;
     this.nextColumn=0;
     this.stock=2;
+    // The first morning train has already left the pit. Unaccepted
+    // consignments stay in the wagon on the way back to Dieppe.
+    this.wagon=Math.floor(this.phase/this.half)%2?0:4;
+    this.pit=1;
+    this.hoist=0;
+    this.mined=0;
     this.backlog=0;
     this.repaired=0;
     this.inspections=0;
@@ -36,6 +42,7 @@ export class ChannelPress {
     this.issues.unshift({
       number:++this.number,kind,time:l.now,day:portTime(l.now).day,
       episode,water:{...l.water},
+      signal:l.meridian.latest,
       column:kind==='missing'?null:this.nextColumn++,
       quotes,previous,stock:this.stock,backlog:this.backlog,repaired:this.repaired,
       missing:this.missing,cut:this.cut,stopped:this.stopped,
@@ -48,6 +55,16 @@ export class ChannelPress {
     const {life}=this,ledger=life.ledger;
     const time=this.trainTime(t+life.origin)-life.origin;
     const leg=Math.floor((time+this.phase)/this.half);
+    if(this.pit<6&&++this.hoist===54){
+      this.hoist=0;this.pit++;this.mined++;
+      if(this.pit===6)life.event('Дьеп · бункер полон. Подъёмник ждёт товарного.');
+    }
+    const dwell=time+this.phase-leg*this.half;
+    if(!this.stopped&&leg%2===0&&dwell>=2&&dwell<3){
+      const lots=Math.min(this.pit,(this.relief?6:4)-this.wagon);
+      this.wagon+=lots;this.pit-=lots;
+      if(lots)life.event('Дьеп · из рудного бункера на поезд передано партий — '+lots+'.');
+    }
     let extra;
     if(t===90){
       this.missing=true;
@@ -64,8 +81,8 @@ export class ChannelPress {
     }
     if(!this.stopped&&leg>Math.floor((time-1+this.phase)/this.half)){
       if(leg%2){
-        // After reopening, the company adds two wagons to clear the queue.
-        const lots=Math.min(this.relief?6:4,6-this.stock);
+        const lots=Math.min(this.wagon,6-this.stock);
+        this.wagon-=lots;
         this.stock+=lots;
         if(lots)life.event('Пикардийская линия · руды для дока в Булони +'+lots+'.');
       }
@@ -104,7 +121,10 @@ export class ChannelPress {
         extra='repair';
       }
     }
+    life.aval.update(t,life);
+    life.meridian.update(t,life);
     if(t%720===0)this.print('morning');
     if(extra)this.print(extra);
+    life.post.update(t,life);
   }
 }
