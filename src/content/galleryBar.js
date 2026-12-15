@@ -16,6 +16,7 @@ export function galleryBar(change){
   for(const [id,title] of [['whole','Объём'],['side','Профиль'],['cut','Разрез'],['drawing','Чертёж'],['pair','Сравнить']]){
     modes.append(button(title,id));
   }
+  const walk=button('Прогулка','aboard');  walk.disabled=true;  modes.append(walk);
   header.replaceChildren(heading,modes,button('Закрыть ×','exit'));
   const nav=document.querySelector('nav[aria-label="Корабли"]');
   return ships.map(([key,label])=>{

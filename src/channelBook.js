@@ -37,6 +37,7 @@ function drawBook(page,life){
   page.querySelector('.tenders').innerHTML=life.vessels.map(v=>'<div><b>«'+v.name+'»</b><br>'+route(v,life.now)+'</div>').join('');
   page.querySelector('.stocks').innerHTML='<b>Дувр</b> · мука '+ledger.portFlour+' · запчасти '+ledger.spares+' · ремкомплекты '+ledger.kits+
     '<br><b>Булонь</b> · зерно '+ledger.grain+' · мука '+ledger.flour+' · запчасти '+ledger.millParts+
+    '<br><b>Остров печати</b> · вода '+life.water.volume+' из 12 м³ · прачечная / выстирано партий '+life.water.washed+' · пропущено '+life.water.missed+
     '<br><b>Дьеп – Булонь</b> · '+(life.press.stopped?'поезд стоит':life.press.cut?'до ближайшей станции':'по графику')+
     ' · руда у дока '+life.press.stock+' · цена '+life.press.orePrice+' жет. · очередь '+life.press.backlog+
     '<br><b>«Ласточка»</b> · '+ledger.manifest+' &nbsp; / &nbsp; <b>Сухогруз</b> · '+ledger.describeHold(ledger.shipCargo);
@@ -134,6 +135,7 @@ export function observeChannel(world,camera,exit){
     zoom=1;azimuth=elevation=0;stamp=-1;
     for(const b of host.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===key));
     const workers=people.filter(p=>p.id===key);
+    $('.watch').classList.toggle('tower-stops',key==='tower');
     $('.watch').innerHTML=key==='tower'?tower.views.map(({label},i)=>
       '<button data-room="'+i+'" aria-pressed="'+(room===i)+'">'+label+'</button>').join(''):workers.length?'<button data-worker="all" aria-pressed="'+(!person)+'">Общий вид</button>'+
       workers.map(p=>'<button data-worker="'+p.watch+'" aria-pressed="'+(person===p)+'">'+p.name+'</button>').join(''):'';
@@ -144,6 +146,7 @@ export function observeChannel(world,camera,exit){
     const {view,card,worker,rate}=button.dataset;
     if(view||card)select(view||card);
     if(button.dataset.room)select('tower',null,Number(button.dataset.room));
+    if(button.hasAttribute('data-well'))select('tower',null,tower.views.indexOf(tower.well));
     if(worker)select(selected,people.find(p=>p.id===selected&&p.watch===Number(worker)));
     if(rate)speed(Number(rate));
     if(button.id==='windReport'||button.id==='obsWeather')toggleWeather();
@@ -214,8 +217,11 @@ export function observeChannel(world,camera,exit){
     const a=azimuth+Math.atan2(offset.z,offset.x);
     const b=Math.max(-.55,Math.min(1.48,elevation+Math.asin(offset.y/offset.length())));
     const aspect=world.scene.getEngine().getAspectRatio(camera);
-    const r=offset.length()*zoom*Math.max(person?1.06:1.13,
-      (person ? .84 : selected==='tower'&&!room ? .78 : 1.38)/aspect);
+    // The well stands between the lower trusses. Fit its width on portrait
+    // displays without pushing the camera behind the opposite truss.
+    const wellView=selected==='tower'&&tower.views[room]===tower.well;
+    const width=wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : 1.38;
+    const r=offset.length()*zoom*Math.max(person?1.06:1.13,width/aspect);
     camera.fov=.81;
     camera.position.copyFrom(aim).addInPlaceFromFloats(r*Math.cos(b)*Math.cos(a),r*Math.sin(b),r*Math.cos(b)*Math.sin(a));
     focus.copyFrom(aim);
@@ -232,7 +238,8 @@ export function observeChannel(world,camera,exit){
     const time=portTime(life.now);
     $('#obsTime').textContent='День '+time.day+' · '+time.clock;
     const site=life.sites[selected],v=life.vessels.find(v=>v.id===selected);
-    $('.focus h2').textContent=person?person.name+' · '+person.title:selected==='survey'?survey.label:subjects[selected];
+    const atWell=selected==='tower'&&tower.views[room]===tower.well;
+    $('.focus h2').textContent=atWell?'Воздушный колодец':person?person.name+' · '+person.title:selected==='survey'?survey.label:subjects[selected];
     const state=line.freightStatus;
     if(site)for(const button of host.querySelectorAll('[data-worker]')){
       const onDuty=Number(button.dataset.worker)===site.shift;
@@ -245,6 +252,8 @@ export function observeChannel(world,camera,exit){
       (mealPrice(site)?' · обед сейчас '+mealPrice(site):' · столовая закрыта'):'';
 
     $('.focus span').textContent=person?port(selected)+' · '+person.activity+' · смена '+clock(180*person.watch)+'–'+clock(180*(person.watch+1)):
+      atWell?
+        'Вода '+life.water.volume+' / 12 м³ · '+(life.water.collecting?'сбор тумана':'сухо')+' · '+(life.water.volume<=3?'прачечная закрыта':'прачечная открыта'):
       selected==='tower'?tower.views[room].caption:
       selected==='rail'?'Дьеп – Булонь · '+(life.press.stopped?'стоит у платформы':life.press.cut?'идёт до станции':'движение по расписанию')+' · руда '+life.press.orePrice+' жет. · очередь в доке '+life.press.backlog:
       selected==='survey'?'Высота замера '+focus.y+' м · '+wind.temperature.toFixed(1)+' °C · '+Math.round(wind.pressure)+' гПа':
@@ -256,7 +265,9 @@ export function observeChannel(world,camera,exit){
   }
   const moonlight=B.Color3.FromHexString('#86acfa'),sunlight=B.Color3.FromHexString('#ffeacc');
   const initial=new URLSearchParams(location.search).get('view');
-  speed(1);select(Object.hasOwn(subjects,initial)?initial:'mine');
+  speed(1);
+  if(initial==='well')select('tower',null,tower.views.indexOf(tower.well));
+  else select(Object.hasOwn(subjects,initial)?initial:'mine');
   if(new URLSearchParams(location.search).get('paper')==='1')togglePaper();
   return {
     focus,

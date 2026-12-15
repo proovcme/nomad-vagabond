@@ -97,3 +97,52 @@ body.compare.port-sheet #model,body.review.port-sheet #model{scale:1}
 .flight-plan #sheet{aspect-ratio:1560/1045;mask-image:none;clip-path:inset(38% 0 36%)}
 
 body.flight-plan #model{scale:-1 -1}
+
+/* First person gallery. The orbit camera and its controls stay parked. */
+#aboard{background:var(--red);color:var(--paper)}
+#aboard:hover,#aboard:focus-visible{background:var(--ink)}
+#walkUI{display:none;pointer-events:none;position:absolute;inset:0;user-select:none;--edge:clamp(12px,2.1vw,38px)}
+body.aboard>#walkUI{display:block}
+body.aboard>:not(#model,#walkUI,script){display:none!important}
+body.aboard #model{cursor:grab;scale:1!important;opacity:1}
+body.aboard #model:active{cursor:grabbing}
+body.aboard::before,body.aboard::after{display:none}
+.walkTitle,#leaveWalk,.walkFoot,.walkLoad{position:absolute;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);box-shadow:0 3px 0 #122b3555}
+.walkTitle{top:var(--edge);left:var(--edge);padding:.65em 1em .72em;border-left:7px solid var(--red)}
+.walkTitle small{font-size:11px;display:block;margin-bottom:3px;letter-spacing:.15em}
+.walkTitle b{font:900 clamp(16px,1.43vw,25px)/1 Arial;letter-spacing:-.03em;text-transform:uppercase}
+#leaveWalk{right:var(--edge);top:var(--edge);padding:.85em 1.15em}
+#leaveWalk:hover,#leaveWalk:focus{color:var(--paper);background:var(--ink)}
+.walkFoot,.walkLoad{left:50%;transform:translateX(-50%);bottom:var(--edge);max-width:95vw;width:max-content;text-align:center}
+.walkFoot{pointer-events:auto}
+.walkHint{font:600 clamp(11px,.94vw,16px)/1.25 Arial;white-space:pre-wrap;padding:.6em 1em}
+.walkStops{display:flex;justify-content:center;flex-wrap:wrap;border-top:1px solid}
+.walkStops button{flex:auto;font-size:clamp(11px,.9vw,16px);border:0;padding:.85em .98em}
+.walkStops button[aria-pressed=true]{background:var(--red)}
+.walkStops:empty,.walkHint:empty,.walkPad{display:none}
+.walkLoad{bottom:45%;padding:1em 2em;font-weight:700}
+@media (pointer:coarse),(max-width:760px){
+  .walkPad{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;width:clamp(80px,16vh,128px);aspect-ratio:1;border:2px solid #fff1cdba;border-radius:50%;background:#102e4052;left:var(--edge);bottom:110px}
+  .walkPad i{width:39%;aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;background:#fff0cabb}
+  .walkHint{display:none}
+  .walkStops{border-top:0}
+  .walkStops button{font-size:10px;padding:1em .71em}
+  .walkTitle{font-size:12px}
+  .walkTitle small{font-size:10px}
+  .walkTitle b{font-size:14px}
+}
+@media (max-width:640px){
+  body header .switch button,body.section header .switch button{font-size:clamp(8px,2.28vw,11px);padding:1em .52em;letter-spacing:0}
+}
+@media (max-height:520px){.walkPad{bottom:56px}}
+
+.walkTargets button,.walkUse{position:absolute;pointer-events:auto;touch-action:none}
+.walkTargets button{display:grid;place-items:center;transform:translate(-50%,-50%);background:transparent!important;border:none;padding:0;cursor:pointer}
+.walkTargets button[hidden],.walkUse[hidden]{display:none}
+.walkTargets button::after{content:'';border:2px solid #fff4ca;border-radius:50%;width:14px;height:14px;box-shadow:0 0 0 2px #122f3dbb,inset 0 0 0 1px #112734a8}
+.walkTargets .aimed::after{border-color:#ffca53;width:20px;height:20px}
+.walkTargets button:active::after{border-color:white}
+.walkUse{left:50%;top:var(--edge);transform:translateX(-50%);background:var(--ink);color:var(--paper);border:1px solid #ffca53;padding:.7em 1.15em;font-size:clamp(12px,1vw,17px);white-space:nowrap;box-shadow:0 3px 0 #122b3555}
+.walkUse:hover,.walkUse:focus-visible{background:var(--red)}
+@media(max-width:760px){.walkUse{top:78px;font-size:11px}}
+@media(max-height:520px){.walkUse{top:64px}}

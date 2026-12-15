@@ -36,6 +36,10 @@ export function startChannelLife(world){
   };
   // The harbourmaster evaluates the weather at the actual departure quay.
   life.closed=(id,t)=>world.air?.sample(stops[id],life.origin+t).rain>.55;
+  const well=world.channel.tower.well;
+  const intake=local(well.root,0,10,0);
+  life.cloudAtWell=t=>world.air.sample(intake,life.origin+t).cloud;
+  life.water.collecting=life.cloudAtWell(0)>.4;
   const train=world.channel.railways.find(r=>r.name==='picardyRail');
   if(train)life.press=new ChannelPress(life,train);
   const materials=finishes(scene);
@@ -88,6 +92,7 @@ export function startChannelLife(world){
   const machineTimes={rig:world.simTime,mine:world.simTime};
   function update(time,dt,camera){
     const t=time-life.origin;
+    well.show(life.water.volume);
     for(const v of life.vessels){
       const leg=tenderPosition(v,t),a=stops[leg.a],b=stops[leg.b];
       const u=leg.u,boat=v.boat;

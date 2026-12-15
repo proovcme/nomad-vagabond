@@ -1,3 +1,4 @@
+import {shipWalk} from './shipWalk.js';
 import {HANGAR_FLEET_BAYS,hangarAirframes} from './hangarAirframes.js';
 import {registration} from './fleetDrawing.js';
 import {ballastButton} from './shipService.js';
@@ -231,7 +232,7 @@ async function openModel() {
     $('#returnCut').hidden=!compare;
     $('#overlay').hidden=!compare;
     document.body.classList.toggle('register',compare&&overlay);
-    for(const b of document.querySelectorAll('.switch button'))b.setAttribute('aria-pressed',String(b.id===(compare?'drawing':'cut')));
+    for(const b of document.querySelectorAll('.switch button:not(#aboard)'))b.setAttribute('aria-pressed',String(b.id===(compare?'drawing':'cut')));
     document.body.classList.toggle('compare',compare);
     document.body.classList.toggle('detail',!!index||compare);
     zoom=1;
@@ -291,7 +292,7 @@ async function openModel() {
     pin.onclick=button.onclick;
     $('#pins').append(pin);pins.push(pin);
   });
-  for(const b of document.querySelectorAll('.switch button'))b.onclick=()=>{
+  for(const b of document.querySelectorAll('.switch button:not(#aboard)'))b.onclick=()=>{
     if(b.id==='cut')focus(0);else if(b.id==='drawing')focus(0,'compare');else gallery('cruiser',b.id);
   };
 
@@ -395,8 +396,13 @@ async function openModel() {
   resize();
   window.addEventListener('resize',resize);
   await scene.whenReadyAsync();
+  const walk=shipWalk(engine,()=>({key:'cruiser',room:cut?{
+    2:'Кубрик',3:'Мостик',4:'Ангар',5:'Ангар',6:'Ангар',9:'Машины',
+    12:{type:'cat',x:views[12][1],y:views[12][2],z:views[12][3]},13:'Радиорубка'
+  }[selected]:null}));
   engine.runRenderLoop(()=>{
     const dt=Math.min(.09,engine.getDeltaTime()*.001);
+    if(walk.frame(dt))return;
     const t=reduced||first?1:1-Math.exp(-10*dt);
 
     action.update(dt,reduced,compare);reading();

@@ -14,7 +14,7 @@ const tau=Math.PI*2;
 
 // All dimensions are local to the same datum as the walking deck. The
 // lower rooms are an exhibition model, outside the playable volume.
-export function buildSection(scene,ship){
+export function buildSection(scene,ship,{stairs=false}={}){
   const B=BABYLON;
   function node(name,parent){
     const n=new B.TransformNode(name,scene);n.parent=parent;return n;
@@ -434,7 +434,7 @@ export function buildSection(scene,ship){
       for(let x=a+.5;x<b;x+=2)box(x,8.13,z+.16,.17,.22,.038,white);
     }
   }
-  for(const x of [-7,41,64]){
+  for(const x of stairs?[41,64]:[-7,41,64]){
     box(x,8.5,-3.54,1.06,.37,7.04,steel);
     box(x,8.11,-1.32,1.24,.49,1.15,gold);
     for(const s of [-1,1])pipe([x+s*.22,7.99,-1.36],[x,6.69,-1.36],.029,ink);
@@ -459,7 +459,9 @@ export function buildSection(scene,ship){
       box(x,6.36,-.18,.16,6,.21,steel);
       bar([x,7.58,-.18],[x+1.5,9.26,-.18],.082,gold);
     }
-    box(x,9.07,0,.24,.31,16.9,steel);
+    // Trim the transverse beams at the edge of the companionway.
+    if(stairs&&x>=-5&&x<=6)box(x,9.07,-1.2,.24,.31,14.5,steel);
+    else box(x,9.07,0,.24,.31,16.9,steel);
     box(x,8.86,-2,.48,.12,2.14,amber);
   }
 

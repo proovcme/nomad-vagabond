@@ -13,7 +13,7 @@ const actions={
 };
 
 // Dedicated gallery stage. Only visual transforms are changed, no game state.
-function cargoRig(root){
+export function cargoRig(root){
   const scene=root.getScene(),B=BABYLON;
   const rigs=root.derricks.map(([x,y,reach,rise],i)=>{
     const dir=i?-1:1;

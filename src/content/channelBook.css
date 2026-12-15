@@ -67,6 +67,8 @@
   #observer .focus{display:grid;padding:.4em 0;grid-template-columns:100%}
   #observer h2{font-size:1.4em}
   #observer .watch{overflow-x:auto;white-space:nowrap;justify-content:safe center}
+  #observer .tower-stops{flex-wrap:wrap;justify-content:center;white-space:normal}
+  #observer .tower-stops button{flex:1 0 30%;min-height:26px;padding:3px}
   #observer nav button{font-size:10px;padding:4px 1px}
   #obsLedger{top:92px;display:block;padding:12px}
   #obsLedger .tenders{grid-template-columns:1fr}

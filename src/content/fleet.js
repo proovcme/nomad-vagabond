@@ -1,3 +1,4 @@
+import {shipWalk} from './shipWalk.js';
 import {buildScout} from '../props/scoutCruiser.js';
 import {deckReview} from './deckReview.js';
 import {blueprint,drawings,registration,sheetURL,layer} from './fleetDrawing.js';
@@ -40,7 +41,7 @@ let deckTime=0;
 let mode='whole',selected=0,zoom=1,span=1,height=1;
 const params=new URLSearchParams(location.search);
 const sections=new Map(),buttons=galleryBar(key=>{location.hash=key});
-let section=null,frame=null,reading=null;
+let section=null,frame=null,reading=null,selectedRoom=null;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stories={
   crew:'Двухъярусные койки собраны вдоль переборок. Между секциями остаются проходы к трапам.',
@@ -70,6 +71,7 @@ function tour(){
   strip.replaceChildren();
   const [,short,,,length,cx,cy]=models[selected],s=models[selected][3].scaling.x;
   function go(button,room){
+    selectedRoom=room;
     if(checking)endCheck();
     show.reset();
     for(const {pod,side} of models[selected][3].paddles||[])pod.setEnabled(side<0||room?.type==='wheel');
@@ -236,7 +238,7 @@ function view(next){
   if(drawing)camera.detachControl();else camera.attachControl(canvas,false);
   camera.inputs.removeByType('ArcRotateCameraMouseWheelInput');
   document.body.classList.toggle('paired',pair);
-  for(const node of document.querySelectorAll('.switch button'))node.setAttribute('aria-pressed',String(node.id===mode));
+  for(const node of document.querySelectorAll('.switch button:not(#aboard)'))node.setAttribute('aria-pressed',String(node.id===mode));
   const [,label,title,,length,,,note]=models[selected];
   const ref=selected===2?0:2;
   for(const [i,[,,,model,,cx,cy]] of models.entries()){
@@ -283,7 +285,7 @@ window.addEventListener('hashchange',select);
 if(params.has('cut'))mode='cut';
 else if(['pair','side','drawing'].includes(params.get('mode')))mode=params.get('mode');
 select();
-for(const node of document.querySelectorAll('.switch button'))node.onclick=()=>view(node.id);
+for(const node of document.querySelectorAll('.switch button:not(#aboard)'))node.onclick=()=>view(node.id);
 const scale=f=>{frame=null;zoom=Math.min(240,Math.max(.7,zoom*f))};
 $('#plus').onclick=()=>scale(1.25);
 $('#minus').onclick=()=>scale(.8);
@@ -314,8 +316,13 @@ canvas.addEventListener('pointermove',e=>{
   panX=e.clientX-drag.x;panY=e.clientY-drag.y;
 });
 canvas.addEventListener('lostpointercapture',()=>{drag=null});
+const walk=shipWalk(engine,()=>({
+  key:models[selected][0],
+  room:section?selectedRoom:null
+}));
 engine.runRenderLoop(()=>{
   const dt=Math.min(.09,engine.getDeltaTime()*.001);
+  if(walk.frame(dt))return;
   if(frame){
     const t=still?1:1-Math.exp(-dt*9);
     const p=camera.target;

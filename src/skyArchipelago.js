@@ -240,7 +240,10 @@ function registerSkyShaders() {
           }
         }
 
-        // Restrained Ivory-Apricot Sun (day) OR Cool Silver Moon Halo (night) — no acid-yellow ring or blown-out glare!
+        // A single moon at night. Move the scattered light to its bearing
+        // and fade out the solar disc with the last daylight.
+        vec3 lunarDir=normalize(vec3(-.392,.166,-.905));
+        float alignment=dot(d,lunarDir);
         float s2 = sunDot * sunDot;
         float s4 = s2 * s2;
         float s8 = s4 * s4;
@@ -250,29 +253,29 @@ function registerSkyShaders() {
 
         vec3 dayMie = vec3(0.94, 0.64, 0.40) * s4 * 0.18 * (1.0 - smoothstep(0.05, 0.56, abs(h - 0.10)))
                     + vec3(0.96, 0.84, 0.64) * (s24 * 0.24 + godRays * 0.72);
-        vec3 nightMie = vec3(0.22, 0.36, 0.62) * (s8 * s4) * 0.35;
+        vec3 nightMie = vec3(.037,.072,.096)*smoothstep(.93,1.,alignment);
         col += mix(dayMie * (1. - .68*uArtworkReady), nightMie, nightMask);
 
         float horizBand = exp(-abs(h - 0.008) * 9.0);
         col = mix(col, mix(vec3(0.78, 0.76, 0.69), vec3(0.07, 0.11, 0.20), nightMask), horizBand * mix(.07 + .09*s2, .45*(.15+.16*s2), nightMask));
 
         // A fixed celestial bearing, well beyond local islands and weather.
-        vec3 lunarDir=normalize(vec3(-.743,.021,-.745));
         vec3 east=normalize(cross(lunarDir,vec3(0.,1.,0.)));
         vec3 up=cross(east,lunarDir);
-        float alignment=dot(d,lunarDir);
         if(alignment>.89){
           vec2 uv=vec2(dot(d,east),-dot(d,up))/(alignment*.38)+.5;
           vec4 plate=texture2D(uBrokenMoon,uv);
-          float haze=.12+.29*cloudPaper*(1.-nightMask)+.28*(1.-smoothstep(-.075,.012,h));
-          vec3 mineral=mix(plate.rgb,plate.rgb*vec3(.86,.95,1.08),nightMask);
+          // Scattered daylight lifts the night side. Cloud cover softens
+          // the silhouette without washing out the maria at night.
+          float low=1.-smoothstep(.015,.25,h);
+          float haze=mix(.19+.15*low+.27*cloudPaper,.035+.06*low,nightMask);
+          vec3 mineral=plate.rgb*mix(vec3(1.,1.,1.),vec3(.78,.93,1.08),nightMask);
           col=mix(col,mineral,plate.a*(1.-haze));
         }
-        float coronaSoft = smoothstep(0.9960, 0.9988, sunDot);
-        float solarCore = smoothstep(0.9986, 0.9994, sunDot);
-        col = mix(col, mix(vec3(0.96, 0.86, 0.68), vec3(0.45, 0.64, 0.92), nightMask), coronaSoft * mix(0.42, 0.36, nightMask));
-        col = mix(col, mix(vec3(1.00, 0.96, 0.88), vec3(0.84, 0.92, 1.00), nightMask), solarCore);
-        col += mix(vec3(0.16, 0.14, 0.10), vec3(0.14, 0.20, 0.32), nightMask) * solarCore;
+        float coronaSoft = smoothstep(0.9960, 0.9988, sunDot) * (1.-nightMask);
+        float solarCore = smoothstep(0.9986, 0.9994, sunDot) * (1.-nightMask);
+        col = mix(col, vec3(0.96, 0.86, 0.68), coronaSoft * 0.42);
+        col = mix(col, vec3(1.16, 1.10, 0.98), solarCore);
 
         col=mix(col,vec3(.29,.39,.49)*(.42+.58*col)*(1.-nightMask*.66),uFront*.79);
         gl_FragColor = vec4(col, 1.0);

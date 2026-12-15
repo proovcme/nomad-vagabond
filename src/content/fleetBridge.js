@@ -5,7 +5,7 @@ import {watch} from './shipService.js';
 
 // Edges of the deckhouses in ship coordinates. The carrier bridge is on
 // starboard, so its rooms and its exterior have a separate cutting plane.
-const houses={
+export const houses={
   scout:[[-28.72,37.72,5.1,7.61],[-23.2,-4.98,7.61,9.62],[-23.2,-4.98,9.62,11.65],
     [-23.11,-5.11,11.65,13.88],[-22.02,-6.2,13.88,16.11],[-20.93,-7.29,16.11,18.34]],
   carrier:[[-41.5,11.5,18.55,20.78],[-38,-20,20.78,23.38],[-37.9,-21.5,23.38,25.9],[-36.45,-24.35,25.9,28.46]],

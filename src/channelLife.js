@@ -37,6 +37,7 @@ export class ChannelLife {
     this.now=0;
     this.sites={dover:{food:8,ore:3},boulogne:{food:7,fuel:3},mine:{food:3,ore:7},rig:{food:3,fuel:6}};
     this.history=[];
+    this.water={volume:8,collecting:false,washed:0,missed:0};
     this.vessels=lines.map(line=>({...line,hold:null}));
     for(const [id,s] of Object.entries(this.sites)){
       const population=settlements[id].people;
@@ -60,7 +61,23 @@ export class ChannelLife {
     const until=Math.floor(time-this.origin);
     while(this.now<until)this.step(++this.now);
   }
+  drawWater(t){
+    // Weather is sampled on the same integer clock as food and cargo.
+    // One division is a cubic metre. Homes have first claim on the last three.
+    const w=this.water,wasLow=w.volume<=3;
+    w.collecting=this.cloudAtWell(t)>.4;
+    if(w.collecting&&t%4===0&&w.volume<12)w.volume++;
+    if(t%30===0&&w.volume)w.volume--;
+    if(t%60===0){
+      if(w.volume>3){w.volume--;w.washed++}
+      else w.missed++;
+    }
+    if(wasLow!==(w.volume<=3))this.event(wasLow?
+      'Остров печати · воды снова хватает для прачечной.':
+      'Остров печати · остаток воды оставили жильцам. Прачечная закрыта.');
+  }
   step(t){
+    if(t&&this.cloudAtWell)this.drawWater(t);
     // Docking is a transfer, never a new source of stock. Reserve room in
     // the receiving store while the vessel is in transit.
     for(const v of this.vessels){

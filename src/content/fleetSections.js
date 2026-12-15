@@ -357,7 +357,7 @@ export function sectionFor(key,parent){
         });
         entries.push({name:'Авиалифт',type:'elevator',x:18.44,y:16.5,w:26,h:12});
       }
-      loadFlight(root,bays);
+      root.hangarReady=loadFlight(root,bays);
       const taxi=bays[5].root,start=taxi.position.x;
       motions.push(t=>{taxi.position.x=start+3.26*Math.sin(.63*t)});
     }else if(type==='steam'){
@@ -410,7 +410,7 @@ export function sectionFor(key,parent){
         for(const side of [-1,1])hoist.bar([0,-.44*u,0],[side*.54*u,-.94*u,0],.028*u,cream);
         hoist.box(0,-1.16*u,0,1.22*u,.54*u,.72*u,wood);
         hoist.finish();
-        motions.push(t=>trolley.position.set(x+w*.33*Math.sin(.51*t),roof-.42*u,-.75*u));
+        motions.push(t=>trolley.position.set(x+w*.33*Math.sin(.51*(state.hoistTime??t)),roof-.42*u,-.75*u));
       }
       const size=Math.min(type==='hold'?1.25:1.72,.286*h);
       for(let i=0;i<Math.floor((w-.4*u)/size);i++)for(let j=0;j<(i%4?1:0)+(type==='hold'?1:Math.max(1,Math.floor(h*.72/size)));j++){
@@ -500,8 +500,9 @@ export function sectionFor(key,parent){
     tank.update(step);
     cat.update(clock);
     crew.forEach(fn=>fn(clock));
-    drive.update(step,plants[0]?.cycle.shaft??Number(state.power));
-    if(state.power)time+=step;
+    const speed=plants[0]?.cycle.shaft??Number(state.power)*(state.inlet??1);
+    drive.update(step,speed);
+    if(state.power)time+=step*(state.inlet??1);
     for(const fn of motions)fn(time);
     for(const plant of plants){
       plant.cycle.demand=state.power;

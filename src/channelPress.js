@@ -9,6 +9,8 @@ export class ChannelPress {
     this.phase=route.phase+life.origin;
     this.issues=[];
     this.number=0;
+    this.serialFinished=false;
+    this.nextColumn=0;
     this.stock=2;
     this.backlog=0;
     this.repaired=0;
@@ -28,8 +30,13 @@ export class ChannelPress {
     const l=this.life;
     const quotes=[this.orePrice,mealPrice(l.sites.dover),mealPrice(l.sites.boulogne)];
     const previous=this.issues[0]?.quotes||quotes;
+    // The cinema story runs once. A later shortage must not rewind the serial.
+    const episode=this.serialFinished?null:kind==='morning'?(this.number===0?'ticket':null):kind;
+    if(kind==='repair')this.serialFinished=true;
     this.issues.unshift({
       number:++this.number,kind,time:l.now,day:portTime(l.now).day,
+      episode,water:{...l.water},
+      column:kind==='missing'?null:this.nextColumn++,
       quotes,previous,stock:this.stock,backlog:this.backlog,repaired:this.repaired,
       missing:this.missing,cut:this.cut,stopped:this.stopped,
       dispatches:l.history.slice(0,5),kits:l.ledger.kits,

@@ -10,6 +10,7 @@ const {trainPosition}=await import('../src/props/railwayTraffic.js');
 const ledger=new PortLedger();
 const life=ledger.life=new ChannelLife(ledger,0);
 const route={phase:80,run:194.177924157836};
+life.cloudAtWell=t=>t>=150&&t<250?1:0;
 const press=life.press=new ChannelPress(life,route);
 const first=structuredClone(press.issues[0]);
 let heldAt,issues=0;
@@ -31,7 +32,20 @@ for(let t=0;t<=720*26;t++){
     const x=trainPosition(heldAt,route.phase,route);
     assert.ok(x===27||x===132);
   }
+  if(t===120){
+    assert.equal(life.water.volume,3);
+    assert.equal(life.water.washed,1);
+    assert.equal(life.water.missed,1);
+  }
+  if(t===220)assert.equal(life.water.volume,12);
   if(t===2000){
+    assert.equal(press.issues.find(n=>n.kind==='missing').column,null);
+    assert.deepEqual(press.issues.filter(n=>n.column!==null).reverse().map(n=>n.column),
+      Array.from({length:press.number-1},(_,i)=>i));
+    assert.deepEqual(press.issues.map(n=>n.episode).filter(Boolean).reverse(),
+      ['ticket','missing','cut','held','dock','open','repair']);
+    assert.equal(life.water.volume,0);
+    assert.equal(press.issues.at(-1).water.volume,8);
     assert.deepEqual(press.issues.at(-1),first);
     const issue=kind=>press.issues.find(n=>n.kind===kind);
     assert.ok(issue('missing').time<issue('cut').time);
@@ -43,4 +57,4 @@ for(let t=0;t<=720*26;t++){
   }
 }
 assert.equal(press.issues.length,24);
-console.log('PASS 26 days, archive, station hold, prices, repairs and restart');
+console.log('PASS 26 days, archive, station hold, prices, repairs, serial and water rationing');

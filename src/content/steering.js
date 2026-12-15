@@ -64,7 +64,7 @@ export function steering(root,id){
     note:'Две тяги поворачивают румпель. С ним на одной оси вращается баллер с пером руля. На мостике синхронно движется штурвал.'};
   return {entry,optics,angle:0,station,update(dt){
     time+=dt;optics?.update(time);
-    const a=this.angle=stock.rotation.y=.51*Math.sin(time*.74);
+    const a=this.angle=stock.rotation.y=this.manualAngle??.51*Math.sin(time*.74);
     for(const {jack,rod,z} of arms){
       const dx=3.76+z*Math.sin(a),dz=z*(Math.cos(a)-1);
       jack.rotation.y=-Math.atan2(dz,dx);

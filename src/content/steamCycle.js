@@ -23,7 +23,7 @@ export function steamCycle(){
         this.air=ramp(this.air,Number(this.demand||this.flame>0),h*.82);
         this.flame=ramp(this.flame,this.demand?band(this.air,.76,1):0,h*.72);
         this.steam=ramp(this.steam,this.flame,h*(this.demand?.235:.105));
-        this.valve=ramp(this.valve,this.demand?band(this.steam,.61,.96):0,h*.88);
+        this.valve=ramp(this.valve,this.demand?band(this.steam,.61,.96)*(this.inlet??1):0,h*.88);
         this.shaft=ramp(this.shaft,this.valve*this.steam,h*(this.demand?.32:.19));
         this.load=ramp(this.load,this.demand?band(this.shaft,.76,.98):0,h*.47);
         this.condensate=ramp(this.condensate,this.valve*this.steam,h*.48);

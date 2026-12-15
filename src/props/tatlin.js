@@ -1,3 +1,4 @@
+import {buildAirWell} from './airWell.js';
 import {fittings} from './shipInteriors.js';
 import {buildGeneratedIsland} from '../islandGenerator.js?v=mission1';
 import {makeSolid} from '../collisions.js?v=mission1';
@@ -243,6 +244,8 @@ export function buildTatlin(world){
     at:[axis(y),y,0],eye:[axis(y)+eye[0],y+eye[1],eye[2]]}));
   views.unshift({label:'Общий вид',caption:'400 м · проект 1919–1920 годов · сталь и стекло',
     at:[-49,174,0],eye:[-232,258,731]});
+  const well=buildAirWell(scene,root);
+  views.push(well);
   function update(time){
     display(channel.traffic?.life.press.number||0);
     rooms.forEach((room,i)=>{
@@ -250,5 +253,5 @@ export function buildTatlin(world){
       room.rotation.y=(time%period)*tau/period;
     });
   }
-  return {name:'Башня Татлина',biomeLabel:'Дом печати',group,root,generated,radius:228,topY:floor,rooms,views,update};
+  return {name:'Башня Татлина',biomeLabel:'Дом печати',group,root,generated,radius:228,topY:floor,rooms,views,well,update};
 }

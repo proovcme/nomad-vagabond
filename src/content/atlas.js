@@ -1,3 +1,5 @@
+import {channelProjects} from './channelReading.js';
+import {projectPlate} from './projectPlate.js';
 import {aircraft,drawings as aircraftDrawings} from './aircraftRecords.js';
 import {catalogue,archives} from './techCatalogue.js';
 import {guides,machinery,fleet,plate,shipKey} from './atlasRooms.js';
@@ -14,8 +16,9 @@ const history='Техника эпохи';
 const era='Об эпохе';
 const islands='Острова и порты';
 const people='Люди';
-const categories=[fleet,machinery,'Чертежи','Редкая техника','После 1939',era,history,'Авиация','Корабли','Техника','Архитектура','Живопись','Литература',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
-const shortcuts={drawings:'Чертежи',tech:'Редкая техника',era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
+const projects='Проекты эпохи';
+const categories=[fleet,machinery,projects,'Литература','Чертежи','Редкая техника','После 1939',era,history,'Авиация','Корабли','Техника','Архитектура','Живопись',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
+const shortcuts={projects,books:'Литература',drawings:'Чертежи',tech:'Редкая техника',era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
 const relatedSheet={1:'N3 ·',14:'S-511-4 ·',18:'S-584-183 ·',36:'S-584-157/158/159 ·',37:'S-511-3 ·'};
 const additions=catalogue.map(([i,name,date,status,group,article,links])=>({
   category:i>168?'После 1939':'Редкая техника',title:String(i).padStart(3,'0')+' · '+name,article,
@@ -33,7 +36,7 @@ const list=get('list'),article=get('article'),filters=get('filters'),query=get('
 const assets=new URL('../../assets/encyclopedia/',location.href);
 const defaultCard=references.find(record=>record.title==='Что такое интербеллум?');
 let active=records.find(record=>record.title===params.get('card')) || (!location.search?defaultCard:null);
-let category=active?.family||active?.category||Object.entries(shortcuts).find(([key])=>params.has(key))?.[1] || (workshop?history:era);
+let category=channelProjects.includes(active)?projects:active?.family||active?.category||Object.entries(shortcuts).find(([key])=>params.has(key))?.[1] || (workshop?history:era);
 
 function node(tag,text){
   const el=document.createElement(tag);
@@ -66,7 +69,7 @@ function articleLink(entry){
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     query.value='';
-    category=entry.family||entry.category;
+    category=channelProjects.includes(entry)?projects:entry.family||entry.category;
     active=entry;
     list.scrollTop=0;
     historyAPI.replaceState(null,'',href);
@@ -131,7 +134,8 @@ function renderArticle(){
     return;
   }
   const {title,date,source,note,url,rights,article:body,models,plans,modelViews,view,viewParams,reading,gameConnection}=active;
-  const tag=node('div',(active.files?'Игра · ':'История · ')+(active.family||active.category));
+  const project=channelProjects.includes(active);
+  const tag=node('div',project?'Альтернативная история · Ла-Манш':(active.files?'Игра · ':'История · ')+(active.family||active.category));
   tag.className='tag';
   article.append(tag,node('h2',title));
   const key=shipKey(active);
@@ -151,6 +155,9 @@ function renderArticle(){
     open('Роспись крупно','./cruiser.html?from=book&paint#'+active.room);
   }else if(active.room)open('В разрезе · 3D','./cruiser.html?from=book#'+active.room);
   if(active.moon)moonPlate(article);
+  if(project)article.append(node('p',gameConnection));
+  if(active.diagram)projectPlate(article,active.diagram);
+  if(project)article.append(node('h3','Исторический прототип · '+date));
   if(key){
     open('В галерее · 3D','./fleet.html?atlas#'+key);
     if(!active.section)open('Разрез','./fleet.html?atlas&cut#'+key);
@@ -175,11 +182,11 @@ function renderArticle(){
     for(const paragraph of active.paragraphs||[])article.append(node('p',paragraph));
     if(workshop && note && active.category!=='Прототипы игры')article.append(node('h3','Для «Бродяги»'),node('p',note));
   }
-  if(gameConnection)article.append(node('h3','В мире «Бродяги»'),node('p',gameConnection));
+  if(gameConnection&&!project)article.append(node('h3','В мире «Бродяги»'),node('p',gameConnection));
   const links=node('p');
   links.className='links';
   for(const [name,href] of active.links||[])links.append(link(name+' ↗',href));
-  if (source&&url) links.append(link(source+(date?' · '+date:'')+' ↗',url));
+  if (source&&url) links.append(link(source+(date&&!project?' · '+date:'')+' ↗',url));
   if(active.section)links.append(link('Bremen · модель 1930 года ↗','https://www.dhm.de/lemo/bestand/objekt/modell-des-schnelldampfers-bremen-1930'));
   if(view){
     const shot=new URLSearchParams({...viewParams,shot:view,hud:'0'});
@@ -206,7 +213,7 @@ function renderArticle(){
   if(rights)article.append(node('small',rights));
 }
 function matches(record,search){
-  const inCategory=(category==='Авиация'&&record.aircraftId)||(category==='Чертежи'&&record.gallery?.some(i=>['s511-04.jpg','nelson-sheet.webp'].includes(i.file)))||(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
+  const inCategory=(category===projects&&channelProjects.includes(record))||(category==='Авиация'&&record.aircraftId)||(category==='Чертежи'&&record.gallery?.some(i=>['s511-04.jpg','nelson-sheet.webp'].includes(i.file)))||(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
     (category===game&&(record.family||record.modelViews))||
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
   const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,
@@ -221,7 +228,7 @@ function cover(){
   const shelf=get('cover');
   shelf.replaceChildren();shelf.hidden=false;
   for(const button of filters.children)button.setAttribute('aria-pressed','false');
-  const leads=[gamePrototypes.find(r=>r.section),guides.find(r=>r.moon),guides.find(r=>r.room==='turbines'),
+  const leads=[gamePrototypes.find(r=>r.section),guides.find(r=>r.moon),channelProjects[0],guides.find(r=>r.room==='turbines'),
     ...gamePrototypes.filter(r=>shipKey(r)&&!r.section),...guides.filter(r=>r.room),defaultCard];
   const sequence=[...new Set([...leads,...references,...gamePrototypes,...guides])];
   for(const [i,entry] of sequence.entries()){
@@ -229,6 +236,7 @@ function cover(){
     item.replaceChildren(node('small',String(i+1).padStart(2,'0')+'  /  '+(shipKey(entry)?fleet:entry.family||entry.category)));
     const source=shipKey(entry)?plate(shipKey(entry)):(entry.modelViews||entry.models||itemsFor(entry))[0]?.file;
     if(entry.moon)moonPlate(item);
+    else if(entry.diagram)projectPlate(item,entry.diagram,true);
     else if(source){
       const image=node('img');image.alt='';image.src=new URL(source,assets);if(i>4)image.loading='lazy';
       item.append(image);

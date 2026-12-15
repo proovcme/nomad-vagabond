@@ -1,9 +1,12 @@
+import {channelReading,channelProjects} from './channelReading.js';
 import {drawingCards} from './drawingCards.js';
 import {interbellumTransport} from './interbellumTransport.js';
 
 // Original Russian articles and production notes. Each object links to its historical source.
 export const references = [
   ...drawingCards,
+  ...channelReading,
+  ...channelProjects,
   {
     "category": "Техника",
     "title": "Schienenzeppelin · рельсовый цеппелин",
@@ -423,6 +426,9 @@ export const references = [
     "date": "1936 · завершение романа",
     "source": "Erich Maria Remarque-Friedenszentrum, Universität Osnabrück",
     "article": "Герои Ремарка живут в послевоенной Германии. Автомастерская, дружба и повседневная необходимость зарабатывать связывают их крепче любых громких деклараций. Роман завершён в эмиграции в 1936 году.",
+    "gameConnection": "У булонской мастерской три хозяина. В кассе до получки один билет в кино. В «Вестнике пролива» можно прочитать, что стало с этим билетом, когда в доке кончилась руда.",
+    "links": [["Газета в режиме наблюдения","../../?observe=1&paper=1"]],
+    "seeAlso": ["Клиши · рынок с подвижным полом","Невил Шют · Ruined City","Пьер Мак-Орлан · Набережная туманов"],
     "note": "Для экипажа написать сцену совместного ремонта: отношения проявляются через одолженный инструмент, шутку и то, кому доверяют последний запуск.",
     "url": "https://www.remarque.uni-osnabrueck.de/dreikam.htm"
   },
@@ -441,6 +447,8 @@ export const references = [
     "date": "1931",
     "source": "Gallimard · Bibliothèque de la Pléiade",
     "article": "Роман 1931 года о ночных почтовых рейсах. Напряжение рождается и в кабине, и на земле: один человек летит в темноте, другие ждут его донесения и должны решать, что делать дальше.",
+    "gameConnection": "У почтовой конторы две книги. Диспетчер пишет время посадки. Буфетчица записывает, когда остыл заказанный с борта кофе. По второй книге можно узнать, сколько раз семью вызывали встречать один и тот же рейс.",
+    "seeAlso": ["Кингс-Кросс · аэродром-колесо","132 · Short Mayo Composite","Джеймс Хилтон · Потерянный горизонт"],
     "note": "Во время погони чередовать ожидание на земле, работу радиста и короткий ответ пилота. Дать тревоге прозвучать в паузе.",
     "url": "https://www.gallimard.fr/system/files/inline-files/Catalogue-Pleiade-2025.pdf"
   },
@@ -534,6 +542,9 @@ export const references = [
     "source": "Cité du Train · Les Quais de l’Histoire",
     "url": "https://www.citedutrain.com/quais-de-l-histoire",
     "article": "На французские второстепенные линии выходили самоходные вагоны, позволявшие обслуживать маршруты без отдельного паровоза. В 1933 году появились Renault VH и скоростной Bugatti Présidentiel. На больших железных дорогах автомобилизация шла одновременно с развитием электрической тяги и продолжением паровой.",
+    "links": [["Bugatti · как моторы Royale попали на рельсы","https://newsroom.bugatti.com/en/press-releases/bugatti-train-the-story-of-the-french-railway-revolution"]],
+    "gameConnection": "Моторы автомобиля Royale приспособили для железной дороги. У нас дежурный механик казино по звуку проходящей автомотрисы узнаёт машину, которую хозяин велел списать после пожара.",
+    "seeAlso": ["Луис Бреннан · вагон на одном рельсе","Бексхилл · павильон у моря"],
     "note": "У каждой островной ветки собственный состав. Служебной линии достаточно короткого самоходного вагона."
   },
   {

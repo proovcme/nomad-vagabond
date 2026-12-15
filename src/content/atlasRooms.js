@@ -1,3 +1,4 @@
+import {theories} from './channelTheories.js';
 export const machinery='На борту';
 export const fleet='Флот · 3D';
 export const plate=id=>'ships/plate-'+id+'.webp';
@@ -25,7 +26,17 @@ export const guides=tour.map(([room,title,article],i)=>({
   seeAlso:[tour[(i+1)%tour.length][1],'Крейсер, палуба и ангар']
 }));
 guides.push({
-  title:'Расколотая Луна',category:machinery,moon:true,files:['src/content/moon.js'],
+  title:'Расколотая Луна',category:machinery,moon:true,files:['src/content/moon.js','assets/encyclopedia/broken-moon.webp'],
+  links:[["Карты LROC и LOLA · NASA’s Scientific Visualization Studio","https://svs.gsfc.nasa.gov/4720/"]],
   article:'Большая катастрофа расколола Луну и подняла острова в небо. Над архипелагом висят четыре осколка Луны. Светлые кромки разлома можно проследить от одного края диска до другого. На внутренней стороне видны тёмные пласты, вокруг диска тянется цепочка мелких обломков.',
-  paragraphs:['В меню и в полёте виден один и тот же рисунок. На фоне светлых облаков форму Луны выдают тёмные сколы, в синем небе — золотые грани.']
+  seeAlso:['Из-за чего раскололась Луна?'],
+  paragraphs:['Причина Большой катастрофы неизвестна. В редакцию «Вестника» продолжают приходить письма. У каждого автора есть своя версия и, как правило, претензии к предыдущей.', 'Тёмные равнины и светлые лучи вокруг кратеров видны по обе стороны разломов. По ним можно мысленно собрать осколки. Для игры использованы карты цвета и высот Луны из CGI Moon Kit. Рельеф усилен, разломы и обломки вымышлены.']
+});
+
+guides.push({
+  title:'Из-за чего раскололась Луна?',category:machinery,files:['src/content/channelTheories.js'],
+  article:'Причина Большой катастрофы неизвестна. Раскол Луны и подъём островов связаны. Дальше показания расходятся. «Вестник пролива» печатает письма вместе с возражениями. Редакция просит впредь присылать образцы породы по одному.',
+  paragraphs:theories.flatMap(t=>[t.title+' · '+t.author+'. «'+t.claim.slice(0,-1)+'».','От редакции. '+t.reply]),
+  links:[['Читать газету','../../?observe=1&paper=1']],
+  seeAlso:['Расколотая Луна','Жак Шпиц · L’Agonie du globe','Александр Казанцев · Пылающий остров'],
 });
