@@ -167,8 +167,16 @@ export function shipControls(root,key,inside,light){
     });
   }
   function galley(parent){
-    const base=post(parent,-33.95,.62,1,'Wash stand');
+    const base=post(parent,-33.95,-.47,1,'Wash stand');
     const k=fittings(scene,base,'Galley sink');
+    k.box(.03,.448,.23,.935,.704,.638,steel);
+    for(const s of [-1,1]){
+      k.box(.03+s*.225,.443,.557,.433,.615,.043,cream);
+      k.box(.03+s*.058,.608,.59,.021,.124,.044,gold);
+    }
+    k.box(.03,.07,.224,.89,.124,.602,iron);
+    k.pipe([-.36,1.465,.12],[-.36,1.578,.12],.069,green);
+    k.pipe([-.36,1.578,.12],[-.36,1.626,.12],.038,cream);
     k.box(.03,.824,.33,.97,.072,.63,cream);
     k.box(.03,.88,.61,.97,.151,.06,steel);
     for(const s of [-1,1])k.box(.03+s*.455,.88,.36,.065,.15,.46,steel);
@@ -203,7 +211,7 @@ export function shipControls(root,key,inside,light){
       k.box(0,.067,.048,.045,.02,.016,red);
     });
     bind(rocker,'lamp',()=>zone.dim?'Включить свет':'Погасить свет',()=>{
-      zone.dim=!zone.dim;light(true,zone.dim);
+      zone.dim=!zone.dim;light(true,zone.dim,zone);
     });
     ticks.push(dt=>{rocker.rotation.x=approach(rocker.rotation.x,zone.dim?-.38:.38,dt*5)});
   }
@@ -227,7 +235,7 @@ export function shipControls(root,key,inside,light){
         setup(zone,parent);
       }
       for(const [z,{parent}] of actions)parent.setEnabled(z===zone);
-      light(!zone.outside,zone.dim);
+      light(!zone.outside,zone.dim,zone);
     },
     get items(){return actions.get(active).items},
     update(dt){for(const tick of ticks)tick(dt)}

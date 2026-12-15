@@ -15,6 +15,7 @@ import {HANGAR_FLEET_BAYS,hangarFiles} from './hangarAirframes.js';
 import {drawMoon} from './moon.js';
 import {walkFloor} from './walkFloor.js';
 import {shipControls} from './shipControls.js';
+import {cabinLife} from './cabinLife.js';
 
 const navy='#163846',steel='#3c6774',brass='#e09a37',cream='#f2dcb2',red='#b63222',lamp='#ffd77d';
 function sky(scene,camera){
@@ -49,11 +50,19 @@ function sky(scene,camera){
   sun.diffuse.set(1,.9,.72);sun.intensity=1.54;
   const bounce=new B.PointLight('Reflected light',B.Vector3.Zero(),scene);
   bounce.parent=camera;bounce.range=7;bounce.intensity=1.9;bounce.diffuse.set(1,.86,.63);
-  return (inside,dim=false)=>{
+  const warm=new B.SpotLight('Cabin lamp',B.Vector3.Zero(),new B.Vector3(0,-1,0),2.52,1,scene);
+  warm.range=5.8;warm.diffuse.set(1,.692,.38);warm.specular.set(.16,.11,.08);
+  return (inside,dim=false,zone)=>{
     bounce.setEnabled(inside);
     bounce.intensity=dim ? .35:1.9;
     sun.intensity=dim ? .14:inside ? .64:1.54;
-    fill.intensity=dim ? .38:1.28;
+    fill.intensity=dim ? .38 : inside ? .98 : 1.28;
+    warm.setEnabled(inside&&!dim&&!!zone);
+    fill.diffuse.set(inside ? .88 : 1,inside ? .95 : 1,1);
+    if(!inside||!zone)return;
+    const height=Math.min(2.34,zone.top-zone.bottom-.22);
+    warm.intensity=.98*height*height;
+    warm.position.set(zone.tx,zone.bottom+height,zone.tz);
   };
 }
 
@@ -157,7 +166,7 @@ function routes(key,root){
   if(key==='cruiser'){
     zones.push({...route('Ангар',-41.5,84.6,hangar,9.3,8,19,{depth:9.1,width:9.1}),z:6,tz:-1,full:true},
       route('Кубрик',-41,-26.6,-4.72,-1.38,-33,-36,{depth:5.2}),
-      route('Камбуз',-41,-26.6,-.92,2.91,-32,-36,{depth:5.2}),
+      route('Камбуз',-41,-26.6,-.92,2.91,-34.64,-35.94,{depth:5.2,z:2.43,tz:-2.4}),
       route('Машины',-26.5,27,-8.52,-.34,-1,-6,{depth:5.1,width:4.7}),
       route('Лазарет',27.1,41,-.92,2.91,36,37.5,{depth:5.2}));
     for(const [j,label] of [[0,'Радиорубка'],[2,'Мостик']]){
@@ -276,7 +285,7 @@ export async function makeWalkShip(scene,key,camera){
   const root=shell(scene,key),bro=key==='cruiser';
   root.position.setAll(0);
   root.scaling.setAll(1);
-  const inside=bro?buildSection(scene,root,{stairs:true}):sectionFor(key,root);
+  const inside=bro?buildSection(scene,root,{stairs:true,walk:true}):sectionFor(key,root);
   for(const m of inside.root.getChildMeshes()){
     if(m.material?.diffuseTexture instanceof B.DynamicTexture&&m.metadata?.visualOnly)m.isVisible=false;
   }
@@ -311,18 +320,31 @@ export async function makeWalkShip(scene,key,camera){
   const controls=shipControls(root,key,inside,light);
   const body=root.getChildMeshes().filter(m=>m.isVisible&&!m.isDescendantOf(inside.root)&&!overlays.includes(m));
   const obstacles=root.getChildMeshes().filter(m=>!overlays.includes(m));
-  let active;
+  const catAtRest=bro&&inside.cat.body.position.clone();
+  let active,elapsed=0;
   function enter(index){
     const zone=zones[index],open=zone.outside||zone.full;
+    if(active?.life)active.life.root.setEnabled(false);
+    if(bro){
+      const cat=inside.cat.body;
+      if(zone.title==='Кубрик')cat.position.set(-34.47,zone.bottom+1.53,-2.16);
+      else cat.position.copyFrom(catAtRest);
+    }
     for(const m of body)m.isVisible=open;
     inside.root.setEnabled(!zone.outside||bro);
     for(const [i,m] of overlays.entries())if(m)m.setEnabled(i===index);
-    if(!zone.floor)zone.floor=walkFloor(zone,obstacles);
+    if(!zone.outside){
+      zone.life??=cabinLife(root,key,zone);
+      zone.life.root.setEnabled(true);
+    }
+    if(!zone.floor)zone.floor=walkFloor(zone,zone.life?[...obstacles,zone.life.furniture]:obstacles);
     controls.enter(zone);
     active=zone;
     return zone;
   }
   return {zones,enter,controls,update(dt){
+    elapsed+=dt;
+    active?.life?.update(elapsed);
     controls.update(dt);
     if(bro){
       inside.engineering.cycle.advance(dt);

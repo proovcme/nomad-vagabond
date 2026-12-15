@@ -70,6 +70,13 @@ async function main(){
         const pos=await position();
         assert.ok(pos.every(Number.isFinite));
         const title=await button.textContent();
+        const life=await frame.evaluate(()=>BABYLON.EngineStore.LastCreatedScene.transformNodes
+          .filter(n=>n.name.startsWith('Life · ')&&n.isEnabled()).map(n=>n.name));
+        assert.deepEqual(life,i?['Life · '+title]:[],id+' active room');
+        if(id==='cruiser'&&title==='Кубрик'){
+          const cat=await frame.evaluate(()=>BABYLON.EngineStore.LastCreatedScene.getTransformNodeByName('Боцман вахта').position.y);
+          assert.ok(Math.abs(cat-(pos[1]-.06))<.1,'cat on the middle bunk');
+        }
         if(title==='Машины'){
           await control('inlet').waitFor({state:'visible',timeout:3000});
           await control('engine').click();await label('engine','Пуск');

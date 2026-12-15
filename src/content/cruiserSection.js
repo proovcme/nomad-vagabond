@@ -14,7 +14,7 @@ const tau=Math.PI*2;
 
 // All dimensions are local to the same datum as the walking deck. The
 // lower rooms are an exhibition model, outside the playable volume.
-export function buildSection(scene,ship,{stairs=false}={}){
+export function buildSection(scene,ship,{stairs=false,walk=false}={}){
   const B=BABYLON;
   function node(name,parent){
     const n=new B.TransformNode(name,scene);n.parent=parent;return n;
@@ -528,7 +528,8 @@ export function buildSection(scene,ship,{stairs=false}={}){
     bridge.update(still?0:step);
     elapsed+=step;for(const spin of serviceMotions)spin(elapsed);tank.update(step);cat.update(still?0:elapsed);
     if(!still)crew.forEach((p,i)=>{
-      if(i===3)duty(p,-17,-8,elapsed);
+      if(i===0&&walk)duty(p,-39.67,-35.36,elapsed+1.24);
+      else if(i===3)duty(p,-17,-8,elapsed);
       else if(i===6)duty(p,32,41,elapsed+5);
       else poseGroundCrew(p,elapsed+i,0,i%2===0);
     });
