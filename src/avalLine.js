@@ -47,7 +47,7 @@ export class AvalLine {
           this.waiting=true;
         }else{
           this.waiting=false;this.since=t;this.end+=2;
-          if(this.hold||this.reel)life.event('«Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
+          if(this.hold||this.reel)life.event('Паром «Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
         }
       }
     }

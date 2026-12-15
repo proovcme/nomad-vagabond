@@ -1,11 +1,11 @@
 // Shots last seconds on the viewer's clock. Decisions use the port clock:
 // at 16×, hold a shot long enough to read it and skip superseded dispatches.
 export function channelReel(life,people){
-  const circuit=['town','cafe','slip','ore','mine','rail','boulogne','coaster','tower','mail','rig','fuel','dover','feeder','mill','ferry','landing','hotel','yard'];
+  const circuit=['town','cafe','slip','ore','mine','carrier','cruiser','rail','boulogne','coaster','tower','duty','colossus','mail','rig','fuel','dover','feeder','mill','ferry','landing','hotel','balloon','yard'];
   let cursor=0,dwell=0,previous=null,waiting=null,round=0;
   function state(){
     const m=life.meridian;
-    return {show:life.aval.show(life.now),loading:life.aval.hold,entry:m.log.length,plates:m.panels,train:life.press.stopped,
+    return {air:life.patrol?.age??0,show:life.aval.show(life.now),loading:life.aval.hold,entry:m.log.length,plates:m.panels,train:life.press.stopped,
       underway:m.departure!==null&&life.now<m.departure+360};
   }
   return {
@@ -28,6 +28,13 @@ export function channelReel(life,people){
       else if(s.show!==null&&s.show!==before.show)waiting='cinema';
       else if(s.train!==before.train)waiting='rail';
       else if(s.plates!==before.plates&&!s.underway)waiting='slip';
+      // Catch the moving plane while the shot is still current. Do not
+      // queue a takeoff behind a dispatch when running the clock at 16×.
+      if(!waiting&&dwell>=6){
+        if(s.air>=7&&s.air<17&&before.air<7)waiting='deck';
+        else if(s.air>=18&&s.air<28&&before.air<18)waiting='patrol';
+        else if(s.air>=88&&s.air<94&&before.air<88)waiting='patrol';
+      }
       if(dwell<6)return;
       if(waiting==='cinema'&&s.show===null)waiting=null;
       const phase=life.now%90;

@@ -9,6 +9,15 @@ import { installThrustPropellers } from './liftPropellers.js';
 import {buildExperimentalAircraft,updateExperimentalAircraft} from './experimentalAircraft.js';
 import {orbitRoute,shuttleRoutes} from '../flightRoutes.js';
 import {applyServiceFinish} from './serviceFinish.js';
+// The observer also needs the moving ship's frame at the end of a flight.
+export function carrierPose({ports,side,axis},time,position){
+  const c=Math.cos(time*.009),s=Math.sin(time*.009);
+  BABYLON.Vector3.LerpToRef(ports[0],ports[1],.5,position);
+  position.addInPlaceFromFloats(side.x*(315+65*c)+axis.x*168*s,154+side.y*(315+65*c)+axis.y*168*s,
+    side.z*(315+65*c)+axis.z*168*s);
+  return Math.atan2(axis.z*168*c-side.z*65*s,side.x*65*s-axis.x*168*c);
+}
+
 // Civil traffic uses -Z as its nose, matching the playable aircraft.
 export class AirLine {
   constructor(scene, industrial, forest, shadowGenerator) {
@@ -283,13 +292,8 @@ export class AirLine {
     tug.position.y+=1.8;
     const tangent=axis.scale(30*Math.sin(phase)).addInPlace(side.scale(-15*Math.cos(phase)));
     tug.rotation.y=Math.atan2(tangent.z,-tangent.x);
-    const progress=time*.009, patrol=this.carrierGroup.root;
-    patrol.position.copyFrom(BABYLON.Vector3.Center(ports[0],ports[1]))
-      .addInPlace(side.scale(315+65*Math.cos(progress)))
-      .addInPlace(axis.scale(168*Math.sin(progress)));
-    patrol.position.y+=154;
-    const course=axis.scale(168*Math.cos(progress)).addInPlace(side.scale(-65*Math.sin(progress)));
-    patrol.rotation.y=Math.atan2(course.z,-course.x);
+    const patrol=this.carrierGroup.root;
+    patrol.rotation.y=carrierPose(this.fields,time,patrol.position);
     this.carrierGroup.update(time);
     this.ledger.update(time);
     updateFreightQuays(this,time);

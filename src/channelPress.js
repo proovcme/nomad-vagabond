@@ -42,7 +42,7 @@ export class ChannelPress {
     this.issues.unshift({
       number:++this.number,kind,time:l.now,day:portTime(l.now).day,
       episode,water:{...l.water},
-      signal:l.meridian.latest,
+      signal:l.meridian.latest,patrol:l.patrol?.log[0],
       column:kind==='missing'?null:this.nextColumn++,
       quotes,previous,stock:this.stock,backlog:this.backlog,repaired:this.repaired,
       missing:this.missing,cut:this.cut,stopped:this.stopped,

@@ -29,7 +29,7 @@
 #observer .focus{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:.7em 0}
 #observer :is(h2,h3,p){margin:0;color:inherit;font-family:Arial,sans-serif;letter-spacing:normal}
 #observer h2{color:var(--brick);font-weight:900;letter-spacing:-.04em;text-transform:uppercase;line-height:1.1;font-size:1.8em;margin-bottom:.12em}
-#observer nav{display:grid;grid-template-columns:repeat(12,1fr);border-top:2px solid var(--ink)}
+#observer nav{display:grid;grid-template-columns:repeat(14,1fr);border-top:2px solid var(--ink)}
 #observer nav button{padding:.92em .25em}
 #observer nav button:nth-child(5){border-left:1px solid var(--rule)}
 #observer.reading footer,#obsLedger[hidden]{display:none}
@@ -50,11 +50,12 @@
 #obsLedger .tenders{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #obsLedger .stocks{margin:.85em 0;padding:.65em 0;border-block:1px solid var(--rule);line-height:1.6}
 #obsLedger p{font:italic 1.05em/1.4 Georgia,serif}
-@media(max-width:1050px){
+@media(max-width:1170px){
   #observer button{padding:.6em}
   #obsLedger .ports{grid-template-columns:repeat(2,1fr)}
   #obsLedger{grid-template-columns:minmax(0,1fr) 28%}
-  #observer nav{grid-template-columns:repeat(6,1fr)}
+  #observer nav{grid-template-columns:18fr 12fr 14fr 16fr 16fr 12fr 14fr}
+  #observer nav button{min-width:0;padding:4px 0}
   #observer nav button:nth-child(5){border:0}
 }
 @media(max-width:760px){
@@ -69,7 +70,7 @@
   #observer .watch{overflow-x:auto;white-space:nowrap;justify-content:safe center}
   #observer .tower-stops{flex-wrap:wrap;justify-content:center;white-space:normal}
   #observer .tower-stops button{flex:1 0 30%;min-height:26px;padding:3px}
-  #observer nav button{font-size:10px;padding:4px 1px}
+  #observer nav button{font-size:clamp(8px,2.36vw,10px);padding:4px 0;letter-spacing:0}
   #obsLedger{top:92px;display:block;padding:12px}
   #obsLedger .tenders{grid-template-columns:1fr}
   #obsLedger aside{margin-top:1em;padding:0;border:none}
@@ -80,7 +81,8 @@
   #observer .masthead b{display:none}
   #obsTime{margin:0;padding:0;border:0}
   #observer .focus{display:flex}
-  #observer nav{grid-template-columns:repeat(12,1fr)}
+  #observer nav{display:flex;flex-wrap:nowrap;overflow-x:auto}
+  #observer nav button:nth-child(n){flex:1 0 auto}
   #obsLedger{top:66px}
 }
 #observer .purse:not(:empty){font-weight:700;color:var(--brick);margin-top:.22em;font-size:.92em}
@@ -200,3 +202,7 @@
 #obsLedger .connections button:hover{background:#eccb91}
 #observer .tower-stops{flex-wrap:wrap;justify-content:flex-end}
 @media(min-width:761px){#observer .tower-stops button{padding-inline:.58em}}
+
+#observer .aboard{color:var(--brick);padding:.68em .45em;white-space:nowrap;font-weight:700;font-size:.86em;text-transform:uppercase}
+#observer .aboard:hover{background:#e8c991}
+@media(max-width:760px){#observer .watch:has(.aboard){flex-wrap:wrap;justify-content:center}#observer .watch:has(.aboard)>*{flex:1 0 25%;box-sizing:border-box;padding:.32em 0;min-height:26px;text-align:center}}

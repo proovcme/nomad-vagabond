@@ -2,7 +2,7 @@ import {weatherName} from './channelAir.js';
 import {settlements} from './channelLife.js';
 
 export function weatherChart(panel,world,traffic,visit){
-  const station=id=>id==='tower'?'Остров печати':id==='yard'?'Порт-Авал':settlements[id].name;
+  const station=id=>id==='cruiser'?'Бродяга':id==='carrier'?'Авианосец':id==='tower'?'Остров печати':id==='yard'?'Порт-Авал':settlements[id].name;
   const air=world.air,sites=Object.entries(traffic.stops);
   panel.innerHTML='<div class="synoptic"><h2>Карта ветров</h2><canvas aria-label="Ла-Манш. Выберите точку для измерения"></canvas>'+
     '<div class="key"><b>↗</b> Куда дует ветер　 <b>▲</b> Подъём　 <b>▼</b> Спуск　 <b>▧</b> Дождь</div></div>'+

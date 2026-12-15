@@ -108,6 +108,8 @@ export class ChannelLife {
         else this.event('«'+v.name+'» вышел без груза.');
       }
     }
+    this.patrol?.step(t);
+    this.sounding?.step(t);
     // The civil fleet services one vessel every three port hours.
     if(t&&this.press)this.press.update(t);
     else if(t&&t%90===0&&this.ledger.kits){

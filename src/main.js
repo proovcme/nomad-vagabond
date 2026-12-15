@@ -4478,13 +4478,13 @@ engine.runRenderLoop(() => {
     const closeView = !freezeCameraForShot && (controlMode === 'foot' || controlMode === 'turret' ||
       activeFlakRig || ship?.cockpitView || ship?.dockedAsteroid || construction?.isOpen);
     // Keep depth precision in the long flight views while retaining the near cockpit and foot view.
-    asteroidBase?.exterior?.update(gameState==='playing'?dt:0);
+    if(gameState!=='observer')asteroidBase?.exterior?.update(gameState==='playing'?dt:0);
     camera.minZ = controlMode==='asteroid'?3:gameState==='observer' || closeView || shotMode === 'arch_hero' || shotMode === 'arch_people' ? .2 : 1;
   }
   if(world.weather&&(gameState==='observer'||gameState==='playing')){
     const at=gameState==='observer'?observer.focus:controlMode==='foot'?player.group.position:
       controlMode==='asteroid'?asteroidBase.group.position:ship.group.position;
-    const sheltered=gameState==='playing'&&controlMode==='foot'&&player.localPos?.y<20.86;
+    const sheltered=gameState==='observer'?observer.sheltered:gameState==='playing'&&controlMode==='foot'&&player.localPos?.y<20.86;
     world.weather.render(camera,at,gameState==='observer',sheltered);
   }
   scene.render();

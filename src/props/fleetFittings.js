@@ -98,13 +98,14 @@ function buildAirWing(root,{prefix,deck,edge,direction,stands,period=0}){
     }
     bay.root.rotation.z=p.y>deck+5?.15*direction*Math.sin(t*.27):0;
   }
-  const wing={ready:false,phase:'parked',sortie:null,sequence:0,bays,
+  const wing={ready:false,phase:'parked',sortie:null,sequence:0,bays,marshal,
     launch(time){
       if(!this.ready||this.sortie)return false;
       this.sortie={bay:bays[this.sequence++%bays.length],start:time};
       return true;
     },
     update(time,onPhase){
+      if(this.observing)return;
       if(period&&this.ready&&!this.sortie)this.launch(time);
       let phase='parked';
       if(this.sortie){
@@ -123,7 +124,7 @@ function buildAirWing(root,{prefix,deck,edge,direction,stands,period=0}){
   };
   wing.loaded=loadFlight(root,bays).then(ready=>{
     wing.ready=ready;
-    if(ready&&period)wing.launch(-29);
+    if(ready&&period&&!wing.observing)wing.launch(-29);
     return ready;
   });
   return wing;

@@ -1,6 +1,6 @@
 import {shipCat} from '../content/shipCat.js';
 import {duty} from '../content/shipService.js';
-import {atlasHull,deck,hangar,wells} from '../content/cruiserHull.js';
+import {atlasHull,deck,hangar,wells,cargoX} from '../content/cruiserHull.js';
 import {fittings,plaque} from './shipInteriors.js';
 import {FLIGHT_DECK_Y as top} from '../deckLanding.js';
 import {HANGAR_Y as floor} from '../hangar.js';
@@ -17,7 +17,11 @@ function interior(scene,base,root){
     m.metadata={collisionProxy:true};m.checkCollisions=true;
   };
   for(const [x,w,z,d] of wells){
-    box(x,deck-.46,z,w-.1,.92,d-.1,'#425867');
+    if(x===cargoX){
+      const cover=fittings(scene,root,'Cargo hatch');
+      cover.box(x,deck-.46,z,w-.1,.92,d-.1,'#425867');
+      base.cargoHatch=cover.finish();
+    }else box(x,deck-.46,z,w-.1,.92,d-.1,'#425867');
     box(x,hangar-.21,z,w-.1,.42,d-.1,'#285164');
     for(const s of [-1,1])box(x+s*(w/2-.23),deck+.029,z,.18,.068,d-.11,ochre);
   }
@@ -26,13 +30,20 @@ function interior(scene,base,root){
     wall(21,6.32,z,126,5.87,.14);
     for(const [y,h,c] of [[4.39,1.94,teal],[5.41,.105,red],[5.59,.097,ochre],[7.42,3.54,'#d7cba5']])
       box(21,y,z,126,h,.075,c);
-    pipe([-41,8.85,z*.96],[84,8.85,z*.96],.12,ochre);
+    if(side<0){
+      // Route the overhead line around the travel of the cargo lift.
+      pipe([-41,8.85,z*.96],[21.5,8.85,z*.96],.12,ochre);
+      pipe([21.5,8.85,z*.96],[21.5,8.85,-5.78],.12,ochre);
+      pipe([21.5,8.85,-5.78],[26.5,8.85,-5.78],.12,ochre);
+      pipe([26.5,8.85,-5.78],[26.5,8.85,z*.96],.12,ochre);
+      pipe([26.5,8.85,z*.96],[84,8.85,z*.96],.12,ochre);
+    }else pipe([-41,8.85,z*.96],[84,8.85,z*.96],.12,ochre);
     for(let i=0;i<30;i++){
       const x=-39+4.1*i;
       box(x,6.4,z*.977,.156,5.9,.26,ink);
       box(x+2,7.44,z*.986,3.56,1.55,.105,teal);
       for(let j=0;j<4;j++)box(x+.76+j*.817,7.44,z*.975,.74,1.29,.061,'#92bbba');
-      if(x<-6||x>7||side<0)bar([x,7.65,z*.967],[x,9.17,z*.718],.076,teal);
+      if((side<0?x<21||x>27:x<-6||x>7))bar([x,7.65,z*.967],[x,9.17,z*.718],.076,teal);
     }
     for(let x=-37;x<84;x+=3.1)box(x,hangar+.021,side*7.6,1.97,.052,.065,cream);
     for(let x=-38;x<84;x+=6){
@@ -102,6 +113,20 @@ function interior(scene,base,root){
     if(high&&!inside&&previous.x>6&&stair(p.x,p.z))p.x=6.08;
     if(!high&&!inside&&!stair(p.x,p.z))p.y=Math.min(p.y,floor+3.46);
   };
+  const bunk=fittings(scene,root,'Sea chest and enamel saucer');
+  bunk.box(8.67,hangar+.018,5.86,1.58,.028,1.33,'#935134');
+  for(const z of [5.26,5.35,6.37,6.46])bunk.box(8.67,hangar+.036,z,1.55,.016,.03,cream);
+  bunk.box(8.67,hangar+.228,5.36,1.18,.38,.55,'#84402a');
+  bunk.box(8.67,hangar+.445,5.36,1.23,.08,.56,'#ac6937');
+  for(const x of [8.24,9.1])bunk.box(x,hangar+.248,5.36,.063,.49,.59,ink);
+  for(const z of [5.22,5.44]){
+    bunk.oval(8.71,hangar+.532,z,.97,.14,.29,teal);
+    bunk.oval(8.71,hangar+.59,z,.88,.136,.25,'#42767c');
+  }
+  bunk.oval(8.11,hangar+.078,6.08,.32,.11,.32,cream);
+  bunk.hoop(8.11,hangar+.127,6.08,.285,.027,teal,'y');
+  bunk.oval(8.11,hangar+.117,6.08,.269,.032,.269,'#9cc5cb');
+  bunk.finish();
   const cat=shipCat(root,'cruiser',8.62,hangar+.03,6.12);
   return dt=>{
     elapsed+=dt;cat.update(elapsed);
@@ -148,10 +173,10 @@ export function installCruiser(scene,base){
     meshCount=scene.meshes.length;
   }
   refresh();
-  base.exterior={root,update(dt){
+  base.exterior={root,update(dt,watch=false){
     if(scene.meshes.length!==meshCount)refresh();
     animate(dt);
-    ship.liftDrive.speed=ship.liftDrive.power=base.liftDrive.speed;
+    ship.liftDrive.speed=ship.liftDrive.power=watch ? .73 : base.liftDrive.speed;
     ship.stern.update(dt,Math.min(1,base.velocity.length()*.065));
   }};
 }

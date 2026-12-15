@@ -1,3 +1,5 @@
+import {channelFleet} from './channelFleet.js';
+import {installPatrol} from './channelPatrol.js';
 import {dieppePit} from './props/dieppePit.js';
 import {buildHomes,walkToWork,watchAt} from './props/channelHomes.js';
 import {avalFerry,newsLaunch} from './props/avalFerry.js';
@@ -67,6 +69,8 @@ export function startChannelLife(world){
   ];
   const homes=Object.fromEntries(paths.map(([id,root])=>[id,buildHomes(root,id)]));
   for(const [id,h] of Object.entries(homes))stops[id]=h.berth;
+  const patrol=installPatrol(line,life,stops,world.air);
+  const fleet=channelFleet(world,life,stops);
   if(train)life.press=new ChannelPress(life,train);
   const pit=train&&dieppePit(train,life.press);
   for(const v of life.vessels){
@@ -101,6 +105,8 @@ export function startChannelLife(world){
   const machineTimes={rig:world.simTime,mine:world.simTime};
   function update(time,dt,camera){
     const t=time-life.origin;
+    patrol.update(t,camera);
+    fleet.update(t,camera);
     pit?.update(t);
     ferry.update(t,camera);news.update(t);
     well.show(life.water.volume);
@@ -196,6 +202,6 @@ export function startChannelLife(world){
       site.update(machineTimes[id]);
     }
   }
-  world.channel.traffic={life,people,homes,pit,stops,train,update,ferry,news};
+  world.channel.traffic={life,people,homes,pit,patrol,fleet,stops,train,update,ferry,news};
   update(world.simTime,0,scene.activeCamera?.position);
 }
