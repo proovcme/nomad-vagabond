@@ -1,16 +1,16 @@
 // Shots last seconds on the viewer's clock. Decisions use the port clock:
 // at 16×, hold a shot long enough to read it and skip superseded dispatches.
-export function channelReel(life,people){
-  const circuit=['town','cafe','slip','ore','mine','carrier','cruiser','rail','boulogne','coaster','tower','duty','colossus','mail','rig','fuel','dover','feeder','mill','ferry','landing','hotel','balloon','yard'];
-  let cursor=0,dwell=0,previous=null,waiting=null,round=0;
+export function channelReel(life,people,sky){
+  const circuit=['town','cafe','slip','convoy','birds','ore','mine','carrier','cruiser','rail','boulogne','coaster','tower','duty','colossus','mail','rig','fuel','dover','feeder','mill','ferry','landing','hotel','balloon','yard'];
+  let lastRead=-1,cursor=0,dwell=0,previous=null,waiting=null,round=0;
   function state(){
     const m=life.meridian;
-    return {air:life.patrol?.age??0,show:life.aval.show(life.now),loading:life.aval.hold,entry:m.log.length,plates:m.panels,train:life.press.stopped,
+    return {convoy:life.atlantic?.active.age??0,air:life.patrol?.age??0,show:life.aval.show(life.now),loading:life.aval.hold,entry:m.log.length,plates:m.panels,train:life.press.stopped,
       underway:m.departure!==null&&life.now<m.departure+360};
   }
   return {
     reset(){previous=state();cursor=round=dwell=0;waiting=null},
-    next(dt,current){
+    next(dt,current,rate=1){
       const s=state(),before=previous;
       previous=s;
       dwell+=dt;
@@ -31,7 +31,16 @@ export function channelReel(life,people){
       // Catch the moving plane while the shot is still current. Do not
       // queue a takeoff behind a dispatch when running the clock at 16×.
       if(!waiting&&dwell>=6){
-        if(s.air>=7&&s.air<17&&before.air<7)waiting='deck';
+        const letter=life.atlantic?.reading;
+        if(rate===1&&letter&&letter.time!==lastRead&&life.now-letter.time<12){
+          const reader=people.find(p=>p.id===letter.id&&p.watch===letter.watch&&p.letter);
+          if(reader){lastRead=letter.time;dwell=0;return [letter.id,reader]}
+        }
+        if(s.convoy>=95&&s.convoy<108&&before.convoy<95)waiting='packet';
+        else if(s.convoy>=110&&s.convoy<119&&before.convoy<110)waiting='convoy';
+        else if(s.convoy>=140&&s.convoy<155&&before.convoy<140)waiting='customs';
+        else if(rate===1&&sky?.festival&&life.now%90>=79&&life.now%90<83&&current!=='kites')waiting='kites';
+        else if(s.air>=7&&s.air<17&&before.air<7)waiting='deck';
         else if(s.air>=18&&s.air<28&&before.air<18)waiting='patrol';
         else if(s.air>=88&&s.air<94&&before.air<88)waiting='patrol';
       }
@@ -40,7 +49,7 @@ export function channelReel(life,people){
       const phase=life.now%90;
       if(current==='post'&&phase>=28&&phase<44&&dwell<20)return;
       if(!waiting&&current==='town'&&phase>=24&&phase<38)waiting='post';
-      if(!waiting&&dwell<12)return;
+      if(!waiting&&dwell<12&&!(current==='kites'&&!sky?.festival))return;
       let id=waiting;
       if(!id||id===current){
         do{

@@ -1,3 +1,4 @@
+import {convoyPhase,letterText} from './atlanticLine.js';
 import {soundingCycle} from './channelFleet.js';
 import {channelFlight} from './channelFlight.js';
 import {channelSight} from './channelSight.js';
@@ -47,6 +48,11 @@ function drawBook(page,life){
     ' · бункер '+life.press.pit+' · в составе '+life.press.wagon+' · руда у дока '+life.press.stock+' · цена '+life.press.orePrice+' жет. · очередь '+life.press.backlog+
     '<br><b>Паром «Чайка»</b> · '+life.aval.report(life.now)+' · прокат на складе '+life.aval.stock+' · доставлено '+life.aval.delivered+
     '<br><b>«Стриж»</b> · '+life.post.report(life.now)+' · доставлено по № '+life.post.last+
+    '<br><b>Атлантика</b> · '+life.atlantic.bulletin+
+    '<br>Западный мол · апельсины '+life.atlantic.store[0]+' · треска '+life.atlantic.store[1]+
+    ' · в столовую выдано '+life.atlantic.issued+' · вывезено запчастей '+life.atlantic.shipped+
+    Object.entries(life.sites).map(([id,s])=>s.letter&&life.now-s.letter.time<18?
+      '<br><button data-view="'+id+'" data-worker="'+s.letter.watch+'">'+port(id)+' · читают письмо с конвоя № '+s.letter.number+' ↗</button>':'').join('')+
     '<br><b>Крейсер «Бродяга»</b> · '+soundingCycle(life.now).phase+
     (life.sounding.report?' · '+clock(life.sounding.report.time)+' · '+life.sounding.report.text:'')+
     '<br><b>Авианосец «Чайка»</b> · '+life.patrol.phase+' · '+life.patrol.pilot+' · вернулись '+life.patrol.returns+
@@ -64,12 +70,21 @@ export function observeChannel(world,camera,exit){
   const {yard}=world.channel;
   const {homes,patrol}=traffic;
   const {root,carriage,balloon,colossus}=traffic.fleet;
+  const ocean={convoy:'Конвой',flagship:'Головное судно',packet:'Почта',pilotboat:'Буксир',wharf:'Западный мол',customs:'Разгрузка'};
+  const {atlantic,sky}=traffic;
   const cruiser={cruiser:'Бродяга',hangar:'Ангар',winch:'Подъёмник',balloon:'Зонд',boatswain:'Боцман'};
   const fleet={carrier:'Авианосец',deck:'Палуба',patrol:'Патруль',cockpit:'Экипаж',duty:'Вахта',colossus:'Линкор',flotilla:'Эскадра'};
-  const restoreSight=channelSight(world.scene,camera,yard);
+  const restoreSight=channelSight(world,camera,yard);
   const shore={yard:'Верфь',slip:'Стапель',ferry:'Паром',mill:'Прокат',landing:'Причал',cinema:'Кино',mail:'Почта',town:'Площадь',cafe:'Кафе',post:'Моро',hotel:'Гостиница',homes:'Жильё'};
   const views={
     ...Object.fromEntries(Object.entries(yard.views).map(([id,v])=>[id,[yard.root,v.at,v.eye]])),
+    birds:[sky.root,[0,0,5],[10,8,26]],
+    packet:[atlantic.packet,[0,1.9,0],[-13,9,16]],
+    convoy:[atlantic.centre,[43,7,-19],[-62,63,122]],
+    flagship:[atlantic.centre,[1,7,0],[-41,23,56]],
+    pilotboat:[atlantic.tug,[0,3,0],[-20,12,-30]],
+    wharf:[atlantic.root,[-52,2,-157],[-149,160,-268]],
+    customs:[atlantic.root,[-53,8,-117],[-74,24,-86]],
     cruiser:[root,[-13,4,0],[-132,63,167]],
     hangar:[root,[-22,4.91,1],[-5,6.11,4.67]],
     boatswain:[root,[8.62,3.68,6.12],[7.54,4.21,7.51]],
@@ -93,13 +108,14 @@ export function observeChannel(world,camera,exit){
   host.innerHTML='<header><div class="masthead"><b>ЛА-МАНШ</b><span id="obsTime"></span></div>'+
     '<div class="rates">'+[0,1,4,16].map(n=>'<button data-rate="'+n+'">'+(n?n+'×':'Пауза')+'</button>').join('')+'</div>'+
     '<div class="tools"><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
-    '<div class="cameraModes"><button id="obsFly"></button><button id="obsFilm" title="Автоматическая смена камер · K">Кинохроника</button></div>'+
+    '<div class="cameraModes"><button id="obsFly"></button><button id="obsFilm" title="Автоматическая смена камер · K">Кинохроника</button><button data-view="convoy" id="obsConvoy">Конвои</button><button data-view="birds" id="obsBirds">Птицы</button></div>'+
     '<div id="newsPanel" hidden></div><div id="weatherPanel" hidden></div><div class="orbital" aria-label="Обзор в 3D"></div>'+
     '<div id="obsLedger" hidden><div><h2>Портовая ведомость</h2><div class="ports">'+
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
     '</div><h3>Пути сообщения</h3><div class="connections">'+
     [['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
     ['feeder','Дувр ⇄ Булонь · «Ласточка» · мука и запчасти'],['rail','Дьеп → Булонь · рудный состав'],['pit','Дьеп · шахта № 3 и погрузка'],
+    ['convoy','Атлантика → Дувр · конвои'],['wharf','Дувр · Западный мол и таможня'],
     ['cruiser','Крейсер «Бродяга» · плавучая мастерская'],['colossus','Линкор «Колосс» · эскадра'],
     ['carrier','Авианосец «Чайка» · палубная вахта'],['patrol','Метеопатруль · за бипланом'],
     ['ferry','Булонь ⇄ Порт-Авал · паром «Чайка» · пассажиры и металл'],['mail','Остров печати ⇄ Порт-Авал · «Стриж» · газеты и письма']].map(([id,line])=>
@@ -166,7 +182,7 @@ export function observeChannel(world,camera,exit){
     host.classList.toggle('reading',!book.hidden);
     stamp=-1;
   }
-  const reel=channelReel(life,people);
+  const reel=channelReel(life,people,sky);
   const flight=channelFlight(host,camera,controller.signal);
   function fly(on){
     if(on)film(false);
@@ -195,11 +211,16 @@ export function observeChannel(world,camera,exit){
     zoom=1;azimuth=elevation=0;stamp=-1;
     const main=cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
     for(const b of host.querySelectorAll('nav [data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===main));
+    $('#obsBirds').setAttribute('aria-pressed',String(key==='birds'));
+    $('.watch').classList.toggle('ocean',!!ocean[key]);
+    if(key==='kites')views.kites=[sky.kites[sky.festival||'dover'],[0,-1,0],[4,7,10]];
+    $('#obsConvoy').setAttribute('aria-pressed',String(!!ocean[key]));
     const workers=people.filter(p=>p.id===key);
     $('.watch').classList.toggle('tower-stops',key==='tower'||!!shore[key]);
     const places=shore[key]?( ['yard','slip','mill','landing','ferry'].includes(key)?['yard','slip','mill','ferry','landing','town']:['yard','town','cafe','post','homes','hotel','cinema','mail','ferry'] ):[];
     const aboard=cruiser[key]?'cruiser':key==='colossus'?'colossus':'carrier';
-    $('.watch').innerHTML=(fleet[key]||cruiser[key])?Object.entries(cruiser[key]?cruiser:fleet).map(([id,title])=>
+    $('.watch').innerHTML=ocean[key]?Object.entries(ocean).map(([id,title])=>
+      '<button data-view="'+id+'" aria-pressed="'+(key===id)+'">'+title+'</button>').join(''):(fleet[key]||cruiser[key])?Object.entries(cruiser[key]?cruiser:fleet).map(([id,title])=>
       '<button data-view="'+id+'" aria-pressed="'+(key===id)+'">'+title+'</button>').join('')+
       '<a class="aboard" href="src/content/fleet.html?walk=1#'+aboard+'" target="_blank" rel="noopener" title="Открыть прогулку в отдельной вкладке">Внутрь ↗</a>':(key==='rail'||key==='pit')?
       '<button data-view="rail" aria-pressed="'+(key==='rail')+'">Поезд</button><button data-view="pit" aria-pressed="'+(key==='pit')+'">Шахта</button>':shore[key]?places.map(id=>
@@ -247,7 +268,7 @@ export function observeChannel(world,camera,exit){
     else if(e.code==='KeyM')toggleBook();
     else if(['ArrowRight','ArrowLeft'].includes(e.code)){
       const keys=Object.keys(subjects);
-      select(keys[(keys.indexOf(cruiser[selected]?'cruiser':fleet[selected]?'carrier':selected)+(e.code==='ArrowRight'?1:-1)+keys.length)%keys.length]);
+      select(keys[(keys.indexOf(ocean[selected]?'dover':cruiser[selected]?'cruiser':fleet[selected]?'carrier':selected)+(e.code==='ArrowRight'?1:-1)+keys.length)%keys.length]);
     }else return;
     e.stopImmediatePropagation();
   },{capture:true,signal:controller.signal});
@@ -281,6 +302,7 @@ export function observeChannel(world,camera,exit){
   surface.ondblclick=()=>{zoom=1;azimuth=elevation=0};
   function track(){
     let aim,offset;
+    if(selected==='packet')views.packet[0]=atlantic.packet;
     if(selected==='survey'){
       aim=survey.target.clone();
       offset=new V(-200,140,165);
@@ -332,7 +354,7 @@ export function observeChannel(world,camera,exit){
     // The well stands between the lower trusses. Fit its width on portrait
     // displays without pushing the camera behind the opposite truss.
     const wellView=selected==='tower'&&tower.views[room]===tower.well;
-    const width=cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
+    const width=selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
     const r=offset.length()*zoom*Math.max(person?1.06:1.13,width/aspect);
     camera.fov=.81;
     camera.position.copyFrom(aim).addInPlaceFromFloats(r*Math.cos(b)*Math.cos(a),r*Math.sin(b),r*Math.cos(b)*Math.sin(a));
@@ -374,6 +396,23 @@ export function observeChannel(world,camera,exit){
           ' · '+(site.ore===undefined?'топливо '+site.fuel:'руда '+site.ore):
       v?route(v,life.now):selected==='feeder'?'Рейс № 36 · '+life.ledger.manifest:
       (state.mode==='enroute'?'На переходе':state.mode==='inspection'?'Досмотр':'У причала')+' · '+life.ledger.describeHold(life.ledger.shipCargo);
+    if(selected==='birds'||selected==='kites'){
+      const geese=selected==='birds';
+      $('.focus h2').textContent=geese?'Дикие гуси':'Воздушные змеи';
+      $('.focus span').textContent=geese?sky.crossing:'Обеденный перерыв · крыша столовой';
+      $('.purse').textContent=geese?sky.action:'До гудка надо успеть смотать леску';
+    }
+    if(ocean[selected]){
+      const a=life.atlantic,c=a.active,p=c.age;
+      $('.focus h2').textContent=selected==='convoy'?'Конвой № '+c.number:selected==='flagship'?'«'+c.names[0]+'»':selected==='packet'?'Почтовый катер':selected==='pilotboat'?'Рейдовый буксир':selected==='wharf'?'Дувр · Западный мол':'Таможня Дувра';
+      $('.focus span').textContent=(p>=180?'Дувр → '+c.from:c.from+' → Дувр')+' · '+convoyPhase(c);
+      $('.purse').textContent=selected==='packet'?
+        (p<80?'Везёт письма с запада':p<128?'Спешит к сортировочной':p<176?'Письма у почтмейстера Дувра':'Забрал обратную почту'):
+        selected==='customs'||selected==='wharf'?
+        'На складе · апельсины '+a.store[0]+' · треска '+a.store[1]+' · в столовую выдано '+a.issued:
+        p>=162?'Почта · запчасти × '+c.outgoing:
+        p>=156?'Таможня приняла груз':c.goods+' × '+c.incoming+(c.waiting?' · прибытие отложено':p<140?' · у мола в '+clock(life.now+140-p):' · два судна у причала');
+    }
     if(cruiser[selected]){
       const {phase,line}=soundingCycle(life.now),r=life.sounding.report;
       $('.focus h2').textContent=({cruiser:'Крейсер «Бродяга»',hangar:'Авиамастерская',winch:'Грузовой подъёмник',balloon:'Метеозонд',boatswain:'Боцман'})[selected];
@@ -411,7 +450,8 @@ export function observeChannel(world,camera,exit){
         ' · '+((site.breakTime?site.fed:site.food>=site.rations)?'раздача открыта':'раздача закрыта');
       $('.purse').textContent=residents.map(p=>p.name+' '+(p.inside?(p.asleep?'спит':'дома'):p.watch===site.shift?'на смене':'вышел')).join(' · ');
     }
-    if(person)$('.purse').textContent=person.home.name+' № '+(person.watch+1)+' · '+$('.purse').textContent;
+    if(person?.letter)$('.purse').textContent='«'+letterText(person.id,person.letter)+'»';
+    else if(person)$('.purse').textContent=person.home.name+' № '+(person.watch+1)+' · '+$('.purse').textContent;
     if(shore[selected]){
       $('.focus h2').textContent=({yard:'Верфь Порт-Авала',slip:'Стапель № 2',town:'Порт-Авал',cafe:'«Синяя птица»',ferry:'Паром «Чайка»',mill:'Булонь · прокат',landing:'Пассажирский причал',mail:'Почтовый «Стриж»',cinema:'Место № 9',post:'Анри Моро',hotel:'Гостиница «Атлас»',homes:'Дом над табачной лавкой'})[selected];
       const m=life.meridian,phase=life.now%90;
@@ -448,7 +488,7 @@ export function observeChannel(world,camera,exit){
   const initial=new URLSearchParams(location.search).get('view');
   speed(1);flight.set(false);
   if(initial==='well')select('tower',null,tower.views.indexOf(tower.well));
-  else select(initial==='pit'||Object.hasOwn(cruiser,initial)||Object.hasOwn(fleet,initial)||Object.hasOwn(subjects,initial)||Object.hasOwn(shore,initial)?initial:'yard');
+  else select(initial==='birds'||initial==='pit'||Object.hasOwn(ocean,initial)||Object.hasOwn(cruiser,initial)||Object.hasOwn(fleet,initial)||Object.hasOwn(subjects,initial)||Object.hasOwn(shore,initial)?initial:'yard');
   if(homes[selected]){
     const query=new URLSearchParams(location.search);
     if(query.has('home'))select(selected,null,-1);
@@ -479,7 +519,7 @@ export function observeChannel(world,camera,exit){
         world.industrialCranes?.update(elapsed);
       }
       if(rolling&&elapsed&&news.hidden&&panel.hidden&&book.hidden){
-        const shot=reel.next(dt,selected);
+        const shot=reel.next(dt,selected,rate);
         if(shot)select(shot[0],shot[1],0,true);
       }
       if(!flight.active)track();
@@ -487,7 +527,7 @@ export function observeChannel(world,camera,exit){
         yard.update(world.simTime,camera.position);
         if(selected==='post'&&!flight.active)track();
       }
-      if(((selected==='ferry'||fleet[selected]||cruiser[selected])&&stamp<0)||(person&&!person.inside&&!person.crew.root.isEnabled()))traffic.update(world.simTime,0,camera.position);
+      if(((selected==='birds'||selected==='kites'||selected==='ferry'||ocean[selected]||fleet[selected]||cruiser[selected])&&stamp<0)||(person&&!person.inside&&!person.crew.root.isEnabled()))traffic.update(world.simTime,0,camera.position);
       if(!elapsed){
         if(stamp<0||moved){
           if(moved)yard.update(world.simTime,camera.position);

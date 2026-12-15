@@ -1,3 +1,5 @@
+import {skyWatch} from './props/channelSkyWatch.js';
+import {buildAtlanticWharf} from './props/atlanticWharf.js';
 import {channelFleet} from './channelFleet.js';
 import {installPatrol} from './channelPatrol.js';
 import {dieppePit} from './props/dieppePit.js';
@@ -71,6 +73,8 @@ export function startChannelLife(world){
   for(const [id,h] of Object.entries(homes))stops[id]=h.berth;
   const patrol=installPatrol(line,life,stops,world.air);
   const fleet=channelFleet(world,life,stops);
+  const atlantic=buildAtlanticWharf(world,life,stops,materials);
+  const sky=skyWatch(world,life,stops,homes);
   if(train)life.press=new ChannelPress(life,train);
   const pit=train&&dieppePit(train,life.press);
   for(const v of life.vessels){
@@ -107,6 +111,8 @@ export function startChannelLife(world){
     const t=time-life.origin;
     patrol.update(t,camera);
     fleet.update(t,camera);
+    atlantic.update(t,camera);
+    sky.update(t,camera);
     pit?.update(t);
     ferry.update(t,camera);news.update(t);
     well.show(life.water.volume);
@@ -162,6 +168,8 @@ export function startChannelLife(world){
       const window=home.windows[watch],lit=!asleep&&!active&&age<720-path.length/path.speed;
       if(window.isEnabled()!==lit)window.setEnabled(lit);
       person.inside=inside;person.asleep=asleep;
+      const letter=site.letter;
+      person.letter=atWork&&letter?.watch===watch&&t-letter.time<18?letter:null;
       const work=atWork&&life.working(id)&&!life.reason(id);
       const task={mine:'Проверяет ковши',rig:'Обходит насосную',dover:'Принимает груз',boulogne:'Проверяет силосы'};
       person.activity=!active?(asleep?'Спит после смены':inside?'Дома':reading?'Читает на галерее':
@@ -169,13 +177,18 @@ export function startChannelLife(world){
         site.breakTime?(site.fed?'Обеденный перерыв':site.food<site.rations?'Столовая закрыта':'Не хватило жетонов'):
         moving?(reverse?'Идёт в столовую':'Идёт на рабочее место'):
         work?task[id]:life.reason(id)||'Перерыв';
+      if(person.letter)person.activity='Читает письмо с запада';
       const pos=path.at(distance,reverse);
       // The relief passes the returning watch on the open side of the walk.
       const lane=!active&&age>600?Math.min(.62,Math.max(0,distance-path.canteen),path.length-distance):0;
       crew.root.position.set(pos.x+(alongX?0:lane),.02,pos.z+(alongX?lane:0));
       crew.root.rotation.y=site.breakTime&&active?(alongX?0:-Math.PI/2):pos.yaw;
       if(near){
-        const holding=reading||work;
+        const holding=reading||work||!!person.letter;
+        if(holding){
+          person.paper.material=materials.get(person.letter?'ochre':'ivory');
+          person.paper.rotation.x=person.letter?.58+.08*Math.sin(2*t):.52;
+        }
         person.paper.setEnabled(holding);
         const lunch=active&&site.breakTime&&site.fed;
         person.mug.setEnabled(lunch);
@@ -188,7 +201,7 @@ export function startChannelLife(world){
           pose.lookDown=.17-.23*sip;
         }
         if(holding){
-          person.paper.scaling.x=work ? .72 : 1;
+          person.paper.scaling.x=person.letter?.88:work?.72:1;
           const m=person.paper.computeWorldMatrix(true);
           pose.left=V.TransformCoordinates(new V(-.21,-.055,0),m);
           pose.right=V.TransformCoordinates(new V(.21,-.055,0),m);
@@ -202,6 +215,6 @@ export function startChannelLife(world){
       site.update(machineTimes[id]);
     }
   }
-  world.channel.traffic={life,people,homes,pit,patrol,fleet,stops,train,update,ferry,news};
+  world.channel.traffic={life,people,homes,pit,patrol,fleet,atlantic,sky,stops,train,update,ferry,news};
   update(world.simTime,0,scene.activeCamera?.position);
 }

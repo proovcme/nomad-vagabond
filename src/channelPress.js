@@ -41,6 +41,7 @@ export class ChannelPress {
     if(kind==='repair')this.serialFinished=true;
     this.issues.unshift({
       number:++this.number,kind,time:l.now,day:portTime(l.now).day,
+      convoy:l.atlantic?.bulletin,letter:l.atlantic?.active.note,
       episode,water:{...l.water},
       signal:l.meridian.latest,patrol:l.patrol?.log[0],
       column:kind==='missing'?null:this.nextColumn++,

@@ -87,6 +87,11 @@ export class ChannelLife {
     // the receiving store while the vessel is in transit.
     for(const v of this.vessels){
       const {elapsed,a,b,outward}=tenderPosition(v,t);
+      if(elapsed===0&&v.mail?.length){
+        for(const number of v.mail)this.atlantic.pouch(this,a,number);
+        this.event('«'+v.name+'» · вахта получила письма с запада · № '+v.mail.join(', ')+'.');
+        v.mail=null;
+      }
       if(elapsed===0&&v.hold){
         const {kind,lots}=v.hold;
         this.sites[a][kind]+=lots;
@@ -103,11 +108,13 @@ export class ChannelLife {
         if(v.waiting)this.event('«'+v.name+'» · шквал прошёл, выход разрешён.');
         v.waiting=false;
         const kind=outward?v.id:'food',source=this.sites[a];
+        if(!outward&&source.forward?.length){v.mail=source.forward;source.forward=[]}
         const lots=Math.min(outward?5:3,source[kind]-(outward?0:3),this.space(b,kind));
         if(lots>0){source[kind]-=lots;v.hold={kind,lots}}
         else this.event('«'+v.name+'» вышел без груза.');
       }
     }
+    this.atlantic?.step(this,t);
     this.patrol?.step(t);
     this.sounding?.step(t);
     // The civil fleet services one vessel every three port hours.

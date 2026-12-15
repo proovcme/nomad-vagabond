@@ -98,6 +98,7 @@ export function newspaper(host,life){
       const delta=n.quotes[i]-n.previous[i];
       return '<div class="quote">'+l+'<b>'+(n.quotes[i]||'нет')+(delta?' ('+(delta>0?'+':'')+delta+')':'')+'</b></div>';
     }).join('')+'<h3>К сдаче номера</h3>'+n.dispatches.slice(0,3).map(e=>'<p><b>'+portTime(e.time).clock+'</b> '+e.message+'</p>').join('')+
+      (n.convoy?'<h3>С запада</h3><p><b>'+n.convoy+'</b><br>'+n.letter+'</p><button data-view="convoy">К конвою ↗</button>':'')+
       (n.patrol?'<h3>С авианосца «Чайка»</h3><p><b>'+portTime(n.patrol.time).clock+' · '+n.patrol.pilot+'</b><br>'+n.patrol.text+'</p><button data-view="patrol">За патрулём ↗</button>':'')+
       '<h3>Поиски «Меридиана»</h3><p><b>'+n.signal.from+'</b> '+n.signal.text+'</p><button data-view="yard">На верфь ↗</button>'+
       '<button data-well>Колодец · '+n.water.volume+' / 12 м³ ↗</button>'+
