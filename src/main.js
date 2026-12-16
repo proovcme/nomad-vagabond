@@ -240,6 +240,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
     posterPeople: paintedIllustration && urlParams.get('people') !== '0',
     posterPorts: paintedIllustration && urlParams.get('islands') !== '0' && urlParams.get('ports') !== '0',
     posterIslands: paintedIllustration && urlParams.get('islands') !== '0',
+    cloudWakes: urlParams.get('wakes') !== '0' && urlParams.get('clouds') !== '0',
     sculptedClouds: urlParams.get('clouds') === '3d',
     posterClouds: paintedIllustration && urlParams.get('clouds') !== '0',
   };

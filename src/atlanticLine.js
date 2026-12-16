@@ -2,8 +2,8 @@ import {coasterVisitAt} from './content/fairway.js';
 // Port seconds. Two caravans enter from beyond the western edge of the
 // chart six hours apart. Neither the camera nor opening the ledger runs time.
 const voyages=[
-  {from:'Азорские сады',goods:'апельсины',names:['Санта-Мария','Вербена'],note:'Садовники просят вернуть ящики. В прошлом году из них сколотили всю веранду таможни.'},
-  {from:'Банки Террановы',goods:'солёная треска',names:['Лабрадор','Северянка'],note:'На промыслах снова спрашивали, вышла ли весна из Дувра. В Дувре её тоже ждут.'},
+  {from:'Азорские сады',goods:'апельсины',escort:'Буревестник',names:['Санта-Мария','Вербена'],note:'Садовники просят вернуть ящики. В прошлом году из них сколотили всю веранду таможни.'},
+  {from:'Банки Террановы',goods:'солёная треска',escort:'Скопа',names:['Лабрадор','Северянка'],note:'На промыслах снова спрашивали, вышла ли весна из Дувра. В Дувре её тоже ждут.'},
 ];
 export const pierStops=[-117,-211];
 const clamp=u=>Math.max(0,Math.min(1,u));
@@ -60,6 +60,8 @@ export class AtlanticLine {
         v.age=0;v.number+=2;v.incoming=Math.min(4,8-this.store[i]);v.outgoing=v.landed=0;
       }
       if(p===44)life.event('Маяк Уайта · видим конвой № '+v.number+'. '+v.from+' · '+v.goods+'.');
+      if(p===100)life.event('Эсминец «'+v.escort+'» передал конвой № '+v.number+' рейдовому буксиру и остался у входа в пролив.');
+      if(p===203)life.event('«'+v.escort+'» снова в строю. Конвой № '+v.number+' взял курс на запад.');
       if(p===128){
         life.event('С конвоя № '+v.number+' доставили мешки писем. В Дувре открыли сортировку.');
         this.pouch(life,'dover',v.number);
@@ -115,16 +117,16 @@ const knots=[
   [110,10,89,-680],[118,-75,84,-525],[126,-87,51,-352],
   [134,-65,-2,-154],[140,-63,-2,-117],
 ];
-function slope(i,k){
-  if(i===knots.length-1)return 0;
-  const a=knots[Math.max(0,i-1)],b=knots[i+1];
-  if(i===knots.length-2&&k===2)return 0;
+function slope(i,k,points){
+  if(i===points.length-1)return 0;
+  const a=points[Math.max(0,i-1)],b=points[i+1];
+  if(points===knots&&i===knots.length-2&&k===2)return 0;
   return (b[k]-a[k])/(b[0]-a[0]);
 }
-function path(t,k){
-  const i=Math.max(0,knots.findIndex(b=>b[0]>=t)-1);
-  const a=knots[i],b=knots[i+1],h=b[0]-a[0],u=clamp((t-a[0])/h);
-  return a[k]+(b[k]-a[k])*ease(u)+h*u*(1-u)*((1-u)*slope(i,k)-u*slope(i+1,k));
+function path(t,k,points=knots){
+  const i=Math.max(0,points.findIndex(b=>b[0]>=t)-1);
+  const a=points[i],b=points[i+1],h=b[0]-a[0],u=clamp((t-a[0])/h);
+  return a[k]+(b[k]-a[k])*ease(u)+h*u*(1-u)*((1-u)*slope(i,k,points)-u*slope(i+1,k,points));
 }
 export function convoyPose(age,index,pos){
   const outward=age>180;
@@ -141,6 +143,32 @@ export function convoyPose(age,index,pos){
     path(t,2)+index*open*14+lane*64,
     path(t,3)-behind*Math.sin(yaw)-across*Math.cos(yaw));
   return yaw+Math.PI*turn;
+}
+
+// The harbour tug takes over at the outer roads. The escort stays aloft
+// outside the freight lane until the last ship has turned for the west.
+// Positions use the same local quay frame and port clock as the merchants.
+const watch=[
+  [94,487,185,-1126],[100,231,173,-986],[110,-85,192,-851],
+  [123,-390,218,-747],[141,-458,241,-1030],[159,-120,254,-1240],
+  [175,144,227,-953],[188,26,169,-543],[195,-156,144,-407],
+  [200,-269,129,-459],[204,-299,151,-557],
+];
+export function escortPosition(age,pos){
+  const yaw=convoyPose(age,0,pos),across=age<180?-108:108;
+  const x=pos.x-14*Math.cos(yaw)+across*Math.sin(yaw);
+  const z=pos.z+14*Math.sin(yaw)+across*Math.cos(yaw);
+  const blend=ease((age-94)/6)*ease((204-age)/4);
+  if(!blend){pos.set(x,pos.y+24,z);return}
+  pos.set(x+(path(age,1,watch)-x)*blend,
+    pos.y+24+(path(age,2,watch)-pos.y-24)*blend,
+    z+(path(age,3,watch)-z)*blend);
+}
+
+export function escortDuty(v){
+  if(v.waiting)return 'Ждёт с конвоем открытия рейда';
+  return v.age<94?'Идёт впереди сухогрузов':v.age<110?'Передаёт караван буксиру':
+    v.age<180?'Дозор на внешнем рейде':v.age<203?'Встречает караван из Дувра':'Ведёт караван на запад';
 }
 
 // Short excerpts for the individual worker camera. The two ocean routes

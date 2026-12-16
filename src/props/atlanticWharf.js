@@ -1,4 +1,5 @@
-import {AtlanticLine,convoyPose,ease,pierStops} from '../atlanticLine.js';
+import {buildPursuitDestroyer} from './pursuitDestroyer.js';
+import {AtlanticLine,convoyPose,ease,pierStops,escortPosition} from '../atlanticLine.js';
 import {fittings,plaque} from './shipInteriors.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {buildGrainTender} from './harbourShips.js';
@@ -222,6 +223,23 @@ function merchant(source,root,v,i,accent){
   }};
 }
 
+function escort(root,route,i){
+  const scene=root.getScene(),ship=buildPursuitDestroyer(scene,route.escort,24+i);
+  ship.parent=root;
+  const k=fittings(scene,ship,'Atlantic pennant');
+  const cloth=i?gold:red;
+  k.cloth([-12.13,26.8,0],[-10,26.63,.43],2,cloth);
+  k.cloth([-10,26.63,.43],[-8.35,26.9,.05],2,cream);
+  k.cloth([-8.35,26.9,.05],[-5.7,26.43,-.44],2,cloth);
+  k.finish();
+  const a=new BABYLON.Vector3(),b=new BABYLON.Vector3();
+  return {ship,pose(age){
+    escortPosition(age,ship.position);
+    escortPosition(age-.1,a);escortPosition(age+.1,b);
+    ship.rotation.y=Math.atan2(b.z-a.z,a.x-b.x);
+  }};
+}
+
 export function buildAtlanticWharf(world,life,stops,materials){
   const B=BABYLON,V=B.Vector3,line=world.airLine;
   const root=node(line.quays[0].root,'Dover · Atlantic mole');
@@ -230,6 +248,7 @@ export function buildAtlanticWharf(world,life,stops,materials){
   const cranes=pierStops.map(z=>cargoCrane(root,z));
   const ships=service.groups.map((v,j)=>v.names.map((_,i)=>merchant(line.harbourShips[0],root,v,i,
     [[gold,teal],[red,'#30588b']][j][i])));
+  const escorts=service.groups.map((route,i)=>escort(root,route,i));
   const packets=service.groups.map(()=>mailBoat(root,materials));
   const tug=line.harbourShips[1];
   tug.parent=root;
@@ -252,8 +271,10 @@ export function buildAtlanticWharf(world,life,stops,materials){
       const visible=age>6&&age<335;
       const lead=ships[j][0].ship;
       enable(packets[j].boat,visible);
+      enable(escorts[j].ship,visible);
       if(visible){
         packets[j].update(age);
+        escorts[j].pose(age);
         for(const m of ships[j])m.pose(age,t);
       }
       for(const m of ships[j])enable(m.ship,visible);
@@ -272,5 +293,7 @@ export function buildAtlanticWharf(world,life,stops,materials){
     for(const crane of cranes)crane(v,p,t,near);
   }
   return {root,centre,tug,service,update,get packet(){return packets[service.groups.indexOf(service.active)].boat},
+    get escort(){return escorts[service.groups.indexOf(service.active)].ship},
+    escorts:escorts.map(e=>e.ship),
     vessels:[...ships.flat().map(m=>m.ship),...packets.map(m=>m.boat)]};
 }

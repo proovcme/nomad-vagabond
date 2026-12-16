@@ -1,3 +1,4 @@
+import {escortPosition} from '../src/atlanticLine.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
@@ -202,6 +203,19 @@ if(process.argv.includes('--hangar')) {
       assert(soil.hit&&soil.pickedPoint.y<rail.y-.3,'The valley cutting buries the track end');
     }
     return {railwayRoutes:trains.length,staticTracks:staticTracks.length};
+  });
+  check('Atlantic destroyer clears the islands and drifting rocks throughout the port call',()=>{
+    const frame=world.airLine.quays[0].root.computeWorldMatrix(true);
+    const p=new B.Vector3(),a=new B.Vector3(),b=new B.Vector3();
+    for(let i=60;i<=3350;i++){
+      const age=i/10;
+      escortPosition(age-.1,a);escortPosition(age+.1,b);escortPosition(age,p);
+      const yaw=Math.atan2(b.z-a.z,a.x-b.x);
+      const end=x=>B.Vector3.TransformCoordinates(new B.Vector3(p.x+x*Math.cos(yaw),p.y,p.z-x*Math.sin(yaw)),frame);
+      const obstacle=world.flightRoutes.blocking(end(-62),end(56),15,13);
+      assert(!obstacle,'Age '+age+'s, '+obstacle?.name);
+    }
+    return {poses:3291};
   });
   check('Civil flight paths clear the authored islands, including drifting rocks and both runway transitions',()=>{
     const {shuttle,...loops}=world.airLine.routes;

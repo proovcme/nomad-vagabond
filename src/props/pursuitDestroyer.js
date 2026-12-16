@@ -5,7 +5,7 @@ import { mountShipFlak, mountTorpedoRack } from './navalFittings.js';
 import { createLoftedHull } from './flightDeckCruiser.js';
 import { paintShipSteel } from './serviceFinish.js';
 
-export function buildPursuitDestroyer(scene,name='fogDestroyer') {
+export function buildPursuitDestroyer(scene,name='fogDestroyer',pennant=null) {
   const B=BABYLON;
   const root=new B.TransformNode(name,scene);
   const fleetEscort=name.startsWith('fleetDestroyer');
@@ -90,7 +90,9 @@ export function buildPursuitDestroyer(scene,name='fogDestroyer') {
     data.normals=path.flatMap(()=>[0,0,side]);data.uvs=[0,0,1,0,1,1,0,1];
     data.applyToMesh(mesh);add('White',mesh,0,0,0);
   }
-  const finalDigit=name==='fleetDestroyer2' ? [[[2.7,2.57],[3.32,3]],[[3.32,3],[3.32,.25]]] : [[[2.35,3],[4,3]],[[4,3],[2.85,.25]]];
+  const finalDigit=pennant===24?[[[2.45,3],[2.45,1.41]],[[2.45,1.41],[4.12,1.41]],[[3.74,2.4],[3.74,.25]]]:
+    pennant===25?[[[4,3],[2.45,3]],[[2.45,3],[2.45,1.69]],[[2.45,1.69],[4,1.69]],[[4,1.69],[4,.25]],[[4,.25],[2.45,.25]]]:
+    name==='fleetDestroyer2' ? [[[2.7,2.57],[3.32,3]],[[3.32,3],[3.32,.25]]] : [[[2.35,3],[4,3]],[[4,3],[2.85,.25]]];
   for(const side of [-1,1]){
     const strokes=[[[0,3],[1.55,3]],[[1.55,3],[1.55,1.75]],[[1.55,1.75],[0,.25]],[[0,.25],[1.65,.25]],
       ...finalDigit];

@@ -210,5 +210,6 @@
 @media(max-width:760px){#observer .watch:has(.aboard){flex-wrap:wrap;justify-content:center}#observer .watch:has(.aboard)>*{flex:1 0 25%;box-sizing:border-box;padding:.32em 0;min-height:26px;text-align:center}}
 @media(max-width:760px){
   #observer .watch.ocean{flex-wrap:wrap;white-space:normal}
-  #observer .watch.ocean button{flex:1 0 32%;font-size:10px;padding:3px;min-height:26px}
+  #observer .watch.ocean button{flex:1 0 25%;font-size:10px;padding:3px 1px;min-height:26px}
 }
+@media(min-width:761px){#observer .watch.ocean button{padding-inline:.62em}}

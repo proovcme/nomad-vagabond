@@ -60,6 +60,7 @@ export function channelSight(world,camera,yard){
   const distant=world.channel.traffic.atlantic;
   sector(distant.root,315);
   for(const boat of distant.vessels)sector(boat,57);
+  for(const ship of distant.escorts)sector(ship,76);
   sector(distant.tug,24);
   for(const route of world.channel.railways)sector(route.vehicle,92);
   const global=[],groups=[...sectors.values()];

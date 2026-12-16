@@ -36,7 +36,8 @@ export function channelReel(life,people,sky){
           const reader=people.find(p=>p.id===letter.id&&p.watch===letter.watch&&p.letter);
           if(reader){lastRead=letter.time;dwell=0;return [letter.id,reader]}
         }
-        if(s.convoy>=95&&s.convoy<108&&before.convoy<95)waiting='packet';
+        if(s.convoy>=94&&s.convoy<101&&before.convoy<94)waiting='escort';
+        else if(s.convoy>=101&&s.convoy<108&&before.convoy<101)waiting='packet';
         else if(s.convoy>=110&&s.convoy<119&&before.convoy<110)waiting='convoy';
         else if(s.convoy>=140&&s.convoy<155&&before.convoy<140)waiting='customs';
         else if(rate===1&&sky?.festival&&life.now%90>=79&&life.now%90<83&&current!=='kites')waiting='kites';

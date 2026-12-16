@@ -1,5 +1,5 @@
 import {railHistory} from './calais/scenery.js';
-import {convoyPhase,letterText} from './atlanticLine.js';
+import {convoyPhase,letterText,escortDuty} from './atlanticLine.js';
 import {soundingCycle} from './channelFleet.js';
 import {channelFlight} from './channelFlight.js';
 import {channelSight} from './channelSight.js';
@@ -50,6 +50,7 @@ function drawBook(page,life){
     '<br><b>Паром «Чайка»</b> · '+life.aval.report(life.now)+' · прокат на складе '+life.aval.stock+' · доставлено '+life.aval.delivered+
     '<br><b>«Стриж»</b> · '+life.post.report(life.now)+' · доставлено по № '+life.post.last+
     '<br><b>Атлантика</b> · '+life.atlantic.bulletin+
+    '<br>Охранение · «'+life.atlantic.active.escort+'» · '+escortDuty(life.atlantic.active)+
     '<br>Западный мол · апельсины '+life.atlantic.store[0]+' · треска '+life.atlantic.store[1]+
     ' · в столовую выдано '+life.atlantic.issued+' · вывезено запчастей '+life.atlantic.shipped+
     Object.entries(life.sites).map(([id,s])=>s.letter&&life.now-s.letter.time<18?
@@ -72,7 +73,7 @@ export function observeChannel(world,camera,exit){
   const {yard}=world.channel;
   const {homes,patrol}=traffic;
   const {root,carriage,balloon,colossus}=traffic.fleet;
-  const ocean={convoy:'Конвой',flagship:'Головное судно',packet:'Почта',pilotboat:'Буксир',wharf:'Западный мол',customs:'Разгрузка'};
+  const ocean={convoy:'Конвой',escort:'Эсминец',flagship:'Флагман',wake:'По следу',packet:'Почта',pilotboat:'Буксир',wharf:'Мол',customs:'Разгрузка'};
   const {atlantic,sky}=traffic;
   const cruiser={cruiser:'Бродяга',hangar:'Ангар',winch:'Подъёмник',balloon:'Зонд',boatswain:'Боцман'};
   const fleet={carrier:'Авианосец',deck:'Палуба',patrol:'Патруль',cockpit:'Экипаж',duty:'Вахта',colossus:'Линкор',flotilla:'Эскадра'};
@@ -82,8 +83,10 @@ export function observeChannel(world,camera,exit){
     ...Object.fromEntries(Object.entries(yard.views).map(([id,v])=>[id,[yard.root,v.at,v.eye]])),
     birds:[sky.root,[0,0,5],[10,8,26]],
     packet:[atlantic.packet,[0,1.9,0],[-13,9,16]],
-    convoy:[atlantic.centre,[43,7,-19],[-62,63,122]],
+    convoy:[atlantic.centre,[23,13,-46],[-69,78,156]],
+    escort:[atlantic.escort,[0,5,0],[-87,42,100]],
     flagship:[atlantic.centre,[1,7,0],[-41,23,56]],
+    wake:[atlantic.centre,[31,0,0],[121,33,76]],
     pilotboat:[atlantic.tug,[0,3,0],[-20,12,-30]],
     wharf:[atlantic.root,[-52,2,-157],[-149,160,-268]],
     customs:[atlantic.root,[-53,8,-117],[-74,24,-86]],
@@ -191,7 +194,7 @@ export function observeChannel(world,camera,exit){
     if(on)film(false);
     flight.set(on);stamp=-1;
   }
-  let rolling=false;
+  let rolling=false,escortRoute=null;
   function film(on){
     rolling=on;
     if(on){if(flight.active)fly(false);reel.reset()}
@@ -206,6 +209,7 @@ export function observeChannel(world,camera,exit){
     if(!book.hidden)toggleBook();
     if(!panel.hidden)toggleWeather();
     selected=key;person=worker;room=volume;
+    if(key==='escort')escortRoute=life.atlantic.active;
     world.weather.monument=key==='tower'?tower.group:shore[key]&&!['mill','ferry','mail'].includes(key)?yard.group:null;
     if(key==='tower'){
       const {at,eye}=tower.views[room];
@@ -305,6 +309,12 @@ export function observeChannel(world,camera,exit){
   surface.ondblclick=()=>{zoom=1;azimuth=elevation=0};
   function track(){
     let aim,offset;
+    if(selected==='escort'){
+      // Keep following the departure after the harbour switches its
+      // attention to the next arrival. Cut before the map boundary.
+      if(escortRoute.age>=324||escortRoute.age<=6)escortRoute=life.atlantic.active;
+      views.escort[0]=atlantic.escorts[life.atlantic.groups.indexOf(escortRoute)];
+    }
     if(selected==='packet')views.packet[0]=atlantic.packet;
     if(selected==='survey'){
       aim=survey.target.clone();
@@ -411,10 +421,14 @@ export function observeChannel(world,camera,exit){
       $('.purse').textContent=geese?sky.action:'До гудка надо успеть смотать леску';
     }
     if(ocean[selected]){
-      const a=life.atlantic,c=a.active,p=c.age;
-      $('.focus h2').textContent=selected==='convoy'?'Конвой № '+c.number:selected==='flagship'?'«'+c.names[0]+'»':selected==='packet'?'Почтовый катер':selected==='pilotboat'?'Рейдовый буксир':selected==='wharf'?'Дувр · Западный мол':'Таможня Дувра';
+      const a=life.atlantic,c=selected==='escort'?escortRoute:a.active,p=c.age;
+      const lead='«'+c.names[0]+'»';
+      $('.focus h2').textContent={
+        convoy:'Конвой № '+c.number,escort:'Эсминец «'+c.escort+'»',flagship:lead,wake:lead,
+        packet:'Почтовый катер',pilotboat:'Рейдовый буксир',wharf:'Дувр · Западный мол',customs:'Таможня Дувра'
+      }[selected];
       $('.focus span').textContent=(p>=180?'Дувр → '+c.from:c.from+' → Дувр')+' · '+convoyPhase(c);
-      $('.purse').textContent=selected==='packet'?
+      $('.purse').textContent=selected==='escort'?'Конвой № '+c.number+' · '+escortDuty(c):selected==='packet'?
         (p<80?'Везёт письма с запада':p<128?'Спешит к сортировочной':p<176?'Письма у почтмейстера Дувра':'Забрал обратную почту'):
         selected==='customs'||selected==='wharf'?
         'На складе · апельсины '+a.store[0]+' · треска '+a.store[1]+' · в столовую выдано '+a.issued:

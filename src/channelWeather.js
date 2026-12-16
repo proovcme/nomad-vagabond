@@ -1,3 +1,4 @@
+import {cloudWakes} from './cloudWake.js';
 import {ChannelAir,weatherName,windText} from './channelAir.js';
 import {addCloudVolume} from './nearClouds.js';
 
@@ -28,6 +29,7 @@ export function installWeather(world){
   const rain=B.MeshBuilder.CreateLineSystem('Channel rain',{lines,updatable:true},scene);
   rain.color.set(.77,.87,.94);rain.isPickable=false;rain.alwaysSelectAsActiveMesh=true;
   const reading={};
+  const wakes=scene.metadata.cloudWakes===false?null:cloudWakes(world);
   world.weather={
     clouds(t,camera){
       const [e,n]=air.chart(camera);
@@ -47,6 +49,7 @@ export function installWeather(world){
     },
     render(camera,at,observer,sheltered){
       const t=world.simTime,w=air.sample(at,t,reading);
+      wakes?.(camera,t);
       if(instrument){
         instrument.hidden=observer;
         const text=weatherName(w)+' · '+windText(w);

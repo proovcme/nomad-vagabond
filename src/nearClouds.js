@@ -13,7 +13,25 @@ function registerCloudShaders(B){
   B.Effect.ShadersStore.nearCumulusFragmentShader=`
     precision highp float;
     varying vec3 vPos;
-    uniform vec3 uEye,uCenter,uRadii,uSun;
+    uniform vec3 uEye,uCenter,uRadii,uSun,uBow,uStern;
+    uniform vec4 uTail;
+    uniform float uChannel;
+
+    float passage(vec3 point,vec3 a,vec3 b,float closing){
+      vec3 axis=b-a,rel=point-a;
+      float u=clamp(dot(rel,axis)/max(.01,dot(axis,axis)),0.,1.);
+      float r=uTail.w*(1.-closing*u);
+      vec3 d=rel-u*axis;
+      return dot(d,d)/(r*r);
+    }
+    float flow(vec3 p,float rough){
+      if(uChannel<=0.)return 1.;
+      vec3 w=uCenter+p*uRadii;
+      float d=min(passage(w,uBow,uStern,0.),passage(w,uStern,uTail.xyz,.76));
+      d*=.83+.34*rough;
+      // Compress the displaced vapour into shoulders along either edge.
+      return mix(1.,smoothstep(.2,1.18,d)*(1.+.47*(1.-smoothstep(1.18,2.62,d))),uChannel);
+    }
     uniform float uTime,uPhase,uNight,uOpacity,uSteps,uLinear;
 
     float hash(vec3 p){
@@ -85,7 +103,7 @@ function registerCloudShaders(B){
         // inside that silhouette instead of dissolving it into mist.
         float density=smoothstep(-.028,.24,shape+(broad-.49)*.33+(edge-.5)*.117);
         density*=1.-smoothstep(.83,1.,dot(p,p));
-        float op=1.-exp(-density*stepSize*.068);
+        float op=1.-exp(-density*flow(p,broad)*stepSize*.068);
         float sunCover=clamp(silhouette(p+sun*.31),0.,1.);
         float lightField=.57+p.y*.47-sunCover*.72+(broad-.43)*.26+(edge-.5)*.14;
         float halfLight=smoothstep(.21,.45,lightField);
@@ -98,7 +116,7 @@ function registerCloudShaders(B){
         float lit=.55*halfLight+.45*fullLight;
         #else
         float density=smoothstep(-.045,.35,shape+(broad-.46)*.38+(edge-.5)*.14);
-        float op=1.-exp(-density*stepSize*.053);
+        float op=1.-exp(-density*flow(p,broad)*stepSize*.053);
         float sunCover=clamp(silhouette(p+sun*.26),0.,1.);
         float lit=smoothstep(.07,.95,.63+p.y*.45-sunCover*.81+(broad-.25)*.34+edge*.07);
         vec3 color=mix(vec3(.37,.47,.59),vec3(1.,.93,.80),lit);
@@ -125,9 +143,10 @@ export function addCloudVolume(scene,card,radius,phase){
   node.isPickable=false;node.checkCollisions=false;
   const material=new B.ShaderMaterial(card.name+'_VolumeInk',scene,{vertex:'nearCumulus',fragment:'nearCumulus'},{
     defines:painted?['#define PAINTED_CUMULUS']:[],
-    attributes:['position'],uniforms:['world','worldViewProjection','uEye','uCenter','uRadii','uSun','uTime','uPhase','uNight','uOpacity','uSteps','uLinear'],needAlphaBlending:true,
+    attributes:['position'],uniforms:['world','worldViewProjection','uEye','uCenter','uChannel','uBow','uStern','uTail','uRadii','uSun','uTime','uPhase','uNight','uOpacity','uSteps','uLinear'],needAlphaBlending:true,
   });
   material.backFaceCulling=false;material.disableDepthWrite=true;
+  material.setFloat('uChannel',0);
   material.setVector3('uRadii',radii);material.setFloat('uPhase',phase*7.43);
   material.onBindObservable.add(()=>material.setFloat('uLinear',Number(scene.imageProcessingConfiguration.applyByPostProcess)));
   node.material=material;node.setEnabled(false);

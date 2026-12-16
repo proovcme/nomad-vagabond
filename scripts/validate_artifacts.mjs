@@ -8,6 +8,7 @@ checks.push(['moving deck recovery and cruiser inertia','scripts/validate_deck_l
 checks.push(['channel press, railway and dock recovery','scripts/check_channel_press.mjs']);
 checks.push(['weather patrols, deck returns and captive balloon','scripts/check_carrier_watch.mjs']);
 checks.push(['Atlantic convoy, pier and island mail','scripts/check_atlantic_line.mjs']);
+checks.push(['Cloud wakes and wind drift','scripts/check_cloud_wake.mjs']);
 checks.push(['Calais expedition, instruments and transport','scripts/check_calais.mjs']);
 checks.push(['crew portraits and dialogue gestures','scripts/check_crew_portraits.mjs']);
 const results=[];
