@@ -49,7 +49,7 @@ export function plantCrewFeet(person,walking,travel){
     const lift=phase<planted?0:Math.sin(Math.PI*progress)*.135;
     const halfStep=stride*planted*.5;
     const fore=(phase<planted?1-2*progress:2*easeCrew(progress)-1)*halfStep;
-    const target=new B.Vector3(hip.position.x,ankle+lift*walking,fore*walking+(side>0?-.078:.064));
+    const target=new B.Vector3(hip.position.x,ankle+lift*walking,fore*walking+(person.character?.43:1)*(side>0?-.078:.064));
     bend(hip,knee,target,new B.Vector3(0,0,1),thighLength,shinLength);
     foot.rotationQuaternion=hip.rotationQuaternion.multiply(knee.rotationQuaternion).conjugate();
   }
@@ -98,7 +98,10 @@ export function buildCrewCloth(person,material,ink){
       const lateral=B.Vector3.Cross(a,b);
       if(lateral.lengthSquared()<.0001)B.Vector3.CrossToRef(a,Math.abs(a.x)<.8?B.Axis.X:B.Axis.Z,lateral);
       lateral.normalize();
-      for(const [t,radius] of kind){
+      for(const [t,r] of kind){
+        // The top of the trouser is inside the coat, including during a weight shift.
+        const tuck=person.character&&kind===trousers ? .51+.49*easeCrew((t-.05)/.22) : 1;
+        const radius=r*tuck*(ink.slim?(kind===sleeves?.82:.87):1);
         const mid=t<.5?B.Vector3.Lerp(start,joint,t*2):B.Vector3.Lerp(joint,end,t*2-1);
 
         const axis=B.Vector3.Lerp(a,b,easeCrew((t-.30)/.40)).normalize();
@@ -124,4 +127,21 @@ export function buildCrewCloth(person,material,ink){
     mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false);
     mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals,false);
   };
+}
+
+// A speaker's hands move in torso space. Keep the elbow on the outside
+// of the coat even when a wrist crosses the chest.
+export function gesture(person,side,point,weight){
+  const B=BABYLON,{arm,elbow,hand}=person.arms[side<0?0:1];
+  const listen=easeCrew(weight);
+  const pole=new B.Vector3(side*(.63-.38*listen),-1,-.38+listen*.86);
+  bend(arm,elbow,point,pole,-elbow.position.y,-hand.position.y);
+  hand.rotation.set(.21,side*.87,0);
+  // Align the palm with the diagonal of the headphones, in torso space.
+  if(listen){
+    const inverse=arm.rotationQuaternion.multiply(elbow.rotationQuaternion).conjugate();
+    const palm=person.neck.rotation.toQuaternion().multiply(
+      B.Quaternion.RotationYawPitchRoll(Math.PI*.5,Math.PI,.1));
+    hand.rotationQuaternion=B.Quaternion.Slerp(hand.rotation.toQuaternion(),inverse.multiply(palm),listen);
+  }
 }

@@ -1,3 +1,5 @@
+import {expedition} from './calais/expedition.js';
+import {savedRig} from './calais/scenery.js';
 import {installWeather} from './channelWeather.js';
 import {observeChannel} from './channelBook.js';
 import {resolveShipContacts} from './shipContacts.js';
@@ -265,6 +267,7 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
     asteroidBase = new AsteroidBase(scene, 742);
     yield;
     yield* world.buildVagabondBase(asteroidBase);
+    if(!menuPreview)world.calaisRig=savedRig(asteroidBase.exterior?.root);
     construction = new IslandConstruction(scene, asteroidBase, world.shadowGenerator);
     if (menuPreview) {
       construction.restoreSavedState();
@@ -1559,7 +1562,7 @@ function takeCarrierHelm(){
 }
 
 let observer=null;
-async function startObserver(){
+async function startObserver(calais=false){
   if(gameState!=='menu')return;
   hideCombatOverlays();
   const generation=runGeneration+1;
@@ -1574,7 +1577,7 @@ async function startObserver(){
   ui.hideRadio();
   player.boardShip();
   ship.group.setEnabled(false);
-  observer=observeChannel(world,camera,()=>{
+  observer=(calais?expedition:observeChannel)(world,camera,()=>{
     observer.dispose();
     observer=null;
     gameState='menu';
@@ -1582,12 +1585,14 @@ async function startObserver(){
     audio.stopPassageRadio();
     const url=new URL(location.href);
     url.searchParams.delete('observe');
+    if(calais)url.searchParams.delete('calais');
     url.searchParams.delete('paper');
     url.searchParams.delete('view');
     if(url.href!==location.href)history.replaceState(null,'',url);
-  });
+  },audio);
 }
-document.getElementById('observe-btn').addEventListener('click',startObserver);
+document.getElementById('observe-btn').addEventListener('click',()=>startObserver());
+document.getElementById('calais-btn').addEventListener('click',()=>startObserver(true));
 
 async function startFreeFlight(seed,{atHelm=false}={}){
   hideCombatOverlays();
@@ -1757,6 +1762,11 @@ const MENU_PREVIEW_INFO = Object.fromEntries(
     role: lvl.menuRole,
   }])
 );
+MENU_PREVIEW_INFO['calais-btn']={
+  theme:'sunset',tag:'Экспедиция 01',title:'Последний поезд на Кале',
+  desc:'В эфире девочка просит встретить её на вокзале. Радистка «Бродяги» узнаёт собственный голос. С тех пор прошло больше двадцати лет.',
+  role:'Расследование · полёты · три развязки'
+};
 MENU_PREVIEW_INFO['observe-btn']={
   theme:'sunset',tag:'Наблюдатель',title:'Жизнь Ла-Манша',
   desc:'Проведите смену с механиком драги, следуйте за грузовым судном или откройте ведомость и узнайте, почему встала мельница.',role:'4 поселения · 16 героев',
@@ -4570,4 +4580,5 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
   }, 400);
 }
 
-if(urlParams.get('observe')==='1'&&!shotMode)startObserver();
+if(urlParams.get('calais')==='1'&&!shotMode)startObserver(true);
+else if(urlParams.get('observe')==='1'&&!shotMode)startObserver();

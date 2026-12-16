@@ -8,6 +8,8 @@ checks.push(['moving deck recovery and cruiser inertia','scripts/validate_deck_l
 checks.push(['channel press, railway and dock recovery','scripts/check_channel_press.mjs']);
 checks.push(['weather patrols, deck returns and captive balloon','scripts/check_carrier_watch.mjs']);
 checks.push(['Atlantic convoy, pier and island mail','scripts/check_atlantic_line.mjs']);
+checks.push(['Calais expedition, instruments and transport','scripts/check_calais.mjs']);
+checks.push(['crew portraits and dialogue gestures','scripts/check_crew_portraits.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}

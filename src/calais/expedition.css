@@ -1,0 +1,96 @@
+@media(min-width:686px) and (orientation:landscape){
+ #menu-nav .menu-item{min-height:max(33px,5.85dvh);font-size:clamp(12px,4.35cqw,20px)}
+}
+#calais{
+ --ink:#133943;--red:#a9351e;--gold:#ffbf5d;--paper:#ffefcd;
+ position:fixed;inset:0;z-index:35;color:var(--ink);
+ font:16px/1.43 Arial,sans-serif;isolation:isolate;
+}
+#calais [hidden]{display:none!important}
+#calais button{
+ appearance:none;cursor:pointer;min-height:37px;display:inline-flex;align-items:center;justify-content:center;
+ gap:.62rem;border:1.5px solid var(--ink);border-radius:0;padding:7px 13px;
+ background:var(--paper);color:var(--ink);font:800 13px/1.25 Arial,sans-serif;letter-spacing:.015em;
+}
+#calais button:disabled{opacity:.55;cursor:default}
+#calais button:hover:not(:disabled),#calais button:focus-visible,#calais button[aria-pressed=true]{color:var(--paper);background:var(--red)}
+#calais small,#calais kbd{font:bold 11px/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.045em}
+#calais kbd{border:1px solid currentColor;padding:1px 5px}
+#calais header,#calais footer,#calais .cl-call{display:flex;position:absolute;align-items:center;background:var(--paper);border:2px solid var(--ink);box-shadow:3px 4px 0 #152c3644}
+#calais header{top:18px;left:2%;right:2%;justify-content:space-between;width:fit-content;max-width:96%;gap:16px}
+#calais header nav{display:flex;align-self:stretch}
+#calais header button{border-width:0 0 0 1px}
+#calais .cl-station{display:grid;padding:6px 16px;line-height:1.16}
+#calais .cl-station small{color:var(--red)}
+#calais .cl-station strong{font-size:19px}
+#calais .cl-lens{position:absolute;inset:0;z-index:-1;cursor:grab;touch-action:none}
+#calais .cl-lens:active{cursor:grabbing}
+#calais .cl-lens:after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-3px;border:1px solid #152f3b99;border-radius:100%;background:#ffefdabb}
+#calais footer{bottom:4%;left:50%;transform:translateX(-50%);max-width:96%;width:max-content}
+#calais footer :is(small,strong){padding:8px 14px}
+#calais footer button:first-child,#calais .cl-list>button:first-child:not(:disabled){background:var(--ink);color:var(--paper)}
+#calais .cl-call{bottom:14%;max-width:min(93%,510px);left:50%;transform:translateX(-50%);padding:10px 20px;font:bold 16px Georgia,serif;text-align:center;pointer-events:none}
+#calais.reading :is(header,footer,.cl-call),#calais.projecting header,#calais.flying nav button:not(:last-child),#calais.flying .cl-lens:after,#calais.projecting .cl-lens:after{display:none}
+#calais.reading .cl-lens{background:linear-gradient(90deg,transparent 35%,#072d3855);cursor:auto}
+#calais .cl-sheet{
+ position:absolute;right:3.3%;top:50%;transform:translateY(-50%);width:min(450px,94%);max-height:92dvh;
+ overflow:auto;padding:21px 29px 27px;background:linear-gradient(110deg,#fff1ce,#f3ddb3);
+ color:var(--ink);border:2px solid var(--ink);outline:1px solid #99692c;outline-offset:-8px;
+ box-shadow:7px 8px #112c32aa;overscroll-behavior:contain;
+}
+#calais .cl-line{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:3px double var(--ink);padding-bottom:8px}
+#calais .cl-line button{font-size:23px;border:0;background:transparent;min-height:27px;padding:0 5px}
+#calais h2{color:var(--red);font:900 clamp(24px,3vw,34px)/1.01 Arial,sans-serif;letter-spacing:-.034em;margin:.48em 0;text-transform:uppercase;text-wrap:balance}
+#calais .cl-edition h2{font:bold 34px/1 Georgia,serif;letter-spacing:-.04em}
+#calais h3{margin-top:20px;font-size:16px}
+#calais p{font:18px/1.38 Georgia,serif;margin:13px 0;white-space:normal;user-select:text}
+#calais .cl-list{display:grid;gap:6px;margin:15px 0 4px}
+#calais .cl-list>button{text-align:left;justify-content:space-between;font-size:14px;min-height:41px;padding:9px 13px}
+#calais .cl-list>button small{white-space:nowrap;letter-spacing:0}
+#calais .cl-ticket{display:grid;grid-template-columns:1fr auto;align-items:center;margin:20px 0;background:#f8bf60;border:2px solid var(--red);outline:1px solid var(--red);outline-offset:-6px;padding:11px 18px;font:700 15px monospace}
+#calais .cl-ticket span{grid-row:span 2;font:900 40px Arial;color:var(--red);border-left:2px dashed #9f382e88;padding-left:17px}
+#calais .cl-ticket em{font:italic 15px Georgia}
+#calais .cl-intro .cl-list{margin-bottom:13px}
+#calais .cl-chart{width:100%;background:repeating-linear-gradient(90deg,#1f5a640f 0 1px,transparent 1px 20px),repeating-linear-gradient(0deg,#1f5a640f 0 1px,transparent 1px 20px)}
+#calais .cl-chart g{cursor:pointer;font:bold 12px monospace}
+#calais .cl-chart g:hover circle{fill:#ba4926}
+#calais .cl-map .cl-list{grid-template-columns:1fr 1fr}
+#calais .cl-map .cl-list button{display:grid;padding:6px 10px;gap:2px}
+#calais .cl-row{display:flex;align-items:center;justify-content:center;gap:8px}
+#calais .cl-row>button{flex:1}
+#calais .cl-gear{color:var(--paper);background:#143845;border:4px double var(--gold);padding:13px;text-align:center}
+#calais .cl-wheel{display:grid;flex:1;gap:6px}
+#calais .cl-wheel strong{font:38px monospace;color:#ffd47d}
+#calais .cl-gear button{background:#ffdc94;min-width:0;font:900 18px/1.2 monospace}
+#calais meter{width:95%;height:22px;margin:5px}
+#calais .cl-grid,#calais .cl-matrix{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+#calais .cl-matrix{grid-template-columns:repeat(3,1fr);width:min(205px,100%);margin:auto}
+#calais .cl-grid button{padding:2px;font-size:14px}
+#calais .cl-grid button.source{background:#6ebeb5}
+#calais .cl-matrix button{font-size:25px;height:50px}
+#calais .cl-bearing{margin:4px auto 15px;width:96px;height:96px;display:grid;place-items:center;border:4px dotted var(--gold);border-radius:50%}
+#calais .cl-bearing i{font:64px/1 monospace}
+#calais .cl-error{color:var(--red);font-weight:bold}
+#calais details{border-top:1px solid #937538;margin-top:12px;padding:8px 0 0}
+#calais summary{cursor:pointer;font-weight:bold}
+@media(max-width:720px),(pointer:coarse){
+ #calais header{top:9px;gap:0;flex-wrap:wrap}
+ #calais header nav{flex:1}
+ #calais header button{flex:auto;padding:7px 9px;border-top:1px solid var(--ink)}
+ #calais footer small,#calais kbd{display:none}
+ #calais .cl-station{min-width:165px}
+ #calais .cl-sheet{padding:16px 21px;max-height:96dvh}
+ #calais p{font-size:16px}
+ #calais footer strong{font-size:13px}
+ #calais footer button{padding:5px 9px}
+}
+#calais .cl-rail{padding:10px 13px;width:min(640px,92vw);text-align:center}
+#calais .cl-rail .cl-row{margin:.5em 0;gap:3px}
+#calais .cl-rail strong{display:block;padding:0}
+#calais .cl-rail-tip{font-size:13px;font-weight:bold}
+#calais .cl-rail button{font-size:12px;padding:5px}
+@media(max-width:560px){#calais .cl-rail .cl-row{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+ #calais .cl-conversation{bottom:2dvh;top:auto;transform:none;width:94%;max-height:53dvh}
+}
+#calais .cl-conversation h2{text-wrap:balance;font-size:clamp(22px,2.3vw,30px)}

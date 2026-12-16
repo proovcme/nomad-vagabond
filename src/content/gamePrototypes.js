@@ -448,7 +448,7 @@ const objects = [
     "prototype": "Кройдон · аэровокзал и вышка",
     "article": "Механик подтягивает крепёж на капоте «Осы», опираясь второй рукой на обшивку. Заправщик держит наконечник шланга, подключённого к цистерне. Сигнальщик подаёт знаки флажками при рулении, а двое носильщиков переносят багаж между люком и тележкой. Их синие джерси взяты из описания Кройдона 1930-х.",
     "sourceOverride": {"source":"Historic Croydon Airport · пассажиры и багаж в 1930-х","url":"https://www.historiccroydonairport.org.uk/the-ten-minute-check-in/"},
-    "files": ["assets/character/crew.glb","src/props/groundCrew.js","src/props/crewMotion.js","src/props/carrierCrewWork.js","src/props/airfieldBaggage.js"],
+    "files": ["assets/character/crew.glb","src/props/groundCrew.js","src/props/crewPortraits.js","src/props/crewMotion.js","src/props/carrierCrewWork.js","src/props/airfieldBaggage.js"],
     "modelViews": [
       {"file":"plates/crew-deck.webp","caption":"Палубный сигнальщик в тёмно-синем кителе и фуражке."},
       {"file":"plates/crew-hangar.webp","caption":"Синий рабочий комбинезон механика ангара."},

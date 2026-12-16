@@ -1,3 +1,4 @@
+import {railHistory} from './calais/scenery.js';
 import {convoyPhase,letterText} from './atlanticLine.js';
 import {soundingCycle} from './channelFleet.js';
 import {channelFlight} from './channelFlight.js';
@@ -64,6 +65,7 @@ function drawBook(page,life){
 
 export function observeChannel(world,camera,exit){
   startChannelLife(world);
+  const history=railHistory(world);
   const traffic=world.channel.traffic,{life,people}=traffic;
   const {rig,dredger}=world.channel.industry;
   const B=BABYLON,V=B.Vector3,line=world.airLine;
@@ -103,6 +105,7 @@ export function observeChannel(world,camera,exit){
     dover:[line.quays[0].root,[-38,6,0],[-132,63,78]],
     boulogne:[line.quays[1].root,[-38,6,0],[-127,57,-79]],
   };
+  if(history)views.calais=history.view;
   const host=document.createElement('section');
   host.id='observer';
   host.innerHTML='<header><div class="masthead"><b>ЛА-МАНШ</b><span id="obsTime"></span></div>'+
@@ -113,7 +116,7 @@ export function observeChannel(world,camera,exit){
     '<div id="obsLedger" hidden><div><h2>Портовая ведомость</h2><div class="ports">'+
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
     '</div><h3>Пути сообщения</h3><div class="connections">'+
-    [['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
+    [...(history?[['calais',history.label]]:[]),['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
     ['feeder','Дувр ⇄ Булонь · «Ласточка» · мука и запчасти'],['rail','Дьеп → Булонь · рудный состав'],['pit','Дьеп · шахта № 3 и погрузка'],
     ['convoy','Атлантика → Дувр · конвои'],['wharf','Дувр · Западный мол и таможня'],
     ['cruiser','Крейсер «Бродяга» · плавучая мастерская'],['colossus','Линкор «Колосс» · эскадра'],
@@ -396,6 +399,11 @@ export function observeChannel(world,camera,exit){
           ' · '+(site.ore===undefined?'топливо '+site.fuel:'руда '+site.ore):
       v?route(v,life.now):selected==='feeder'?'Рейс № 36 · '+life.ledger.manifest:
       (state.mode==='enroute'?'На переходе':state.mode==='inspection'?'Досмотр':'У причала')+' · '+life.ledger.describeHold(life.ledger.shipCargo);
+    if(selected==='calais'){
+      $('.focus h2').textContent=history.label;
+      $('.focus span').textContent='Последний поезд на Кале';
+      $('.purse').textContent='';
+    }
     if(selected==='birds'||selected==='kites'){
       const geese=selected==='birds';
       $('.focus h2').textContent=geese?'Дикие гуси':'Воздушные змеи';
@@ -487,7 +495,8 @@ export function observeChannel(world,camera,exit){
   const moonlight=B.Color3.FromHexString('#86acfa'),sunlight=B.Color3.FromHexString('#ffeacc');
   const initial=new URLSearchParams(location.search).get('view');
   speed(1);flight.set(false);
-  if(initial==='well')select('tower',null,tower.views.indexOf(tower.well));
+  if(history&&initial==='calais')select('calais');
+  else if(initial==='well')select('tower',null,tower.views.indexOf(tower.well));
   else select(initial==='birds'||initial==='pit'||Object.hasOwn(ocean,initial)||Object.hasOwn(cruiser,initial)||Object.hasOwn(fleet,initial)||Object.hasOwn(subjects,initial)||Object.hasOwn(shore,initial)?initial:'yard');
   if(homes[selected]){
     const query=new URLSearchParams(location.search);
@@ -517,6 +526,7 @@ export function observeChannel(world,camera,exit){
         world._skyLifeCtx={airLine:line,isPlaying:false,camera};
         world.update(elapsed,null,camera.position);
         world.industrialCranes?.update(elapsed);
+        history?.update(world.simTime,1,false);
       }
       if(rolling&&elapsed&&news.hidden&&panel.hidden&&book.hidden){
         const shot=reel.next(dt,selected,rate);
@@ -541,6 +551,6 @@ export function observeChannel(world,camera,exit){
       if(!panel.hidden)weather.draw();
       if(!news.hidden)paper.paint();
     },
-    dispose(){restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
+    dispose(){history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
   };
 }

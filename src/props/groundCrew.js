@@ -1,17 +1,18 @@
-import {buildCrewCloth,plantCrewFeet,reachCrewGrip} from './crewMotion.js';
+import {portraitFor,buildPortrait} from './crewPortraits.js';
+import {buildCrewCloth,plantCrewFeet,reachCrewGrip,gesture} from './crewMotion.js';
 
 // The figures face local +Z. Each trade has its own cut, cloth and equipment.
 const wardrobe={
-  traveller:{jacket:'#b43b25',trousers:'#374956',cap:'#b43b25',collar:'#ffe59f',hem:-.085,hat:'flat'},
-  marshal:{jacket:'#284b56',trousers:'#343e47',cap:'#27444e',collar:'#b29c6e',hem:-.12,hat:'peaked'},
-  mechanic:{jacket:'#416473',trousers:'#416473',cap:'#3c5059',collar:'#698389',hem:-.045,hat:'flat'},
-  fuel:{jacket:'#676447',trousers:'#474938',cap:'#655239',collar:'#9a8058',hem:-.065,hat:'flat'},
-  porter:{jacket:'#294c69',trousers:'#455261',cap:'#32526a',collar:'#e0c696',hem:-.04,hat:'flat'},
-  dispatch:{jacket:'#7c633f',trousers:'#4b4e41',cap:'#504d3c',collar:'#c5a773',hem:-.075,hat:'flat'},
-  driver:{jacket:'#765637',trousers:'#4d5148',cap:'#503b28',collar:'#b29165',hem:-.055,hat:'flat'},
-  farmer:{jacket:'#5c6240',trousers:'#62583e',cap:'#5a533b',collar:'#cab68b',sleeves:'#baa582',hem:-.035,hat:'flat'},
+  traveller:{jacket:'#b43b25',trousers:'#374956',collar:'#ffe59f',hem:-.085},
+  marshal:{jacket:'#284b56',trousers:'#343e47',collar:'#b29c6e',hem:-.12},
+  mechanic:{jacket:'#416473',trousers:'#416473',collar:'#698389',hem:-.045},
+  fuel:{jacket:'#676447',trousers:'#474938',collar:'#9a8058',hem:-.065},
+  porter:{jacket:'#294c69',trousers:'#455261',collar:'#e0c696',hem:-.04},
+  dispatch:{jacket:'#7c633f',trousers:'#4b4e41',collar:'#c5a773',hem:-.075},
+  driver:{jacket:'#765637',trousers:'#4d5148',collar:'#b29165',hem:-.055},
+  farmer:{jacket:'#5c6240',trousers:'#62583e',collar:'#cab68b',sleeves:'#baa582',hem:-.035},
 };
-const faces=['#bd8b66','#a5795e','#d0a07b','#ab7456'];
+
 
 export function addGroundContact(parent,name,width,height){
   const B=BABYLON,scene=parent.getScene();
@@ -44,16 +45,6 @@ async function fitUniform(scene,person) {
   if (!wardrobes.has(scene)) {
     const load = B.SceneLoader.LoadAssetContainerAsync('./assets/character/','crew.glb',scene)
       .then(kit => {
-        // One set of eyelids per shared head, staggered across occupations.
-        const blinks=kit.meshes.map(m=>m.morphTargetManager?.getTargetByName('Blink')).filter(Boolean);
-        let seconds=0;
-        scene.onBeforeRenderObservable.add(()=>{
-          seconds+=Math.min(.08,scene.getEngine().getDeltaTime()/1000);
-          blinks.forEach((target,i)=>{
-            const t=(seconds+i*.79)%(3.21+i*.23);
-            target.influence=Math.max(.0001,1-Math.abs(t-.09)/.09);
-          });
-        });
         scene.onDisposeObservable.addOnce(()=>kit.dispose());
         return new Map(kit.meshes.map(m=>[m.name,m]));
       })
@@ -62,28 +53,23 @@ async function fitUniform(scene,person) {
   }
   const parts = await wardrobes.get(scene);
   if (!parts || scene.isDisposed || person.root.isDisposed()) return;
-  const jointParts = [[person.neck,'head'],[person.torso,'coat']].map(([joint,label])=>[
-    joint.getChildMeshes(true)[0],parts.get((label==='head'?person.portrait:person.duty)+' '+label),
-  ]);
-  if (jointParts.some(([mesh,source])=>!mesh || !source?.geometry)) return;
-  person.neck.position.y -= .046;
-  person.neck.position.z += .019;
-  for (const [mesh,source] of jointParts) {
-    source.geometry.applyToMesh(mesh);
-    if(source.morphTargetManager)mesh.morphTargetManager=source.morphTargetManager;
-    mesh.releaseSubMeshes();
-    new B.SubMesh(0,0,mesh.getTotalVertices(),0,mesh.getTotalIndices(),mesh);
-    mesh.sideOrientation = source.sideOrientation;
-    mesh.metadata.posterCrew = true;
-  }
+  const mesh=person.torso.getChildMeshes(true)[0],source=parts.get(person.duty+' coat');
+  if(!mesh||!source?.geometry)return;
+  source.geometry.applyToMesh(mesh);
+  mesh.releaseSubMeshes();
+  new B.SubMesh(0,0,mesh.getTotalVertices(),0,mesh.getTotalIndices(),mesh);
+  mesh.sideOrientation=source.sideOrientation;
+  mesh.metadata.posterCrew=true;
 }
 
 export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
   const B=BABYLON,scene=parent.getScene();
   const root=new B.TransformNode(name,scene);
   root.parent=parent;
-  const {jacket,trousers,cap,collar,hem,hat,sleeves=jacket}=wardrobe[duty];
-  const skin=faces[style%faces.length];
+  const {jacket,trousers,collar,hem,sleeves=jacket}=wardrobe[duty];
+  const {character,flags=duty==='marshal'}=options;
+  const profile=portraitFor(options.portrait||duty,style,character);
+  const skin=profile.skin;
   const cloth = scene.metadata?.posterPeople ? {
     marshal:['#244361','#274057'], mechanic:['#367088','#365b76'],
     fuel:['#727049','#414e44'], porter:['#315674','#37495b'],
@@ -91,7 +77,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
   }[duty] : null;
   const fitted=duty==='marshal',overalls=duty==='mechanic',fuel=duty==='fuel';
   const {portrait=duty,seated=duty==='driver'||duty==='farmer'}=options;
-  const boot='#3c3029',canvas='#b8a17c',brass='#a9854b';
+  const boot='#3c3029',brass='#a9854b';
   let material=scene.getMaterialByName('groundCrewCanvas');
   if(!material){
     material=new B.PBRMaterial('groundCrewCanvas',scene);
@@ -141,91 +127,77 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
 
   const torso=joint('Torso',root,0,.84,0);
   torso.scaling.x=1+[-.035,.065,.025,-.065][style%4];
-  shaped(torso,trousers,0,-.04,0,[[0,-.08],[.174,-.08],[.197,-.015],[.181,.12],[0,.13]],1,.67);
-  shaped(torso,jacket,0,.06,0,[[0,hem],[fitted?.203:.173,hem],[.178,.066],[.17,.102],[.185,.157],
-    [.207,.30],[.216,.409],[.162,.502],[.087,.528],[0,.534]],1,.72);
-  if(fitted){
-    shaped(torso,boot,0,.11,0,[[.183,-.017],[.183,.017]],1,.76);
-    box(torso,brass,0,.11,.145,.061,.033,.015);
-    for(const side of [-1,1]){
-      box(torso,collar,side*.139,.518,.015,.104,.023,.085).rotation.z=-side*.20;
-      box(torso,'#b65a35',side*.072,.486,.112,.061,.082,.017).rotation.z=side*.51;
-      for(const y of [.21,.279,.349])oval(torso,brass,side*.067,y,.152,.021,.021,.012);
-    }
-  }else if(duty==='porter'){
-    shaped(torso,'#243e53',0,.60,0,[[.069,-.031],[.071,-.005]],1,.93);
-    box(torso,collar,-.087,.401,.155,.105,.021,.009);
-    box(torso,'#c35e38',-.109,.418,.152,.045,.013,.010);
+  if(character){
+    torso.scaling.x=profile.woman?.88:profile.width||1;
   }else{
-    for(const side of [-1,1]){
-      const lapel=box(torso,collar,side*.055,.541,.079,.061,.087,.018);
-      lapel.rotation.z=side*.45;lapel.rotation.x=-.35;
+    shaped(torso,trousers,0,-.04,0,[[0,-.08],[.174,-.08],[.197,-.015],[.181,.12],[0,.13]],1,.67);
+    shaped(torso,jacket,0,.06,0,[[0,hem],[fitted?.203:.173,hem],[.178,.066],[.17,.102],[.185,.157],
+      [.207,.30],[.216,.409],[.162,.502],[.087,.528],[0,.534]],1,.72);
+    if(fitted){
+      shaped(torso,boot,0,.11,0,[[.183,-.017],[.183,.017]],1,.76);
+      box(torso,brass,0,.11,.145,.061,.033,.015);
+      for(const side of [-1,1]){
+        box(torso,collar,side*.139,.518,.015,.104,.023,.085).rotation.z=-side*.20;
+        box(torso,'#b65a35',side*.072,.486,.112,.061,.082,.017).rotation.z=side*.51;
+        for(const y of [.21,.279,.349])oval(torso,brass,side*.067,y,.152,.021,.021,.012);
+      }
+    }else if(duty==='porter'){
+      shaped(torso,'#243e53',0,.60,0,[[.069,-.031],[.071,-.005]],1,.93);
+      box(torso,collar,-.087,.401,.155,.105,.021,.009);
+      box(torso,'#c35e38',-.109,.418,.152,.045,.013,.010);
+    }else{
+      for(const side of [-1,1]){
+        const lapel=box(torso,collar,side*.055,.541,.079,.061,.087,.018);
+        lapel.rotation.z=side*.45;lapel.rotation.x=-.35;
+      }
+      cord(torso,overalls?'#304f5a':'#514534',[[0,.133,.132],[0,.281,.157],[0,.472,.154]],.005);
     }
-    cord(torso,overalls?'#304f5a':'#514534',[[0,.133,.132],[0,.281,.157],[0,.472,.154]],.005);
-  }
-  if(overalls){
-    box(torso,'#36515c',-.104,.35,.146,.106,.093,.017);
-    box(torso,'#7e9190',-.105,.392,.156,.10,.010,.014);
-    box(torso,brass,-.108,.421,.153,.010,.054,.014).rotation.z=-.17;
-    box(torso,'#30444c',.102,.116,.118,.091,.080,.02).rotation.z=-.18;
-  }
-  if(duty==='dispatch'){
-    const strap=box(torso,boot,0,.296,.152,.046,.52,.022);
-    strap.rotation.z=-.57;
-    oval(torso,'#775134',-.183,.073,.072,.19,.226,.116);
-    box(torso,'#553a26',-.183,.123,.128,.153,.081,.015);
-    box(torso,brass,-.181,.099,.138,.034,.028,.013);
-  }
-  if(fuel){
-    const shield=shaped(torso,'#907452',0,-.065,.11,[[0,-.225],[.183,-.21],[.171,.18],[.145,.36],[.133,.43],[0,.435]],1,.205);
-    shield.rotation.x=-.065;
-    cord(torso,boot,[[-.088,.34,.148],[-.069,.522,.091],[0,.557,.075],[.069,.522,.091],[.088,.34,.148]],.013);
+    if(overalls){
+      box(torso,'#36515c',-.104,.35,.146,.106,.093,.017);
+      box(torso,'#7e9190',-.105,.392,.156,.10,.010,.014);
+      box(torso,brass,-.108,.421,.153,.010,.054,.014).rotation.z=-.17;
+      box(torso,'#30444c',.102,.116,.118,.091,.080,.02).rotation.z=-.18;
+    }
+    if(duty==='dispatch'){
+      const strap=box(torso,boot,0,.296,.152,.046,.52,.022);
+      strap.rotation.z=-.57;
+      oval(torso,'#775134',-.183,.073,.072,.19,.226,.116);
+      box(torso,'#553a26',-.183,.123,.128,.153,.081,.015);
+      box(torso,brass,-.181,.099,.138,.034,.028,.013);
+    }
+    if(fuel){
+      const shield=shaped(torso,'#907452',0,-.065,.11,[[0,-.225],[.183,-.21],[.171,.18],[.145,.36],[.133,.43],[0,.435]],1,.205);
+      shield.rotation.x=-.065;
+      cord(torso,boot,[[-.088,.34,.148],[-.069,.522,.091],[0,.557,.075],[.069,.522,.091],[.088,.34,.148]],.013);
+    }
   }
   const neck=joint('Head',torso,0,.567,0);
-  shaped(neck,skin,0,.003,-.014,[[0,-.032],[.063,-.030],[.057,.021],[.055,.087],[0,.088]],1,.88);
-  const jawWidth=[.93,1.03,1.08,.96][style%4];
-  const face=shaped(neck,skin,0,.066,.002,[[0,0],[.048,.003],[.064,.022],[.079,.049],[.090,.089],
-    [.096,.132],[.089,.175],[.076,.201],[.053,.218],[0,.230]],jawWidth,.91);
-  const faceVertices=face.getVerticesData('position');
-  for(let i=0;i<faceVertices.length;i+=3){
-    const x=faceVertices[i],y=faceVertices[i+1],z=faceVertices[i+2];
-    if(z<=0)continue;
-    const nose=.025*Math.max(0,1-Math.abs(x)*44)*Math.max(0,1-Math.abs(y-.121)*23);
-    const cheek=.009*Math.max(0,1-Math.abs(Math.abs(x)-.054)*55)*Math.max(0,1-Math.abs(y-.104)*27);
-    faceVertices[i+2]=z+(nose+cheek)/.91;
-  }
-  const faceNormals=[];
-  B.VertexData.ComputeNormals(faceVertices,face.getIndices(),faceNormals);
-  face.setVerticesData('position',faceVertices);face.setVerticesData('normal',faceNormals);
-  oval(neck,skin,0,.177,.092,.036,.042,.035);
-  for(const sign of [-1,1]){
-    oval(neck,skin,sign*.083*jawWidth,.172,-.004,.027,.052,.032);
-    oval(neck,'#5b4739',sign*.035,.200,.084,.014,.007,.008);
-    oval(neck,'#6c4931',sign*.037,.214,.087,.032,.010,.009).rotation.z=sign*.1;
-  }
-  oval(neck,'#8e5946',0,.135,.078,.033,.006,.012);
-  if(style%4===1)oval(neck,'#563c2a',0,.146,.080,.047,.014,.012);
-  shaped(neck,boot,0,.223,-.009,[[.075,-.025],[.094,.011],[.091,.059],[.054,.084],[0,.087]],1,.91);
-  if(hat==='peaked'){
-    shaped(neck,cap,0,.255,.001,[[.091,-.008],[.104,.029],[.132,.061],[.119,.086],[.073,.095],[0,.096]],1,.93);
-    oval(neck,'#212927',0,.259,.104,.170,.022,.117);
-    oval(neck,brass,0,.297,.102,.043,.030,.012);
-  }else{
-    const crown=shaped(neck,cap,0,.255,-.006,[[.087,-.004],[.108,.013],[.115,.036],[.084,.061],[.041,.070],[0,.071]],1,.98);
-    crown.rotation.x=.13;
-    oval(neck,cap,0,.255,.087,.173,.024,.094);
-  }
-
   const arms=[],legs=[];
+  if(character){
+    const size={alice:.99,key:1.04,witness:1.035,keeper:1.055,leonie:.963,editor:.981,plan:1.02,deputy:1};
+    root.scaling.setAll(size[character]||1);
+    neck.scaling.x=1/torso.scaling.x;
+    neck.position.y=.538;
+  }
   for(const side of [-1,1]){
-    const arm=joint(side<0?'LeftShoulder':'RightShoulder',torso,side*.185,.444,.006);
-    const elbow=joint(side<0?'LeftElbow':'RightElbow',arm,0,-.247,0);
-    const hand=joint(side<0?'LeftGrip':'RightGrip',elbow,0,-.245,0);
+    const arm=joint(side<0?'LeftShoulder':'RightShoulder',torso,side*(character?.18:.185),character?.423:.444,.006);
+    const elbow=joint(side<0?'LeftElbow':'RightElbow',arm,0,character?-.283:-.247,0);
+    const hand=joint(side<0?'LeftGrip':'RightGrip',elbow,0,character?-.271:-.245,0);
     const handColor=seated||fuel?'#836544':skin;
-    oval(hand,handColor,0,-.014,-.008,.077,.091,.058);
-    oval(hand,handColor,side*.029,-.021,.014,.026,.057,.032).rotation.z=side*.31;
-    for(let finger=0;finger<4;finger++)oval(hand,handColor,(finger-1.5)*.016,-.048+.004*Math.abs(finger-1.2),.012,.018,.052,.033);
-    if(fitted){
+    if(character){
+      oval(hand,handColor,0,-.026,0,.082,.108,.053);
+      oval(hand,handColor,side*.043,-.043,.018,.033,.081,.036).rotation.z=side*.46;
+      for(let finger=0;finger<4;finger++){
+        const length=[.064,.079,.084,.073][finger];
+        const digit=oval(hand,handColor,(finger-1.5)*.021,-.063-length*.32,.009,.021,length,.025);
+        digit.rotation.x=-.19;digit.rotation.z=(finger-1.5)*.075;
+      }
+    }else{
+      oval(hand,handColor,0,-.014,-.008,.077,.091,.058);
+      oval(hand,handColor,side*.029,-.021,.014,.026,.057,.032).rotation.z=side*.31;
+      for(let finger=0;finger<4;finger++)oval(hand,handColor,(finger-1.5)*.016,-.048+.004*Math.abs(finger-1.2),.012,.018,.052,.033);
+    }
+    if(flags){
       const flag=joint('SignalFlag'+side,hand,0,-.007,.012);
       flag.rotation.x=-.24;
       cord(flag,boot,[[0,.062,0],[0,-.31,0]],.012);
@@ -237,7 +209,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
       paint(flag,fabric,ink,0,0,0);
     }
     arms.push({arm,elbow,hand,side});
-    const hip=joint(side<0?'LeftHip':'RightHip',root,side*.105,.87,0);
+    const hip=joint(side<0?'LeftHip':'RightHip',root,side*(character&&profile.woman?.086:.105),.87,0);
     const knee=joint(side<0?'LeftKnee':'RightKnee',hip,0,-.422,0);
     const foot=joint(side<0?'LeftBoot':'RightBoot',knee,0,-.342,0);
     oval(foot,boot,0,-.024,-.018,.123,.134,.158);
@@ -251,15 +223,20 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
     mesh.receiveShadows=true;mesh.isPickable=false;mesh.metadata={visualOnly:true};
   }
   if(!seated)addGroundContact(root,name,.72,.67);
-  const person={root,arms,legs,torso,neck,duty,portrait,seated,phase:.71*style};
-  person.updateCloth=buildCrewCloth(person,material,cloth ? {sleeves:cloth[0],trousers:cloth[1]} : {sleeves,trousers});
+  const person={root,arms,legs,torso,neck,duty,portrait,seated,character,phase:.71*style};
+  buildPortrait(person,material,profile,character||portrait+style%4);
+  person.updateCloth=buildCrewCloth(person,material,character ? {sleeves:profile.coat,trousers:profile.woman?'#293949':'#373941',slim:profile.woman} : cloth ? {sleeves:cloth[0],trousers:cloth[1]} : {sleeves,trousers});
   poseGroundCrew(person,0);
-  person.ready = fitUniform(scene,person);
+  person.ready = character?Promise.resolve():fitUniform(scene,person);
   return person;
 }
 
 export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
   const {arms,legs,torso,neck,duty,seated,phase}=person;
+  if(person.lids){
+    const beat=(time+phase)%(3.67+.12*phase);
+    person.lids.influence=Math.max(.0001,1-Math.abs(beat-1.6)/.114);
+  }
   const travel=contact.travel??time*1.18+phase*.07;
   const swing=Math.sin(travel*Math.PI*2/.73)*walking;
   const work=Math.sin(time*2.7+phase);
@@ -302,6 +279,64 @@ export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
   if(!seated&&legs.length)plantCrewFeet(person,walking,travel);
   if(contact.left)reachCrewGrip(person,-1,contact.left);
   if(contact.right)reachCrewGrip(person,1,contact.right);
+  if(person.character)act(person,time,contact);
   person.contacts=reach?{left:contact.left,right:contact.right}:null;
   person.updateCloth?.();
+}
+
+// Beat length is driven by the current line. When the line ends, let
+// the hands settle and maintain eye contact while the player reads.
+function act(person,time,contact){
+  const {character:id,torso,neck,arms}=person;
+  const phase=person.phase+id.charCodeAt(1)*.84;
+  const breath=Math.sin(time*1.95+phase),shift=Math.sin(time*.85+phase);
+  const attention=contact.attention||0;
+  const t=contact.beat??-1,duration=contact.duration||2;
+  const ease=t=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,t)));
+  const beat=ease(t/.48)*ease((duration-t)/.8);
+  const emph=beat*Math.sin(t*5.2+phase);
+  const glance=(1-attention)*.21*Math.sin(time*.81+phase)+.045*shift;
+  torso.position.x=.014*shift;
+  torso.position.y+=breath*.004;
+  torso.rotation.y=.095*shift+.14*beat*(id==='plan'?-1:1);
+  torso.rotation.x=.028+.016*breath+.043*beat;
+  torso.rotation.z=.022*shift;
+  neck.rotation.y=(contact.look||0)-torso.rotation.y+glance;
+  neck.rotation.x=(contact.lookDown||0)-torso.rotation.x+.028*breath+.073*emph;
+  neck.rotation.z=.043*shift+.056*beat;
+  const syllable=.5+.5*Math.sin(t*20+1.5*Math.sin(t*7));
+  person.speech.influence=Math.max(.0001,beat*syllable*(.68+.31*Math.cos(t*4)));
+  const left=['alice','editor','deputy','plan'].includes(id)?-1:1;
+  for(const {arm,elbow,hand,side} of arms){
+    arm.rotation.z=side*(.145+.034*shift);
+    arm.rotation.x=.09+.028*breath;
+    elbow.rotation.x=-.38-.11*shift*side;
+    hand.rotationQuaternion=null;hand.rotation.set(.18,side*.9,0);
+    if(side!==left)continue;
+    const target=person.gestureTarget??=new BABYLON.Vector3();
+    const resting=id==='witness'||id==='keeper';
+    const base=resting?.27:.22;
+    const high=id==='alice'&&contact.listening;
+    const x=id==='editor'?.098:resting?.14:.25;
+    const y=id==='editor'?.39:resting?.16:.245;
+    const z=resting?.265:.41;
+    target.set(side*(base+(x-base)*beat+.01*shift),
+      (resting?.08:-.076)*(1-beat)+beat*y+.027*emph,
+      (resting?.14:.116)*(1-beat)+beat*z+.018*breath);
+    if(high){
+      const B=BABYLON;
+      // The left cup is centred at (-.146,.141,.001) on the head.
+      // Set the wrist below it and allow for palm thickness and coat scale.
+      const cup=person.headphoneTarget??=new B.Vector3();
+      cup.set(-.160,.082,.009).multiplyInPlace(neck.scaling)
+        .applyRotationQuaternionInPlace(neck.rotation.toQuaternion()).addInPlace(neck.position);
+      target.set(-base,-.076,.116);
+      B.Vector3.LerpToRef(target,cup,beat,target);
+    }
+    gesture(person,side,target,high?beat:0);
+    if(!high){
+      hand.rotation.x+=.7*beat;
+      hand.rotation.y-=side*.4*beat;
+    }
+  }
 }
