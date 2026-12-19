@@ -184,7 +184,11 @@ function cargoCrane(root,z){
     const down=ease((p-141.8)/1.2)*(1-ease((p-175)/2));
     const length=2.4+(low-2.4)*down*(1-lifted);
     cable.scaling.y=length;
-    sling.position.y=-length;
+    // The crate lags the accelerating trolley, then swings past it as it brakes.
+    const cross=Math.max(0,Math.min(1,(u-4)/5));
+    const swing=(inbound?-1:1)*.19*Math.sin(2*Math.PI*cross)*Math.sin(Math.PI*cross);
+    cable.rotation.z=swing;
+    sling.position.set(Math.sin(swing)*length,-Math.cos(swing)*length,0);
     enable(sling,working&&(inbound?v.incoming>0:v.outgoing>0));
     push(v,p,t,near);
   };

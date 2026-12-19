@@ -708,6 +708,8 @@
   <link rel="stylesheet" href="./src/content/menu.css">
   <link rel="stylesheet" href="./src/content/channelBook.css">
   <link rel="stylesheet" href="./src/calais/expedition.css">
+  <link rel="stylesheet" href="./src/rescue/mission.css">
+  <link rel="stylesheet" href="./src/shore/shore.css">
   <link rel="stylesheet" href="src/content/channelRadio.css">
   <link rel="stylesheet" href="./src/content/flightPrint.css">
 </head>
@@ -906,9 +908,9 @@
           <div class="menu-subtitle">Небесный крейсер</div>
         </div>
         <nav id="menu-nav" aria-label="Главное меню">
-          <button class="menu-item selected" id="start-btn">Туманный фарватер</button>
-          <button class="menu-item" id="mission-dover-btn">Перехват у Дувра</button>
-          <button class="menu-item" id="calais-btn">Последний поезд на Кале</button>
+          <button class="menu-item selected" id="machines-btn">Парк машин</button>
+          <button class="menu-item" id="start-btn">Начать историю</button>
+          <button class="menu-item" id="journal-btn">Судовой журнал</button>
           <button class="menu-item" id="hangar-start-btn">Ангар · свободный вылет</button>
           <button class="menu-item" id="helm-start-btn">За штурвал «Бродяги»</button>
           <button class="menu-item" id="section-menu" disabled>Галерея кораблей</button>
@@ -935,6 +937,14 @@
     </div>
   </div>
 
+  <dialog id="journal" aria-labelledby="journal-title">
+    <button id="journal-close" aria-label="Закрыть">✕</button>
+    <small>БРОДЯГА &nbsp; / &nbsp; СУДОВОЙ ЖУРНАЛ</small>
+    <h2 id="journal-title">Обратный адрес</h2>
+    <p id="journal-text"></p>
+    <section></section>
+    <p>Можно открыть любой эпизод. Для Кале и «Светляка» действует общее с миром сохранение.</p>
+  </dialog>
   <div id="combat-lead" hidden></div>
   <div id="prologue" hidden>
     <button id="prologue-skip" type="button">Пропустить · Space</button>
@@ -1061,7 +1071,8 @@
       <div class="device-title" id="victory-title" style="color:var(--accent-teal); margin-bottom:8px;">МИССИЯ ВЫПОЛНЕНА</div>
       <p class="muted" id="victory-stats" style="font-size:13px; margin-bottom:20px; line-height:1.5;"></p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn-primary" id="victory-free-flight-btn">Свободный вылет</button>
+        <button class="btn-primary" id="victory-next" hidden></button>
+        <button class="btn-ghost" id="victory-free-flight-btn">Свободный вылет</button>
         <button class="btn-ghost" id="menu-victory-btn">В меню</button>
       </div>
     </div>

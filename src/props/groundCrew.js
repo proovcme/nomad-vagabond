@@ -1,5 +1,5 @@
 import {portraitFor,buildPortrait} from './crewPortraits.js';
-import {buildCrewCloth,plantCrewFeet,reachCrewGrip,gesture} from './crewMotion.js';
+import {strideLength,buildCrewCloth,plantCrewFeet,reachCrewGrip,gesture} from './crewMotion.js';
 
 // The figures face local +Z. Each trade has its own cut, cloth and equipment.
 const wardrobe={
@@ -68,7 +68,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
   root.parent=parent;
   const {jacket,trousers,collar,hem,sleeves=jacket}=wardrobe[duty];
   const {character,flags=duty==='marshal'}=options;
-  const profile=portraitFor(options.portrait||duty,style,character);
+  const profile={...portraitFor(options.portrait||duty,style,character),...options.features};
   const skin=profile.skin;
   const cloth = scene.metadata?.posterPeople ? {
     marshal:['#244361','#274057'], mechanic:['#367088','#365b76'],
@@ -224,7 +224,7 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
   }
   if(!seated)addGroundContact(root,name,.72,.67);
   const person={root,arms,legs,torso,neck,duty,portrait,seated,character,phase:.71*style};
-  buildPortrait(person,material,profile,character||portrait+style%4);
+  buildPortrait(person,material,profile,options.features?name:character||portrait+style%4);
   person.updateCloth=buildCrewCloth(person,material,character ? {sleeves:profile.coat,trousers:profile.woman?'#293949':'#373941',slim:profile.woman} : cloth ? {sleeves:cloth[0],trousers:cloth[1]} : {sleeves,trousers});
   poseGroundCrew(person,0);
   person.ready = character?Promise.resolve():fitUniform(scene,person);
@@ -234,16 +234,19 @@ export function buildGroundCrew(parent,name,style=0,duty='porter',options={}){
 export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
   const {arms,legs,torso,neck,duty,seated,phase}=person;
   if(person.lids){
-    const beat=(time+phase)%(3.67+.12*phase);
+    const beat=(time+phase+.14*Math.sin(.94*time+phase))%(3.67+.12*phase);
     person.lids.influence=Math.max(.0001,1-Math.abs(beat-1.6)/.114);
   }
   const travel=contact.travel??time*1.18+phase*.07;
-  const swing=Math.sin(travel*Math.PI*2/.73)*walking;
+  const gait=travel*Math.PI*2/strideLength;
+  const swing=Math.cos(gait-.19)*walking;
   const work=Math.sin(time*2.7+phase);
   const reach=contact.left||contact.right;
   const crouch=contact.crouch||0;
-  const height=-.12*crouch-.017*walking*(1-Math.abs(swing));
-  torso.position.x=contact.sway||0;
+  // Lower the pelvis through heel strike. At mid-stance the supporting
+  // leg is almost vertical and the shoulder on the opposite side advances.
+  const height=-.12*crouch-walking*(.021+.042*Math.cos(gait-.18)**2);
+  torso.position.x=(contact.sway||0)-.022*walking*Math.sin(gait);
   torso.position.y=.84+height;
   torso.rotation.x=(contact.lean??.045*walking)+.008*Math.sin(time*2.1+phase);
   torso.rotation.z=.045*swing+(contact.roll||0);
@@ -266,13 +269,14 @@ export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
       arm.rotation.x=side>0?-.45:-.20;
       elbow.rotation.x=-.37+.17*work;
     }else if(seated){
-      arm.rotation.x=-1.09;
-      elbow.rotation.x=-.20+.06*work;
+      arm.rotation.x=contact.rest?-.21:-1.09;
+      elbow.rotation.x=(contact.rest?-.83:-.20)+.06*work;
     }
   }
   for(const {hip,knee,foot,side} of legs){
     hip.position.y=.87+height;
     if(seated){
+      hip.rotationQuaternion=knee.rotationQuaternion=foot.rotationQuaternion=null;
       hip.rotation.x=-1.23;knee.rotation.x=1.25;foot.rotation.x=-.02;
     }
   }
@@ -304,6 +308,10 @@ function act(person,time,contact){
   neck.rotation.y=(contact.look||0)-torso.rotation.y+glance;
   neck.rotation.x=(contact.lookDown||0)-torso.rotation.x+.028*breath+.073*emph;
   neck.rotation.z=.043*shift+.056*beat;
+  // Hold a fixation between saccades, then glance away during a pause.
+  const scan=Math.tanh(5*Math.sin(2.07*time+phase));
+  const gaze=attention?(contact.eyes??0)+.19*scan:.68*scan;
+  person.gaze.influence=Math.max(-1,Math.min(1,gaze))*(1-person.lids.influence)||.0001;
   const syllable=.5+.5*Math.sin(t*20+1.5*Math.sin(t*7));
   person.speech.influence=Math.max(.0001,beat*syllable*(.68+.31*Math.cos(t*4)));
   const left=['alice','editor','deputy','plan'].includes(id)?-1:1;

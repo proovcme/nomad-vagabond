@@ -77,6 +77,7 @@ function registerSkyShaders() {
       uniform vec3 uSunDir;
       uniform float uTime;
       uniform float uFront;
+      uniform float uLightning;
       uniform float uTimeOfDay;
       uniform vec3 uCameraPosition;
       uniform sampler2D uSkyArtwork;
@@ -279,6 +280,12 @@ function registerSkyShaders() {
         col = mix(col, vec3(1.16, 1.10, 0.98), solarCore);
 
         col=mix(col,vec3(.29,.39,.49)*(.42+.58*col)*(1.-nightMask*.66),uFront*.79);
+        // A broken fan of light through the sunward edge of the bank.
+        float fan=dot(d.xz,vec2(-sunSkyDir.z,sunSkyDir.x))/(.64-h*.45);
+        float rays=smoothstep(.15,.92,.6*sin(fan*31.+uTime*.028)+.4*sin(fan*71.-uTime*.041));
+        float windowLight=smoothstep(.66,.93,sunDot)*smoothstep(-.16,.19,h)*(1.-nightMask);
+        col+=vec3(1.,.84,.56)*rays*windowLight*(.05+.28*uFront*(1.-uFront));
+        col+=vec3(.39,.46,.56)*uLightning*(.54+.46*smoothstep(-.3,.51,h));
         gl_FragColor = vec4(col, 1.0);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),uLinearOutput);
       }
@@ -294,11 +301,19 @@ function registerSkyShaders() {
       uniform mat4 worldViewProjection;
       varying vec2 vUv;
       varying vec3 vWorldPos;
+      uniform float uTime;
+      uniform float uCloudVolume;
+      varying float vSwell;
       void main(void) {
         vUv = uv;
-        vec4 wp = world * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = worldViewProjection * vec4(position, 1.0);
+        vec3 p=position;
+        // The middle of the grid covers the islands at a finer pitch.
+        p.xz*=.42+.58*abs(p.xz)/7000.;
+        vSwell=uCloudVolume*(.65*sin(dot(p.xz,vec2(.006,.009))-uTime*.104)
+                           +.35*sin(dot(p.xz,vec2(.014,-.006))-uTime*.078));
+        p.y+=vSwell*24.;
+        vWorldPos = (world * vec4(p,1.)).xyz;
+        gl_Position = worldViewProjection * vec4(p, 1.0);
       }
     `;
     BABYLON.Effect.ShadersStore.archCloudSeaFragmentShader = `
@@ -314,6 +329,8 @@ function registerSkyShaders() {
       uniform float uTimeOfDay;
       uniform float uCloudVolume;
       uniform sampler2D cloudRelief;
+      uniform vec2 uWeather;
+      varying float vSwell;
 
       float hash21(vec2 p) {
         p = fract(p * vec2(127.1, 311.7));
@@ -425,6 +442,9 @@ function registerSkyShaders() {
         vec3 bank=mix(vec3(.37,.48,.63),vec3(.94,.88,.77),crest);
         float bankWeight=(1.-nightMask)*(.45-.35*horizonBlend);
         col=mix(col,bank,bankWeight);
+        col*=1.+vSwell*.115*(1.-horizonBlend);
+        col=mix(col,col*vec3(.52,.63,.74),uWeather.x);
+        col+=vec3(.24,.31,.39)*uWeather.y;
         // At grazing angles a ground proxy compresses into horizontal stripes.
         // Let the painted horizon carry those rays, with a continuous transition.
         alpha*=smoothstep(.035,.155,-ray.y)*mix(.84,1.,smoothstep(.26,.70,billows.r));
@@ -2483,13 +2503,14 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista','uFront'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista','uFront','uLightning'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);
     this.skyMat.setVector3('uCameraPosition', this.scene.activeCamera.position);
     this.skyMat.setFloat('uArtworkReady',0);
     this.skyMat.setFloat('uCruiserVista',0);
+    this.skyMat.setFloat('uLightning',0);
     if (!(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       const placeholder = BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128,160,192,255]),1,1,this.scene,false,false);
       this.skyMat.setTexture('uSkyArtwork',placeholder);
@@ -2528,7 +2549,7 @@ export class SkyArchipelagoWorld {
     const cloudDefines=['#define IMAGEPROCESSINGPOSTPROCESS'];
     if(this.scene.metadata?.paintedIllustration)cloudDefines.push('#define PAINTED_CUMULUS');
     seaLayers.forEach((sl, idx) => {
-      const plane = BABYLON.MeshBuilder.CreateGround(`archCloudSea_${idx}`, { width: 14000, height: 14000, subdivisions: 2 }, this.scene);
+      const plane = BABYLON.MeshBuilder.CreateGround(`archCloudSea_${idx}`, { width: 14000, height: 14000, subdivisions: this.scene.metadata?.graphicsQuality==='low'?2:112 }, this.scene);
       plane.position.y = sl.y;
       plane.isPickable = false;
       plane.alwaysSelectAsActiveMesh = true;
@@ -2540,12 +2561,13 @@ export class SkyArchipelagoWorld {
           defines:cloudDefines,
         attributes: ['position', 'uv'],
           samplers:['cloudRelief'],
-          uniforms: ['world','uLinearOutput', 'worldViewProjection', 'uTime', 'uScale', 'uOpacity', 'uCamPos', 'uSunDir', 'uTimeOfDay', 'uCloudVolume'],
+          uniforms: ['world','uLinearOutput', 'worldViewProjection', 'uTime', 'uScale', 'uOpacity', 'uCamPos', 'uSunDir', 'uTimeOfDay', 'uCloudVolume','uWeather'],
           needAlphaBlending: true,
         }
       );
       mat.onBindObservable.add(()=>mat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
       mat.setTexture('cloudRelief',cloudRelief);
+      mat.setVector2('uWeather',new BABYLON.Vector2());
       mat.setFloat('uTime', idx * 35);
       mat.setFloat('uScale', sl.scale);
       mat.setFloat('uOpacity', sl.opacity);

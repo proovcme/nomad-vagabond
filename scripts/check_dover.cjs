@@ -6,13 +6,15 @@ async function main() {
   const url = new URL(process.argv[2] || 'http://127.0.0.1:5188/');
   url.searchParams.set('profile', '1');
   url.searchParams.set('quality', 'low');
-  const browser = await chromium.launch({args: process.platform === 'darwin' ? ['--use-gl=angle', '--use-angle=metal'] : []});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args: process.platform === 'darwin' ? ['--use-gl=angle', '--use-angle=metal'] : []});
   try {
     const page = await browser.newPage({viewport:{width:1000,height:620}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(()=>localStorage.setItem('nomad_rec_prologue',JSON.stringify({time:183,kills:1})));
     await page.goto(url.href, {waitUntil:'domcontentloaded', timeout:150000});
     await page.locator('#atlas-menu:enabled').waitFor({timeout:90000});
+    await page.click('#journal-btn');
     await page.locator('#mission-dover-btn').click();
     const waitForBattle = () => page.waitForFunction(() => window.__perfStats?.stage === 'dover_convoy');
     await waitForBattle();
@@ -30,12 +32,14 @@ async function main() {
         if (error.name !== 'TimeoutError') throw error;
       });
       assert.equal(await page.locator('#defeat-modal').isVisible(), false, 'Aircraft lost');
-      if (!await victory.isVisible()) await page.keyboard.press('KeyT');
+
     }
     assert.equal(await victory.isVisible(), true, 'Missing debrief');
     assert.equal(await page.locator('#dover-convoy-markers').isVisible(), false);
     assert.equal(await page.locator('#victory-title').textContent(), 'Перехват у Дувра завершён');
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('nomad_rec_dover_convoy'))?.time > 0));
+    assert.equal(await page.locator('#victory-next').innerText().then(s=>s.toLowerCase()),'четвёртый огонь →');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v1')).step),2);
     assert.deepEqual(errors, []);
     console.log(await page.locator('#victory-stats').textContent());
   } finally {

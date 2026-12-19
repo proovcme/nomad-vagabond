@@ -83,8 +83,8 @@ export function channelSight(world,camera,yard){
         global.push(m);continue;
       }
       let p=m.parent;
-      while(p&&!sectors.has(p))p=p.parent;
-      (p?sectors.get(p).items:global).push(m);
+      while(p&&!sectors.has(p)&&!p.metadata?.independentVisibility)p=p.parent;
+      (sectors.get(p)?.items||global).push(m);
     }
     dirty=false;
   }

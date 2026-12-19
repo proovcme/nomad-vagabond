@@ -33,13 +33,14 @@ const cache=new WeakMap();
 // Uniforms, gloves and boots never need a second face material.
 function sculpt(profile,coatOnly=false){
   const B=BABYLON;
-  const positions=[],colors=[],indices=[],blink=[],talk=[],palette=new Map();
+  const positions=[],colors=[],indices=[],blink=[],talk=[],gaze=[],palette=new Map();
   function point(x,y,z,color,shade=1,dy=0,speak=0){
     if(!palette.has(color))palette.set(color,B.Color3.FromHexString(color).toLinearSpace().asArray());
     const rgb=palette.get(color);
     positions.push(x*.001,y*.001,z*.001);
     if(!coatOnly){
       blink.push(x*.001,(y+dy)*.001,z*.001);
+      gaze.push(x*.001,y*.001,z*.001);
       talk.push(x*.001,(y+speak)*.001,z*.001);
     }
     colors.push(rgb[0]*shade,rgb[1]*shade,rgb[2]*shade,1);
@@ -180,22 +181,27 @@ function sculpt(profile,coatOnly=false){
     oval(s*94*width,127,-1,15,28,15,skin,-s*.2);
     oval(s*99*width,128,10,7,17,5,'#aa5541',-s*.2);
     oval(s*9,103,107,4.2,1.52,2.8,'#954936',-s*.24);
-    const E=woman?21:19,Y=151,open=woman?9:7.7;
+    const E=woman?17.8:16.5,Y=150,open=woman?7.8:6.7;
     // Curved painted eyes. Iris and pupil stop at the two lid margins.
     const eyeline=t=>Y+t*slant-1.6;
     const curve=t=>Math.max(0,1-t*t);
     const upper=t=>eyeline(t)+open*curve(t);
     const lower=t=>eyeline(t)-open*.71*curve(t);
-    const ex=t=>s*(39+t*E);
+    const ex=t=>s*(35+t*E);
     const ez=(t,y)=>surface(ex(t),y)+2.25+3.6*curve(t);
     function paintEye(t,y,z,c,tone=1,lash=false){
       point(ex(t),y,ez(t,y)+z,c,tone,(lower(t)+1-y)*(lash?.85:1));
+      if(z>0&&!lash){
+        const t2=t+s*2.85/E;
+        gaze[gaze.length-3]=ex(t2)*.001;
+        gaze[gaze.length-1]=(ez(t2,y)+z)*.001;
+      }
     }
     patch(16,3,(u,v)=>{
       const t=2*u-1;
       paintEye(t,mix(lower(t),upper(t),v),0,'#ffebc9',1-v*.13);
     },false,s<0);
-    for(const [radius,color,z] of [[10.1,ink,.5],[8.8,eye,1],[5.3,'#121824',1.55]]){
+    for(const [radius,color,z] of [[8.2,ink,.5],[7.1,eye,1],[4.3,'#121824',1.55]]){
       patch(14,3,(u,v)=>{
         const x=(u*2-1)*radius,t=(x+.5)/E,h=sqrt(Math.max(0,radius*radius-x*x));
         const y=mix(Math.max(lower(t),Y-h),Math.min(upper(t),Y+h),v);
@@ -211,7 +217,7 @@ function sculpt(profile,coatOnly=false){
       paintEye(t,upper(t)+(v-.38)*(woman?4.7:3.5)*sin(PI*u)*1.3+Math.max(0,t-.86)*15,2.52,ink,1,true);
     },false,s<0);
     patch(14,1,(u,v)=>{
-      const t=2*u-1,x=s*(40+t*28),y=174+brow*(1-u)+5*sin(u*PI)-4*t*t+(v-.5)*(woman?6:10)*(.65+.44*sin(PI*u)-u*.3);
+      const t=2*u-1,x=s*(36+t*26),y=174+brow*(1-u)+5*sin(u*PI)-4*t*t+(v-.5)*(woman?6:10)*(.65+.44*sin(PI*u)-u*.3);
       point(x,y,surface(x,y)+2.6,age?'#453132':hair,1,-1.7,-2*(1-u));
     },false,s<0);
     patch(10,1,(u,v)=>{
@@ -318,7 +324,7 @@ function sculpt(profile,coatOnly=false){
   }
   const normals=[];
   B.VertexData.ComputeNormals(positions,indices,normals);
-  return {positions,indices,colors,normals,blink,talk};
+  return {positions,indices,colors,normals,blink,talk,gaze};
 }
 
 export function buildPortrait(person,material,profile,key){
@@ -336,11 +342,11 @@ export function buildPortrait(person,material,profile,key){
   head.receiveShadows=true;head.metadata={visualOnly:true,posterCrew:true};
   let saved=templates.get(key);
   if(!saved){
-    const {blink,talk,...data}=sculpt(profile);
+    const {blink,talk,gaze,...data}=sculpt(profile);
     Object.assign(new B.VertexData(),data).applyToMesh(head);
     const shapes=new B.MorphTargetManager(scene);
-    for(const [name,positions] of [['Blink',blink],['Speech',talk]]){
-      if(!person.character&&name==='Speech')continue;
+    for(const [name,positions] of [['Blink',blink],['Speech',talk],['Gaze',gaze]]){
+      if(!person.character&&name!=='Blink')continue;
       const shape=new B.MorphTarget(name,.0001,scene);
       shape.setPositions(new Float32Array(positions));shapes.addTarget(shape);
     }
@@ -349,5 +355,8 @@ export function buildPortrait(person,material,profile,key){
   }else saved.geometry.applyToMesh(head);
   head.morphTargetManager=saved.shapes;
   person.lids=saved.shapes.getTarget(0);
-  if(person.character)person.speech=saved.shapes.getTarget(1);
+  if(person.character){
+    person.speech=saved.shapes.getTarget(1);
+    person.gaze=saved.shapes.getTarget(2);
+  }
 }

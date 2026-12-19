@@ -30,7 +30,7 @@ async function checkOpening(page, url, screenshot) {
 }
 module.exports = { checkOpening };
 if (require.main === module) (async () => {
-  const browser = await chromium.launch({args:['--use-gl=angle','--use-angle=metal']});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-gl=angle','--use-angle=metal']});
   try {
     const page = await browser.newPage({viewport:{width:1280,height:760}});
     // Hold external models and images to reproduce a slow asset queue without replacing the game code.

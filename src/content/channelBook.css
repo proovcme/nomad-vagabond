@@ -213,3 +213,92 @@
   #observer .watch.ocean button{flex:1 0 25%;font-size:10px;padding:3px 1px;min-height:26px}
 }
 @media(min-width:761px){#observer .watch.ocean button{padding-inline:.62em}}
+
+/* Working exhibits use the same world camera, with a smaller control desk. */
+#machinePark,#observer.park>:not(.orbital,#machinePark){display:none!important}
+#observer.park>#machinePark{display:block!important;pointer-events:none;position:absolute;inset:var(--edge);z-index:3}
+#machinePark :is(.parkHead,.parkFoot,details){position:absolute;pointer-events:auto;background:var(--paper);border:2px solid var(--ink);box-shadow:3px 4px #102e4266}
+#machinePark :is(.parkHead,.parkList,.stations,.parkInfo,.clockButtons){display:flex;align-items:center}
+#machinePark :is(.parkHead,.parkFoot){left:50%;transform:translateX(-50%);width:min(980px,100%);box-sizing:border-box}
+#machinePark .parkHead{top:0;justify-content:space-between}
+#machinePark strong{font:900 1.37em/1 Arial,sans-serif;letter-spacing:-.05em;padding:0 12px;text-transform:uppercase}
+#machinePark .parkList{flex:auto;justify-content:center}
+#machinePark i{font-style:normal;color:var(--brick)}
+#machinePark [aria-pressed=true] i{color:#ffcb6e}
+#machinePark .parkFoot{bottom:0}
+#machinePark .stations{border-bottom:1px solid var(--ink)}
+#machinePark .stations button{flex:auto}
+#machinePark .parkInfo{justify-content:space-between;gap:12px;padding:8px 14px}
+#machinePark .parkInfo b{font:900 1.3em/1.1 Arial,sans-serif;letter-spacing:-.035em}
+#machinePark .parkInfo p{margin:4px 0}
+#machinePark output{font-weight:bold;font-variant-numeric:tabular-nums;color:#973316}
+#machinePark .lever{flex:none}
+#machinePark .lever>button{width:100%;background:#a83c22;color:var(--paper)}
+#machinePark .lever>button:hover{background:#812817}
+#machinePark details{top:55px;right:max(0px,50% - 490px);max-width:min(334px,100%);max-height:calc(100% - 70px);overflow:auto;z-index:2}
+#machinePark summary{padding:9px 14px;cursor:pointer;font-weight:800;text-transform:uppercase;font-size:.86em}
+#machinePark article{padding:0 16px 16px;line-height:1.42;user-select:text}
+#machinePark h3,#machinePark h4{margin:10px 0 4px;font-weight:900}
+#machinePark a{display:inline-block;color:#983418;font-weight:bold;margin-top:6px}
+@media(max-width:850px){
+  #machinePark strong{display:none}
+  #machinePark .parkHead button,#machinePark .stations button{font-size:11px;padding:6px}
+  #machinePark .parkList button{flex:auto}
+  #machinePark .parkInfo{font-size:13px;padding:6px 9px}
+}
+@media(max-width:620px){
+  #machinePark .parkHead button,#machinePark .stations button{font-size:10px;padding:4px 3px;letter-spacing:0}
+  #machinePark .parkHead i{display:none}
+  #machinePark .stations{flex-wrap:wrap}
+  #machinePark .parkInfo{display:block;font-size:12px}
+  #machinePark .lever{display:flex;margin-top:5px}
+  #machinePark .lever button{padding:6px;min-height:32px}
+  #machinePark .parkInfo b{font-size:14px}
+}
+@media(max-height:500px){
+  #machinePark .parkInfo :is(b,p){display:none}
+  #machinePark .parkInfo .lever{display:flex}
+  #machinePark .lever>button{width:auto}
+  #machinePark button{min-height:29px;padding-block:4px}
+  #machinePark details{top:37px}
+}
+#machinePark .parkOrder{display:flex;align-items:center;font-weight:700;background:var(--ink);color:var(--paper);font-size:.94em}
+#machinePark .parkOrder span{padding:4px 12px}
+#machinePark .parkOrder button{background:#ffbf56;color:var(--ink);flex:none;min-height:32px}
+#machinePark .parkOrder button:hover{background:#ffd287}
+#machinePark .completed::after{content:" ✓";font-weight:900}
+@media(max-width:620px),(max-height:500px){
+  #machinePark .parkOrder{font-size:12px}
+  #machinePark .parkOrder span{padding:4px 6px}
+}
+#machinePark [data-park=jog]{margin-left:auto;background:#ffe5ac}
+@media(max-width:620px){#machinePark .parkOrder{flex-wrap:wrap}#machinePark .parkOrder span{flex:1;min-width:132px}}
+#machinePark:not(.routeMode) :is(.routeTab,.telegraph),#machinePark.routeMode :is(.museumTab,[data-park=toggle],.parkInfo b){display:none}
+#machinePark [data-park=routes]{background:var(--brick);color:var(--paper)}
+#machinePark [data-park=routes]:hover{background:#832917}
+#machinePark .telegraph{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--ink)}
+#machinePark .telegraph button{flex:auto;border-right:1px solid var(--rule)}
+#machinePark .telegraph button:disabled{color:#736f64;background:#e8dcbc;cursor:default}
+#machinePark .telegraph button[aria-pressed=true]:enabled{background:#a53a1b}
+#machinePark.routeMode .parkInfo{padding-block:5px}
+#machinePark.routeMode .parkInfo p{margin:0 0 2px}
+#machinePark.routeMode .parkHead button{padding-inline:.65em}
+#machinePark.routeMode .parkOrder{font-size:1.04em}
+@media(max-width:980px){
+  #machinePark.routeMode strong{display:none}
+  #machinePark.routeMode .parkHead button{padding-inline:.39em}
+}
+@media(max-width:620px){
+  #machinePark.routeMode .parkHead{flex-wrap:wrap}
+  #machinePark.routeMode .parkList{order:1;flex-basis:100%;border-top:1px solid var(--ink)}
+  #machinePark.routeMode .parkHead button{flex:auto;min-height:27px}
+  #machinePark.routeMode details{top:66px}
+  #machinePark .telegraph button{padding:5px 6px;font-size:10px}
+  #machinePark.routeMode .parkOrder{font-size:12px}
+  #machinePark.routeMode .clockButtons,#machinePark.routeMode .clockButtons button{flex:1}
+}
+@media(max-height:500px){
+  #machinePark.routeMode .parkHead button{min-height:26px}
+  #machinePark.routeMode .parkOrder{font-size:12px}
+  #machinePark.routeMode .telegraph button{font-size:10px;min-height:24px;padding:3px}
+}

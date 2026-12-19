@@ -1,3 +1,4 @@
+import {pumpPose,arm,headRadius,crankX,crankY,throwRadius,pitman} from '../machineMotion.js';
 import {mountServiceEnsign} from './serviceEnsign.js';
 import {fittings} from './shipInteriors.js';
 import {installLiftPropellers} from './liftPropellers.js';
@@ -186,12 +187,17 @@ function buildDredger(scene,root){
   rock.boulder(-.1,0,0,.79,.78,.99,ore);
   rock.boulder(.17,-.38,.37,.39,.39,.38,coal);
   const load=rock.finish();
+  const casting=fittings(scene,root,'Scoop chain');
+  for(const s of sides)casting.box(.5,0,s*1.34,1,.135,.145,steel);
+  const connector=casting.finish();
   const buckets=Array.from({length:38},(_,i)=>{
     const mesh=i?bucket.createInstance('Scoop '+i):bucket;
     if(i)mesh.parent=root;
     const stone=i?load.createInstance('Lode '+i):load;
     stone.parent=root;
-    return {mesh,stone};
+    const link=i?connector.createInstance('Chain '+i):connector;
+    link.parent=root;
+    return {mesh,stone,link,dropTime:null};
   });
   const ladder=solid(root,'Dredger ladder',15.5,1.5,0,43.1,4.65,3.9);
   ladder.rotation.z=Math.atan2(-23,35);
@@ -251,13 +257,22 @@ function buildDredger(scene,root){
   // Continue the very same load from the top tumbler to the receiving hold.
   const drop=bucketPose(release/circuit);
   const lipX=drop.x+.75*Math.sin(drop.rotation),lipY=drop.y-.75*Math.cos(drop.rotation);
-  return time=>{
+  return (time,clock=time)=>{
     const distance=time*speed;
     for(const m of drums)m.rotation.z=distance/R;
-    buckets.forEach(({mesh,stone},i)=>{
+    buckets.forEach((unit,i)=>{
+      const {mesh,stone,link}=unit;
       const p=bucketPose(distance/circuit+i/buckets.length);
       mesh.position.set(p.x,p.y,0);mesh.rotation.z=p.rotation;
-      const t=p.sinceDrop;
+      const next=bucketPose(distance/circuit+(i+1)/buckets.length);
+      link.position.copyFrom(mesh.position);
+      link.scaling.x=Math.hypot(next.x-p.x,next.y-p.y);
+      link.rotation.z=Math.atan2(next.y-p.y,next.x-p.x);
+      // A stopped chain cannot arrest a rock already falling into the barge.
+      if(p.loaded)unit.dropTime=null;
+      else if(unit.dropTime===null||p.sinceDrop<unit.lastAge)unit.dropTime=clock-p.sinceDrop;
+      unit.lastAge=p.sinceDrop;
+      const t=clock-unit.dropTime;
       stone.isVisible=p.loaded||t<4.64;
       if(p.loaded){
         stone.position.set(p.x+.75*Math.sin(p.rotation),p.y-.75*Math.cos(p.rotation),0);
@@ -408,28 +423,84 @@ function buildPlatform(scene,root){
     for(let j=0;j<10;j++)f.box(sx,.16+.33*j,2.1+j*.56,2.1,.33,.62,steel);
     solid(root,'Lookout gallery',s*40,1.67,12,7.8,3.34,7.8);
   }
-  // Walking beam and rod on the west apron.
+  // Counterbalanced pump. Both pitmans share a pin and a crosshead.
   const jack=group(scene,'Oilfield walking beam',root,-28,6.5,6);
   const beam=fittings(scene,jack,'Walking beam');
+  const drive=group(scene,'Crankshaft',root,-28+crankX,6.5+crankY,6);
+  const wheel=fittings(scene,drive,'Crank and balance weights');
+  const link=group(scene,'Pitmans',root);
+  const rods=fittings(scene,link,'Paired connecting rods');
+  f.box(-24,.22,6,12,.44,4.2,navy);
+  f.box(-22.4,1.27,6,2.54,1.84,1.86,teal);
+  f.pipe([-22.4,2.15,4.62],[-22.4,2.15,7.38],.35,alloy);
+  f.pipe([-20.98,1.21,6],[-19.08,1.21,6],.76,steel);
+  for(let i=0;i<8;i++)f.hoop(-20.9+i*.23,1.21,6,1.52,.092,teal);
+  f.pipe([-21.2,1.21,6],[-21.08,1.21,6],.32,yellow);
+  f.box(-20,.54,6,2.35,.27,1.64,ink);
   for(const s of sides){
-    f.bar([-28+s*3.1,0,6],[-28,6.5,6],.42,steel);
-    beam.box(0,0,s*.86,13,.83,.43,red);
+    const z=6+s*.78;
+    for(const k of sides)f.bar([-28+k*2.39,.24,z],[-28,6.5,z],.17,steel);
+    f.bar([-29.28,3.24,z],[-26.72,3.24,z],.1,alloy);
+    beam.box(-.25,0,s*.74,11.92,.49,.32,red);
+    for(const y of [-.29,.29])beam.box(-.25,y,s*.74,11.92,.12,.48,red);
+    wheel.bar([-1.42,0,s*1.14],[throwRadius,0,s*1.14],.17,red);
+    wheel.pipe([-1.03,0,s*.97],[-1.03,0,s*1.35],.77,navy);
+    wheel.hoop(-1.03,0,s*1.36,1.29,.09,yellow,'z');
+    wheel.pipe([throwRadius,0,s*1.09],[throwRadius,0,s*1.68],.19,alloy);
+    rods.pipe([0,0,s*1.5],[0,pitman,s*1.5],.115,yellow);
+    for(const y of [0,pitman])rods.pipe([0,y,s*1.36],[0,y,s*1.65],.29,red);
+    for(let i=-5;i<5;i++){
+      const point=j=>[-headRadius*Math.cos(.067*j),headRadius*Math.sin(.067*j),s*.78];
+      beam.pipe(point(i),point(i+1),.115,yellow);
+      if(i%2===0)beam.bar([-4.9,0,s*.78],point(i),.113,navy);
+    }
   }
-  beam.box(-6.3,-.88,0,1.11,3.34,2.79,yellow);
-  beam.pipe([6.1,0,-1.52],[6.1,0,1.52],1.16,navy);
-  beam.finish();
-  const rod=group(scene,'Polished rod',root,-34.3,0,6);
+  beam.pipe([0,0,-1.25],[0,0,1.25],.55,teal);
+  beam.pipe([arm,0,-1.74],[arm,0,1.74],.22,steel);
+  for(let i=-4;i<=4;i+=2)beam.bar([i,0,-.8],[i,0,.8],.15,red);
+  beam.finish();wheel.finish();rods.finish();
+  const rod=group(scene,'Polished rod',root,-28-headRadius,0,6);
   const guide=fittings(scene,rod,'Pump rod');
-  guide.pipe([0,-8.4,0],[0,0,0],.22,alloy);guide.finish();
-  f.pipe([-34.3,0,6],[-34.3,2.58,6],.62,navy);
+  guide.pipe([0,-8.4,0],[0,0,0],.115,alloy);
+  guide.box(0,0,0,.35,.21,1.91,yellow);
+  const bridle=group(scene,'Bridle',root,-28-headRadius,6.5,6);
+  const cables=fittings(scene,bridle,'Wire ropes');
+  for(const s of sides)cables.pipe([0,0,s*.78],[0,-1,s*.78],.046,ink);
+  cables.finish();
+  f.pipe([-34.7,0,6],[-34.7,2.08,6],.4,navy);
+  for(const y of [.23,1.36,1.91])f.pipe([-34.7,y,6],[-34.7,y+.13,6],.56,red);
+  f.pipe([-34.7,1,6],[-34.7,1,12],.16,teal);
+  f.pipe([-34.7,1,12],[-40,1,12],.16,teal);
+  // A fixed rule beside the bridle. Its red strip starts at 5.50 m.
+  f.box(-35.51,2.95,6.95,.36,5.9,.14,cream);
+  f.box(-35.51,5.69,7.035,.36,.38,.04,red);
+  for(let i=0;i<30;i++){
+    const y=2.5+.1*i;
+    f.box(-35.44,y,7.034,i%5===0?.266:.113,.028,.044,navy);
+  }
+  guide.box(-.61,0,1.103,.69,.059,.063,red);
+  guide.box(0,0,1.001,.13,.14,.24,navy);
+  for(const s of sides){
+    f.box(-28,6.51,6+s*1.24,.69,.72,.24,navy);
+    f.pipe([-28,6.51,6+s*1.36],[-28,6.51,6+s*1.46],.22,yellow);
+    f.bar([-25.65,.43,6+s*1.91],[-19.17,.43,6+s*1.91],.074,yellow);
+    for(let i=0;i<4;i++)f.pipe([-25.5+2*i,.42,6+s*1.91],[-25.5+2*i,1.38,6+s*1.91],.041,steel);
+    f.pipe([-25.5,1.38,6+s*1.91],[-19.5,1.38,6+s*1.91],.062,yellow);
+  }
+  guide.finish();
   solid(root,'Pump beam envelope',-28,3.53,6,13,7.2,2.2);
   f.finish();
   mountServiceEnsign(scene,root,new BABYLON.Vector3(x0,65.48,0),5.28,2.56);
   lift(root,[-32,15,34],-10.5,14,8.62,-4.9,12);
   return t=>{
     hoist.position.y=30+19*Math.sin(t*.27);
-    jack.rotation.z=.266*Math.sin(t*1.46);
-    rod.position.y=5.66-6.3*Math.sin(jack.rotation.z);
+    const phase=t*1.46,p=pumpPose(phase);
+    jack.rotation.z=p.angle;
+    drive.rotation.z=phase;
+    link.position.set(-28+p.x,6.5+p.y,6);
+    link.rotation.z=p.link;
+    rod.position.y=p.height;
+    bridle.scaling.y=6.5-p.height;
   };
 }
 
