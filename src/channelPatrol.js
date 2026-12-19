@@ -154,7 +154,7 @@ function taxi(bay,t,p){
 
 // Occupants of the three open positions in fleet_biplane.glb. Only the
 // current aeroplane needs figures. Keep the small parts out of long shots.
-function cockpitCrew(scene){
+export function cockpitCrew(scene){
   const B=BABYLON,group=new B.TransformNode('Weather observers',scene);
   const brown='#573128',leather='#784131',ink='#182535',cream='#ffdfaf',brass='#e79e3e';
   const coats=fittings(scene,group,'Flying coats');

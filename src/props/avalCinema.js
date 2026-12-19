@@ -4,7 +4,7 @@ import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 const cream='#f7e6bf',ink='#192e36',mid='#887d67',rust='#a43e21';
 // A print in two cans. Line work, parallax and intertitles share one
 // small texture. The clock comes from the screening, not the camera.
-function print(g,t,complete){
+export function projectReel(g,t,complete){
   const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
   const disc=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
   function card(a,b){
@@ -108,7 +108,7 @@ export function garageCinema(root){
     wasClose=close;
     frame=current;previous=start;
     const t=current/12;
-    print(tex.getContext(),t,complete);tex.update();
+    projectReel(tex.getContext(),t,complete);tex.update();
     const turn=Math.max(0,Math.sin((t-5)*.49));
     watchers.forEach((p,i)=>{
       const present=complete||i===Math.floor(start/90)%3;

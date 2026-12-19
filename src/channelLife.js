@@ -182,9 +182,15 @@ export class ChannelLife {
     }else return this.sites[id].reason;
     return '';
   }
+  toggleMachine(id){
+    if(id!=='mine'&&id!=='rig')return;
+    const site=this.sites[id];
+    site.stopped=!site.stopped;
+    this.event(settlements[id].name+(site.stopped?' · механик отключил привод.':' · привод разрешён.'));
+  }
   working(id){
     const s=this.sites[id];
-    return !s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
+    return !s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
   }
   status(id,reason){
     const s=this.sites[id];

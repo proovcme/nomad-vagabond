@@ -1,3 +1,4 @@
+import {strideLength} from './crewMotion.js';
 import {garageCinema} from './avalCinema.js';
 import {fittings,plaque} from './shipInteriors.js';
 import {buildGeneratedIsland} from '../islandGenerator.js?v=mission1';
@@ -510,15 +511,22 @@ export function buildPortAval(world){
       const far=p.far=node(root,'Distant walker '+i);
       const coat=[red,blue,navy,rust][i%4];
       const body=fittings(scene,far,'Street coat');
-      body.box(0,1.116,0,.427,.62,.31,coat);
-      body.box(0,1.529,0,.211,.257,.202,sand);
-      body.box(0,1.659,.025,.253,.099,.272,coat);
-      for(const side of [-1,1])body.box(.238*side,1.088,.016,.099,.48,.137,coat);
+      const face=['#d19970','#a97457','#deb285','#c79168'][i%4];
+      body.oval(0,1.202,0,.444,.535,.294,coat);
+      body.oval(0,.964,0,.395,.41,.31,coat);
+      body.oval(0,1.54,.013,.202,.257,.206,face);
+      body.oval(0,1.644,0,.229,.109,.254,coat);
+      body.oval(0,1.609,.094,.222,.035,.16,coat);
+      body.oval(0,1.4,.026,.267,.082,.241,ivory);
+      for(const side of [-1,1])body.oval(side*.182,1.27,0,.141,.227,.162,coat);
       body.finish();
       p.stride=[-1,1].map(side=>{
         const hip=node(far,'Stride',side*.096,.853,0),leg=fittings(scene,hip,'Work trousers');
-        leg.box(0,-.415,0,.146,.82,.162,navy);
-        leg.box(0,-.791,.048,.155,.137,.25,ink);leg.finish();return hip;
+        leg.pipe([0,.01,0],[0,-.766,0],.078,navy);
+        leg.oval(0,-.779,.044,.154,.134,.284,ink);
+        leg.oval(side*.134,.232,0,.118,.584,.132,coat);
+        leg.oval(side*.134,-.076,.016,.085,.134,.096,face);
+        leg.finish();return hip;
       });
       return p;
     });
@@ -552,14 +560,15 @@ export function buildPortAval(world){
           street ? .78 : .02,street?29.31+i*.39:5.72+i*.1);
         p.root.rotation.y=(back?-1:1)*Math.PI/2+Math.PI*sat((leg-span)*1.6);
       }
-      const close=!camera||B.Vector3.DistanceSquared(camera,p.root.getAbsolutePosition())<34**2;
+      const distance2=camera?B.Vector3.DistanceSquared(camera,p.root.computeWorldMatrix(true).getTranslation()):0;
+      const close=distance2<38**2;
       if(p.root.isEnabled()!==close)p.root.setEnabled(close);
       if(p.far.isEnabled()===close)p.far.setEnabled(!close);
       if(close)poseGroundCrew(p,t+i,Number(walking),!walking,{travel:distance});
       else{
         p.far.position.copyFrom(p.root.position);
         p.far.rotation.y=p.root.rotation.y;
-        p.stride[0].rotation.x=walking ? .265*Math.sin(distance*2*Math.PI/.73):0;
+        p.stride[0].rotation.x=walking ? .336*Math.cos(distance*2*Math.PI/strideLength-.19):0;
         p.stride[1].rotation.x=-p.stride[0].rotation.x;
       }
     });

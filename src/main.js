@@ -1,3 +1,6 @@
+import {chapters,journey,checkpoint,delivery,epilogue} from './campaign.js';
+import {visitBuilding} from './shore/visit.js';
+import {rescueMission} from './rescue/mission.js';
 import {expedition} from './calais/expedition.js';
 import {savedRig} from './calais/scenery.js';
 import {installWeather} from './channelWeather.js';
@@ -207,7 +210,7 @@ function initWorld(seedStr, options) {
   for (const _ of buildWorld(seedStr, options)) {}
 }
 
-function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId = 'prologue' } = {}) {
+function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMission = false, levelId = 'prologue' } = {}) {
   audio.stopPassageRadio?.();
   if (scene) {
     scene.dispose();
@@ -294,12 +297,12 @@ function* buildWorld(seedStr, { menuPreview = false, fogMission = false, levelId
     }
   }
 
-  ship = new ExplorerAircraft(scene, camera, audio, ({arch_poster:'fighter',arch_city:'fighter',arch_swordfish:'torpedo',arch_skua:'diver'})[shotMode] || 'cargo', { loadVisual: !menuPreview });
+  ship = new ExplorerAircraft(scene, camera, audio, ({arch_poster:'fighter',arch_city:'fighter',arch_swordfish:'torpedo',arch_skua:'diver'})[shotMode] || 'cargo', { loadVisual: !menuPreview && !observing });
   smoke = new SmokeTrail(scene, ship);
   ship.dockOnAsteroid(asteroidBase);
   yield;
 
-  player = new NavigatorPlayer(scene, camera, audio, { loadVisual: !menuPreview && !fogMission });
+  player = new NavigatorPlayer(scene, camera, audio, { loadVisual: !menuPreview && !observing && !fogMission });
   player.placeOnAsteroid(asteroidBase);
   if (worldMode==='sky' && !menuPreview) {
     world.islandConstruction=construction;
@@ -1391,7 +1394,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
   await nextLoadingFrame();
   try {
     let sliceStart = performance.now();
-    for (const _ of buildWorld(seedStr, {fogMission:!skipPrologue,levelId})) {
+    for (const _ of buildWorld(seedStr, {fogMission:!skipPrologue,levelId,observing})) {
       if (performance.now() - sliceStart >= 8) {
         await nextLoadingFrame();
         sliceStart = performance.now();
@@ -1411,10 +1414,11 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
     buildingWorld = false;
   }
   // Stream distant assets in background for Fog Passage and Dover Convoy fast opening.
-  const loadResults = await Promise.allSettled((demoState?.passage || fastStream) ? [] : [ship.readyPromise, player.readyPromise, world.landmarks?.readyPromise, world.fleet?.readyPromise, world.bakedLighting?.readyPromise, ...world.islands?.map(i=>i.readyPromise) || []]);
-  for (const r of loadResults) {
-    if (r.status === 'rejected') console.warn('[startRun] Asset/subsystem load warning:', r.reason);
-  }
+  const assets = Promise.allSettled((demoState?.passage || fastStream) ? [] : [ship.readyPromise, player.readyPromise, world.landmarks?.readyPromise, world.fleet?.readyPromise, world.bakedLighting?.readyPromise, ...world.islands?.map(i=>i.readyPromise) || []]);
+  const loaded = assets.then(results => {
+    for (const r of results) if (r.status === 'rejected') console.warn('[startRun] Asset/subsystem load warning:', r.reason);
+  });
+  if (!observing) await loaded;
   if (generation !== runGeneration) return;
   // The menu's Enter/Space must never skip the opening or fire on handoff.
   ship.keys = {};
@@ -1522,7 +1526,8 @@ function launchSkyTorpedo() {
     mesh:carried, vel:velocity, direction, target:selected?.target,
     kind:selected?.kind, ignitionDelay:.32, life:13, trail:null,
   });
-  ui.showToast('Воздушная торпеда сброшена',1600);
+  const aim=selected?.kind==='dover'?(convoy===demoState.doverMission.escort?' по эсминцу Tribal':' по линкору «Коршун»'):'';
+  ui.showToast('Воздушная торпеда сброшена'+aim,2000);
 }
 
 function igniteSkyTorpedo(projectile) {
@@ -1548,11 +1553,86 @@ function igniteSkyTorpedo(projectile) {
   audio?.playHeavyLaunch?.();
 }
 
-document.getElementById('start-btn').addEventListener('click', () => {
-  activeFlakRig = null;
+const journal=document.getElementById('journal');
+const nextChapter=document.getElementById('victory-next');
+let interior=null;
+function refreshStory(){
+  const done=journey.step===chapters.length;
+  const [id,title,where,desc]=chapters[done?4:journey.step];
+  document.getElementById('start-btn').textContent=done?'После финала':journey.step?'Продолжить историю':'Начать историю';
+  MENU_PREVIEW_INFO['start-btn']={
+    theme:'sunset',tag:'Обратный адрес · '+(done?'Эпилог':(journey.step+1)+' / 5'),title:done?'После рейса':title,
+    desc:done?epilogue(journey.ending):id==='post'?delivery(journey.light):desc,
+    role:journey.volatile?'Запись недоступна · до закрытия страницы':'Обратный адрес　/　'+(done?'Эпилог':(journey.step+1)+' из 5 · '+where)
+  };
+  setMenuFocus(0);
+}
+function startChapter(id){
+  journal.close();
+  victoryModal.style.display='none';
+  gameState='menu';
+  activeFlakRig=null;
   hideCombatOverlays();
-  startRun(seedInput.value);
-});
+  if(id==='prologue')return startRun(seedInput.value);
+  if(id==='dover')return startDoverConvoy(seedInput.value);
+  if(id==='post')return enterBuilding('post',true);
+  if(id==='world'){
+    const url=new URL(location.href);
+    url.searchParams.set('view','calais');
+    history.replaceState(null,'',url);
+  }
+  return startObserver(id==='calais',id==='rescue');
+}
+function debrief(id,transmission){
+  checkpoint(id);
+  const next=chapters[chapters.findIndex(c=>c[0]===id)+1];
+  document.getElementById('victory-stats').textContent+=' '+transmission;
+  nextChapter.hidden=false;
+  nextChapter.textContent=next[1]+' →';
+  nextChapter.onclick=()=>startChapter(next[0]);
+  refreshStory();
+}
+function enterBuilding(id,story=false){
+  if(interior)return;
+  const previous=gameState;
+  const overlay=story?menuOverlay:document.getElementById('observer');
+  const display=overlay.style.display;
+  overlay.style.display='none';
+  gameState='indoor';
+  audio.init();
+  interior=visitBuilding(engine,audio,id,story,action=>{
+    interior.dispose();
+    interior=null;
+    gameState=previous;
+    overlay.style.display=story?'flex':display;
+    if(story)refreshStory();
+    if(action==='calais')startChapter('calais');
+  },observer?.life);
+}
+document.getElementById('start-btn').onclick=()=>startChapter(chapters[journey.step]?.[0]||'world');
+document.getElementById('journal-close').onclick=()=>journal.close();
+document.getElementById('journal-btn').onclick=()=>{
+  const text=journey.step===5?epilogue(journey.ending):journey.step===3?delivery(journey.light):chapters[journey.step][3];
+  document.getElementById('journal-text').textContent=text;
+  const section=journal.querySelector('section');
+  section.replaceChildren();
+  chapters.forEach(([id,title],i)=>{
+    const b=document.createElement('button');
+    b.id=(id==='dover'?'mission-dover':id)+'-btn';
+    b.innerHTML='<span>'+(i<journey.step?'Пройдено':i===journey.step?'В пути':'')+'</span>0'+(i+1)+'　'+title;
+    b.classList.toggle('current',i===journey.step);
+    b.onclick=()=>startChapter(id);
+    section.append(b);
+  });
+  journal.showModal();
+  section.children[Math.min(4,journey.step)].focus();
+};
+journal.onkeydown=e=>{
+  if(!['ArrowDown','ArrowUp'].includes(e.code))return;
+  e.preventDefault();
+  const buttons=[...journal.querySelectorAll('section button')];
+  buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowUp'?4:1))%5].focus();
+};
 function takeCarrierHelm(){
   player.boardShip();
   ship.keys={};
@@ -1563,13 +1643,13 @@ function takeCarrierHelm(){
 }
 
 let observer=null;
-async function startObserver(calais=false){
+async function startObserver(calais=false,rescue=false,park=false){
   if(gameState!=='menu')return;
   hideCombatOverlays();
   const generation=runGeneration+1;
   await startRun(seedInput.value,{skipPrologue:true,observing:true});
   if(generation!==runGeneration||gameState!=='playing')return;
-  installWeather(world);
+  installWeather(world,audio);
   gameState='observer';
   demoState.stage='observe';
   prologue?.hide();
@@ -1578,7 +1658,7 @@ async function startObserver(calais=false){
   ui.hideRadio();
   player.boardShip();
   ship.group.setEnabled(false);
-  observer=(calais?expedition:observeChannel)(world,camera,()=>{
+  observer=(rescue?rescueMission:calais?expedition:observeChannel)(world,camera,(next)=>{
     observer.dispose();
     observer=null;
     gameState='menu';
@@ -1586,19 +1666,22 @@ async function startObserver(calais=false){
     audio.stopPassageRadio();
     const url=new URL(location.href);
     url.searchParams.delete('observe');
+    if(rescue)url.searchParams.delete('rescue');
     if(calais)url.searchParams.delete('calais');
     url.searchParams.delete('paper');
     url.searchParams.delete('view');
     if(url.href!==location.href)history.replaceState(null,'',url);
-  },audio);
+    refreshStory();
+    if(next==='post')startChapter('post');
+  },audio,enterBuilding,park);
 }
+document.getElementById('machines-btn').addEventListener('click',()=>startObserver(false,false,true));
 document.getElementById('observe-btn').addEventListener('click',()=>startObserver());
-document.getElementById('calais-btn').addEventListener('click',()=>startObserver(true));
 
 async function startFreeFlight(seed,{atHelm=false}={}){
   hideCombatOverlays();
   const generation=runGeneration+1;await startRun(seed,{skipPrologue:true});if(generation!==runGeneration)return;
-  installWeather(world);
+  installWeather(world,audio);
   demoState.freeFlight=true;demoState.powerOn=true;demoState.stage='free_flight';prologue?.hide();document.body.classList.remove('in-prologue');
   construction.stage=null;
   if (!construction.restoreSavedState()) {
@@ -1653,7 +1736,6 @@ async function startDoverConvoy(seed) {
   ui.setMode('aircraft');
   ui.showHUD(true);
 }
-document.getElementById('mission-dover-btn')?.addEventListener('click', () => startDoverConvoy(seedInput.value));
 document.getElementById('menu-settings-btn').addEventListener('click', () => openDeviceModal('settings', 'menu'));
 document.getElementById('menu-controls-btn').addEventListener('click', () => openDeviceModal('controls', 'menu'));
 
@@ -1763,10 +1845,14 @@ const MENU_PREVIEW_INFO = Object.fromEntries(
     role: lvl.menuRole,
   }])
 );
-MENU_PREVIEW_INFO['calais-btn']={
-  theme:'sunset',tag:'Экспедиция 01',title:'Последний поезд на Кале',
-  desc:'В эфире девочка просит встретить её на вокзале. Радистка «Бродяги» узнаёт собственный голос. С тех пор прошло больше двадцати лет.',
-  role:'Расследование · полёты · три развязки'
+MENU_PREVIEW_INFO['journal-btn']={
+  theme:'sunset',tag:'Судовой журнал',title:'Обратный адрес',
+  desc:'Откройте записи о рейсе 36 и письмах из пропавшего вагона. Здесь можно вернуться к любому эпизоду.',
+  role:'Пять глав'
+};
+MENU_PREVIEW_INFO['machines-btn']={
+  theme:'sunset',tag:'Действующие модели',title:'Парк машин',
+  desc:'Осмотрите машины в работе или откройте «Рейсы». Возьмите катер на буксир, приведите паром на одном моторе, подайте лист краном и доставьте почту на авианосец.',role:'Три экспоната · четыре рейса',
 };
 MENU_PREVIEW_INFO['observe-btn']={
   theme:'sunset',tag:'Наблюдатель',title:'Жизнь Ла-Манша',
@@ -1942,9 +2028,9 @@ menuBtns.forEach((button, index) => {
   });
   button.addEventListener('focus', () => setMenuFocus(index));
 });
-setMenuFocus(0);
+refreshStory();
 window.addEventListener('keydown', (e) => {
-  if(atlasDialog.open || sectionDialog.open)return;
+  if(journal.open || atlasDialog.open || sectionDialog.open)return;
   if (gameState === 'menu' && document.activeElement !== seedInput) {
     if (e.code === 'ArrowDown' || e.code === 'KeyS') {
       e.preventDefault();
@@ -2717,6 +2803,7 @@ function updateFogMission(dt) {
     saveMissionRecord('prologue',runTime,1);audio.playVictory();gameState='victory';ui.showHUD(false);
     document.getElementById('victory-title').textContent='«Бродяга» снова в строю';
     document.getElementById('victory-stats').textContent='Крейсер снялся с камней. Эсминец уничтожен одним залпом.';
+    debrief('prologue','Из обгоревшей сумки выпала телеграмма. «Рейсу 36. Верните шестой вагон. Подробности передаст „Вахта“ у белых скал». Алиса дважды вызвала маяк. На его частоте слышны тяжёлые орудия.');
     victoryModal.style.display='flex';
   }
 }
@@ -2861,7 +2948,7 @@ function updateMission(dt) {
   if(stage==='dover_convoy' && demoState.doverMission?.priorityTarget){
     const convoy = demoState.doverMission;
     target = convoy.priorityTarget.position;
-    name = convoy.priorityTarget === convoy.escort ? 'Эскорт · Tribal' : 'Флагман · Колосс';
+    name = convoy.priorityTarget === convoy.escort ? 'Эскорт · Tribal' : 'Флагман · Коршун';
   }
   else if(stage==='fog_search'){target=demoState.passage.fix.position;name=demoState.passage.fix.name;}
   else if(stage==='fog_start'){target=deckPoint(...asteroidBase.helmLocalPos.asArray());name='Пусковой пульт';}
@@ -2901,7 +2988,7 @@ function getQuestState() {
       free_flight: controlMode === 'asteroid'
         ? ['Крейсер «Бродяга»', 'W — ход · A/D — курс · S — тормоз · Space/C — высота · R — поднять патруль · G — в ангар.']
         : ['Ангар эскадрильи', 'E у самолёта — выбрать борт и задание. E у штурвала в ангаре — вести крейсер.'],
-      dover_convoy: ['Глава 2 · Перехват у Дувра', demoState.doverMission?.getObjectiveText?.() || 'Уничтожить линкор «Колосс» и эскорт Tribal.'],
+      dover_convoy: ['Глава 2 · Перехват у Дувра', demoState.doverMission?.getObjectiveText?.() || 'Уничтожить линкор «Коршун» и эскорт Tribal.'],
       fog_search: ['Уйти от эсминца · '+(demoState.passage?.fix.name||''), demoState.passage?.fix.hint+' W/S — тяга, A/D — курс, стрелки — высота.'],
       fog_energizing: ['Подача питания','Генератор набирает обороты. Следите за стрелкой на щите.'],
       fog_start: ['Запустить «Бродягу»','Подойдите к штурвалу в ангаре и нажмите E.'],
@@ -3128,6 +3215,7 @@ function checkWinLose() {
       audio.setThrust(false);
       audio.setSailWind(0, true);
       gameState = 'victory';
+      nextChapter.hidden=true;
       document.getElementById('victory-stats').textContent =
         `Вы пересекли Врата Перехода! Seed: ${currentSeed} • Собрано модулей: ${ship.upgrades.size} • Время экспедиции: ${Math.round(runTime)}с`;
       victoryModal.style.display = 'flex';
@@ -3136,6 +3224,12 @@ function checkWinLose() {
 }
 
 engine.runRenderLoop(() => {
+  if(interior){
+    const dt=Math.min(.05,engine.getDeltaTime()/1000);
+    if(observer)observer.update(dt);
+    interior.update(dt,observer?world.timeOfDay:.65);
+    return;
+  }
   const posterVisible = gameState === 'menu' || (gameState === 'map' && modalReturnState === 'menu');
   if (!scene || buildingWorld || (posterVisible && !profileMenuScene)) return;
   const dt = Math.max(0, Math.min(engine.getDeltaTime() / 1000, 0.05));
@@ -4405,7 +4499,8 @@ engine.runRenderLoop(() => {
       document.getElementById('victory-title').textContent = 'Перехват у Дувра завершён';
       document.getElementById('victory-stats').textContent = convoy.escort.alive
         ? 'Флагман потоплен. Эскорт отступил от Дувра.'
-        : '«Колосс» и его эскорт потоплены. Фарватер свободен.';
+        : '«Коршун» и его эскорт потоплены. Фарватер свободен.';
+      debrief('dover','Впервые за ночь ответила «Вахта». «Письма из шестого вагона у Мадлен. Снесло её с линии. Поднимайте „Шмеля“, пока видно огни».');
       victoryModal.style.display = 'flex';
     }
 
@@ -4526,7 +4621,7 @@ if (urlParams.get('qa') === '1') {
   const checkpoint = (label, fn) => {const b=document.createElement('button');b.textContent=label;b.onclick=()=>{prologue?.hide();document.body.classList.remove('in-prologue');menuOverlay.style.display='none';gameState='playing';ui.showHUD(true);fn();ship.keys={};player.keys={};b.blur();canvas.focus();};panel.append(b);};
   checkpoint('QA: взрыв',()=>{spawnDemoExplosion(ship.group.position.add(new BABYLON.Vector3(12,5,-12)),1.8);});
   if(world.channel?.industry)checkpoint('QA: вышка',()=>{
-    if(!world.weather)installWeather(world);
+    if(!world.weather)installWeather(world,audio);
     const {rig}=world.channel.industry,axis=rig.landingZone.heading;
     demoState.freeFlight=true;demoState.powerOn=true;demoState.stage='free_flight';
     player.boardShip();ship.undockFromAsteroid({force:true});
@@ -4581,5 +4676,6 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
   }, 400);
 }
 
-if(urlParams.get('calais')==='1'&&!shotMode)startObserver(true);
+if(urlParams.get('rescue')==='1'&&!shotMode)startObserver(false,true);
+else if(urlParams.get('calais')==='1'&&!shotMode)startObserver(true);
 else if(urlParams.get('observe')==='1'&&!shotMode)startObserver();

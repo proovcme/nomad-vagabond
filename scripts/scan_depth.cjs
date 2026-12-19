@@ -41,6 +41,7 @@ async function main(){
       page.on('pageerror',err=>errors.push(err.message));
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
       if(menu){
+        if(shot==='mission-dover-btn')await page.click('#journal-btn');
         await page.click('#'+shot);
         await page.waitForFunction(mode=>{
           const s=window.__perfStats?.stage;

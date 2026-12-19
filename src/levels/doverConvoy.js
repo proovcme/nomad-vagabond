@@ -1,7 +1,7 @@
 /**
  * Chapter 2: «Перехват у Дувра» — Full scripted Interwar aerial-naval battle.
  * Features:
- *   - 215m Heavy Battleship «Колосс» (HMS Nelson profile) with 3 destructible subsystems & AA wing mounts
+ *   - 215m Heavy Battleship «Коршун» (HMS Nelson profile) with 3 destructible subsystems & AA wing mounts
  *   - Tribal-class escort destroyer
  *   - Live main-battery 152mm triple-turret fire support from «Бродяга» (scaled by shipyard radars/generators)
  *   - Radio dialogue beats, HUD markers, and multi-stage explosions on subsystem & flagship kills
@@ -28,7 +28,7 @@ export class DoverConvoyMission {
     const origin = base.group.position;
     this.origin = origin.clone();
 
-    // Flagship Battleship «Колосс» cruising broadside 720m off Vagabond's port bow
+    // Flagship Battleship «Коршун» cruising broadside 720m off Vagabond's port bow
     this.battleship = buildHeavyBattleship(scene,world.shadowGenerator);
     this.battleship.position.copyFrom(origin).addInPlaceFromFloats(-420, 68, -640);
     this.battleship.rotation.y = 0.25;
@@ -66,7 +66,7 @@ export class DoverConvoyMission {
     this.completed = false;
 
     this._createHudMarkers();
-    this._radio('intro', 'МОСТИК «БРОДЯГИ»', 'На горизонте у скал Дувра — линкор «Колосс» с эскортом Tribal! Прикрываем тебя главным калибром. Бей по узлам линкора торпедами (T) и пушками!');
+    this._radio('intro', 'МОСТИК «БРОДЯГИ»', '«Вахта» под огнём! Фарватер перекрыл линкор «Коршун» с эскортом Tribal! Прикрываем тебя главным калибром. Бей по узлам линкора торпедами (T) и пушками!');
     scene.onDisposeObservable.addOnce(() => this.dispose());
   }
 
@@ -104,11 +104,11 @@ export class DoverConvoyMission {
   }
 
   getObjectiveText() {
-    if (this.completed) return 'Линкор «Колосс» уничтожен! Архипелаг Дувра свободен.';
+    if (this.completed) return 'Линкор «Коршун» уничтожен! Архипелаг Дувра свободен.';
     const bPct = Math.max(0, Math.round((this.battleship.hp / this.battleship.maxHp) * 100));
     const aliveSubs = this.battleship.subsystems.filter(s => s.alive).length;
     const escTxt = this.escort.alive ? ` · Эсминец Tribal: ${Math.round((this.escort.hp / this.escort.maxHp) * 100)}%` : '';
-    return `Уничтожить линкор «Колосс» (${bPct}% · узлов: ${aliveSubs}/3)${escTxt}`;
+    return `Уничтожить линкор «Коршун» (${bPct}% · узлов: ${aliveSubs}/3)${escTxt}`;
   }
 
   /**
@@ -128,12 +128,12 @@ export class DoverConvoyMission {
         this.audio?.playExplosion?.(1.0);
         this.construction?.addSalvage?.(60);
         this.construction?.saveState?.();
-        this._radio('escort_down', 'МОСТИК «БРОДЯГИ»', 'Эсминец Tribal выведен из строя! Переносим огонь всех башен на «Колосс» (+60 лома)!');
+        this._radio('escort_down', 'МОСТИК «БРОДЯГИ»', 'Эсминец Tribal выведен из строя! Переносим огонь всех башен на «Коршун» (+60 лома)!');
       }
       return true;
     }
 
-    // 2. Check flagship Battleship «Колосс» & its 3 subsystems
+    // 2. Check flagship Battleship «Коршун» & its 3 subsystems
     if (this.battleship.alive && (target ? target === this.battleship : B.Vector3.Distance(pos, this.battleship.position) < 118)) {
       this.battleship.computeWorldMatrix(true);
       const wm = this.battleship.getWorldMatrix();
@@ -156,7 +156,7 @@ export class DoverConvoyMission {
           this.battleship.hp = Math.max(0, this.battleship.hp - 120);
           this.construction?.addSalvage?.(45);
           this.construction?.saveState?.();
-          this.ui?.showToast?.(`💥 Уничтожен узел «Колосса»: ${hitSub.name}! (+45 лома)`, 4200);
+          this.ui?.showToast?.(`💥 Уничтожен узел «Коршуна»: ${hitSub.name}! (+45 лома)`, 4200);
         }
       }
       this.battleship.hp = Math.max(0, this.battleship.hp - damage);
@@ -180,7 +180,7 @@ export class DoverConvoyMission {
     this.audio?.playExplosion?.(1.2);
     this.construction?.addSalvage?.(150);
     this.construction?.saveState?.();
-    this._radio('victory', 'МОСТИК «БРОДЯГИ»', '«Колосс» разваливается и уходит в облака! Чистая работа, пилот (+150 лома)!');
+    this._radio('victory', 'МОСТИК «БРОДЯГИ»', '«Коршун» разваливается и уходит в облака! Чистая работа, пилот (+150 лома)!');
   }
 
   update(dt, ship, camera, onPlayerDamage) {
@@ -188,7 +188,7 @@ export class DoverConvoyMission {
     const B = BABYLON;
     this.time += dt;
 
-    // 1. Battleship «Колосс» majestic circular cruise around Vagabond (580m radius)
+    // 1. Battleship «Коршун» majestic circular cruise around Vagabond (580m radius)
     if (this.battleship.alive) {
       this._battleAngle += dt * 0.036;
       const r = 560;
@@ -389,7 +389,7 @@ export class DoverConvoyMission {
         el.style.display = 'none';
       }
     };
-    place(this.flagshipTag, this.battleship, '⚓ ЛИНКОР «КОЛОСС»');
+    place(this.flagshipTag, this.battleship, '⚓ ЛИНКОР «КОРШУН»');
     place(this.escortTag, this.escort, '◈ ЭСМИНЕЦ TRIBAL');
   }
 

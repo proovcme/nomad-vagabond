@@ -32,7 +32,7 @@ export class ChannelAir {
     return {x:this.origin.x+this.eastX*e-this.eastZ*n,y,z:this.origin.z+this.eastZ*e+this.eastX*n};
   }
   front(t,n){
-    return -1710+t*11.5+105*Math.sin(n*.0028+t*.009+this.phase);
+    return -1710+(this.frontOffset||0)+t*11.5+105*Math.sin(n*.0028+t*.009+this.phase);
   }
   sample(p,t,out={}){
     const [e,n]=this.chart(p),h=p.y;

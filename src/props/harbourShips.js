@@ -315,7 +315,7 @@ export function buildHarbourShips(scene,shadowGenerator){
 }
 
 /** Steel harbour launch carried at the east mill's loading stage. */
-export function buildGrainTender(scene,materials){
+export function buildGrainTender(scene,materials,{tow=false}={}){
   const B=BABYLON,root=new B.TransformNode('eastGrainTender',scene);
   const hull=paintShipSteel(scene,'grainTenderOchre','#ce8e38',{
     panels:[2.6,.81],repair:[-3.05,.63,.85],patchSize:[1.5,.68],tile:3,wear:.97,
@@ -363,7 +363,7 @@ export function buildGrainTender(scene,materials){
   }
   rod('alloy',[[.03,1.37,0],[.03,4.52,0]],.035);
   rod('alloy',[[-2.81,1.36,0],[.03,3.89,0],[2.65,.89,0]],.014);
-  rod('alloy',[[-7.19,1.43,0],[-7.17,3.23,0]],.023);
+  if(!tow)rod('alloy',[[-7.19,1.43,0],[-7.17,3.23,0]],.023);
   box('ivory',-4.1,1.23,0,.83,.26,.89);
   box('ochre',-4.1,1.39,0,.71,.081,.78);
   for(let i=0;i<5;i++)box('ochre',6.26,.98,(i-2)*.34,1.58,.086,.32);
@@ -371,8 +371,8 @@ export function buildGrainTender(scene,materials){
     const m=B.Mesh.MergeMeshes(parts,true,true);
     m.parent=root;m.name='tender_'+mat;m.material=materials.get(mat);m.receiveShadows=true;
   }
-  mountServiceEnsign(scene,root,new B.Vector3(7.31,3.07,0),1.06,.48);
-  rodOnStern();
+  if(!tow)mountServiceEnsign(scene,root,new B.Vector3(7.31,3.07,0),1.06,.48);
+  if(!tow)rodOnStern();
   function rodOnStern(){
     const pole=B.MeshBuilder.CreateCylinder('tenderFlagstaff',{height:2.17,diameter:.061},scene);
     pole.parent=root;pole.position.set(7.31,2.01,0);pole.material=materials.get('alloy');

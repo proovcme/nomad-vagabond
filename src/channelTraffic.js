@@ -106,6 +106,22 @@ export function startChannelLife(world){
     }));
   newsprint.dispose();
   const smooth=u=>u*u*(3-2*u);
+  // Filter the local crosswind and updraft with each hull's roll period.
+  // Leave the flight deck level for landings and damp the last metres to port.
+  const wind={},axes=new V();
+  function rock(ship,t,dt,period,free=1){
+    if(!ship.isEnabled()||!dt)return;
+    const m=ship.computeWorldMatrix(true);
+    m.getTranslationToRef(axes);
+    world.air.sample(axes,t,wind);
+    const cross=wind.x*m.m[8]+wind.z*m.m[10];
+    const blend=1-Math.exp(-dt/period);
+    const k=free/(1+period);
+    const roll=k*(cross*.009+wind.turbulence*.116*Math.sin(t*1.8/period+axes.x*.026));
+    const pitch=k*(wind.y*.024+wind.turbulence*.065*Math.sin(t*1.2/period+axes.z*.033));
+    ship.rotation.x+=blend*(roll-ship.rotation.x);
+    ship.rotation.z+=blend*(pitch-ship.rotation.z);
+  }
   const machineTimes={rig:world.simTime,mine:world.simTime};
   function update(time,dt,camera){
     const t=time-life.origin;
@@ -115,6 +131,11 @@ export function startChannelLife(world){
     sky.update(t,camera);
     pit?.update(t);
     ferry.update(t,camera);news.update(t);
+    rock(fleet.colossus,time,dt,3.8);
+    for(const ship of atlantic.escorts)rock(ship,time,dt,1.9);
+    for(const ship of atlantic.vessels)rock(ship,time,dt,ship.liftDrive ? .59 : 1.55,
+      smooth(Math.min(1,Math.max(0,(ship.position.y-4)/45))));
+    rock(atlantic.tug,time,dt,.81,Math.min(1,Math.max(0,(atlantic.tug.position.y-2)/30)));
     well.show(life.water.volume);
     for(const v of life.vessels){
       const leg=tenderPosition(v,t),a=stops[leg.a],b=stops[leg.b];
@@ -148,6 +169,7 @@ export function startChannelLife(world){
         const cross=w.x*Math.sin(boat.rotation.y)+w.z*Math.cos(boat.rotation.y);
         for(const hub of v.rotors)hub.rotation.y+=dt*cross*.68;
       }
+      rock(boat,time,dt,.57,smooth(Math.min(1,Math.min(u,1-u)*7)));
       boat.liftDrive.power=u===0 ? .34 : .88;
       v.packages.forEach((box,k)=>{
         const enabled=k<(v.hold?.lots||0);
@@ -212,9 +234,15 @@ export function startChannelLife(world){
     }
     for(const [id,site] of [['rig',rig],['mine',dredger]]){
       if(life.working(id)&&!life.sites[id].reason)machineTimes[id]+=dt;
-      site.update(machineTimes[id]);
+      site.update(machineTimes[id],time);
     }
   }
-  world.channel.traffic={life,people,homes,pit,patrol,fleet,atlantic,sky,stops,train,update,ferry,news};
+  function jog(id){
+    if(!life.sites[id]?.stopped||!Object.hasOwn(machineTimes,id))return;
+    // Maintenance inching is separate from the production shift.
+    machineTimes[id]+=id==='rig'?Math.PI/12/1.46:.5/3.4;
+    (id==='rig'?rig:dredger).update(machineTimes[id],world.simTime);
+  }
+  world.channel.traffic={life,machineTimes,jog,people,homes,pit,patrol,fleet,atlantic,sky,stops,train,update,ferry,news};
   update(world.simTime,0,scene.activeCamera?.position);
 }

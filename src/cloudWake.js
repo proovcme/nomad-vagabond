@@ -202,7 +202,7 @@ export function cloudWakes(world){
   function register(root){
     if(!root)return;
     // The ships that clone a yard model have cloned screws but no drive.
-    const rotors=root.getChildMeshes(true,m=>m.name.endsWith('liftPropeller'));
+    const rotors=root.getChildMeshes(true,m=>/liftPropeller$/i.test(m.name));
     if(!rotors.length)return;
     const tracks=rotors.map((mesh,i)=>{
       const r=mesh.getBoundingInfo().boundingBox.extendSize.x*root.scaling.x;
@@ -224,6 +224,7 @@ export function cloudWakes(world){
       traffic?.atlantic.vessels.forEach(register);
       traffic?.atlantic.escorts.forEach(register);
       traffic?.life.vessels.forEach(v=>register(v.boat));
+      world.rescueCraft?.forEach(register);
       ready=true;
     }
     const low=scene.metadata.graphicsQuality==='low';

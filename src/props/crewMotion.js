@@ -38,20 +38,25 @@ export function reachCrewGrip(person,side,worldTarget){
   hand.rotation.x=-.14;
 }
 
+export const strideLength=1.09;
 export function plantCrewFeet(person,walking,travel){
   const B=BABYLON;
-  const stride=.73;
+  const stride=strideLength;
   const ankle=.107;
   for(const {hip,knee,foot,side} of person.legs){
     const phase=((travel/stride+(side>0?.5:0))%1+1)%1;
     const planted=.60;
     const progress=phase<planted?phase/planted:(phase-planted)/(1-planted);
-    const lift=phase<planted?0:Math.sin(Math.PI*progress)*.135;
+    const lift=phase<planted?0:Math.sin(Math.PI*progress)*.093;
     const halfStep=stride*planted*.5;
     const fore=(phase<planted?1-2*progress:2*easeCrew(progress)-1)*halfStep;
-    const target=new B.Vector3(hip.position.x,ankle+lift*walking,fore*walking+(person.character?.43:1)*(side>0?-.078:.064));
+    const target=new B.Vector3(hip.position.x,ankle+lift*walking,fore*walking+(1-walking)*(person.character?.43:1)*(side>0?-.078:.064));
     bend(hip,knee,target,new B.Vector3(0,0,1),thighLength,shinLength);
     foot.rotationQuaternion=hip.rotationQuaternion.multiply(knee.rotationQuaternion).conjugate();
+    if(phase>=planted&&walking){
+      const pitch=.31*Math.sin(progress*Math.PI*2)*walking;
+      foot.rotationQuaternion.multiplyInPlace(B.Quaternion.RotationAxis(B.Axis.X,pitch));
+    }
   }
 }
 

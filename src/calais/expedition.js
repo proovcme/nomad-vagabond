@@ -1,3 +1,4 @@
+import {journey,checkpoint,postmark,epilogue} from '../campaign.js';
 import {startChannelLife} from '../channelTraffic.js';
 import {channelSight} from '../channelSight.js';
 import {places,notes,slot,restore,fresh,ports,add,lead,tasks,has,finish,endings,edition} from './case.js';
@@ -59,8 +60,9 @@ export function expedition(world,camera,exit,audio){
   }
   function intro(){
     const played=state.log.length||state.visited.length>1;
-    page('БРОДЯГА &nbsp; / &nbsp; ЭКСПЕДИЦИЯ 01','Последний поезд<br>на Кале',
+    page('БРОДЯГА &nbsp; / &nbsp; ОБРАТНЫЙ АДРЕС','Последний поезд<br>на Кале',
       '<div class="cl-ticket"><b>BOULOGNE &nbsp; → &nbsp; CALAIS</b><span>6</span><em>Один детский &nbsp; • &nbsp; без обратного</em></div>'+
+      (journey.step>=4?para(postmark(journey.light)):'')+
       para(played?'В журнале '+state.log.length+' записей. Последняя стоянка — '+places[state.at][0]+'.':'Раз в минуту в эфире звонит вокзальный колокол. В расписании эту ветку зачеркнули ещё до того, как вы стали капитаном.')+
       list(b('begin',played?'Продолжить экспедицию':'Принять вахту →')+(played?b('reset','Начать заново'):'')+b('help','Как играть')+b('exit','В главное меню'))+
       '<small>'+(durable?'Автосохранение в этом браузере':'Хранилище недоступно · прогресс только до выхода')+'</small>','intro');
@@ -78,7 +80,7 @@ export function expedition(world,camera,exit,audio){
     book=true;
     const entries=[...state.log].reverse().map(n=>b('note '+n,notes[n][0])).join('');
     page('КАПИТАНСКАЯ КНИЖКА · '+state.log.length,'Дело № 6',
-      para(lead(state))+list(b('near','Осмотреть стоянку')+b('chart','Карта причалов')+(state.ending?b('edition','Итоговый выпуск'):''))+
+      para(lead(state))+(journey.step>=4?para(postmark(journey.light)):'')+list(b('near','Осмотреть стоянку')+b('chart','Карта причалов')+(state.ending?b('edition','Итоговый выпуск'):''))+
       '<h3>Свидетельства</h3>'+list(entries||'Здесь останутся найденные документы.'),'journal');
   }
   function note(id,record=false){
@@ -133,7 +135,9 @@ export function expedition(world,camera,exit,audio){
       (failed?'<p class="cl-error">'+({route:'Дрезина упёрлась в разрыв или вышла наверху.',drum:'Крюки не уравновешены. Проверить гири.',fix:'Катер вернулся с пустой сетью. Проверьте пересечение лучей.',receiver:'Только треск и обрывки прогноза.'}[id]||'Нет отклика. Попробуем ещё.')+'</p>':'')+
       list(b('check',id==='route'?'Пустить дрезину':id==='safe'?'Отстучать':id==='receiver'?'Слушать':'Проверить')+
         '<div class="cl-row">'+b('clear','Сброс')+b('hint',hints?'Ещё подсказка':'Подсказка')+'</div>')+
-      (hints?para(spec[indices+hints-1]):'')+evidence,'instrument');
+      (hints?para(spec[indices+hints-1]):'')+evidence+
+      (journey.step>=4&&((id==='locker'&&journey.light==='dock')||(id==='safe'&&journey.light==='light'))?
+        '<details><summary>Из ящика № 6</summary>'+para(postmark(journey.light))+'</details>':''),'instrument');
   }
   function talk(id){
     const info=conversation(state,id);
@@ -199,7 +203,7 @@ export function expedition(world,camera,exit,audio){
   }
   function newspaper(){
     page('ВЕЧЕРНИЙ КУРЬЕР · СПЕЦВЫПУСК',({bridge:'Последний поезд на Кале',ferry:'Почта вернулась по воздуху',secret:'Голос умолк. Письма идут.'})[state.ending],
-      edition(state).map(para).join('')+(!found('reply')?para('За полями газеты карандашом выведено «Капитан, зайдите ко мне в рубку. Алиса».'):'')+list(b('show '+state.ending,'Ещё раз увидеть развязку')+b('close','Остаться в мире')+b('exit','В главное меню')),'edition');
+      edition(state).map(para).join('')+para(epilogue(state.ending))+(!found('reply')?para('За полями газеты карандашом выведено «Капитан, зайдите ко мне в рубку. Алиса».'):'')+list(b('show '+state.ending,'Ещё раз увидеть развязку')+b('close','Остаться в мире')+b('exit','В главное меню')),'edition');
   }
   function pause(){
     page('ПОСЛЕДНИЙ ПОЕЗД НА КАЛЕ','Вахта приостановлена',para(durable?'Записи сохраняются автоматически. После выхода вернётесь на последний причал.':'Хранилище недоступно. После выхода записи не сохранятся.')+
@@ -215,7 +219,7 @@ export function expedition(world,camera,exit,audio){
       case 'exit':exit();break;
       case 'help':page('ПАМЯТКА','Капитану',para('WASD — шаг, стрелки или перетаскивание — обзор. E — взять предмет или заговорить. R — выбрать предмет и подойти автоматически.\n\nJ — записная книжка. M — выбор причала. Катер набирает высоту и идёт по курсу. В полёте A/D меняют курс, W/S — тягу. F возвращает управление рулевому. Для ускорения нажмите 4×.\n\nУлики можно открыть прямо под приборами. Опытные механики оставили там же подсказки.')+list(b('close','Понятно')));break;
       case 'reset':page('СБРОС ЗАПИСЕЙ','Сдать дело в архив?',para('Все записи и переделки этой экспедиции будут удалены. Другие главы останутся без изменений.')+list(b('close','Оставить записи')+b('restart','Стереть и начать заново')));break;
-      case 'restart':Object.assign(state,fresh());cinema=null;host.classList.remove('projecting');enter('ship');save();intro();break;
+      case 'restart':checkpoint('restartCalais');Object.assign(state,fresh());cinema=null;host.classList.remove('projecting');enter('ship');save();intro();break;
       case 'journal':journal();break;
       case 'chart':chart();break;
       case 'near':nearby();break;
@@ -240,7 +244,7 @@ export function expedition(world,camera,exit,audio){
       }
       case 'choose':page('РЕШЕНИЕ ДИСПЕТЧЕРА',endings[key][0],para(endings[key][1])+
         para('После передачи вернуть жезл можно только в новой игре.')+list(b('finish '+key,'Передать решение')+b('close','Пока отложить')));break;
-      case 'finish':if(finish(state,key)){save();show(key)}break;
+      case 'finish':if(finish(state,key)){save();checkpoint('calais',key);show(key)}break;
       case 'show':show(key);break;
       case 'edition':newspaper();break;
       case 'skip':if(cinema)endShow();break;

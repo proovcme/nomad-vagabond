@@ -5,12 +5,62 @@ import {addCloudVolume} from './nearClouds.js';
 const wrap=(x,size)=>x-size*Math.floor(x/size+.5);
 const sat=x=>Math.max(0,Math.min(1,x));
 
-export function installWeather(world){
+export function installWeather(world,audio){
   const B=BABYLON,scene=world.scene;
   const air=world.air=ChannelAir.fromWorld(world);
-  const baseFog=scene.fogColor.clone(),dark=B.Color3.FromHexString('#648398');
+  const baseFog=scene.fogColor.clone(),dark=B.Color3.FromHexString('#748b9a');
   const baseLight=world.sunDirLight.intensity;
   const instrument=document.getElementById('nav-weather');
+  const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const skyWeather=new B.Vector2();
+  // Observer traffic builds its hulls after the weather field is installed.
+  let decks;
+  let thunder=Infinity,lastStroke=-1,lastDeck=-1;
+  function weatherLight(t,w,sheltered){
+    // One broad sheet flash per cell. Use port time for the acoustic delay
+    // and skip flashes during time lapse, including jumps over several cells.
+    const cell=Math.floor((t+8)/17);
+    const age=t+8-cell*17-2.7*Math.sin(cell*13.72);
+    const flash=age>=0&&age<1.24&&!world.weather.accelerated&&!quiet?w.rain*Math.sin(Math.PI*age/1.24)**2:0;
+    if(flash>.09&&lastStroke!==cell){
+      lastStroke=cell;thunder=t+1.1+2.6*(1-w.rain);
+    }
+    if(t>=thunder){
+      if(t-thunder<.16&&!sheltered&&!world.weather.accelerated)audio?.playDistantThunder();
+      thunder=Infinity;
+    }
+    // Paint and timber retain water far longer than a frame.
+    if(t-lastDeck>=.2){
+      const seconds=lastDeck<0?0:t-lastDeck;
+      lastDeck=t;wetDecks(t,seconds);
+    }
+    world.skyMat.setFloat('uLightning',flash);
+    skyWeather.set(w.cloud,flash);
+    for(const mat of world.cloudSeaMats)mat.setVector2('uWeather',skyWeather);
+    return flash;
+  }
+  function wetDecks(t,dt){
+    if(!decks){
+      decks=[];
+      for(const name of ['cfCruiserFlightDeckMat','cfCruiserDeckSteelMat','carrierFlightDeckPaint','colossusWeatheredTimber','harbourDeckPlate']){
+        const mat=scene.getMaterialByName(name);
+        if(mat?.albedoColor)decks.push({name,mat,color:mat.albedoColor.clone(),rough:mat.roughness,wet:0,wind:{}});
+      }
+    }
+    for(const d of decks){
+      const root=d.name==='carrierFlightDeckPaint'?world.airLine?.carrierGroup.ships[0]:
+        d.name==='colossusWeatheredTimber'?world.channel?.traffic?.fleet.colossus:
+        d.name==='harbourDeckPlate'?world.channel?.traffic?.atlantic.centre||world.airLine?.harbourShips[0]:
+        world.vagabondBase?.group;
+      if(!root)continue;
+      const rain=air.sample(root.getAbsolutePosition(),t,d.wind).rain;
+      if(!rain&&!d.wet)continue;
+      d.wet+=(rain-d.wet)*(1-Math.exp(-dt/(rain>d.wet?2.1:42)));
+      if(d.wet<.001&&!rain)d.wet=0;
+      d.mat.roughness=d.rough*(1-.63*d.wet);
+      d.color.scaleToRef(1-.24*d.wet,d.mat.albedoColor);
+    }
+  }
   const banks=[];
   // Distant painterly cloud banks acquire the same volumetric interior as
   // the existing cumulus when approached. Recycle a strip on either horizon.
@@ -56,10 +106,12 @@ export function installWeather(world){
         if(instrument.textContent!==text)instrument.textContent=text;
       }
       world.skyMat.setFloat('uFront',w.cloud);
+      const flash=weatherLight(t,w,sheltered);
       B.Color3.LerpToRef(baseFog,dark,w.cloud,scene.fogColor);
-      scene.fogDensity=world.distanceHaze*(scene.metadata.graphicsQuality==='low'?1.28:1)+(.00195*w.rain+.00053*w.cloud)*(observer&&this.monument ? .19 : 1);
+      if(flash)scene.fogColor.scaleInPlace(1+flash*.49);
+      scene.fogDensity=world.distanceHaze*(scene.metadata.graphicsQuality==='low'?1.28:1)+(.0003*w.rain+.00019*w.cloud)*(observer&&this.monument ? .19 : 1);
       const light=observer ? .87+1.65*(world.timeOfDay-.06)/.66:baseLight;
-      world.sunDirLight.intensity=light*(1-w.cloud*.56);
+      world.sunDirLight.intensity=light*(1-w.cloud*.56+flash*.59);
       rain.setEnabled(!sheltered&&w.rain>.01);
       if(sheltered||w.rain<=.01)return;
       // Drop endpoints stay on the same world-space lattice during a camera pan.

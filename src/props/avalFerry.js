@@ -1,3 +1,6 @@
+import {mouettePlant} from './mouettePlant.js';
+import {ferryDrive} from '../machineMotion.js';
+import {dressMouette,fanCage} from './mouette.js';
 import {fittings,plaque} from './shipInteriors.js';
 import {buildGroundCrew,poseGroundCrew} from './groundCrew.js';
 import {crossing} from '../avalLine.js';
@@ -73,35 +76,24 @@ export function avalFerry(channel,east,state){
     makeSolid(f.finish());
   }
   const boat=pivot(null,'«Чайка»');
-  const deck=fittings(scene,boat,'Ferry · passenger saloon');
-  deck.rounded(0,-.48,0,19.5,.96,6.6,blue);
-  deck.rounded(0,-1.34,0,17,.81,5.52,red);
-  deck.rounded(0,-.18,0,19.72,.23,6.78,ivory);
-  deck.rounded(-3,1.42,1.23,9.45,2.84,3.52,ivory);
-  deck.rounded(-3,2.91,1.23,10,.23,4,teal);
-  for(const z of [-.56,3.005])for(let i=0;i<8;i++)deck.box(-6.86+i*1.1,1.78,z,.87,1.13,.14,blue);
-  deck.box(-2.5,1.13,-.65,1.4,2.25,.12,blue);
-  deck.box(-5,3.82,1,3.6,1.92,3.1,red);
-  deck.box(-5,4.16,1,3.72,.81,3.2,blue);
-  deck.box(-5,4.95,1,4,.34,3.6,ivory);
-  deck.pipe([-.84,2,1.38],[-.84,5.4,1.38],.74,red);
-  deck.pipe([-.84,4.41,1.38],[-.84,4.95,1.38],.75,ivory);
-  board(boat,'LA MOUETTE',-3,.6,3.05,5.5);
-  const fans=[];
-  for(const x of [-7,7])for(const z of [-1,1]){
-    const h=pivot(boat,'Lift',x,-.65,z*4.52),r=fittings(scene,h,'Ferry · vanes');
-    deck.bar([x,-.88,2*z],[x,-.65,4.52*z],.15,blue);
-    deck.hoop(x,-.65,z*4.52,2.63,.18,gold,'y');
-    for(let j=0;j<3;j++)r.box(0,0,0,2.48,.08,.23,steel,j*Math.PI/3);
-    r.finish();fans.push(h);
-  }
-  deck.finish();
-  const ramp=pivot(boat,'Gangway',0,0,-3.3),gang=fittings(scene,ramp,'Gangway deck');
-  for(const [x,w] of [[-2.5,2.3],[4,5.2]]){
-    gang.box(x,-.04,-1.51,w,.1,3.08,blue);
-    for(const s of [-1,1])gang.box(x+s*(w/2-.09),.02,-1.51,.18,.06,3.07,gold);
-  }
-  gang.finish();
+  const rollers=[.65,1.9].map(y=>{
+    const axle=pivot(mill,'Laminage',4,y,-7),b=fittings(scene,axle,'Forged end caps');
+    for(const side of [-1,1]){
+      const x=side*2.99;
+      b.pipe([side*2.62,0,0],[x,0,0],.39,blue);
+      b.hoop(x,0,0,.76,.081,gold);
+      for(let j=0;j<6;j++){
+        const a=j*Math.PI/3;
+        b.oval(x,.28*Math.cos(a),.28*Math.sin(a),.091,.074,.074,ivory);
+      }
+    }
+    b.box(0,.52,0,5.1,.023,.058,ivory);b.finish();return axle;
+  });
+  const hot=pivot(mill,'Plate on roll table',4,1.26,-7);
+  const metal=fittings(scene,hot,'Reclaimed hull plate');
+  metal.box(0,0,0,4.76,.115,2.11,steel);metal.box(0,.064,.84,4.7,.014,.1,gold);metal.finish();
+  const {plant,instruments,captain,fans,ramp}=fitFerry(boat,pivot);
+  let inspection='',drive=ferryDrive(0,false,true,0);
   const load=pivot(boat,'Sheet wagon',4,0,0);
   const bundle=fittings(scene,load,'Stamped plate');
   for(let i=0;i<6;i++)bundle.box(0,.41+.147*i,0,4.72,.12,2.14,steel);
@@ -127,10 +119,11 @@ export function avalFerry(channel,east,state){
     return {length,legs};
   });
   function promenade(p,age,inbound,near,t){
-    const path=paths[+inbound],travel=age*1.36;
+    const path=paths[+inbound],travel=age*(inbound?1.88:1.36);
     const walking=near&&travel>=0&&travel<=path.length;
     if(p.root.isEnabled()!==walking)p.root.setEnabled(walking);
     if(!walking)return;
+    p.seated=false;
     if(p.root.parent!==yard)p.root.parent=yard;
     const d=inbound?travel:path.length-travel;
     const l=path.legs.find(leg=>d<=leg.start+leg.len)||path.legs.at(-1);
@@ -142,41 +135,84 @@ export function avalFerry(channel,east,state){
   }
   const berths=[mill,quay],at=berths.map(p=>V.TransformCoordinates(new V(0,0,6.3),p.computeWorldMatrix(true)));
   const angles=[east.rotation.y,Math.PI/2];
-  const delta=Math.atan2(Math.sin(angles[1]-angles[0]),Math.cos(angles[1]-angles[0]));
+  const courses=at.map((v,i)=>Math.atan2(at[1-i].z-v.z,v.x-at[1-i].x));
+  const turn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
   function update(t,camera){
+    const progress=state.pressTime+(state.pressing?t-Math.floor(t):0);
+    hot.setEnabled(!!state.pressTime);
+    hot.position.z=-8.2+progress*.21;
+    rollers[0].rotation.x=progress*.4;
+    rollers[1].rotation.x=-progress*.4;
     const a=state.from,elapsed=t-state.since,u=state.sailing?clamp(elapsed/crossing):0;
     const h=smooth((u-.22)/.56);
     V.LerpToRef(at[a],at[1-a],h,boat.position);
     boat.position.y=u<.5?at[a].y+(295-at[a].y)*smooth(u/.22):at[1-a].y+(295-at[1-a].y)*smooth((1-u)/.22);
-    boat.rotation.y=angles[0]+delta*(a?1-h:h);
+    // Clear the pier before turning. Round off both turns before touchdown.
+    const out=smooth((u-.06)/.19),into=smooth((u-.75)/.19);
+    const first=turn(angles[a],courses[a]),last=turn(courses[a],angles[1-a]);
+    const rudder=first*out*(1-out)+last*into*(1-into);
+    boat.rotation.y=angles[a]+first*out+last*into;
+    boat.rotation.x=-.089*rudder;
+    boat.rotation.z=.034*Math.sin(2*Math.PI*h);
+
+
     const open=state.sailing?0:smooth(Math.min(elapsed,23-elapsed)/1.8);
     ramp.rotation.x=(1-open)*1.47;
-    for(const [i,p] of fans.entries())p.rotation.y=t*(i%2?1:-1)*10;
+    const near=V.DistanceSquared(camera,boat.position)<95**2;
+    const dt=t-(boat.lastSpinTime??t);
+    drive=ferryDrive(u,!!state.hold,!state.sailing,elapsed);
+    plant.update(dt,drive,smooth((open-.32)/.68),near);
+    instruments.update(rudder,open,drive.lift);
+    const spin=dt*(3+11*drive.lift);
+    boat.lastSpinTime=t;
+    for(const [i,p] of fans.entries())p.rotation.y+=spin*(i%2?1:-1);
     load.setEnabled(!!state.hold);
     load.position.z=state.sailing?0:a?-15.3*smooth((elapsed-2)/7):-14.5*(1-smooth((elapsed-12)/8));
     load.position.y=clamp((-load.position.z-6.3)/6.7)*(a ? .30 : 1.04);
-    const near=V.DistanceSquared(camera,boat.position)<95**2;
     const nearby=V.DistanceSquared(camera,at[1])<110**2;
     const docked=state.sailing&&!a?state.since+crossing:state.arrival;
-    arrivals.forEach((p,i)=>promenade(p,t-state.arrival-2-i*.82,true,nearby&&state.arrival!==null,t));
-    people.forEach((p,i)=>{
-      if((a&&!state.sailing)||(!a&&state.sailing)){
-        promenade(p,t-docked+paths[0].length/1.36-19.5-i*.82,false,nearby,t);
+    // Keep each traveller in one frame until they cross the customs door.
+    // The nearest seat empties first and fills last, leaving the aisle clear.
+    function passenger(p,i,out){
+      const x=-5.87+i*1.03,gate=out?-2.05:-2.95;
+      const aisle=gate-x,run=13.12+aisle+1.24;
+      const boardAt=10.14+i*.82,leaveAt=.25+(2-i)*.32;
+      const toShore=state.sailing?0:(elapsed-leaveAt)*1.84;
+      if(out&&(state.sailing||toShore>=run)){
+        const age=t-state.arrival-leaveAt-run/1.84;
+        promenade(p,age,true,nearby&&state.arrival!==null,t);
+        return;
+      }
+      if(!out&&((a&&!state.sailing&&elapsed<boardAt)||(!a&&state.sailing))){
+        promenade(p,t-docked+paths[0].length/1.36-boardAt,false,nearby,t);
         return;
       }
       if(p.root.parent!==boat)p.root.parent=boat;
-      const step=elapsed-i*.76;
-      const arrive=state.trips&&step>=2&&step<11,depart=step>=11&&step<20;
-      const walking=near&&!state.sailing&&(arrive||depart);
-      if(p.root.isEnabled()!==walking)p.root.setEnabled(walking);
-      if(!walking)return;
-      const distance=1.36*(arrive?step-2:20-step);
-      p.root.position.set(-2.5,.04,-.48-distance);
-      p.root.rotation.y=arrive?Math.PI:0;
-      poseGroundCrew(p,t,1,false,{travel:arrive?distance:12.24-distance});
-    });
+      const travel=out?toShore:(elapsed-boardAt)*1.56;
+      const active=near&&(out?state.trips>0:state.sailing||travel>=0);
+      if(p.root.isEnabled()!==active)p.root.setEnabled(active);
+      if(!active)return;
+      const distance=state.sailing?0:Math.max(0,out?travel:run-travel);
+      const seated=distance<.28;
+      p.seated=seated;
+      const dx=clamp((distance-1.24)/aisle)*aisle;
+      const z=2.36-Math.min(1.24,distance)-Math.max(0,distance-1.24-aisle);
+      p.root.position.set(x+dx,.042-.407*(1-smooth(distance/.44)),z);
+      p.root.rotation.y=seated?Math.PI:distance>=1.24&&dx<aisle?(out?1:-1)*Math.PI/2:out?Math.PI:0;
+      poseGroundCrew(p,t,seated?0:1,false,{travel:distance,rest:seated});
+    }
+    arrivals.forEach((p,i)=>passenger(p,i,true));
+    people.forEach((p,i)=>passenger(p,i,false));
+    captain.root.setEnabled(near&&inspection!=='wheelhouse');
+    if(captain.root.isEnabled()){
+      const matrix=instruments.helm.computeWorldMatrix(true);
+      const grip=z=>V.TransformCoordinates(new V(.02,.19,z),matrix);
+      poseGroundCrew(captain,t,0,false,{left:grip(-.296),right:grip(.296),lean:.08});
+    }
   }
-  return {boat,mill,quay,at,update};
+  return {boat,mill,quay,at,update,get drive(){return drive},
+    inspect(view){inspection=view;plant.panel.setEnabled(view!=='ferryCut')}};
+
 }
 
 // Dispatch piers on the print island and behind the post office, connected
@@ -247,4 +283,34 @@ export function newsLaunch(channel,mail){
     if(cargo.isEnabled()!==mail.carrying)cargo.setEnabled(mail.carrying);
   }
   return {boat,anchors,update};
+}
+
+// Exercise craft and scheduled service share a single layout and moving gear.
+export function fitFerry(boat,pivot){
+  const scene=boat.getScene();
+  const deck=fittings(scene,boat,'Ferry · passenger saloon');
+  const plant=mouettePlant(boat,deck,pivot);
+
+  const instruments=dressMouette(boat,deck,pivot);
+  deck.box(-5,4.95,1,4,.34,3.6,ivory);
+  deck.pipe([-.84,2,1.38],[-.84,5.4,1.38],.74,red);
+  deck.pipe([-.84,4.41,1.38],[-.84,4.95,1.38],.75,ivory);
+  const captain=buildGroundCrew(boat,'Mouette skipper',3,'dispatch');
+  captain.root.position.set(-5.447,3.07,1);captain.root.rotation.y=-Math.PI/2;
+  const fans=[];
+  for(const x of [-7,7])for(const z of [-1,1]){
+    const h=pivot(boat,'Lift',x,-.65,z*4.52),r=fittings(scene,h,'Ferry · vanes');
+    deck.bar([x,-.88,2*z],[x,-.29,4.52*z],.115,blue);
+    deck.hoop(x,-.65,z*4.52,2.63,.18,gold,'y');
+    fanCage(deck,r,x,z*4.52);
+    r.finish();fans.push(h);
+  }
+  deck.finish();
+  const ramp=pivot(boat,'Gangway',0,0,-3.3),gang=fittings(scene,ramp,'Gangway deck');
+  for(const [x,w] of [[-2.5,2.3],[4,5.2]]){
+    gang.box(x,-.04,-1.51,w,.1,3.08,blue);
+    for(const s of [-1,1])gang.box(x+s*(w/2-.09),.02,-1.51,.18,.06,3.07,gold);
+  }
+  gang.finish();
+  return {plant,instruments,captain,fans,ramp};
 }
