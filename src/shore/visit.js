@@ -9,9 +9,13 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
   const address=typeof destination==='string'?byId[destination]:destination;
   const [id,title,,kind,,name,line]=address;
   const {scene,camera,hoist,motor,screen,obstacles,update}=room(engine,address,life);
+  const B=BABYLON;
+  const overview=new B.ArcRotateCamera('План этажа',-Math.PI*.56,.49,18,new B.Vector3(0,1.23,0),scene);
+  overview.minZ=.08;overview.fov=.85;
+  let section=false;
   const host=document.createElement('section');
   host.id='inside';
-  host.innerHTML='<header><b>'+title+'</b>'+button('exit',story?'В меню ×':'Наружу ×')+'</header>'+
+  host.innerHTML='<header><b>'+title+'</b>'+button('section','Разрез')+button('exit',story?'В меню ×':'Наружу ×')+'</header>'+
     '<output></output><footer><small></small><div class="pad">'+
     [['KeyA','←'],['KeyW','↑'],['KeyS','↓'],['KeyD','→']].map(([key,title])=>'<button data-hold="'+key+'">'+title+'</button>').join('')+
     '</div><div class="actions">'+button('talk',name+' · E')+button('power','')+(hoist?button('operate',''):'')+'</div></footer>';
@@ -39,6 +43,14 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
   function apply(op){
     held.clear();
     if(op==='exit')return leave();
+    if(op==='section'){
+      section=!section;drag=null;
+      scene.activeCamera=section?overview:camera;
+      scene.clipPlane=section?new B.Plane(0,1,0,-2.46):null;
+      action('section').textContent=section?'От первого лица':'Разрез';
+      return;
+    }
+    if(section&&op==='talk')apply('section');
     if(op==='next')return leave('calais');
     if(op==='talk'){
       reading=false;drive=false;talk=t;
@@ -82,6 +94,11 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
   };
   host.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return;
+    if(section){
+      overview.alpha-=(e.clientX-drag.x)*.006;
+      overview.beta=clamp(overview.beta+(e.clientY-drag.y)*.005,.08,.91);
+      drag.x=e.clientX;drag.y=e.clientY;return;
+    }
     camera.rotation.y+=(e.clientX-drag.x)*.004;
     camera.rotation.x=clamp(camera.rotation.x+(e.clientY-drag.y)*.004,-1.34,1.32);
     drag.x=e.clientX;drag.y=e.clientY;
@@ -94,6 +111,7 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
     e.stopImmediatePropagation();e.preventDefault();
     if(e.repeat)return;
     if(e.code==='Escape')apply('exit');
+    else if(e.code==='KeyV')apply('section');
     else if(e.code==='KeyE')apply('talk');
     else if(e.code==='KeyL')apply('power');
     else if(e.code==='KeyF'||e.code==='Enter')apply(action('next')?'next':'operate');
@@ -107,13 +125,14 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
   return {update(dt,day){
     t+=dt;
     const aspect=engine.getAspectRatio(camera);
+    if(section)overview.radius=18*Math.max(1,.84/aspect);
     const speaking=t-talk<5.8;
     const fov=speaking?(aspect<.9?.85:.57):reading?(aspect<.9?1.39:.66):Math.max(.99,2*Math.atan(.65/aspect));
     camera.fov+=(fov-camera.fov)*(1-Math.exp(-8*dt));
     const x=horizontal(),z=forward();
     camera.rotation.y+=dt*1.65*(+held.has('ArrowRight')-held.has('ArrowLeft'));
     camera.rotation.x=clamp(camera.rotation.x+dt*(+held.has('ArrowDown')-held.has('ArrowUp')),-1.32,1.32);
-    if(!drive&&(x||z)){
+    if(!section&&!drive&&(x||z)){
       reading=false;talk=-10;
       const a=camera.rotation.y,u=dt*2.37/Math.hypot(x,z);
       const dx=u*(x*Math.cos(a)+z*Math.sin(a)),dz=u*(z*Math.cos(a)-x*Math.sin(a));

@@ -38,7 +38,7 @@ function railSections(world){
 }
 // The observer can see thousands of meshes. Reject hidden ones before Babylon
 // prepares their materials. Keep the engine's own LOD/instance checks intact.
-export function channelSight(world,camera,yard){
+export function channelSight(world,camera,yard,craft=[]){
   const B=BABYLON,V=B.Vector3;
   // Coarse pass for the distant islands and ship fittings. Only group
   // objects whose full range of motion stays inside their parent's sector.
@@ -48,6 +48,7 @@ export function channelSight(world,camera,yard){
   function sector(root,radius,range=Infinity){
     if(root)sectors.set(root,{root,radius,limit:range*range,items:[]});
   }
+  for(const [root,radius,range] of craft)sector(root,radius,range);
   for(const island of world.channel.headlands)sector(island.group,420);
   sector(world.industrialIsland.group,405);
   sector(world.forestIsland.group,405);

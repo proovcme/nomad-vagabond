@@ -1,7 +1,6 @@
-import {zveno} from '../props/zveno.js';
-import {akron} from '../props/akron.js';
-import {aircraft,drawings,sheetPath} from './aircraftRecords.js';
-import {flyingBoat,junkers,stipa} from '../props/historicAircraft.js';
+import {builders,planes as aircraft} from '../park/aviation.js';
+import {drawings,sheetPath} from './aircraftRecords.js';
+import {worldLink,boardButton} from './worldLink.js';
 import {moonPlate} from './moon.js';
 
 const $=q=>document.querySelector(q),B=BABYLON;
@@ -17,7 +16,7 @@ sky.intensity=.93;sky.groundColor=new B.Color3(.52,.61,.7);
 const sun=new B.DirectionalLight('Print',new B.Vector3(.36,-.79,.44),scene);
 sun.intensity=.32;
 moonPlate($('.moon'));
-const builders={dox:flyingBoat,g38:junkers,stipa,zveno,akron};
+worldLink(()=>current.id);
 const modes=[...document.querySelectorAll('[data-mode]')];
 const initial=new URL(location.href);
 let mode=initial.searchParams.get('mode'),verify=initial.searchParams.has('verify');
@@ -56,12 +55,12 @@ function frame(){
   const {length:L,height:H,span:S}=current;
   if(mode==='compare'){
     const mobile=w<680;
-    const gap=mobile?18:8;
+    const gap=mobile?10:4;
     const baseline=[0];
     for(let i=1;i<aircraft.length;i++)baseline[i]=baseline[i-1]+aircraft[i-1].height+gap;
     const height=baseline.at(-1)+aircraft.at(-1).height;
     const length=Math.max(...aircraft.map(a=>a.length));
-    const labelWidth=mobile?0:Math.min(w*.29,227);
+    const labelWidth=mobile?0:Math.min(w*.29,262);
     unit=zoom*Math.min((w-labelWidth-58)/(length*1.04),h/(height+gap*2));
     camera.target.set(length/2-(mobile?0:labelWidth-36)*.5/unit-panX,height/2+panY,0);
     for(const [i,tag] of [...$('#ruler').children].entries()){
@@ -83,7 +82,7 @@ function frameSingle(w,h,L,H,S){
   const group=orbit&&model.action?.formation;
   const spread=group?model.action.spread:0;
   const width=group?42+spread*10:room?room[3]:orbit?Math.hypot(L,S)*(current.diameter?1:.89):top?S:L;
-  const height=group?19+spread*10:room?width*.43:orbit?H+(current.diameter?.22*L:.27*S):top?L:H;
+  const height=group?19+spread*10:room?width*.43:orbit?H+(current.id==='ca60'?.4*S:current.diameter?.22*L:.27*S):top?L:H;
   unit=zoom*Math.min(w*.86/width,h*(verify?.75:.88)/height);
   const x=group?9:room?room[1]:L/2, y=room?room[2]:H/2;
   const shift=verify?19/unit:0;
@@ -112,11 +111,11 @@ function refresh(){
     label.textContent=a.name+' · '+a.length.toLocaleString('ru')+' м';
     $('#ruler').append(label);
   });
-  $('#verify').hidden=compare;
+  $('#verify').hidden=compare||!!current.link;
   $('#trapeze').hidden=!model.action||verify||compare||mode==='top';
   if(model.action)$('#trapeze').textContent=model.action.open?model.action.reverse:model.action.label;
   const ref=mode!=='top'&&current.sideSheet?current.sideSheet:current;
-  if(ref!==sheet){
+  if(!current.link&&ref!==sheet){
     sheet=ref;
     $('#scan-link').href='assets/encyclopedia/'+(sheet.file||sheetPath(current));
     $('#scan-link').textContent=sheet.doc+' · Лист ↗';
@@ -136,7 +135,7 @@ function refresh(){
   $('#meta').textContent=current.place+'   /   Длина '+metres(current.length)+(current.diameter?'   /   Диаметр '+metres(current.diameter):'   /   Размах '+metres(current.span));
   $('p').textContent=verify?current.note:room?room[4]:current.text;
   if(compare){
-    $('p').textContent='Все пять моделей показаны в одном масштабе. Выберите машину внизу и откройте её разрез или чертёж.';
+    $('p').textContent='Все модели показаны в одном масштабе. Выберите машину внизу и откройте её разрез или чертёж.';
   }
   $('#hint').textContent=(mode==='volume'?'Тяните для вращения':'Тяните для сдвига')+' · Колесо или щипок для масштаба';
   $('#reference').hidden=!verify;
@@ -152,22 +151,42 @@ function refresh(){
   reset();
 }
 function select(a){
+  if(a.link)verify=false;
   model?.dispose();model=builders[a.id](scene);current=a;focus=0;
+  $('#status').hidden=!model.ready;
+  if(model.ready){
+    $('#status').textContent='Собираем '+a.name+'…';
+    model.ready.then(()=>{if(current===a)$('#status').hidden=true}).catch(()=>{
+      if(current===a){$('#status').hidden=false;$('#status').textContent='Не удалось загрузить '+a.name}
+    });
+  }
   const record=drawings.find(d=>d.aircraftId===a.id);
-  $('#record').href='src/content/atlas.html?card='+encodeURIComponent(record.title);
+  $('#record').href=a.link||'src/content/atlas.html?card='+encodeURIComponent(record.title);
+  $('#record').textContent=a.link?'Прототип ↗':'В атласе ↗';
   $('#tour').replaceChildren();
   [a.diameter?'Весь дирижабль':'Весь самолёт',...a.rooms.map(r=>r[0])].forEach((label,i)=>{
     const b=document.createElement('button');b.textContent=label;
     b.onclick=()=>{focus=i;if(i)verify=false;refresh()};
     $('#tour').append(b);
   });
+  $('#tour').append(boardButton(a.id));
   refresh();
+  $('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 for(const a of aircraft){
   const button=document.createElement('button');
-  button.textContent=a.name;button.dataset.id=a.id;
+  if(initial.searchParams.has('airships')&&a.id!=='akron')continue;
+  button.textContent=a.name;button.dataset.id=a.id;button.title=a.place;
   button.onclick=()=>select(a);$('nav').append(button);
 }
+const mailship=document.createElement('button');
+mailship.textContent='Почтальон ↗';
+if(initial.searchParams.has('airships')){
+  $('h1').textContent='Дирижабли';mailship.textContent='Дирижабль «Почтальон» ↗';
+  document.querySelector('[data-mode=compare]').hidden=true;
+}
+mailship.onclick=()=>{location.href='src/content/fleet.html?cut&airships=1#airship'};
+$('nav').append(mailship);
 for(const button of modes)button.onclick=()=>{
   mode=button.dataset.mode;focus=0;if(mode==='volume'||mode==='compare')verify=false;
   refresh();
@@ -225,7 +244,6 @@ load();
 new ResizeObserver(()=>{
   engine.resize();trace.width=canvas.width;trace.height=canvas.height;frame();
 }).observe(stage);
-$('#status').hidden=true;
 engine.runRenderLoop(()=>{
   if(playing)elapsed+=Math.min(.08,engine.getDeltaTime()/1000)*speed;
   const previous=model.action?.spread;

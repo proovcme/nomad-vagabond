@@ -141,3 +141,7 @@ dialog{max-height:85dvh;overflow-y:auto}
 #actions.hangar :is(#verify,#sources,#drain,#power,#fire,#flight){display:none}
 #baySource{align-self:center;color:var(--ink);font-weight:bold;white-space:nowrap;margin-inline:.4em}
 #bayNext{background:var(--red);color:var(--paper)}
+#inWorld{background:var(--red);color:var(--paper);white-space:nowrap;pointer-events:auto}
+#inWorld:hover{background:var(--ink)}
+@media(max-width:900px){#inWorld{font-size:10px;padding:.52em}}
+@media(max-width:750px){#inWorld{position:absolute;right:80px;top:6px}}

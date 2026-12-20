@@ -34,13 +34,20 @@ export class ChannelAir {
   front(t,n){
     return -1710+(this.frontOffset||0)+t*11.5+105*Math.sin(n*.0028+t*.009+this.phase);
   }
+  // Observer weather control moves the entire front. Ports, pilots and
+  // cloud layers continue to sample it independently at their own positions.
+  bringFront(p,t){
+    const [e,n]=this.chart(p);
+    this.frontOffset=(this.frontOffset||0)+e-this.front(t,n)-86;
+  }
   sample(p,t,out={}){
     const [e,n]=this.chart(p),h=p.y;
     const distance=wrap(e-this.front(t,n));
     const cloud=bell(distance/430),squall=bell(distance/229);
     const wave=Math.sin(n*.005+this.phase+t*.033);
-    const base=5.1+1.25*wave+8.8*squall+clamp(h/280,-.6,2.1);
-    const angle=.13+.33*Math.sin(.019*t+this.phase+n*.002)+.38*cloud;
+    const gust=bell(distance/198)*(.66+.22*Math.sin(t*1.14+n*.017)+.12*Math.sin(t*2.7-e*.05));
+    const base=gust*17+5.1+1.25*wave+8.8*squall+clamp(h/280,-.6,2.1);
+    const angle=.13+.33*Math.sin(.019*t+this.phase+n*.002)+.38*cloud+.34*gust*Math.sin(t*.68+n*.014);
     const dx=Math.cos(angle)*this.eastX-Math.sin(angle)*this.eastZ;
     const dz=Math.cos(angle)*this.eastZ+Math.sin(angle)*this.eastX;
     let shelter=0,up=0,wake=0,side=0;
@@ -61,17 +68,20 @@ export class ChannelAir {
       wake+=lee;
     }
     const eddy=Math.sin(e*.035+n*.009-t*1.27)*Math.cos(n*.043+t*.63+h*.021);
-    const rough=clamp(.065+.78*wake+.36*squall,0,1);
+    const rough=clamp(.065+.78*wake+.36*squall+.53*gust,0,1);
     const speed=base*clamp(1-shelter,.35,1.3)+rough*2.7*eddy;
     const cross=base*side+rough*2.6*Math.sin(t*.89+n*.065);
     out.x=speed*dx-cross*dz;
     out.z=speed*dz+cross*dx;
-    out.y=clamp(base*up+rough*3.1*eddy+1.4*bell((distance-225)/120)-1.2*squall,-6,7);
+    out.y=clamp(gust*5*eddy+base*up+rough*3.1*eddy+1.4*bell((distance-225)/120)-1.2*squall,-6,7);
     out.speed=Math.hypot(out.x,out.z);
     out.from=(Math.atan2(-out.x*this.eastX-out.z*this.eastZ,out.x*this.eastZ-out.z*this.eastX)*180/Math.PI+360)%360;
     out.turbulence=rough;
     out.cloud=cloud;
-    out.rain=clamp((squall-.25)*1.5,0,1)*clamp((320-h)/90,0,1);
+    out.distance=distance;
+    out.storm=bell(distance/290);
+    out.gust=gust;
+    out.rain=clamp((squall-.25)*1.5,0,1)*clamp((920-h)/135,0,1);
     out.temperature=12+4.4*Math.cos((t-180)*Math.PI/360)-h*.008-4*cloud;
     out.pressure=1014*Math.exp(-h/8250)-13*cloud;
     out.density=out.pressure*100/(287*(out.temperature+273.15));
@@ -80,6 +90,7 @@ export class ChannelAir {
   }
 }
 export function weatherName(w){
+  if(w.rain>.78&&w.storm>.7)return 'Гроза';
   if(w.rain>.55)return 'Шквал';
   if(w.rain>.08)return 'Дождь';
   if(w.turbulence>.38)return 'Вихри';

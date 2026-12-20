@@ -29,7 +29,7 @@
 #observer .focus{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:.7em 0}
 #observer :is(h2,h3,p){margin:0;color:inherit;font-family:Arial,sans-serif;letter-spacing:normal}
 #observer h2{color:var(--brick);font-weight:900;letter-spacing:-.04em;text-transform:uppercase;line-height:1.1;font-size:1.8em;margin-bottom:.12em}
-#observer nav{display:grid;grid-template-columns:repeat(14,1fr);border-top:2px solid var(--ink)}
+#observer nav{display:grid;grid-template-columns:repeat(17,auto);border-top:2px solid var(--ink)}
 #observer nav button{padding:.92em .25em}
 #observer nav button:nth-child(5){border-left:1px solid var(--rule)}
 #observer.reading footer,#obsLedger[hidden]{display:none}
@@ -54,7 +54,7 @@
   #observer button{padding:.6em}
   #obsLedger .ports{grid-template-columns:repeat(2,1fr)}
   #obsLedger{grid-template-columns:minmax(0,1fr) 28%}
-  #observer nav{grid-template-columns:18fr 12fr 14fr 16fr 16fr 12fr 14fr}
+  #observer nav{grid-template-columns:repeat(6,1fr)}
   #observer nav button{min-width:0;padding:4px 0}
   #observer nav button:nth-child(5){border:0}
 }
@@ -301,4 +301,85 @@
   #machinePark.routeMode .parkHead button{min-height:26px}
   #machinePark.routeMode .parkOrder{font-size:12px}
   #machinePark.routeMode .telegraph button{font-size:10px;min-height:24px;padding:3px}
+}
+#machinePark:not(.serviceMode) .serviceTab,#machinePark.serviceMode .routeTab{display:none}
+#machinePark [data-park=service]{background:#196267;color:var(--paper)}
+#machinePark [data-park=service]:hover{background:#103748}
+#observer .watch:has([data-service],[data-cut]){overflow:auto;max-width:100%;flex-wrap:wrap}
+@media(max-width:1100px){#machinePark strong{display:none}}
+@media(max-width:685px){#machinePark .parkHead{flex-wrap:wrap}#machinePark .parkHead button{flex:auto;min-height:27px}#machinePark .parkList{order:1;flex-basis:100%}#machinePark details{top:66px}}
+@media(min-width:761px) and (max-width:1450px){#observer nav{grid-template-columns:repeat(9,auto)}#observer nav button{padding-block:.55em}}
+@media(max-width:760px) and (min-height:501px){
+  #observer nav{display:flex;flex-wrap:wrap}
+  #observer nav button{flex:1 0 auto;padding:5px 6px;min-height:26px}
+}
+#observer .watch:has([data-cut]){max-height:93px;overflow-y:auto;align-content:flex-start}
+#observer .watch [data-cut],#observer .watch [data-sortie],#observer .watch [data-service]{background:var(--ink);color:var(--paper)}
+#observer .watch :is([data-cut],[data-service],[data-sortie]){order:-1}
+@media(max-width:440px){#observer .cameraModes{max-width:calc(100% - var(--edge)*2);overflow-x:auto}#observer .cameraModes button{white-space:nowrap;letter-spacing:0;font-size:clamp(8px,2.4vw,10px)}}
+#observer .watch:has([data-heat]){flex-wrap:wrap;max-height:106px;overflow:auto;align-content:flex-start}
+#observer .watch [data-heat],#observer .watch [data-lid]{background:var(--ink);color:var(--paper)}
+#observer .watch [data-heat]:disabled{opacity:.52}
+@media(min-width:761px){#observer .watch:has([data-cut]){max-height:128px}}
+#observer .watch:has([data-pier]){flex-wrap:wrap}
+#observer .watch :is([data-board],[data-pier],[data-seat]){background:var(--ink);color:var(--paper);order:-1}
+@media(min-width:1451px){#observer nav{grid-template-columns:repeat(18,auto)}}
+#observer.in-seat footer nav,#observer.in-seat .watch>:not([data-seat],[data-cut]){display:none}
+#observer.in-seat .watch{white-space:nowrap;display:flex}
+#observer.in-seat .focus{display:flex;justify-content:space-between;align-items:center}
+#observer.in-seat .focus h2{font-size:clamp(15px,1.8vw,25px)}
+@media(max-width:700px){#observer.in-seat .focus span,#observer.in-seat .purse{display:none}}
+#observer .watch.east-pier{max-width:62%;flex-wrap:wrap;justify-content:flex-end;max-height:122px;overflow:auto;align-content:flex-start}
+#observer .east-pier :is(button,a){padding:.55em .64em}
+#observer .east-pier a{color:inherit;font-weight:bold}
+#observer .east-pier [data-east][aria-pressed=true]{background:var(--brick);color:var(--paper)}
+#observer .east-pier [data-east=run]{background:var(--ink);color:var(--paper)}
+#observer .east-pier input{accent-color:var(--brick)}
+#observer .focus:has(.east-pier)>div:first-child{max-width:36%}
+@media(max-width:1120px){
+  #observer .focus:has(.east-pier)>div:first-child{max-width:100%}
+  #observer .watch.east-pier{max-width:100%;justify-content:center;max-height:96px}
+  #observer .east-pier :is(button,a){padding:5px 6px;min-height:26px}
+}
+#observer.clear-frame:not(.reading):not(.park)>:not(.orbital,#obsPad){display:none}
+#observer .focus:has(.east-pier) h2{font-size:1.32em}
+#observer .focus:has(.east-pier) .purse{font-size:.84em}
+#observer .east-pier :is(button,a){min-height:29px;font-size:.81em}
+#observer .focus:has(.east-pier) .watch{max-height:99px}
+#observer .focus:has(.east-pier){padding-block:.42em}
+#observer:has(.east-pier) footer nav button{padding-block:.32em;min-height:27px}
+
+/* Crown Works · production register and shop selector */
+#worksPanel,#observer.factory:not(.flying) footer{display:none}
+#observer.factory:not(.reading,.flying,.park,.rolling,.clear-frame) #worksPanel{
+  display:block;position:absolute;bottom:var(--edge);left:50%;transform:translateX(-50%);z-index:2;
+  background:var(--paper);border:2px solid var(--ink);box-shadow:0 3px 0 #10374465;
+  width:min(1060px,100% - var(--edge)*2);font-size:clamp(12px,1vw,16px)
+}
+#worksPanel .worksMeter,#worksPanel .worksTools,#worksPanel .worksTabs{display:flex;align-items:center}
+#worksPanel .worksMeter{color:var(--paper);background:var(--ink);padding:.55em .85em;gap:1em;font-variant-numeric:tabular-nums}
+#worksPanel .worksMeter b{color:#ffcc72}
+#worksPanel i{margin-left:auto;font-size:.95em}
+#worksPanel .worksTools{border-bottom:1px solid var(--rule)}
+#worksPanel .worksTabs button{flex:1;white-space:nowrap}
+#observer #worksPanel button{padding:.49em .73em}
+#observer #worksPanel .worksTabs [aria-pressed=true],#observer #worksPanel [data-works=start]:enabled{background:var(--brick);color:var(--paper)}
+#observer #worksPanel button:disabled{opacity:.42}
+#worksPanel .worksPad{display:none}
+@media(pointer:coarse),(max-width:760px){
+  #worksPanel.walking .worksPad{display:flex;position:absolute;bottom:calc(100% + 10px);background:#ffefcde0;touch-action:none}
+  #observer #worksPanel .worksPad button{min-width:42px;min-height:42px;touch-action:none}
+  #worksPanel i{display:none}
+}
+@media(max-width:850px){
+  #worksPanel .worksMeter{flex-wrap:wrap;gap:2px 8px;padding:4px 6px}
+  #worksPanel .worksTools,#worksPanel .worksTabs{flex-wrap:wrap}
+  #observer #worksPanel button{min-height:28px;padding:.42em .56em}
+  #worksPanel .worksTabs button{flex-basis:24%}
+}
+#observer.factory:not(.flying) #doorList{display:none}
+@media(max-width:1020px){
+  #worksPanel .worksTabs{flex-wrap:wrap}
+  #worksPanel .worksTabs button{flex-basis:19.8%}
+  #observer #worksPanel .worksTabs button{padding-inline:.25em}
 }

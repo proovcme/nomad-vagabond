@@ -114,6 +114,7 @@ export class ChannelLife {
         else this.event('«'+v.name+'» вышел без груза.');
       }
     }
+    this.bunker?.step(this,t);
     this.atlantic?.step(this,t);
     this.patrol?.step(t);
     this.sounding?.step(t);
@@ -211,6 +212,7 @@ export class ChannelLife {
       const to=v.hold?.kind==='food'?v.from:v.to;
       return n+(id===to&&v.hold?.kind===kind?v.hold.lots:0);
     },0);
-    return cap-this.sites[id][kind]-waiting;
+    const inbound=id==='boulogne'&&kind==='fuel'?this.bunker?.lots||0:0;
+    return cap-this.sites[id][kind]-waiting-inbound;
   }
 }

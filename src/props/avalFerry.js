@@ -1,3 +1,4 @@
+import {roofBoiler} from '../park/boiler.js';
 import {mouettePlant} from './mouettePlant.js';
 import {ferryDrive} from '../machineMotion.js';
 import {dressMouette,fanCage} from './mouette.js';
@@ -76,6 +77,7 @@ export function avalFerry(channel,east,state){
     makeSolid(f.finish());
   }
   const boat=pivot(null,'«Чайка»');
+  const boiler=roofBoiler(mill,state);
   const rollers=[.65,1.9].map(y=>{
     const axle=pivot(mill,'Laminage',4,y,-7),b=fittings(scene,axle,'Forged end caps');
     for(const side of [-1,1]){
@@ -138,6 +140,7 @@ export function avalFerry(channel,east,state){
   const courses=at.map((v,i)=>Math.atan2(at[1-i].z-v.z,v.x-at[1-i].x));
   const turn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
   function update(t,camera){
+    boiler.update(t);
     const progress=state.pressTime+(state.pressing?t-Math.floor(t):0);
     hot.setEnabled(!!state.pressTime);
     hot.position.z=-8.2+progress*.21;
@@ -210,7 +213,7 @@ export function avalFerry(channel,east,state){
       poseGroundCrew(captain,t,0,false,{left:grip(-.296),right:grip(.296),lean:.08});
     }
   }
-  return {boat,mill,quay,at,update,get drive(){return drive},
+  return {boat,mill,boiler,quay,at,update,get drive(){return drive},
     inspect(view){inspection=view;plant.panel.setEnabled(view!=='ferryCut')}};
 
 }

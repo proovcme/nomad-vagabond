@@ -4,6 +4,8 @@
 
 [Играть](https://locia.work/nomad/) · [Галерея кораблей](https://locia.work/nomad/src/content/fleet.html) · [«Бродяга» в разрезе · 3D](https://locia.work/nomad/src/content/cruiser.html) · [Открыть атлас](https://locia.work/nomad/src/content/atlas.html) · [Мастерская игры](#мастерская-игры) · [Как пополнить атлас](#атлас-интербеллума)
 
+[Винтовые заводы](https://locia.work/nomad/?observe=1&view=factory) · [Сборочная в разрезе](https://locia.work/nomad/?observe=1&view=factory&shop=fit&section=1) · [Пульт испытателя](https://locia.work/nomad/?observe=1&view=factory&shop=stand&seat=1) · [Рейс на верфь](https://locia.work/nomad/?observe=1&view=factory&shop=barge&seat=1) · [Маршрут мастера](workshop/MACHINES.md#королевские-винтовые-заводы)
+
 [Лор 0.2 · Альтернативная история Ла-Манша](workshop/LORE-0.2.md) · [Проекты эпохи](http://127.0.0.1:5188/src/content/atlas.html?projects) · [Литература](http://127.0.0.1:5188/src/content/atlas.html?books)
 
 [Парк машин · локальный запуск](http://127.0.0.1:5188/?observe=1&view=machines) · [Миссии и прототипы](workshop/MACHINES.md) · [Четыре рейса](workshop/TRIALS.md) · [Бэклог и критерии приёмки техники](BACKLOG.md)

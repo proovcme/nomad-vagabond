@@ -1,3 +1,4 @@
+import {reducer} from './reducer.js';
 import {fittings,plaque} from '../props/shipInteriors.js';
 import {fitFerry} from '../props/avalFerry.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
@@ -45,6 +46,7 @@ function jetty(root,x,z,w,title){
 function towModel(yard){
   const root=part(yard,'Repair lane',12,0,-58.2),scene=root.getScene();
   const tug=launch(scene,root,true),boat=launch(scene,root,false);
+  const gearbox=reducer(tug,5.98,1.76,.81,.41);
   const rope=cable(root,'Пеньковый буксир',.072,'#db924a');
   const mechanic=buildGroundCrew(boat,'Мадлен · приём конца',2,'mechanic');
   mechanic.root.position.set(-5.41,1.27,.23);mechanic.root.rotation.y=-Math.PI*.5;
@@ -56,8 +58,9 @@ function towModel(yard){
     b.bar([x,-2.29,-1.64],[x,-1.45,-1.14],.2,iron);
   }
   b.finish();
-  return {root,views:{tow:tug,roller:tug,bow:boat,bay:root},
-    render(a){
+  return {root,views:{first:tug,tow:tug,towCut:tug,roller:tug,bow:boat,bay:root},
+    render(a,dt,spot){
+      gearbox.cut(spot==='towCut');gearbox.turn(-a.paid/.326);
       tug.position.x=-a.x;boat.position.x=-a.target;
       boat.position.y=-.11*Math.sin(a.time);
       tug.winch.rotation.z=-a.paid/.326;
@@ -83,9 +86,10 @@ function singleModel(yard){
     d.hoop(x,-1.8,z,1.8,.19,cream,'y');
   }
   d.finish();
-  return {root,views:{run:boat,motors:boat,pilot:boat,course:root},
+  return {root,views:{run:boat,singleCut:boat,motors:boat,pilot:boat,course:root},
     render(a,dt,spot){
       boat.position.set(-a.x,0,-a.z);boat.rotation.y=-a.yaw;boat.rotation.x=-a.rate*.3;
+      plant.panel.setEnabled(spot!=='singleCut');
       captain.root.setEnabled(spot!=='pilot');
       const m=instruments.helm.computeWorldMatrix(true),V=BABYLON.Vector3;
       const grip=z=>V.TransformCoordinates(new V(.02,.19,z),m);
@@ -100,6 +104,7 @@ function singleModel(yard){
 function craneModel(yard){
   const root=part(yard,'Assembly line',-65,0,-5.7),scene=root.getScene();
   const bridge=gantry(root,true);
+  const gearbox=reducer(bridge.car,0,3.61,.71,.29);
   const worker=buildGroundCrew(root,'Стропальщик',1,'marshal');
   worker.root.position.set(-3.06,0,1.55);worker.root.rotation.y=2.58;
   const d=fittings(scene,root,'Assembly stand');
@@ -110,8 +115,9 @@ function craneModel(yard){
   f.box(0,.781,0,1.26,.082,1.1,steel);
   for(const s of [-1,1])f.box(s*.48,.86,0,.068,.106,1.07,iron);
   f.finish();
-  return {root,views:{stand:root,rigging:root,seat:root},render(a){
+  return {root,views:{first:root,stand:root,craneCut:bridge.car,rigging:root,seat:root},render(a,dt,spot){
     bridge.render(a.hoist,a.hooked,a.done);
+    gearbox.cut(spot==='craneCut');gearbox.turn(bridge.drum.rotation.z);
     seated.position.x=a.hoist.loadX;seated.setEnabled(a.done);
     poseGroundCrew(worker,a.time,0,a.hooked&&!a.done);
   }};
@@ -119,13 +125,63 @@ function craneModel(yard){
 
 function postModel(carrier){
   const scene=carrier.getScene(),root=part(carrier,'Postal circuit',0,18.55,0);
-  const airframe=part(root,'Courrier'),bay={root:airframe,props:[]};
+  const airframe=part(root,'Courrier'),bay={root:airframe,props:[],section:true};
   // A flying child leaves the carrier's culling sphere on the downwind leg.
   airframe.metadata={independentVisibility:true};
   const delivery=part(root,'Пост выдачи');
   const crew=cockpitCrew(scene);
   airframe.scaling.setAll(.71);
-  loadFlight(root,[bay]);
+  // Only the training aircraft receives a clipping plane. The instances
+  // on the rest of the carrier use their original shared materials.
+  const surfaces=[],cut=new BABYLON.Plane(1,0,0,0);
+  loadFlight(root,[bay]).then(ready=>{
+    if(!ready||root.isDisposed())return;
+    const copies=new Map();
+    for(const mesh of bay.imported||[]){
+      const mat=mesh.material;
+      if(!mat)continue;
+      if(!copies.has(mat)){
+        const local=mat.clone('Postal section '+mat.name);
+        local.backFaceCulling=false;local.twoSidedLighting=true;
+        copies.set(mat,local);surfaces.push(local);
+      }
+      mesh.material=copies.get(mat);
+    }
+    root.onDisposeObservable.addOnce(()=>surfaces.forEach(m=>m.dispose()));
+  });
+  const section=part(airframe,'Postal biplane section'),f=batchLinen(section);
+  function batchLinen(parent){
+    const d=fittings(scene,parent,'Longerons, seats and radial engine');
+    for(const z of [-.82,.16,1.2]){
+      const floor=1.71+.06*z;
+      d.box(0,floor,z,.72,.082,.89,steel);
+      d.box(0,2.13,z,.44,.51,.36,iron);
+      d.box(0,2.3,z,.5,.13,.47,'#86482b');
+      d.box(0,2.4,z+.24,.49,.5,.072,'#965331');
+      for(const s of [-1,1]){
+        d.bar([s*.12,2.34,z],[s*.12,2.27,z-.29],.084,iron);
+        d.bar([s*.12,2.27,z-.29],[s*.12,1.85,z-.38],.073,iron);
+        d.box(s*.12,1.81,z-.42,.15,.13,.26,'#362825');
+      }
+    }
+    const rings=[[-3,1.32,2.68],[-2.2,1.27,2.73],[-1.28,1.33,2.62],[-.34,1.43,2.51],[.68,1.51,2.45],[1.68,1.59,2.41],[2.65,1.78,2.42],[3.6,1.93,2.39],[4.54,2.12,2.32]];
+    for(let i=1;i<rings.length;i++){
+      const [a,b,c]=rings[i-1],[z,h,y]=rings[i];
+      d.bar([.03,h,z],[.03,y,z],.031,gold);
+      d.bar([.03,b,a],[.03,h,z],.031,gold);
+      d.bar([.03,c,a],[.03,y,z],.031,gold);
+      if(z>2||z< -1.27)d.bar([0,c,a],[0,h,z],.024,cream);
+    }
+    d.pipe([0,2,-3.81],[0,2,-2.91],.24,steel);
+    for(let i=0;i<9;i++){
+      const p=r=>[r*Math.cos(i*2*Math.PI/9),2+r*Math.sin(i*2*Math.PI/9),-3.32];
+      d.pipe(p(.24),p(.67),.133,iron);d.pipe(p(.58),p(.65),.15,gold);
+    }
+    d.box(0,2.01,-2.15,.84,.72,1.05,red);
+    for(const z of [-2.46,-1.84])d.box(0,2,z,.86,.75,.084,steel);
+    return d;
+  }
+  f.finish();
   // The arrestor bears on a pair of triangulated frames, ahead of the
   // tailwheel. The deployed tip reaches the wire at deck level.
   const bearer=fittings(scene,airframe,'Tail hook brackets');
@@ -146,12 +202,20 @@ function postModel(carrier){
   s.box(0,0,0,.123,.477,.34,cream);
   s.hoop(0,.24,0,.24,.046,iron,'z');s.finish();
   const wires=[51,63,75,87].map(x=>({x,draw:cable(root,'Финишёр '+x,.042,iron)}));
-  return {root,views:{tail:airframe,wing:airframe,trap:root,parcel:delivery},
-    render(a){
+  return {root,views:{first:airframe,tail:airframe,postCut:airframe,wing:airframe,trap:root,parcel:delivery},
+    render(a,dt,spot){
       const flying=a.phase==='turn';
       const bank=flying?-.55*Math.min(1,Math.abs(Math.sin(a.yaw))*4):0;
       airframe.position.set(a.x,a.y,a.z);
       airframe.rotation.set(a.phase==='climb'?.17:a.phase==='final'?-.055:0,Math.PI/2+a.yaw,bank);
+      section.setEnabled(spot==='postCut');
+      if(spot==='postCut'){
+        const m=airframe.computeWorldMatrix(true),V=BABYLON.Vector3;
+        V.TransformNormalToRef(BABYLON.Axis.X,m,cut.normal);
+        cut.normal.normalize();
+        cut.d=-V.Dot(cut.normal,airframe.getAbsolutePosition())-.055;
+      }
+      for(const mat of surfaces)mat.clipPlane=spot==='postCut'?cut:null;
       for(const p of bay.props)p.rotation.z=a.time*31;
       hook.rotation.x=a.hook?.59:.02;
       crew(bay,a.time,4,true);

@@ -29,6 +29,9 @@ for(const a of aircraft){
   const card=additions.find(entry=>entry.title.startsWith(a.number+' · '));
   if(card){card.aircraftId=a.id;card.seeAlso.push(aircraftDrawings.find(d=>d.aircraftId===a.id).title)}
 }
+const caproni=additions.find(a=>a.title.startsWith('120 · '));
+caproni.aircraftId='ca60';
+caproni.links=[['Музей Капрони · лётчик Федерико Семприни','https://mostre.museocaproni.it/sala/pilota/semprini-federico/'],...caproni.links];
 const records=[...aircraftDrawings,...references,...gamePrototypes,...guides,...additions,
   {category:'Редкая техника',title:'Музеи и коллекции',article:'Указатель архивов и коллекций.',links:archives}];
 const get=id=>document.getElementById(id);
@@ -146,7 +149,8 @@ function renderArticle(){
   const plane=active.aircraftId||(title.startsWith('Dornier Do X')||title==='Летающая лодка «Океан»'?'dox':null);
   if(plane){
     open('В галерее · 3D','./aircraft.html?atlas#'+plane);
-    open('Сверить разрез','./aircraft.html?atlas&mode=cut&verify#'+plane);
+    if(plane==='ca60')open('В разрезе','./aircraft.html?atlas&mode=cut#ca60');
+    else open('Сверить разрез','./aircraft.html?atlas&mode=cut&verify#'+plane);
   }
   if(active.drawingKey&&!active.files)open('Сверить в 3D','./fleet.html?atlas&cut&verify#'+active.drawingKey);
   if(title.startsWith('S-511-4 ·'))open('Сверить в 3D','./cruiser.html?from=book#verify');

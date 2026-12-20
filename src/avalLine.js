@@ -8,12 +8,27 @@ export class AvalLine {
     this.pressTime=0;this.rolled=0;this.hold=0;this.delivered=0;this.installed=0;
     // Steam from the shared mill boiler. One charge left from the night.
     this.steam=24;
+    this.burn=0;this.heating=false;this.optics=false;this.fired=0;
     this.mill=true;this.yard=true;this.pressing=false;
     this.fitting=0;this.reel=false;this.premiere=null;
   }
   toggleDeparture(life){
     this.detained=!this.detained;
     life.event('«Чайка» · '+(this.detained?'задержка у ближайшего причала.':'отход разрешён при открытой линии.'));
+  }
+  fire(life){
+    if(this.optics){
+      this.optics=false;this.heating=false;
+      life.event('Булонь · оптическая заслонка закрыта.');
+      return;
+    }
+    if(!this.burn){
+      const site=life.sites.boulogne;
+      if(site.fuel<2||this.steam>=48)return;
+      site.fuel--;this.burn=12;this.fired++;
+      life.event('Булонь · гиперболоид получил партию топлива. Последнюю оставили мельнице.');
+    }
+    this.optics=true;
   }
   get stock(){return this.rolled-this.delivered-this.hold}
   get sailing(){return this.end>=2}
@@ -25,6 +40,11 @@ export class AvalLine {
     life.event((id==='mill'?'Булонь · прокатный стан':'Порт-Авал · компрессор стапеля')+(on?' снова включён.':' остановлен механиком.'));
   }
   update(t,life){
+    this.heating=this.optics&&this.burn>0&&this.steam<48;
+    if(this.heating){
+      this.steam++;this.burn--;
+      if(!this.burn){this.optics=false;life.event('Булонь · запас пара пополнен. Линза остывает.')}
+    }
     this.pressing=this.mill&&this.rolled<4&&life.press.repaired>=2*(this.rolled+1)&&life.working('boulogne')&&this.steam>0;
     if(this.pressing){
       this.steam--;

@@ -1668,8 +1668,9 @@ async function startObserver(calais=false,rescue=false,park=false){
     url.searchParams.delete('observe');
     if(rescue)url.searchParams.delete('rescue');
     if(calais)url.searchParams.delete('calais');
+    url.searchParams.delete('shop');url.searchParams.delete('section');
     url.searchParams.delete('paper');
-    url.searchParams.delete('view');
+    url.searchParams.delete('view');url.searchParams.delete('seat');
     if(url.href!==location.href)history.replaceState(null,'',url);
     refreshStory();
     if(next==='post')startChapter('post');
@@ -1852,7 +1853,7 @@ MENU_PREVIEW_INFO['journal-btn']={
 };
 MENU_PREVIEW_INFO['machines-btn']={
   theme:'sunset',tag:'Действующие модели',title:'Парк машин',
-  desc:'Осмотрите машины в работе или откройте «Рейсы». Возьмите катер на буксир, приведите паром на одном моторе, подайте лист краном и доставьте почту на авианосец.',role:'Три экспоната · четыре рейса',
+  desc:'Загляните в ангар «Сюркуфа» и спустите гидросамолёт за борт. В разделе «Флот» также ждут танкер, дирижабль и облачная подлодка.',role:'Семь экспонатов · четыре рейса',
 };
 MENU_PREVIEW_INFO['observe-btn']={
   theme:'sunset',tag:'Наблюдатель',title:'Жизнь Ла-Манша',
@@ -1864,11 +1865,23 @@ MENU_PREVIEW_INFO['helm-start-btn']={
 };
 MENU_PREVIEW_INFO['section-menu']={
   theme:'sunset',tag:'Атлас интербеллума',title:'Галерея кораблей',
-  desc:'Вращайте корабли, сравнивайте силуэты в одном масштабе и загляните внутрь каждого корпуса.',role:'9 моделей · 3D',
+  desc:'Откройте танкер, дирижабль и подлодку в разрезе. Сравните их с «Бродягой» в одном масштабе.',role:'13 моделей · 3D',
 };
 MENU_PREVIEW_INFO['aircraft-menu']={
   theme:'sunset',tag:'Атлас интербеллума',title:'Галерея самолётов',
-  desc:'Разведите в воздухе пять самолётов «Звена» Вахмистрова или опустите биплан из ангара дирижабля USS Akron.',role:'5 моделей · 3D',
+  desc:'От гоночного Bugatti до летающей лодки Do X. Откройте кабины, сравните размах крыльев и проследите за полётом в Ла-Манше.',role:'18 моделей · 3D',
+};
+MENU_PREVIEW_INFO['airships-menu']={
+  theme:'sunset',tag:'Воздушный флот',title:'Дирижабли',
+  desc:'Откройте ангар USS Akron и опустите самолёт на трапеции. На «Почтальоне» дайте реверс кормовыми моторами.',role:'Два дирижабля · 3D'
+};
+MENU_PREVIEW_INFO['factory-menu']={
+  tag:'Порт-Авал · производство',title:'Винтовые заводы',
+  desc:'Пройдите от сушильни до испытательной рубки. Выведите весы на ноль и дайте ход винту «Бродяги».',
+};
+MENU_PREVIEW_INFO['industry-menu']={
+  tag:'Ла-Манш · промышленность',title:'Здания и техника',
+  desc:'Подайте пар на прокатный стан. На крыше прилажен гиперболоид. Механик уверяет, что теперь он греет только воду.',
 };
 MENU_PREVIEW_INFO['atlas-menu']={
   tag:'Справочник',title:'Атлас интербеллума',
@@ -1991,11 +2004,17 @@ const aircraftButton=document.getElementById('aircraft-menu');
 aircraftButton.disabled=false;
 aircraftButton.onclick=()=>openGallery(true);
 sectionButton.onclick=()=>openGallery(false);
-function openGallery(aircraft) {
+document.getElementById('factory-menu').onclick=()=>startObserver(false,false,'factory');
+document.getElementById('industry-menu').onclick=()=>startObserver(false,false,'industry');
+const airshipsButton=document.getElementById('airships-menu');
+airshipsButton.disabled=false;
+airshipsButton.onclick=()=>openGallery(true,true);
+function openGallery(aircraft,airships=false) {
   const viewer = document.createElement('iframe');
   viewer.title = aircraft?'Галерея самолётов':'Галерея кораблей';
   sectionDialog.setAttribute('aria-label',viewer.title);
   const modelUrl=new URL(aircraft?'./src/content/aircraft.html':atlasDialog.open?'./src/content/cruiser.html':'./src/content/fleet.html#cruiser',location.href);
+  if(airships){modelUrl.hash='akron';modelUrl.searchParams.set('mode','cut');modelUrl.searchParams.set('airships','1')}
   if(atlasDialog.open)modelUrl.searchParams.set('from','atlas');
   if(new URLSearchParams(location.search).get('zfight')==='1')modelUrl.searchParams.set('zfight','1');
   viewer.src=modelUrl.href;
@@ -2011,6 +2030,15 @@ sectionDialog.onclose = () => {
   if (atlasDialog.open) atlasFrame.focus();
 };
 window.addEventListener('message', e => {
+  if(sectionDialog.open&&e.origin===location.origin&&e.source===sectionDialog.firstChild?.contentWindow&&e.data?.type==='nomad:follow'&&/^[a-z0-9_]+$/.test(e.data.view)){
+    sectionDialog.close();
+    if(atlasDialog.open)atlasDialog.close();
+    const url=new URL(location.href);
+    if(e.data.seat)url.searchParams.set('seat','1');else url.searchParams.delete('seat');
+    url.searchParams.set('view',e.data.view);url.searchParams.set('observe','1');
+    history.replaceState(null,'',url);
+    startObserver();return;
+  }
   if (atlasDialog.open && !sectionDialog.open && e.origin === location.origin && e.source === atlasFrame?.contentWindow &&
       e.data === 'nomad:open-section') sectionButton.click();
   if (sectionDialog.open && e.origin === location.origin && e.source === sectionDialog.firstChild?.contentWindow &&

@@ -30,13 +30,17 @@ function mountRotors(scene,boat){
   });
 }
 
+import {oilPier} from './park/oilPier.js';
+import {BunkerRun} from './park/bunker.js';
 export function startChannelLife(world){
   const B=BABYLON,V=B.Vector3,scene=world.scene,line=world.airLine;
   if(!line||!world.channel?.industry||line.ledger.life)return;
   const life=line.ledger.life=new ChannelLife(line.ledger,world.simTime);
+  life.bunker=new BunkerRun();
   const {rig,dredger}=world.channel.industry;
   const local=(root,x,y,z)=>V.TransformCoordinates(new V(x,y,z),root.computeWorldMatrix(true));
   const [west,east]=line.quays.map(q=>q.root);
+  const pier=oilPier(east,life);
   const ferry=avalFerry(world.channel,east,life.aval);
   const news=newsLaunch(world.channel,life.post);
   const stops={tower:news.anchors[0],yard:ferry.at[1]};
@@ -125,6 +129,7 @@ export function startChannelLife(world){
   const machineTimes={rig:world.simTime,mine:world.simTime};
   function update(time,dt,camera){
     const t=time-life.origin;
+    pier.update(t);
     patrol.update(t,camera);
     fleet.update(t,camera);
     atlantic.update(t,camera);
@@ -243,6 +248,6 @@ export function startChannelLife(world){
     machineTimes[id]+=id==='rig'?Math.PI/12/1.46:.5/3.4;
     (id==='rig'?rig:dredger).update(machineTimes[id],world.simTime);
   }
-  world.channel.traffic={life,machineTimes,jog,people,homes,pit,patrol,fleet,atlantic,sky,stops,train,update,ferry,news};
+  world.channel.traffic={life,pier,machineTimes,jog,people,homes,pit,patrol,fleet,atlantic,sky,stops,train,update,ferry,news};
   update(world.simTime,0,scene.activeCamera?.position);
 }

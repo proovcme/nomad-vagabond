@@ -46,7 +46,7 @@ async function review(){
       await p.click('#speed');await p.click('#start');
       await p.click('[data-mode=cut]');await snap(id+'-cut');
       const cut=await read();assert(cut.interior&&!cut.cover);
-      const rooms=p.locator('#tour button');
+      const rooms=p.locator('#tour button:not([data-board])');
       for(let i=1;i<await rooms.count();i++){
         await rooms.nth(i).click();await snap(id+'-'+i);
       }
@@ -87,8 +87,14 @@ async function review(){
       await p.click('#exit');await p.getByText('В галерее · 3D',{exact:true}).click();
       await p.waitForSelector('#status[hidden]',{state:'attached'});
     }
+    for(const [id,count] of [['sprint',1],['gyro',1],['float',2],['ca60',8],['nemeth',1],['flea',1]]){
+      await p.click('[data-id='+id+']');await p.click('[data-mode=cut]');
+      assert.equal((await read()).count,count);assert((await read()).interior);
+      await snap(id+'-cut');
+    }
+    await p.click('[data-id=akron]');
     await p.click('[data-mode=compare]');await snap('comparison');
-    assert.equal((await read()).count,34);
+    assert.equal((await read()).count,48);
     await p.click('[data-mode=volume]');
     assert.equal((await read()).count,8);
     await p.setViewportSize({width:390,height:844});await p.click('[data-mode=cut]');

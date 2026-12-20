@@ -1,6 +1,8 @@
+import {craft} from '../park/serviceFleet.js';
 export const ships=[
   ['carrier','Чайка'],['colossus','Колосс'],['cruiser','Бродяга'],['destroyer','Эсминец'],
-  ['torpedo_boat','Стриж'],['coaster','Сухогруз'],['tug','Буксир'],['grain_tender','Катер'],['scout','Шквал']
+  ['torpedo_boat','Стриж'],['coaster','Сухогруз'],['tug','Буксир'],['grain_tender','Катер'],['scout','Шквал'],
+  ...Object.entries(craft).map(([id,v])=>[id,v.title])
 ];
 
 export function galleryBar(change){

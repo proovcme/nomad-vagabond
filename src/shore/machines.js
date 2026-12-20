@@ -77,7 +77,7 @@ export function gantry(root,plate=false){
     for(const z of [-.26,.26])cross.hoop(0,0,z,.128,.03,brass);
     cross.finish();
     sheet.finish();sling.finish();
-    return {render(a,hooked,done){
+    return {car,drum,render(a,hooked,done){
       lashes.setEnabled(hooked);
       car.position.x=a.x;drum.rotation.z=a.length*6.37;
       const length=done?1.86:a.length,angle=done?0:a.angle;

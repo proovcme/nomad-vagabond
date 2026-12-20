@@ -42,6 +42,7 @@ export async function loadFlight(root,bays){
     for(const bay of bays){
       const imported=container.instantiateModelsToScene(name=>bay.root.name+'_'+name,false);
       for(const node of imported.rootNodes)node.parent=bay.root;
+      if(bay.section)bay.imported=imported.rootNodes.flatMap(n=>n.getChildMeshes());
       bay.props=bay.root.getDescendants().filter(node=>node.name.includes('_propeller_'));
       for(const mesh of bay.root.getChildMeshes())mesh.receiveShadows=true;
       staged.push(imported);

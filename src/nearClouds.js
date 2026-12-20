@@ -87,6 +87,8 @@ function registerCloudShaders(B){
       vec3 scatter=vec3(0.);
       float remaining=1.;
       vec3 sun=normalize(uSun/uRadii);
+      float backlight=pow(max(0.,dot(normalize(vPos-uEye),normalize(uSun))),5.);
+      float fringe=0.;
       for(int i=0;i<16;i++){
         if(float(i)>=uSteps||remaining<.018)break;
         vec3 p=start+travel*(a+(float(i)+.5)*stepSize);
@@ -122,12 +124,15 @@ function registerCloudShaders(B){
         vec3 color=mix(vec3(.37,.47,.59),vec3(1.,.93,.80),lit);
         #endif
         color=mix(color,vec3(.17,.24,.39)*(.77+.58*lit),uNight);
+        fringe+=remaining*op*lit;
         scatter+=remaining*op*color;
         remaining*=1.-op;
       }
       float alpha=(1.-remaining)*uOpacity;
       if(alpha<.006)discard;
       vec3 color=scatter/max(.008,1.-remaining);
+      color+=vec3(1.,.82,.48)*(1.-uNight)*backlight*(.16+.76*remaining)*fringe;
+      color*=1.-vec3(.115,.062,.007)*(1.-fringe)*(1.-remaining);
       gl_FragColor=vec4(mix(color,pow(color,vec3(2.2)),uLinear),alpha);
     }`;
 }
