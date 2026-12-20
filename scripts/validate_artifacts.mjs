@@ -2,6 +2,7 @@
 // Deterministic pre-release contracts. Browser inspection remains necessary for artistic quality.
 import {spawnSync} from 'node:child_process';import fs from 'node:fs';
 const checks=[['native island winding and static irradiance','scripts/validate_static_lighting.mjs'],['seeded closed island geometry','scripts/validate_island_generator.mjs'],['hangar rock intrusion','scripts/validate_hangar_rock.mjs'],['surfaces and building winding','scripts/validate_surfaces.mjs','--with-glb'],['physical lights and aircraft attachment','scripts/validate_lighting.mjs'],['powered mechanisms and wind','scripts/validate_world_motion.mjs'],['build placement and camera restore','scripts/validate_construction.mjs'],['live aircraft instruments','scripts/validate_instruments.mjs'],['original aircraft geometry','scripts/validate_aircraft_winding.py'],['ground roll and takeoff','scripts/validate_aircraft_takeoff.mjs'],['six hangar bays','scripts/validate_fleet_layout.mjs'],['aircraft role contracts','scripts/validate_aircraft_jobs.mjs'],['pooled explosion effects','scripts/validate_explosions.mjs'],['naval fittings and muzzle attachment','scripts/validate_naval_fittings.mjs'],['boots and low overhead clearance','scripts/validate_feet_clearance.mjs']];
+checks.push(['Channel service fleet and gallery coverage','scripts/check_service_fleet.mjs']);
 checks.push(['depth inspector fixtures','scripts/check_depth_scan.mjs']);
 checks.push(['cruiser cutaway, both lifts and terminals','scripts/validate_surfaces.mjs','--atlas']);
 checks.push(['moving deck recovery and cruiser inertia','scripts/validate_deck_landing.mjs']);
@@ -15,6 +16,8 @@ checks.push(['story, shore interiors and production','scripts/check_shore.mjs'])
 checks.push(['crew portraits and dialogue gestures','scripts/check_crew_portraits.mjs']);
 checks.push(['machine park linkages, production and orders','scripts/check_machine_park.mjs']);
 checks.push(['four machine routes and recovery','scripts/check_park_routes.mjs']);
+checks.push(['East pier, freight and airmail','scripts/check_east_line.mjs']);
+checks.push(['Crown Works and rotor trials','scripts/check_rotor_works.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}

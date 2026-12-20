@@ -1,3 +1,4 @@
+import {worldLink} from './worldLink.js';
 import {shipWalk} from './shipWalk.js';
 import {HANGAR_FLEET_BAYS,hangarAirframes} from './hangarAirframes.js';
 import {registration} from './fleetDrawing.js';
@@ -25,6 +26,7 @@ const fleetButtons=galleryBar(key=>{
   if(key!=='cruiser')gallery(key,document.body.classList.contains('compare')?'drawing':'cut');
   else $('#home').click();
 });
+worldLink(()=>'cruiser');
 for(const button of fleetButtons)button.setAttribute('aria-pressed',String(button.id==='ship-cruiser'));
 function close() {
   if (sources.open) sources.close();

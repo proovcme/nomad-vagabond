@@ -41,8 +41,12 @@ export function room(engine,building,life){
   f.box(0,-.12,0,10.4,.18,9.3,ink);
   for(let i=0;i<32;i++){
     const x=(i-15.5)*.3125;
-    for(let j=0;j<4;j++)f.box(x,-.03,((i%3)*.65-1)+j*3.06-4,.307,.06,3.051,
-      ['#b77845','#a05d39','#b27149','#bd8054','#a86441'][(i*7+j)%5]);
+    for(let j=0;j<4;j++){
+      const centre=(i%3)*.65-5+j*3.06;
+      const lo=Math.max(-4.49,centre-1.525),hi=Math.min(4.49,centre+1.525);
+      if(hi>lo)f.box(x,-.03,(lo+hi)/2,.307,.06,hi-lo,
+        ['#b77845','#a05d39','#b27149','#bd8054','#a86441'][(i*7+j)%5]);
+    }
   }
   f.box(0,4.82,0,10.4,.16,9.3,paint);
   for(const s of [-1,1]){
@@ -210,11 +214,38 @@ export function room(engine,building,life){
     }else if(kind==='shop'){rack(-2.52,.47,2.7,3);rack(2.52,.47,2.7,3)}
     else picture(scene,root,'freight-viaduct',0,2.08,4.28,2.81,1.48);
   }
+  let signal;
+  if(id==='beacon'){
+    // Repeater, two receiver racks and an optical shutter. The hand
+    // repeats the speed of the beacon on top of the tower.
+    for(const s of [-1,1]){
+      const x=3.56*s;
+      block(x,.55,1.07,1.6);
+      g.box(x,1.11,.55,1.06,2.22,1.56,navy);
+      for(let j=0;j<4;j++){
+        g.box(x,.45+j*.45,-.26,.91,.39,.066,iron);
+        for(let i=-1;i<=1;i++)g.pipe([x+.29*i,.45+j*.45,-.29],[x+.29*i,.45+j*.45,-.39],.085,i?s>0?gold:red:cream);
+      }
+      g.pipe([x,2.21,.55],[x,3.31,.55],.068,gold);
+      g.hoop(x,3.31,.55,.81,.062,gold,'z');
+    }
+    g.pipe([0,.98,1.98],[0,2.05,1.98],.11,iron);
+    g.pipe([0,2.05,1.98],[0,2.05,1.75],.66,navy);
+    g.hoop(0,2.05,1.74,1.22,.076,gold,'z');
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/12;
+      g.oval(.51*Math.cos(a),2.05+.51*Math.sin(a),1.726,.049,.048,.036,i%6?cream:red);
+    }
+    signal=part(root,'Повторитель',0,2.05,1.69);
+    const hand=fittings(scene,signal,'Перо');
+    hand.box(0,.15,0,.063,.76,.048,red);hand.oval(0,0,-.052,.16,.16,.11,cream);hand.finish();
+  }
   const shell=f.finish();g.finish();
   for(const mesh of scene.meshes)if(mesh!==shell&&mesh.receiveShadows)shadow.addShadowCaster(mesh,false);
   let gaze=0,light=0;
   return {scene,camera,hoist,motor,screen,obstacles,update(t,dt,talk,day,power){
     time(t);
+    if(signal)signal.rotation.z=-(life?.beaconPhase??t*.66);
     const dx=camera.position.x+3.62,dz=camera.position.z+1.92;
     const goal=clamp(Math.atan2(dx,dz)-employee.rotation.y,-.78,.78);
     const interest=Math.hypot(dx,dz)<3||talk>=0;

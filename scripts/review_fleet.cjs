@@ -99,6 +99,15 @@ async function review(){
     await open('fleet.html?cut&verify#carrier');
     for(const [key,name] of [...ships].sort(([a],[b])=>Number(a==='cruiser')-Number(b==='cruiser'))){
       const cruiser=key==='cruiser',sheet=drawings[key];
+      if(!sheet){
+        await p.click('#ship-'+key);
+        await p.click('#cut');
+        await p.waitForSelector('#tour [data-cmd]');
+        assert.equal(await visible('#verify'),false);
+        await snapshot(key+'-cut');
+        await p.click('#whole');await snapshot(key+'-view');
+        continue;
+      }
       if(cruiser)await open('cruiser.html#verify');
       else if(key!=='carrier'){
         await p.click('#ship-'+key);

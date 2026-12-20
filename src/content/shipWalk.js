@@ -193,7 +193,7 @@ export function shipWalk(engine,current){
   }
   const key=code=>Number(keys.has(code));
   function frame(dt){
-    if(autoStart&&document.querySelector('#status').hidden){
+    if(autoStart&&!board.hidden&&document.querySelector('#status').hidden){
       autoStart=false;
       start(Number(query.get('walk'))-1);
     }

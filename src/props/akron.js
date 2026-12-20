@@ -35,7 +35,7 @@ function lettering(k,s){
   const part=s<0?k.skin:k.fixed;
   for(const [letter,offset] of [['U',0],['.',.94],['S',1.33],['.',2.22],['N',3.08],['A',4.04],['V',4.94],['Y',5.88]]){
     const stroke=path=>k.line(part,'ink',path.map(([u,v])=>{
-      const x=105-s*(offset+u-3.34)*6.5;
+      const x=105-(k.fixed.getScene().useRightHandedSystem?-s:s)*(offset+u-3.34)*6.5;
       return circle(x,Math.PI/2-(.015+v*.296),s,.18);
     }),.385,8);
     stroke(paths[letter]);if(letter==='A')stroke([[.12,.35],[.56,.35]]);

@@ -1,3 +1,4 @@
+import {eastCards} from './eastRecords.js';
 import {hangarAirframes} from './hangarAirframes.js';
 import {fleetIllustrations} from './atlasPlates.js';
 import { references } from './references.js';
@@ -147,7 +148,7 @@ const objects = [
   {title:'Верфь Порт-Авала',family:'Острова и порты',prototype:'dockSilo',
     article:'Порт-Авал — вымышленная почтовая верфь. Вдоль проспекта тянутся ленточные окна, угол гостиницы занимает круглая лестничная башня. Из дока Булони годные листы идут в прокатный цех. Паром «Чайка» доставляет их вместе с бригадой клепальщиков. Включите приёмник на 411 кГц. По эту сторону облаков уже три года никто не слышал радистку «Меридиана».',
     sourceOverride:{gameConnection:null,links:[['На верфь','../../?observe=1&view=yard'],['Сесть на паром','../../?observe=1&view=ferry']]},
-    files:['src/props/portAval.js','src/meridian.js','src/channelRadio.js','src/avalAir.js','src/channelReel.js','src/props/avalFerry.js','src/props/mouette.js','src/props/mouettePlant.js','src/machineMotion.js','src/machinePark.js','src/machineOrders.js','src/park/routes.js','src/park/operations.js','src/park/models.js','src/shore/hoist.js','src/shore/machines.js','src/shore/room.js','src/props/avalCinema.js','src/avalLine.js','src/channelFlight.js','src/channelSight.js'],
+    files:['src/props/portAval.js','src/meridian.js','src/channelRadio.js','src/avalAir.js','src/channelReel.js','src/props/avalFerry.js','src/props/mouette.js','src/props/mouettePlant.js','src/machineMotion.js','src/machinePark.js','src/machineOrders.js','src/park/routes.js','src/park/lookout.js','src/park/oilPier.js','src/park/boiler.js','src/park/bunker.js','src/park/cloudDeck.js','src/park/operations.js','src/park/models.js','src/props/serviceCraft.js','src/park/serviceFleet.js','src/content/serviceSection.js','src/content/worldLink.js','src/props/sportAircraft.js','src/props/oddAircraft.js','src/props/flightLine.js','src/park/aviation.js','src/park/channelCraft.js','src/park/reducer.js','src/park/vapour.js','src/shore/hoist.js','src/shore/machines.js','src/shore/room.js','src/props/avalCinema.js','src/avalLine.js','src/channelFlight.js','src/channelSight.js'],
     modelViews:[{file:'plates/port-aval.jpg',caption:'Порт-Авал · на втором стапеле собирают почтовое судно «Июнь»'}]},
   {title:'Колодец на острове печати',family:'Острова и порты',prototype:'Прованс · воздушный колодец',
     article:'У подножия башни Татлина туман превращается в воду. В «Жизни Ла-Манша» включите 16× и последите за голубой шкалой. Домам выдают воду каждый час, прачечной каждые два. По красным делениям видно, сколько воды оставляют жильцам. Сравните уровень на фасаде с показанием в последней газете.',
@@ -773,4 +774,17 @@ export const gamePrototypes = objects.map(({title,prototype,article,files,view,v
   const illustrations=family ? {family,models:modelViews} : fleetIllustrations(title);
   return {...record, ...illustrations, category:'Прототипы игры', title, article, files, view, viewParams, modelViews:family?undefined:modelViews, paragraphs:[],historicalPrototype:historical?.title,
     note:article, source:sources[prototype]?.source || prototype+' · '+record.source, ...sourceOverride};
+}).concat(eastCards);
+
+gamePrototypes.push({
+  category:'Прототипы игры',family:'Острова и порты',title:'Королевские винтовые заводы',
+  date:'1937 · игровая реконструкция',source:'Dowty · история Rotol',url:'https://www.dowty.com/company',
+  article:'В 1937 году Rolls-Royce и Bristol объединили усилия в Rotol. Устройство деревянной лопасти можно рассмотреть на более раннем винте LASCO из собрания Museums Victoria. Отдельная задача инженеров той эпохи состояла в том, чтобы проверять винты в контролируемом потоке воздуха. В Лэнгли для этого построили трубу со свободной струёй диаметром двадцать футов.',
+  gameConnection:'У «Бродяги» три пары подъёмных винтов. Для каждого нужны четыре лопасти и втулка. На острове их делают в соседних пролётах, затем проверяют баланс и дают пробный ход. Открытый сорокаметровый стенд, компоновка корпусов, размеры и режимы работы придуманы для Ла-Манша.',
+  files:['factory','architecture','finish','machines','port','line','layout','atmosphere','packet','instruments','gallery'].map(n=>'src/rotorWorks/'+n+'.js'),
+  paragraphs:[],
+  models:[['works','Остров и погрузочный кран'],['forge-cut','Разрез литейной и карусельный станок'],['fit-walk','Весы со стороны оператора'],['stand-cut','Редуктор стенда'],['gallery-walk','Мостик ОТК над весами'],['stand-walk','Испытательный пост'],['barge-walk','Ходовая рубка «Шпинделя»'],['arrival','Приёмка на верфи']].map(([id,caption])=>({file:'plates/royal-'+id+'.webp',caption})),
+  links:[['К заводам','../../?observe=1&view=factory'],['Снять кровлю','../../?observe=1&view=factory&section=1'],['К весам','../../?observe=1&view=factory&shop=fit&seat=1'],['В испытательную рубку','../../?observe=1&view=factory&shop=stand&seat=1'],
+    ['Мостик ОТК','../../?observe=1&view=factory&shop=gallery&seat=1'],['Рейс на верфь','../../?observe=1&view=factory&shop=barge&seat=1'],
+    ['LASCO · Museums Victoria','https://collections.museumsvictoria.com.au/items/404875'],['Испытания винтов · NACA 300','https://ntrs.nasa.gov/citations/19930091369']]
 });

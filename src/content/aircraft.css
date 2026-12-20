@@ -60,3 +60,15 @@ nav button{border-radius:0;padding:.93em .35em;font-size:clamp(12px,1vw,18px)}
   nav button{padding:.68em .15em;grid-column:span 2;font-size:clamp(8px,2.4vw,10px)}
   nav button:nth-child(n+4){grid-column:span 3}
 }
+@media(max-width:620px){
+  nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  nav button:nth-child(n){grid-column:auto}
+  #inWorld{position:static}
+}
+nav:has([data-id=bugatti]){display:grid;grid-template-columns:repeat(8,1fr)}
+nav:has([data-id=bugatti]) button{font-size:clamp(10px,.88vw,16px);min-height:32px;padding:.66em .22em;letter-spacing:0}
+@media(max-width:1050px){nav:has([data-id=bugatti]){grid-template-columns:repeat(4,1fr)}}
+@media(max-width:620px){
+  nav:has([data-id=bugatti]) button{font-size:clamp(8px,2.1vw,10px);min-height:27px;white-space:normal}
+}
+@media(max-height:520px){nav:has([data-id=bugatti]){display:flex;flex-wrap:nowrap;overflow-x:auto}}

@@ -82,7 +82,7 @@ export function fittings(scene,root,name) {
     add(B.VertexData.CreateCylinder({diameterBottom:r,diameterTop:.006,height:h,tessellation:5}),x,y,z,color,
       B.Quaternion.RotationAxis(B.Axis.Z,angle));
   }
-  return {box,rounded,bar,pipe,hoop,cloth,finish,oval,cone};
+  return {box,rounded,bar,pipe,hoop,cloth,finish,oval,cone,shape:add};
 }
 
 function print(scene,root,name,pos,rotation,width,height,draw,px=1024,py=256){

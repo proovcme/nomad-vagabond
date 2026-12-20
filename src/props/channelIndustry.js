@@ -1,3 +1,4 @@
+import {reducer} from '../park/reducer.js';
 import {pumpPose,arm,headRadius,crankX,crankY,throwRadius,pitman} from '../machineMotion.js';
 import {mountServiceEnsign} from './serviceEnsign.js';
 import {fittings} from './shipInteriors.js';
@@ -160,6 +161,7 @@ function buildDredger(scene,root){
   tank(f,-26,0,2.16,4.86);
   f.bar([20,10.5,-3],[20,10.5,3],.29,navy);
   f.bar([-2,13,-3.2],[-2,13,3.2],.37,navy);
+  const gearbox=root.gearbox=reducer(root,-2,13,3.54,1.32);
   const drums=[];
   for(const [x,y] of [[-2,13],[33,-10]]){
     const drum=group(scene,'Dredger tumbler',root,x,y);
@@ -201,6 +203,15 @@ function buildDredger(scene,root){
   });
   const ladder=solid(root,'Dredger ladder',15.5,1.5,0,43.1,4.65,3.9);
   ladder.rotation.z=Math.atan2(-23,35);
+  // Guarded service walk beside the receiving hopper.
+  f.box(-8.04,10.25,2.52,1.76,.18,6.16,navy);
+  for(const z of [-.38,1.51,3.42,5.41]){
+    f.bar([-8.68,10.4,z],[-8.68,11.35,z],.05,yellow);
+    f.bar([-8.25,10.21,z],[-9.6,4.3,1.61],.104,steel);
+  }
+  f.pipe([-8.68,11.35,-.38],[-8.68,11.35,5.41],.064,yellow);
+  for(const x of [-8.41,-7.76])f.pipe([x,0,-.55],[x,11.3,-.55],.053,steel);
+  for(let i=1;i<32;i++)f.pipe([-8.41,i*.32,-.55],[-7.76,i*.32,-.55],.04,yellow);
   // Raised hopper, chute and an independently supported lighter.
   const a=[-5,10.7,1],end=[-5,4.2,18.9];
   f.box(-5,9.93,0,3.08,.54,4.7,ink);
@@ -259,6 +270,7 @@ function buildDredger(scene,root){
   const lipX=drop.x+.75*Math.sin(drop.rotation),lipY=drop.y-.75*Math.cos(drop.rotation);
   return (time,clock=time)=>{
     const distance=time*speed;
+    gearbox.turn(distance/R);
     for(const m of drums)m.rotation.z=distance/R;
     buckets.forEach((unit,i)=>{
       const {mesh,stone,link}=unit;
@@ -426,6 +438,7 @@ function buildPlatform(scene,root){
   // Counterbalanced pump. Both pitmans share a pin and a crosshead.
   const jack=group(scene,'Oilfield walking beam',root,-28,6.5,6);
   const beam=fittings(scene,jack,'Walking beam');
+  const gearbox=root.gearbox=reducer(root,-22.4,2.15,7.93,.84);
   const drive=group(scene,'Crankshaft',root,-28+crankX,6.5+crankY,6);
   const wheel=fittings(scene,drive,'Crank and balance weights');
   const link=group(scene,'Pitmans',root);
@@ -496,7 +509,7 @@ function buildPlatform(scene,root){
     hoist.position.y=30+19*Math.sin(t*.27);
     const phase=t*1.46,p=pumpPose(phase);
     jack.rotation.z=p.angle;
-    drive.rotation.z=phase;
+    drive.rotation.z=phase;gearbox.turn(phase);
     link.position.set(-28+p.x,6.5+p.y,6);
     link.rotation.z=p.link;
     rod.position.y=p.height;

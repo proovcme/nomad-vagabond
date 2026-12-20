@@ -1,3 +1,4 @@
+import {cloudTop} from './park/cloudDeck.js';
 import {cloudWakes} from './cloudWake.js';
 import {ChannelAir,weatherName,windText} from './channelAir.js';
 import {addCloudVolume} from './nearClouds.js';
@@ -5,22 +6,81 @@ import {addCloudVolume} from './nearClouds.js';
 const wrap=(x,size)=>x-size*Math.floor(x/size+.5);
 const sat=x=>Math.max(0,Math.min(1,x));
 
+// Build the discharge only when a cell fires. One emissive sheet with
+// a branching leader, bloom and a world-space strike point held until decay.
+function discharge(scene){
+  const B=BABYLON;
+  const bolt=B.MeshBuilder.CreatePlane('Разряд',{width:348,height:630},scene);
+  bolt.isPickable=false;
+  bolt.billboardMode=B.Mesh.BILLBOARDMODE_Y;
+  const mat=bolt.material=new B.StandardMaterial('Разряд',scene);
+  const tex=mat.emissiveTexture=new B.DynamicTexture('Ветви',{width:512,height:1024},scene,false);
+  mat.opacityTexture=tex;tex.hasAlpha=true;bolt.alwaysSelectAsActiveMesh=true;
+  mat.backFaceCulling=false;bolt.alphaIndex=20;
+  mat.disableLighting=true;mat.fogEnabled=false;mat.disableDepthWrite=true;
+  mat.alphaMode=B.Engine.ALPHA_ADD;
+  const c=tex.getContext();
+  let cell=-1;
+  return (key,intensity,camera)=>{
+    bolt.setEnabled(intensity>.015);
+    if(intensity<=.015)return;
+    mat.alpha=Math.sqrt(intensity);
+    if(cell===key)return;
+    cell=key;
+    let seed=(key+23)*89;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const eye=camera.position,dir=camera.getForwardRay().direction;
+    const side=(key%2?1:-1)*(.18+.21*random());
+    const reach=430+85*random();
+    bolt.position.set(eye.x+reach*(dir.x-dir.z*side),eye.y+reach*dir.y+38,eye.z+reach*(dir.z+dir.x*side));
+    c.clearRect(0,0,512,1024);c.lineJoin='round';
+    function branch(x,y,dx,n,thick){
+      const path=new Path2D();path.moveTo(x,y);
+      let drift=dx;
+      for(let j=0;j<n;j++){
+        if(j%6===0)drift=dx+(random()-.5)*8;
+        x+=drift+(random()-.5)*14+(256-x)*.018;
+        y+=3+random()*7;
+        path.lineTo(x,y);
+        if(thick>1&&random()<.071)branch(x,y,random()<.5?-6:6,Math.floor(random()*32+6),.82);
+      }
+      for(const [w,color] of [[15,'rgba(124,146,255,.09)'],[5,'rgba(176,187,255,.22)'],[1,'#fff7ef']]){
+        c.lineWidth=thick*w;c.strokeStyle=color;c.stroke(path);
+      }
+    }
+    branch(256,-6,0,172,3);
+    const fade=c.createLinearGradient(0,0,0,1024);
+    fade.addColorStop(0,'transparent');fade.addColorStop(.22,'white');fade.addColorStop(.8,'white');fade.addColorStop(1,'transparent');
+    c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,512,1024);c.globalCompositeOperation='source-over';
+    tex.update();
+  };
+}
+
 export function installWeather(world,audio){
   const B=BABYLON,scene=world.scene;
   const air=world.air=ChannelAir.fromWorld(world);
+  // One common advection origin for the distant weather. Integrating a
+  // velocity at the camera would slide the whole sky on a camera switch.
+  const current=new B.Vector2(),flow={},sample=air.origin.clone();sample.y=36;
+  scene.metadata.ensignWind=(p,out)=>air.sample(p,world.simTime,out);
+  scene.metadata.ensignClock=()=>world.simTime;
+  let previous=world.simTime;
   const baseFog=scene.fogColor.clone(),dark=B.Color3.FromHexString('#748b9a');
   const baseLight=world.sunDirLight.intensity;
   const instrument=document.getElementById('nav-weather');
   const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const skyWeather=new B.Vector2();
+  const skyWeather=new B.Vector2(),squall=new B.Vector4();
+  const copper=B.Color3.FromHexString('#82422f'),mist=B.Color3.FromHexString('#8da7b7');
+  let bolt;
   // Observer traffic builds its hulls after the weather field is installed.
   let decks;
   let thunder=Infinity,lastStroke=-1,lastDeck=-1;
   function weatherLight(t,w,sheltered){
     // One broad sheet flash per cell. Use port time for the acoustic delay
     // and skip flashes during time lapse, including jumps over several cells.
-    const cell=Math.floor((t+8)/17);
-    const age=t+8-cell*17-2.7*Math.sin(cell*13.72);
+    const clock=t-(world.weather.strokeOrigin??-8);
+    const cell=Math.floor(clock/10);
+    const age=clock-cell*10-1.6-1.23*Math.sin(cell*13.72);
     const flash=age>=0&&age<1.24&&!world.weather.accelerated&&!quiet?w.rain*Math.sin(Math.PI*age/1.24)**2:0;
     if(flash>.09&&lastStroke!==cell){
       lastStroke=cell;thunder=t+1.1+2.6*(1-w.rain);
@@ -82,6 +142,12 @@ export function installWeather(world,audio){
   const wakes=scene.metadata.cloudWakes===false?null:cloudWakes(world);
   world.weather={
     clouds(t,camera){
+      if(t>previous){
+        const dt=t-previous;previous=t;
+        air.sample(sample,t,flow);
+        current.x+=flow.x*dt;current.y+=flow.z*dt;
+        for(const mat of world.cloudSeaMats)mat.setVector2('uCurrent',current);
+      }
       const [e,n]=air.chart(camera);
       for(const [j,bank] of banks.entries()){
         const k=j%9,layer=Math.floor(j/9);
@@ -106,16 +172,35 @@ export function installWeather(world,audio){
         if(instrument.textContent!==text)instrument.textContent=text;
       }
       world.skyMat.setFloat('uFront',w.cloud);
+      squall.set(air.eastX,air.eastZ,w.distance,w.storm);
+      world.skyMat.setVector4('uSquall',squall);
       const flash=weatherLight(t,w,sheltered);
+      if(flash&&!bolt)bolt=discharge(scene);
+      bolt?.(Math.floor((t-(this.strokeOrigin??-8))/10),sheltered?0:flash,camera);
       B.Color3.LerpToRef(baseFog,dark,w.cloud,scene.fogColor);
+      B.Color3.LerpToRef(scene.fogColor,copper,w.storm*.88,scene.fogColor);
       if(flash)scene.fogColor.scaleInPlace(1+flash*.49);
-      scene.fogDensity=world.distanceHaze*(scene.metadata.graphicsQuality==='low'?1.28:1)+(.0003*w.rain+.00019*w.cloud)*(observer&&this.monument ? .19 : 1);
+      scene.fogDensity=world.distanceHaze*(scene.metadata.graphicsQuality==='low'?1.28:1)+.00113*w.storm+(.0003*w.rain+.00019*w.cloud)*(observer&&this.monument ? .19 : 1);
+      const below=sat((cloudTop(camera.position,t,scene.metadata.graphicsQuality==='low')+22-camera.position.y)/43);
+      if(below){
+        B.Color3.LerpToRef(scene.fogColor,mist,below,scene.fogColor);
+        scene.fogDensity+=below*(.006+.002*Math.sin(t*.57));
+      }
       const light=observer ? .87+1.65*(world.timeOfDay-.06)/.66:baseLight;
-      world.sunDirLight.intensity=light*(1-w.cloud*.56+flash*.59);
+      const sun=world.sunDirLight;
+      sun.intensity=light*(1-w.cloud*.56+flash*.59);
+      if(observer){
+        const day=sat((world.timeOfDay-.06)/.66),honey=4*day*(1-day);
+        sun.diffuse.set(.50+.49*day+.24*honey,.68+.23*day-.11*honey,.99-.30*day-.42*honey);
+        sun.specular.set(.53+.47*day,.66+.21*day,.95-.39*day);
+        world.hemiLight.intensity=(.45+.53*day)*(1-.36*w.cloud+.19*flash);
+        sun.diffuse.g*=1-.38*w.storm;
+        sun.diffuse.b*=1-.57*w.storm;
+      }
       rain.setEnabled(!sheltered&&w.rain>.01);
       if(sheltered||w.rain<=.01)return;
       // Drop endpoints stay on the same world-space lattice during a camera pan.
-      rain.alpha=.5*w.rain;
+      rain.alpha=.37*w.rain;
       const eye=camera.position;
       for(let j=0;j<lines.length;j++){
         const [a,b]=lines[j],fall=22+(j%7);

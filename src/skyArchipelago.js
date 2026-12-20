@@ -77,6 +77,7 @@ function registerSkyShaders() {
       uniform vec3 uSunDir;
       uniform float uTime;
       uniform float uFront;
+      uniform vec4 uSquall;
       uniform float uLightning;
       uniform float uTimeOfDay;
       uniform vec3 uCameraPosition;
@@ -284,8 +285,42 @@ function registerSkyShaders() {
         float fan=dot(d.xz,vec2(-sunSkyDir.z,sunSkyDir.x))/(.64-h*.45);
         float rays=smoothstep(.15,.92,.6*sin(fan*31.+uTime*.028)+.4*sin(fan*71.-uTime*.041));
         float windowLight=smoothstep(.66,.93,sunDot)*smoothstep(-.16,.19,h)*(1.-nightMask);
-        col+=vec3(1.,.84,.56)*rays*windowLight*(.05+.28*uFront*(1.-uFront));
-        col+=vec3(.39,.46,.56)*uLightning*(.54+.46*smoothstep(-.3,.51,h));
+        float streaks=smoothstep(.21,.86,.51+.33*sin(124.*fan+uTime*.095)+.19*sin(fan*274.-uTime*.055));
+        float honey=1.-smoothstep(.16,.57,uTimeOfDay);
+        vec3 rim=mix(vec3(1.,.87,.64),vec3(1.,.58,.27),honey);
+        col+=rim*(.12+.05*streaks+.20*rays)*windowLight*(1.-uFront*.57);
+        col+=rim*(1.-nightMask)*pow(max(0.,sunDot),29.)*.18*(1.-uFront);
+        col=mix(col,col*vec3(1.19,.88,.72),honey*(1.-nightMask)*(1.-smoothstep(.04,.73,abs(h)))*.78);
+        // A rolling shelf seen edge-on from clear air, a turbulent
+        // copper vault inside. The bearing is fixed to chart east.
+        if(abs(uSquall.z)<1450.){
+          float span=abs(uSquall.z);
+          float bearing=dot(d.xz,uSquall.xy);
+          float across=dot(d.xz,vec2(-uSquall.y,uSquall.x));
+          float facing=-sign(uSquall.z)*bearing;
+          float wall=mix(smoothstep(-.05,.44,facing),1.,smoothstep(.15,.83,uSquall.w));
+          float arc=atan(abs(bearing)+.001,across)*3.;
+          vec2 uv=vec2(arc+uTime*.021,h*4.2-uTime*.046);
+          float curl=fbm(uv+vec2(.17*uTime,.0));
+          vec2 fold=uv+vec2(.43*curl,1.26*curl);
+          float shelf=.61*fbm(fold*1.64)+.27*fbm(fold*4.7)+.12*noise2(fold*21.);
+          float edge=h-.072+(shelf-.46)*.51;
+          float roll=smoothstep(-.06,.21,edge);
+          float mask=wall*(1.-smoothstep(790.,1450.,span))*
+            (1.-smoothstep(.18,.37,h-.00044*(1100.-span)-.32*(curl-.4)));
+          vec3 ash=mix(vec3(.047,.048,.083),vec3(.47,.29,.26),shelf*shelf*2.);
+          vec3 fire=mix(vec3(.34,.107,.068),vec3(1.,.68,.27),smoothstep(.18,.82,shelf));
+          vec3 storm=mix(fire,ash,roll)+vec3(.45,.22,.07)*exp(-abs(edge)*17.)*curl;
+          storm+=vec3(.33,.38,.55)*uLightning*shelf;
+          col=mix(col,storm*(1.-nightMask*.68),mask*.97);
+        }
+        col+=vec3(.12,.17,.24)*uLightning*(.54+.46*smoothstep(-.3,.51,h));
+        float immersion=1.-smoothstep(-146.,-107.,uCameraPosition.y);
+        vec3 mist=mix(vec3(.24,.34,.43),vec3(.69,.78,.81),smoothstep(-.8,.7,h));
+        if(immersion>.001){
+          float vapour=fbm(d.xz*4.3+vec2(h*3.,uTime*.068));
+          col=mix(col,mist*(.78+.38*vapour)*(1.-nightMask*.58),immersion);
+        }
         gl_FragColor = vec4(col, 1.0);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),uLinearOutput);
       }
@@ -330,6 +365,7 @@ function registerSkyShaders() {
       uniform float uCloudVolume;
       uniform sampler2D cloudRelief;
       uniform vec2 uWeather;
+      uniform vec2 uCurrent;
       varying float vSwell;
 
       float hash21(vec2 p) {
@@ -355,7 +391,8 @@ function registerSkyShaders() {
 
       void main(void) {
         // Fast 3-tap cloud sea (halves fragment cost across the lower viewport vs 6-tap!)
-        vec2 p = vWorldPos.xz * uScale + vec2(uTime * 0.012, uTime * 0.005);
+        vec2 advected=vWorldPos.xz-uCurrent;
+        vec2 p = advected*uScale+vec2(uTime*.0012,uTime*.0005);
         float n1 = noise2(p);
         float n2 = noise2(p * 2.15 - vec2(uTime * 0.015, 0.0));
         float billow = n1 * 0.65 + n2 * 0.35;
@@ -411,7 +448,7 @@ function registerSkyShaders() {
             float t = nearT + (float(i) + .5) * stepSize;
             vec3 w = uCamPos + ray * t;
             float altitude = (w.y - vWorldPos.y - 4.0) / 104.0;
-            vec2 q = w.xz * .0036 + vec2(uTime * .008, uTime * .003);
+            vec2 q=(w.xz-uCurrent)*.0036+vec2(uTime*.001,uTime*.0006);
             float large = noise2(q + altitude * .61);
             float folds = noise2(q * 2.65 - altitude * 2.24);
             float body = large * .85 + folds * .15;
@@ -433,7 +470,7 @@ function registerSkyShaders() {
           alpha = max(alpha * (1.0 - .43 * fog), (1.0-transmission) * fog * mix(.83,.68,nightMask));
         }
         // Baked cumulus slopes pick up the same raking sunlight as the hull.
-        vec2 bankUV=vWorldPos.xz*.00032+vec2(uTime*.00018,uTime*.00007);
+        vec2 bankUV=advected*.00032+vec2(uTime*.00018,uTime*.00007);
         vec3 billows=texture2D(cloudRelief,bankUV+vec2(n1,n2)*.08).rgb;
         float crest=clamp(.44+dot(billows.gb-.5,sunXZ)*1.12+(billows.r-.55)*1.15,0.,1.);
         #ifdef PAINTED_CUMULUS
@@ -442,9 +479,24 @@ function registerSkyShaders() {
         vec3 bank=mix(vec3(.37,.48,.63),vec3(.94,.88,.77),crest);
         float bankWeight=(1.-nightMask)*(.45-.35*horizonBlend);
         col=mix(col,bank,bankWeight);
+        // Fine wind-combed edges move a little faster than the cloud base.
+        // Sample the relief once more, outside the volume integration.
+        vec2 foldUV=(advected-uCurrent*.17)*.00124+(billows.gb-.5)*.117;
+        vec3 wisps=texture2D(cloudRelief,foldUV).rgb;
+        float rake=dot(wisps.gb-.5,sunXZ);
+        float warm=1.-smoothstep(.15,.64,uTimeOfDay);
+        float daylight=(1.-nightMask)*(1.-horizonBlend)*(1.-.68*uWeather.x);
+        float breaks=smoothstep(.22,.74,n2+.39*(wisps.r-.5));
+        float highlight=smoothstep(.44,.89,crest+rake*.68)*breaks;
         col*=1.+vSwell*.115*(1.-horizonBlend);
+        col+=daylight*(vec3(.21,.17,.10)*highlight*(.49+.74*sunAlign)
+            +vec3(.19,.12,.04)*(wisps.r-.5+rake*.52)
+            -vec3(.145,.097,.032)*(1.-breaks)*(1.-crest*.63));
+        col=mix(col,vec3(1.,.65,.32),warm*daylight*highlight*.38);
         col=mix(col,col*vec3(.52,.63,.74),uWeather.x);
-        col+=vec3(.24,.31,.39)*uWeather.y;
+        float squall=smoothstep(.57,.98,uWeather.x);
+        col=mix(col,col*vec3(1.37,.68,.44)+vec3(.105,.022,.005),squall);
+        col+=vec3(.085,.108,.18)*uWeather.y;
         // At grazing angles a ground proxy compresses into horizontal stripes.
         // Let the painted horizon carry those rays, with a continuous transition.
         alpha*=smoothstep(.035,.155,-ray.y)*mix(.84,1.,smoothstep(.26,.70,billows.r));
@@ -2311,6 +2363,7 @@ function sceneOr(s) {
  * - Holds all floating islands in a unified 3D coordinate space with streaming/LOD + floating-origin readiness
  * - Keeps SolarWorld / TerrainPlanet completely intact as a separate mode
  */
+import {CLOUD_DECK} from './park/cloudDeck.js';
 export class SkyArchipelagoWorld {
   constructor(scene, seedStr = 'ARCHIPELAGO-1', theme = 'sunset', quality = 'medium', options = {}) {
     this.scene = scene;
@@ -2503,7 +2556,7 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista','uFront','uLightning'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista','uFront','uLightning','uSquall'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);
@@ -2511,6 +2564,7 @@ export class SkyArchipelagoWorld {
     this.skyMat.setFloat('uArtworkReady',0);
     this.skyMat.setFloat('uCruiserVista',0);
     this.skyMat.setFloat('uLightning',0);
+    this.skyMat.setVector4('uSquall',new BABYLON.Vector4(1,0,2050,0));
     if (!(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       const placeholder = BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128,160,192,255]),1,1,this.scene,false,false);
       this.skyMat.setTexture('uSkyArtwork',placeholder);
@@ -2542,7 +2596,7 @@ export class SkyArchipelagoWorld {
 
     // 2. Single High-Efficiency Sunset Cloud Sea layer below the islands (halves full-screen overdraw!)
     const seaLayers = [
-      { y: -135, scale: 0.0035, opacity: 0.72 },
+      { y: CLOUD_DECK, scale: 0.0035, opacity: 0.72 },
     ];
     const cloudRelief=new BABYLON.Texture('./assets/textures/nomad/cloud-bank-relief.webp',this.scene);
     cloudRelief.gammaSpace=false;
@@ -2561,13 +2615,14 @@ export class SkyArchipelagoWorld {
           defines:cloudDefines,
         attributes: ['position', 'uv'],
           samplers:['cloudRelief'],
-          uniforms: ['world','uLinearOutput', 'worldViewProjection', 'uTime', 'uScale', 'uOpacity', 'uCamPos', 'uSunDir', 'uTimeOfDay', 'uCloudVolume','uWeather'],
+          uniforms: ['world','uLinearOutput', 'worldViewProjection', 'uTime', 'uScale', 'uOpacity', 'uCamPos', 'uSunDir', 'uTimeOfDay', 'uCloudVolume','uWeather','uCurrent'],
           needAlphaBlending: true,
         }
       );
       mat.onBindObservable.add(()=>mat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
       mat.setTexture('cloudRelief',cloudRelief);
       mat.setVector2('uWeather',new BABYLON.Vector2());
+      mat.setVector2('uCurrent',new BABYLON.Vector2());
       mat.setFloat('uTime', idx * 35);
       mat.setFloat('uScale', sl.scale);
       mat.setFloat('uOpacity', sl.opacity);
@@ -3414,6 +3469,7 @@ export class SkyArchipelagoWorld {
     }
     for (const mat of this.cloudSeaMats) {
       mat.setFloat('uTime', this.simTime);
+      mat.setFloat('uTimeOfDay',this.timeOfDay);
       mat.setFloat('uCloudVolume', this.scene.metadata?.graphicsQuality === 'low' ? 0 : 1);
       if (cameraPos) mat.setVector3('uCamPos', cameraPos);
     }
