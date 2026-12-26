@@ -189,7 +189,7 @@ export class PowerGrid{
       n.pulse=Math.min(48,n.store);
       if(tick)n.store-=n.pulse;
       n.output=(n.lock?0:n.output+n.pulse)+(n.mobile||0);
-      n.demand=n.off?0:n.base+n.heat.draw+(n.defence||0)+(n.id==='dover'?(life.raid?.load||0)+(life.fair?.load||0):0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
+      n.demand=n.off?0:n.base+n.heat.draw+(n.defence||0)+(n.id==='dover'?(life.raid?.load||0)+(life.fair?.load||0)+(life.blanche?.load||0):0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
         (n.id==='rail'&&life.haul?6:0)+(n.id==='boulogne'&&life.aval.pressing?6:0)+(n.id==='boulogne'&&life.victuals?.brew?3:0);
       const district=life.districts?.rows.find(r=>r.n===n);
       n.masked=!!(n.shade||district?.danger||(n.id==='dover'&&life.fair?.blackout));

@@ -33,7 +33,7 @@ export function underPort(world,views,life,audio){
   const v=(id,title)=>'<button data-view="'+id+'">'+title+'</button>';
   function panel(id,watch){
     const show=club.includes(id),p=s.power;
-    const nav=v('cabaret','Кабаре')+v('descent','Лифт')+v('atlasBelow','Город')+v('orchard','Сад');
+    const nav=v('rouge','Мулен Руж')+v('cabaret','Кабаре')+v('descent','Лифт')+v('atlasBelow','Город')+v('orchard','Сад');
     const order=s.phone===0?b('call','Ответить № 12',true):s.phone===1?b('tube','Заказать фокус',true):s.tube?b('wait','Идёт почта',false,true):s.lit?
       b('line',s.regular?'Остановить рейсы':'Открыть линию',s.regular):
       b('back','−2 мин')+b('ahead','+2 мин')+b('ray',s.on?'Погасить':'Луч',s.on,!!s.fuse);
