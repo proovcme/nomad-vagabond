@@ -21,12 +21,13 @@ export class Service {
   }
   get here(){return this.stops[this.index]}
   get target(){return this.stops[this.index+this.dir]}
-  get blocked(){return this.hold||!!this.here.closed||!!this.noPower}
+  get blocked(){return !!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
   get remaining(){return Math.abs(this.target.x-this.x)}
   get decel(){return 1.53+this.grade*this.dir*9.81}
   get stopping(){return this.speed**2/(2*this.decel)}
   get status(){
     if(this.warning)return this.warning;
+    if(this.at&&(this.alarm||this.damaged))return this.damaged?'Мост · ждём путейцев':'Воздушная тревога · укрытие';
     if(this.at){
       const what=this.open?(this.boarded?'Посадка завершена':'Идёт посадка'):this.doors?'Двери закрываются':this.blocked?'Семафор закрыт':this.passenger&&!this.boarded?'Откройте двери':this.auto?'Стоянка':'Дайте тягу';
       return this.here.name+' · '+what;

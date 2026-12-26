@@ -168,11 +168,12 @@ export function zveno(scene){
   k.moving.push(t=>{
     progress=Math.max(0,Math.min(1,progress+(action.open?1:-1)*Math.min(.1,t-last)/2.65));
     last=t;
-    for(const a of group)a.pose(progress*progress*(3-2*progress));
+    if(!formation.detached)for(const a of group)a.pose(progress*progress*(3-2*progress));
   });
   const base=k.finish();
-  return {...base,action,cut(on){
+  const formation={...base,wingmen:group,action,cut(on){
     base.cut(on);
-    for(const a of group)a.p.setEnabled(!on||a.s>=0);
+    for(const a of group)a.p.setEnabled(formation.detached||!on||a.s>=0);
   }};
+  return formation;
 }

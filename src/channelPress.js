@@ -37,7 +37,7 @@ export class ChannelPress {
     const quotes=[this.orePrice,mealPrice(l.sites.dover),mealPrice(l.sites.boulogne)];
     const previous=this.issues[0]?.quotes||quotes;
     // The cinema story runs once. A later shortage must not rewind the serial.
-    const episode=kind==='meridian'||this.serialFinished?null:kind==='morning'?(this.number===0?'ticket':null):kind;
+    const episode=kind==='atlas'||kind==='meridian'||this.serialFinished?null:kind==='morning'?(this.number===0?'ticket':null):kind;
     if(kind==='repair')this.serialFinished=true;
     this.issues.unshift({
       number:++this.number,kind,time:l.now,day:portTime(l.now).day,

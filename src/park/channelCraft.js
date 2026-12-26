@@ -145,7 +145,7 @@ export function channelCraft(world){
       const eye=scene.activeCamera?.position;
       const nearby=!eye||V.DistanceSquared(eye,a.root.position)<650**2;
       if(a.model.root.isEnabled()&&(id===selected||nearby)){
-        if(a.model.action&&id!==selected)a.model.action.open=(time%85)>56;
+        if(a.model.action&&id!==selected&&id!=='zveno')a.model.action.open=(time%85)>56;
         a.model.tick(time);
       }
     }

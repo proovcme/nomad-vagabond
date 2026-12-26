@@ -1,0 +1,133 @@
+import {Lookout} from './helicopter.js';
+import {Service,clamp,smooth} from '../rail/dispatch.js';
+
+// All times are on the same clock as the chalk train and port weather.
+export class Raid{
+  constructor(life){
+    this.life=life;this.fort=life.logistics.forts[2];this.branch=life.logistics.routes.find(q=>q.key==='chalkCoastRail');
+    this.scout=new Lookout();
+    this.car=new Service([{name:'Депо',x:0},{name:'Батарея',x:154}],{limit:14});
+    this.car.auto=false;this.age=-1;this.sequence=0;this.next=424;
+    this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
+    this.bursts=[];this.flight=[];this.note='Дежурная смена. Выберите сценарий или дождитесь налёта.';
+  }
+  get active(){return this.age>=0}
+  get live(){return this.life.grid.power('dover')}
+  get armed(){return !!this.fort.reserve&&!this.fort.dark}
+  get eta(){return Math.max(0,Math.ceil(this.strike-this.age))}
+  get gate(){return this.low&&this.scout.height<45?13:0}
+  get visual(){return this.active&&this.age>=this.gate+4+(this.life.soundingUntil>this.life.now?0:this.storm*6)}
+  get echo(){return this.active&&this.live&&this.age>=(this.low?24:1)}
+  get distance(){return Math.abs(this.strike-this.age)*34}
+  get ready(){return this.car.x>116&&this.car.speed<.5}
+  get repelled(){return this.flight.filter(f=>f.turn!=null).length}
+  get load(){return this.active?5:0}
+  post(message){
+    this.note=message;this.life.event('ВНОС · '+message);this.life.meridian.post(this.life.now,'Пост «Иголка»',message);
+  }
+  start(low,manual){
+    if(this.active)return;
+    this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
+    this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];
+    this.auto=!manual;this.flight=Array.from({length:low?2:3},()=>({turn:null}));
+    this.post(low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
+  }
+  dispatch(){
+    const d=this.car;
+    if(d.at&&d.index===1)return;
+    d.auto=true;d.hold=false;d.wait=6;
+  }
+  command(k){
+    if(k==='raid'||k==='low'){this.start(k==='low',true);return}
+    if(['engine','rise','hover','land'].includes(k)){this.scout.command(k,this.life.logistics.airfield);return}
+    if(k==='auto'){this.auto=!this.auto;return}
+    if(k==='advance'){this.dispatch();return}
+    if(['power','brake','coast'].includes(k)){this.car.command(k);return}
+    if(k==='home'&&this.car.at&&this.car.index===1){this.car.auto=true;this.car.wait=6;return}
+    if(!this.active||this.result)return;
+    if(k==='plot'&&this.echo&&!this.tracked){
+      this.tracked=true;this.note='Отметка на планшете. Цель подтвердит пост ВНОС.';
+    }
+    if(k==='phone'&&this.visual&&!this.known){
+      this.known=true;this.note=this.low?'Два двухмоторных, ниже мачт. Идут на мост.':'Три двухмоторных без опознавательных знаков. Курс на передатчик.';
+    }
+    if(k==='alarm'&&(this.tracked||this.known)&&!this.alert){
+      this.alert=true;this.branch.d.alarm=true;this.dispatch();
+      this.post('Воздушная тревога. Пассажирский у платформы дождётся отбоя. Бронепоезд идёт на позицию.');
+    }
+    if(k==='scramble'&&this.known&&this.alert&&this.launch===null&&this.eta>=24){
+      const stock=this.life.logistics.airfield;
+      if(!stock.fuel){this.note='Нет горючего. Дувр ждёт обратный рейс из Булони.';return}
+      stock.fuel--;this.launch=this.age;this.post('«Звено» отпускает пятёрку. Ведущий берёт правый борт.');
+    }
+    if(k==='salvo'&&!this.cool&&this.rounds&&this.ready&&this.armed&&this.alert&&this.known&&this.eta){
+      this.rounds--;this.cool=4.2;
+      const hit=this.eta<=16;
+      this.bursts.push({at:this.age,hit});
+      this.note=hit?'Залп. Смотрим за головным.':'Разрывы перед строем. Ждите ближнюю зону.';
+    }
+  }
+  turn(){
+    const f=this.flight.find(f=>f.turn===null);
+    if(f){f.turn=this.age;this.note='Отвернули '+this.repelled+' из '+this.flight.length+' · мост внизу.'}
+  }
+  step(dt,storm=0,wind=0){
+    this.storm=storm;
+    if(!this.active&&this.life.now>=this.next)this.start(this.sequence%2===1,false);
+    for(let left=dt;left>1e-8;left-=.05){
+      const h=Math.min(.05,left),d=this.car;
+      this.scout.step(h,wind);
+      this.cool=Math.max(0,this.cool-h);
+      this.repair=Math.max(0,this.repair-h);this.branch.d.damaged=this.repair>0;
+      const visits=d.visits;
+      d.step(h);
+      if(visits!==d.visits)d.auto=false;
+      if(d.at&&d.index===0&&this.rounds<4&&this.life.logistics.coast[1].parts){
+        this.life.logistics.coast[1].parts--;this.rounds=6;
+        this.life.logistics.record('Дандженесс · бронепоезд получил комплект со склада');
+      }
+      if(!this.active)continue;
+      this.age+=h;
+      if(this.auto&&!this.result){
+        if(this.age>3)this.command('plot');
+        if(this.visual)this.command('phone');
+        if(!this.alert)this.command('alarm');
+        if(this.age>this.gate+10)this.command('scramble');
+        if(this.eta<=13&&this.repelled<this.flight.length)this.command('salvo');
+      }
+      if(this.launch!==null&&this.eta>0){
+        const air=this.age-this.launch;
+        if(!this.first&&air>=23){this.first=true;this.turn()}
+        if(!this.second&&air>=34&&this.tracked){this.second=true;this.turn()}
+      }
+      for(const b of this.bursts)if(!b.spent&&this.age-b.at>=1.8){
+        if(b.hit&&this.eta>0)this.turn();
+        b.spent=true;
+      }
+      if(!this.result&&(this.age>=this.strike||this.repelled===this.flight.length)){
+        this.result=this.age;
+        this.damage=this.repelled<this.flight.length;
+        if(this.damage){
+          this.life.grid.trip(this.life.grid.lines[this.low?0:1]);
+          this.repair=this.low?74:25;
+          this.post(this.low?'Попали в привод моста. Меловая ветка ждёт путейцев.':'Повреждён фидер Дувра. Вызовите ремонтников в сети.');
+        }else this.post('Отбой. Мост цел. Пропускайте состав с консервами.');
+        this.branch.d.alarm=false;
+      }
+      if(this.result&&this.age-this.result>=27){
+        if(this.auto)this.command('home');
+        this.next=this.life.now+645;this.age=-1;this.result=0;this.first=this.second=false;
+      }
+    }
+  }
+  position(i,out){
+    const t=this.age,f=this.flight[i],q=f.turn===null?0:Math.max(0,t-f.turn);
+    const side=i%2?-1:1,angle=Math.min(Math.PI*.81,q*.25);
+    out.x=-154+side*Math.ceil(i/2)*46+side*(136*(1-Math.cos(angle))+34*Math.max(0,q-angle*4)*Math.sin(angle));
+    out.z=(this.strike-t+q)*34+i*22-136*Math.sin(angle)-34*Math.max(0,q-angle*4)*Math.cos(angle);
+    out.y=(this.low?36:116)+i*9+5*Math.sin(t*.38+i)+Math.min(75,q*5);
+    out.yaw=-Math.PI/2+side*angle;
+    out.bank=-side*smooth(q/2)*(1-clamp((q-8)/4))*.65;
+    return out;
+  }
+}

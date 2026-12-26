@@ -1,6 +1,6 @@
 import {cloudTop} from './park/cloudDeck.js';
 import {cloudWakes} from './cloudWake.js';
-import {ChannelAir,weatherName,windText} from './channelAir.js';
+import {spacing,ChannelAir,weatherName,windText} from './channelAir.js';
 import {addCloudVolume} from './nearClouds.js';
 
 const wrap=(x,size)=>x-size*Math.floor(x/size+.5);
@@ -67,10 +67,11 @@ export function installWeather(world,audio){
   let previous=world.simTime;
   const baseFog=scene.fogColor.clone(),dark=B.Color3.FromHexString('#748b9a');
   const baseLight=world.sunDirLight.intensity;
+  const abyss=B.Color3.FromHexString('#164054');
   const instrument=document.getElementById('nav-weather');
   const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const skyWeather=new B.Vector2(),squall=new B.Vector4();
-  const copper=B.Color3.FromHexString('#82422f'),mist=B.Color3.FromHexString('#8da7b7');
+  const copper=B.Color3.FromHexString('#445566'),mist=B.Color3.FromHexString('#8da7b7');
   let bolt;
   // Observer traffic builds its hulls after the weather field is installed.
   let decks;
@@ -152,7 +153,7 @@ export function installWeather(world,audio){
       for(const [j,bank] of banks.entries()){
         const k=j%9,layer=Math.floor(j/9);
         const north=n+wrap(k*330+layer*160+t*1.6-n,2970);
-        const east=e+wrap(air.front(t,north)+(layer?185:-135)+100*Math.sin(j+t*.02)-e,4100);
+        const east=e+wrap(air.front(t,north)+(layer?185:-135)+100*Math.sin(j+t*.02)-e,spacing);
         const height=226+53*layer+24*Math.sin(j*4+t*.015);
         const p=air.point(east,north,height);
         const cloud=air.sample(p,t,reading).cloud;
@@ -178,7 +179,7 @@ export function installWeather(world,audio){
       if(flash&&!bolt)bolt=discharge(scene);
       bolt?.(Math.floor((t-(this.strokeOrigin??-8))/10),sheltered?0:flash,camera);
       B.Color3.LerpToRef(baseFog,dark,w.cloud,scene.fogColor);
-      B.Color3.LerpToRef(scene.fogColor,copper,w.storm*.88,scene.fogColor);
+      B.Color3.LerpToRef(scene.fogColor,copper,w.storm*.67,scene.fogColor);
       if(flash)scene.fogColor.scaleInPlace(1+flash*.49);
       scene.fogDensity=world.distanceHaze*(scene.metadata.graphicsQuality==='low'?1.28:1)+.00113*w.storm+(.0003*w.rain+.00019*w.cloud)*(observer&&this.monument ? .19 : 1);
       const below=sat((cloudTop(camera.position,t,scene.metadata.graphicsQuality==='low')+22-camera.position.y)/43);
@@ -194,8 +195,16 @@ export function installWeather(world,audio){
         sun.diffuse.set(.50+.49*day+.24*honey,.68+.23*day-.11*honey,.99-.30*day-.42*honey);
         sun.specular.set(.53+.47*day,.66+.21*day,.95-.39*day);
         world.hemiLight.intensity=(.45+.53*day)*(1-.36*w.cloud+.19*flash);
-        sun.diffuse.g*=1-.38*w.storm;
-        sun.diffuse.b*=1-.57*w.storm;
+        sun.diffuse.g*=1-.12*w.storm;
+        sun.diffuse.b*=1-.22*w.storm;
+      }
+      const deep=sat((-camera.position.y-183)/100);
+      if(deep){
+        scene.fogDensity+=(.0021-scene.fogDensity)*deep;
+        B.Color3.LerpToRef(scene.fogColor,abyss,deep,scene.fogColor);
+        sun.intensity+=(1.08-sun.intensity)*deep;
+        sun.diffuse.set(.75,.88,1);world.hemiLight.intensity=.76;
+        if(deep>.46)sheltered=true;
       }
       rain.setEnabled(!sheltered&&w.rain>.01);
       if(sheltered||w.rain<=.01)return;

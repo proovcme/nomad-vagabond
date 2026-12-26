@@ -310,10 +310,10 @@ function registerSkyShaders() {
         vec3 rim=mix(vec3(1.,.87,.64),vec3(1.,.58,.27),honey);
         col+=rim*(.12+.05*streaks+.20*rays)*windowLight*(1.-uFront*.57);
         col+=rim*(1.-nightMask)*pow(max(0.,sunDot),29.)*.18*(1.-uFront);
-        col=mix(col,col*vec3(1.19,.88,.72),honey*(1.-nightMask)*(1.-smoothstep(.04,.73,abs(h)))*.78);
+        col=mix(col,col*vec3(1.09,.96,.91),honey*(1.-nightMask)*(1.-smoothstep(.04,.73,abs(h)))*.78);
         // A rolling shelf seen edge-on from clear air, a turbulent
-        // copper vault inside. The bearing is fixed to chart east.
-        if(abs(uSquall.z)<1450.){
+        // slate vault inside. The bearing is fixed to chart east.
+        if(abs(uSquall.z)<680.){
           float span=abs(uSquall.z);
           float bearing=dot(d.xz,uSquall.xy);
           float across=dot(d.xz,vec2(-uSquall.y,uSquall.x));
@@ -326,11 +326,11 @@ function registerSkyShaders() {
           float shelf=.61*fbm(fold*1.64)+.27*fbm(fold*4.7)+.12*noise2(fold*21.);
           float edge=h-.072+(shelf-.46)*.51;
           float roll=smoothstep(-.06,.21,edge);
-          float mask=wall*(1.-smoothstep(790.,1450.,span))*
+          float mask=wall*(1.-smoothstep(180.,680.,span))*
             (1.-smoothstep(.18,.37,h-.00044*(1100.-span)-.32*(curl-.4)));
-          vec3 ash=mix(vec3(.047,.048,.083),vec3(.47,.29,.26),shelf*shelf*2.);
-          vec3 fire=mix(vec3(.34,.107,.068),vec3(1.,.68,.27),smoothstep(.18,.82,shelf));
-          vec3 storm=mix(fire,ash,roll)+vec3(.45,.22,.07)*exp(-abs(edge)*17.)*curl;
+          vec3 ash=mix(vec3(.047,.048,.083),vec3(.31,.37,.45),shelf*shelf*2.);
+          vec3 fire=mix(vec3(.12,.19,.28),vec3(.84,.79,.64),smoothstep(.18,.82,shelf));
+          vec3 storm=mix(fire,ash,roll)+vec3(.3,.27,.21)*exp(-abs(edge)*17.)*curl;
           storm+=vec3(.33,.38,.55)*uLightning*shelf;
           col=mix(col,storm*(1.-nightMask*.68),mask*.97);
         }
@@ -340,6 +340,18 @@ function registerSkyShaders() {
         if(immersion>.001){
           float vapour=fbm(d.xz*4.3+vec2(h*3.,uTime*.068));
           col=mix(col,mist*(.78+.38*vapour)*(1.-nightMask*.58),immersion);
+        }
+        float under=1.-smoothstep(-295.,-179.,uCameraPosition.y);
+        if(under>.001){
+          vec2 shelf=d.xz/(.37+abs(h)) + vec2(uTime*.012,.0);
+          float billow=fbm(3.2*shelf+fbm(shelf*1.41));
+          float edge=pow(1.-abs(h),4.);
+          vec3 deep=mix(vec3(.032,.068,.121),vec3(.076,.29,.34),smoothstep(-.86,.24,h));
+          deep+=vec3(.27,.29,.27)*edge*billow;
+          float gap=smoothstep(.35,.8,billow)*smoothstep(.0,.42,h);
+          deep+=vec3(.42,.64,.59)*gap;
+          deep+=vec3(.19,.62,.58)*pow(max(0.,dot(d,normalize(vec3(.37,.45,-.94)))),14.)*(.13+billow);
+          col=mix(col,deep,under);
         }
         gl_FragColor = vec4(col, 1.0);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),uLinearOutput);
@@ -520,6 +532,7 @@ function registerSkyShaders() {
         // At grazing angles a ground proxy compresses into horizontal stripes.
         // Let the painted horizon carry those rays, with a continuous transition.
         alpha*=smoothstep(.035,.155,-ray.y)*mix(.84,1.,smoothstep(.26,.70,billows.r));
+        alpha*=smoothstep(-263.,-171.,uCamPos.y);
         gl_FragColor = vec4(col, alpha);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),uLinearOutput);
       }

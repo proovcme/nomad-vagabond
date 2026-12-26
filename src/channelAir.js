@@ -3,7 +3,7 @@
 // same front without stepping a fluid grid or accumulating integration error.
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const bell=x=>Math.exp(-x*x);
-const spacing=4100;
+export const spacing=9200;
 const wrap=x=>x-spacing*Math.floor(x/spacing+.5);
 
 export class ChannelAir {

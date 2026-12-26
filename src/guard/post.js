@@ -1,0 +1,88 @@
+import {Sounding} from './probe.js';
+import {Raid} from './raid.js';
+import {battery} from './battery.js';
+import {skyhook} from './skyhook.js';
+import {scramble} from './sky.js';
+
+const ranges=['rocket','probeCut','fwCut','silk','fw61','fwCab','hook'];
+const keys=[...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
+const has=id=>keys.includes(id);
+const v=(k,label)=>'<button data-view="'+k+'">'+label+'</button>';
+const b=(k,label,on=false,off=false)=>'<button data-war="'+k+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+label+'</button>';
+export function homeGuard(world,views,life,service,host,audio){
+  const s=life.raid=new Raid(life),owned=[];
+  const q=s.probe=new Sounding(life);
+  const station=s.fort.station.root;
+  const {root,train,tower}=battery(station,views,owned);
+  const scope=skyhook(root,views,owned),air=scramble(root,service.air.zveno,views,owned);
+  const nav=host.querySelector('nav [data-view=defence]');
+  views.defence=[root,[-118,29,53],[-305,127,231]];
+  let old='',alert=false,fire=-1,stage=0;
+  function command(k){
+    if(['fire','silk','send','pay','wind','stop','hook','assist'].includes(k)){
+      q.command(k);
+      if(k==='fire'&&!q.ready)audio?.playHeavyLaunch?.();
+      return;
+    }
+    s.command(k);
+    if(k==='phone'||k==='plot')audio?.playPing?.(.4);
+  }
+  function panel(id,watch){
+    if(ranges.includes(id)){
+      const html=b('fire','Пуск',false,!q.ready||q.flying)+b('silk','Парашют',q.open,q.phase!=='rise'||q.age<7)+
+        b('send','Вылет',q.flying,q.ready||q.flying)+b('assist','Автоэкипаж',q.auto)+
+        b('pay','Травить',q.order>0,!q.flying)+b('stop','Стоп',false,!q.flying)+
+        b('hook','Захват',q.caught,!q.open||!q.flying)+b('wind','Выбрать',q.order<0,!q.flying)+
+        v('rocket','Ракета')+v('probeCut','Зонд в разрезе')+v('fwCut','Привод')+v('silk','Капсула')+v('fw61','Fw 61')+v('fwCab','В кабину')+v('hook','Лебёдка')+v('heli','ЦАГИ')+v('defence','ПВО');
+      if(old!==html||!watch.querySelector('[data-war=assist]'))watch.innerHTML=old=html;
+      const title={probeCut:'Зонд · барограф',fwCut:'Fw 61 · трансмиссия',rocket:'Метеопочта · ГИРД',silk:'Самописец',fw61:'Почтовый Fw 61',fwCab:'Пилот Fw 61',hook:'Подъём с воздуха'}[id];
+      const readout=q.ready?'Пусков в запасе '+q.kits+' · лент '+q.samples:'Высота '+Math.round(q.y)+' м · ветер до '+q.wind.toFixed(1)+' м/с · до цели '+q.gap.toFixed(1)+' м';
+      return [title,q.note,readout+' · трос '+q.length.toFixed(1)+' м'+(q.open?' · по высоте '+(q.h-q.length-q.y).toFixed(1)+' м':'')];
+    }
+    const battery=['mbv','mbvCut','mbvCab'].includes(id);
+    const orders=s.active&&!s.result?
+      b('plot','Засечка',s.tracked,!s.echo||s.tracked)+b('phone','Донести',s.known,!s.visual||s.known)+
+      b('alarm','Тревога',s.alert,s.alert||!(s.tracked||s.known))+
+      b('scramble','Перехват',s.launch!==null,s.launch!==null||!s.alert||!s.known||s.eta<24)+
+      b('salvo',s.cool?'Перезарядка':'Залп',s.eta<=16,!s.ready||!s.armed||!s.known||!s.alert||!!s.cool||!s.rounds)+
+      b('auto','Дежурный',s.auto):s.active?'':b('raid','Налёт')+b('low','Низкий рейд');
+    const pilot=id==='heli'||id==='heliCab';
+    const html=orders+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
+      v('defence','ПВО')+v('chainHome','Chain Home')+v('radar','Экран')+v('vnos','ВНОС')+v('mbv','МБВ')+v('heli','ЦАГИ')+v('rocket','Ракеты')+v('skyhook','Лисицкий')+v('plotRoom','КП')+v('wing','Звено')+
+      (s.active?v('bombers','Группа'):'')+(s.active&&s.launch!==null?v('interceptor','И-Z'):'');
+    if(old!==html||!watch.querySelector('[data-view=mbv]'))watch.innerHTML=old=html;
+    const title={heli:'ЦАГИ 1-ЭА',heliCab:'Наблюдатель ЦАГИ',mbv:'«Гром» · МБВ',mbvCab:'Пост машиниста',mbvCut:'Броневой пояс',skyhook:'Горизонтальный небоскрёб',vnos:'ВНОС · Дандженесс',radar:'Chain Home · развёртка',plotRoom:'Командный зал',wing:'«Звено» Вахмистрова',interceptor:'Перехват · И-Z',bombers:'Воздушный дозор',chainHome:'Chain Home'}[id]||'Меловая ветка · ПВО';
+    const target=s.active?(s.low?'Рейд':'Налёт')+' · '+s.eta+' с · отвернули '+s.repelled+'/'+s.flight.length:'Дежурство';
+    const hint=!s.live?'Отключён Дувр':!s.armed?'Форт без снабжения':!s.active?'Два сценария · часы мира продолжают идти':s.result?'Группа уходит':!s.alert?(s.echo&&!s.tracked?'Снимите отметку':s.tracked||s.known?'Объявите тревогу':s.visual?'Телефон ВНОС':'Наблюдайте'):
+      !s.known?'Подтвердите с ВНОС':s.launch===null&&s.eta>=24?'Поднимите звено':s.ready?s.eta<=16?'Ближняя зона · залп':'Огонь с 16 с':'Броневагон в пути';
+    const note=pilot?'Высота '+Math.round(s.scout.height)+' м · винт '+Math.round(100*s.scout.rpm)+' % · топливо '+Math.ceil(s.scout.fuel)+' с · снос '+s.scout.offset.toFixed(1)+' м':id==='radar'?(s.echo?'Дальность '+Math.round(s.distance)+' м':'Помехи · отметки нет'):battery?
+      Math.round(s.car.speed*3.6)+' км/ч · '+s.rounds+' залпов · '+(s.car.at?s.car.here.name:Math.round(s.car.remaining)+' м'):hint;
+    const fuel=pilot&&!s.scout.fuel&&!life.logistics.airfield.fuel;
+    return [title,fuel?'Аэродром Дувра пуст. Горючее идёт из Булони.':s.note,target+' · '+note+(s.repair?' · ремонт '+Math.ceil(s.repair)+' с':'')];
+  }
+  const aloft={},pos=new BABYLON.Vector3();
+  return {has,range:id=>ranges.includes(id),command,panel,update(dt,id){
+    const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
+    s.step(dt,wind.storm,wind.x);
+    if(!q.ready||q.flying){
+      const probe=views.rocket[0];
+      probe.computeWorldMatrix(true);
+      pos.copyFrom(probe.getAbsolutePosition());
+      world.air.sample(pos,world.simTime,aloft);
+      const yaw=station.rotation.y+root.rotation.y,c=Math.cos(yaw),sn=Math.sin(yaw),x=aloft.x;
+      aloft.x=x*c-aloft.z*sn;aloft.z=aloft.z*c+x*sn;
+      q.step(dt,aloft);
+    }
+    const warning=s.active&&!s.result;
+    if(warning!==alert){
+      alert=warning;nav.textContent=alert?'⚠ Налёт':'ПВО';nav.classList.toggle('alarm',alert);
+      if(alert){audio?.playRadioSquelch?.();fire=-1}
+    }
+    const last=s.bursts.at(-1),local=has(id);
+    if(last&&fire!==last.at){fire=last.at;if(local&&dt<.5)audio?.playFlakCannon?.()}
+    if(local&&s.result&&stage!==s.sequence){stage=s.sequence;if(s.damage)audio?.playExplosion?.(.66)}
+    train.update(s,id);scope(s,world.simTime,id);air.update(s,id,world.simTime);
+    const f=s.fort;
+    if(s.active&&s.alert&&!s.result&&f.sweep)f.post.rotation.y=Math.atan2(-154,74+(s.strike-s.age)*34);
+  },dispose(){air.restore();owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
+}

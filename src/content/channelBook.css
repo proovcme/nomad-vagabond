@@ -503,3 +503,6 @@
 @media(min-width:1451px){#observer nav{grid-template-columns:repeat(20,auto)}}
 @media(max-width:1120px){#observer .tools button{padding-inline:3px;font-size:10px}}
 @media(max-width:480px){#observer .tools{width:100%;justify-content:space-between}#observer .tools button{font-size:clamp(8px,2.18vw,10px);padding-inline:2px;letter-spacing:0}#observer .cameraModes{max-width:95vw;overflow:auto}}
+#observer nav [data-view=defence].alarm{background:#972a1f;color:#fff4c8;box-shadow:inset 0 0 0 2px #ffc660}
+#observer.power-mode .watch [aria-pressed=true]:disabled{opacity:.78}
+@media(min-width:1121px){#observer nav{grid-template-columns:repeat(10,auto)}}

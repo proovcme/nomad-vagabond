@@ -83,6 +83,7 @@ export class ChannelLife {
       'Остров печати · остаток воды оставили жильцам. Прачечная закрыта.');
   }
   step(t){
+    if(this.lower&&t%85===0&&this.lower.fruit<6)this.lower.fruit++;
     this.grid?.solve(t);this.victuals?.step(t);
     if(t&&this.cloudAtWell)this.drawWater(t);
     // Docking is a transfer, never a new source of stock. Reserve room in
