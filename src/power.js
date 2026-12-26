@@ -19,9 +19,10 @@ const wiring=[[0,1,16],[0,2,17],[1,3,16],[2,3,14],[2,4,19],[3,5,17],[4,5,18],[3,
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 export class PowerGrid{
   constructor(life,sample){
-    this.life=life;this.sample=sample;this.frost=false;
+    this.life=life;this.sample=sample;this.nightTest=false;this.cogen=true;this.shed=true;this.frost=false;
     this.nodes=districts.map(([id,name,work,view,x,y,rated,base])=>({
       id,name,work,view,x,y,rated,base,heat:new Heating(),wind:0,output:0,online:true,priority:false,off:false,
+      lights:{home:true,street:true,shop:true},lit:{},shade:false,lighting:0,
       battery:base*6,limit:base*9,charge:0,demand:base,received:base,links:[],plant:{},job:null,armed:false,induction:0,store:0,lock:0,lastStrike:-99,
     }));
     this.byId=Object.fromEntries(this.nodes.map(n=>[n.id,n]));
@@ -65,6 +66,11 @@ export class PowerGrid{
     }
     if(cmd==='heatmode'&&n)n.heat.mode=(n.heat.mode+1)%3;
     if(cmd==='oil'&&n)n.heat.order(this,n,true);
+    if(cmd==='cogen')this.cogen=!this.cogen;
+    if(cmd==='night')this.nightTest=!this.nightTest;
+    if(cmd==='shed')this.shed=!this.shed;
+    if(cmd==='shade'&&n)n.shade=!n.shade;
+    if(n&&Object.hasOwn(n.lights,cmd))n.lights[cmd]=!n.lights[cmd];
     if(cmd==='frost')this.frost=!this.frost;
     if(cmd==='rotor'&&n)n.brake=!n.brake;
     if(cmd==='isolate'&&n)n.off=!n.off;
@@ -157,6 +163,8 @@ export class PowerGrid{
         }
       }
     }
+    const clock=(t+240)%720;
+    this.night=this.nightTest||clock>=555||clock<180;
     let gross=0,wanted=0;
     for(const n of this.nodes){
       const w=this.sample(n.id,t);
@@ -180,9 +188,24 @@ export class PowerGrid{
       n.rotorPower=n.lock?0:n.output;
       n.pulse=Math.min(48,n.store);
       if(tick)n.store-=n.pulse;
-      n.output=n.lock?0:n.output+n.pulse;
-      n.demand=n.off?0:n.base+n.heat.draw+(n.id==='dover'?(life.raid?.load||0)+(life.fair?.load||0):0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
+      n.output=(n.lock?0:n.output+n.pulse)+(n.mobile||0);
+      n.demand=n.off?0:n.base+n.heat.draw+(n.defence||0)+(n.id==='dover'?(life.raid?.load||0)+(life.fair?.load||0):0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
         (n.id==='rail'&&life.haul?6:0)+(n.id==='boulogne'&&life.aval.pressing?6:0)+(n.id==='boulogne'&&life.victuals?.brew?3:0);
+      const district=life.districts?.rows.find(r=>r.n===n);
+      n.masked=!!(n.shade||district?.danger||(n.id==='dover'&&life.fair?.blackout));
+      n.saved=0;n.lighting=0;n.shed=0;
+      const lit=this.night&&!n.off&&!n.masked;
+      const reflection=lit&&life.sun?.lighting===n.id;
+      n.lightPlan={home:lit&&n.lights.home?4:0,shop:lit&&n.lights.shop?3:0,street:lit&&n.lights.street?3:0};
+      if(reflection){n.saved=n.lightPlan.street;n.lightPlan.street=0}
+      n.essential=n.demand+(n.off?0:life.sun?.draw(n.id)||0);
+      n.demand=n.essential+Object.values(n.lightPlan).reduce((a,b)=>a+b,0);
+      // Steam take-off shares the boiler fuel. It runs locally on the
+      // night watch, before purchasing imported diesel for the common bus.
+      n.steam=this.night&&this.auto&&this.cogen&&n.heat.boiler&&n.heat.pump&&!n.off&&!n.lock&&n.heat.water>42?
+        Math.min(Math.ceil(n.rated*.76),Math.max(0,n.demand-n.output),Math.floor(n.heat.fuel/2)):0;
+      if(tick)n.heat.fuel-=n.steam*2;
+      n.output+=n.steam;
       wanted+=n.demand;gross+=n.output;
     }
     if(tick&&this.auto&&!this.diesel&&life.sites.boulogne.fuel>2&&
@@ -195,16 +218,36 @@ export class PowerGrid{
       Number(b.id==='rail')-Number(a.id==='rail')||a.battery/a.limit-b.battery/b.limit);
     for(const n of order){
       const prev=n.online;
-      n.received=this.feed(n,n.demand);
-      const discharge=Math.min(n.battery,n.demand-n.received);
+      const request=this.shed?n.essential:n.demand;
+      n.received=this.feed(n,request);
+      const discharge=Math.min(n.battery,request-n.received);
       n.charge=-discharge;
-      n.online=!n.off&&n.received+discharge===n.demand;
+      n.online=!n.off&&n.received+discharge===request;
       if(tick&&n.online!==prev)this.announce(n.name+(n.online?' · питание восстановлено':' · не хватает мощности'));
+    }
+    // Interruptible circuits come after heating and motors. A partial
+    // lighting allocation powers a proportion of the luminaires.
+    for(const key of ['home','shop','street'])for(const n of order){
+      const need=n.lightPlan[key];
+      let got=!need||!n.online?0:this.shed?this.feed(n,need):need;
+      if(this.shed&&n.online&&got<need){
+        const extra=Math.min(need-got,Math.max(0,Math.floor(n.battery+n.charge-n.base*3)));
+        n.charge-=extra;got+=extra;
+        n.received-=extra;
+      }
+      if(this.shed)n.received+=got;
+      n.lighting+=got;n.shed+=need-got;n.lit[key]=need?got/need:0;
     }
     for(const n of order){
       if(n.online&&!n.charge)n.charge=this.feed(n,Math.min(9,n.limit-n.battery));
       if(tick)n.battery+=n.charge;
     }
+    const total=fn=>this.nodes.reduce((v,n)=>v+fn(n),0);
+    const generated=total(n=>n.output),battery=total(n=>-n.charge),reserve=total(n=>n.free);
+    const served=total(n=>n.received+Math.max(0,-n.charge));
+    this.balance={generated,battery,reserve,served,wanted,deficit:wanted-served,
+      lights:total(n=>n.lighting),shed:total(n=>n.shed),mobile:total(n=>n.mobile||0),
+      steam:total(n=>n.steam),wind:total(n=>n.rotorPower),diesel:this.generate?49:0};
     if(!tick)return;
     for(const n of this.nodes)n.heat.step(this,n);
     if(this.diesel)this.diesel--;

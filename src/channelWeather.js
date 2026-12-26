@@ -187,14 +187,14 @@ export function installWeather(world,audio){
         B.Color3.LerpToRef(scene.fogColor,mist,below,scene.fogColor);
         scene.fogDensity+=below*(.006+.002*Math.sin(t*.57));
       }
-      const light=observer ? .87+1.65*(world.timeOfDay-.06)/.66:baseLight;
+      const light=observer ? .35+2.17*(world.timeOfDay-.06)/.66:baseLight;
       const sun=world.sunDirLight;
       sun.intensity=light*(1-w.cloud*.56+flash*.59);
       if(observer){
         const day=sat((world.timeOfDay-.06)/.66),honey=4*day*(1-day);
         sun.diffuse.set(.50+.49*day+.24*honey,.68+.23*day-.11*honey,.99-.30*day-.42*honey);
         sun.specular.set(.53+.47*day,.66+.21*day,.95-.39*day);
-        world.hemiLight.intensity=(.45+.53*day)*(1-.36*w.cloud+.19*flash);
+        world.hemiLight.intensity=(.23+.75*day)*(1-.36*w.cloud+.19*flash);
         sun.diffuse.g*=1-.12*w.storm;
         sun.diffuse.b*=1-.22*w.storm;
       }

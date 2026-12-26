@@ -192,7 +192,8 @@ export function startChannelLife(world){
       const {age,phase,active,inside,asleep,reading,moving,reverse,distance,atWork}=watchAt(path,watch,t);
       const near=!inside&&(!camera||V.DistanceSquared(camera,root.getAbsolutePosition())<175**2);
       if(crew.root.isEnabled()!==near)crew.root.setEnabled(near);
-      const window=home.windows[watch],lit=!asleep&&!active&&age<720-path.length/path.speed;
+      const window=home.windows[watch],lit=!asleep&&!active&&age<720-path.length/path.speed&&
+        (!life.grid||life.grid.byId[id].lit.home>watch/4);
       if(window.isEnabled()!==lit)window.setEnabled(lit);
       person.inside=inside;person.asleep=asleep;
       const letter=site.letter;

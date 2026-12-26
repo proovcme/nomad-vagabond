@@ -52,7 +52,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     const staff=commandViews.includes(id);
     const link=staff?v('hqBoard','Планшет')+v('hqCut','Разрез')+v('hqOutside','Снаружи')+v('fair','На мол')+
       (s.active&&!s.result?b('darken',s.darken?'Снять затемнение':'Укрыть мол',life.fair.blackout,s.alert):''):'';
-    const html=orders+link+v('hq','Штаб Дувра')+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
+    const html=orders+link+v('sectors','Все сектора')+v('hq','Штаб Дувра')+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
       v('defence','ПВО')+v('chainHome','Chain Home')+v('radar','Экран')+v('vnos','ВНОС')+v('mbv','МБВ')+v('heli','ЦАГИ')+v('rocket','Ракеты')+v('skyhook','Лисицкий')+v('plotRoom','КП сектора')+v('wing','Звено')+
       (s.active?v('bombers','Группа'):'')+(s.active&&s.launch!==null?v('interceptor','И-Z'):'');
     if(old!==html||!watch.querySelector('[data-view=mbv]'))watch.innerHTML=old=html;

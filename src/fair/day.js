@@ -38,7 +38,7 @@ export class FairDay{
   get heat(){return this.life.grid.byId.dover.heat}
   get live(){return this.life.grid.power('dover')}
   get alarm(){const s=this.life.raid;return !!(s?.active&&!s.result&&s.alert)}
-  get blackout(){return this.alarm||!!this.life.raid?.darken}
+  get blackout(){return this.alarm||!!this.life.raid?.darken||!!this.life.districts?.rows[0].danger}
   get sheltered(){return this.people.filter(p=>p.phase==='safe'||p.phase==='home').length}
   get closed(){return this.blackout||this.life.grid.byId.dover.wind>23}
   get running(){return !this.stop&&!this.closed}

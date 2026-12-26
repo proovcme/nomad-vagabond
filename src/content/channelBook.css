@@ -506,3 +506,8 @@
 #observer nav [data-view=defence].alarm{background:#972a1f;color:#fff4c8;box-shadow:inset 0 0 0 2px #ffc660}
 #observer.power-mode .watch [aria-pressed=true]:disabled{opacity:.78}
 @media(min-width:1121px){#observer nav{grid-template-columns:repeat(10,auto)}}
+#observer .watch .helm{display:contents}
+#observer .watch [data-helm]{background:var(--ink);color:var(--paper);order:-2}
+#observer .watch [data-helm][aria-pressed=true]{background:var(--brick)}
+#observer .watch:has([data-helm=leave]){max-height:142px;overflow:auto;display:flex;flex-wrap:wrap}
+#observer .watch:has([data-helm=leave]) [data-view]{display:none}

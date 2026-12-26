@@ -28,14 +28,15 @@ function board(room,owned){
   let previous='';
   return s=>{
     const f=s.life.fair,alarm=s.active&&s.alert&&!s.result;
-    const key=[s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
+    const key=[s.life.districts?.count,s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
     if(key===previous)return;
     previous=key;
     box(0,0,1280,640,'#10252b');box(16,82,808,542,'#21404a');
     for(let i=0;i<16;i++)box(24+i*53,84,1,536,'#385860');
     for(let i=0;i<11;i++)box(16,85+i*53,807,1,'#385860');
     label(26,53,'Д У В Р    /    ШТАБ ГРУППЫ',34);
-    label(595,51,'СЕКТОР   04',25,mint);
+    const alarms=s.life.districts?.count;
+    label(561,51,alarms?'ТРЕВОГИ    '+alarms+' / 6':'ДАНДЖЕНЕСС',24,alarms?coral:mint);
     const origin=[437,520];
     for(let i=1;i<=5;i++){
       c.beginPath();c.arc(...origin,86*i,Math.PI,2*Math.PI);

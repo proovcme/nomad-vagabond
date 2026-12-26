@@ -3,7 +3,7 @@ import {node,kit,sand,iron,ink} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
 import {smooth,clamp} from '../rail/dispatch.js';
 
-function raider(scene){
+export function raider(scene){
   const k=airframeKit(scene,'Двухмоторный «Ворон»'),{fixed:g,skin,inside}=k;
   k.oval(g,'sea',0,0,[[0,.18],[1,.74],[2,1.04],[5,1.26],[9,1.1],[14,.63],[17,.35],[18,.09]]);
   k.oval(g,'glass',.21,0,[[-.17,.23],[.25,.67],[1.37,.91]]);

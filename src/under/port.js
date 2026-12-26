@@ -37,7 +37,7 @@ export function underPort(world,views,life,audio){
     const order=s.phone===0?b('call','Ответить № 12',true):s.phone===1?b('tube','Заказать фокус',true):s.tube?b('wait','Идёт почта',false,true):s.lit?
       b('line',s.regular?'Остановить рейсы':'Открыть линию',s.regular):
       b('back','−2 мин')+b('ahead','+2 мин')+b('ray',s.on?'Погасить':'Луч',s.on,!!s.fuse);
-    const html=(show?order+b('keys',s.music?'Тише':'Оркестр ♫',s.music)+v('garin','Гарин')+v('stage','У сцены')+
+    const html=(show?order+b('keys',s.music?'Тише':'Оркестр ♫',s.music)+v('garin','Гарин')+v('goldIsland','Золотой остров')+v('stage','У сцены')+
       v('optics','Зеркало')+v('balcony','Разрез')+(s.lit?v('canteen','Кафе'):''):
       b('down','Вниз',s.order===1,s.bottom)+b('brake','Тормоз',!s.order)+b('up','Вверх',s.order===-1,s.upper)+
       (s.lit?b('line','Рейсы',s.regular):'')+v('liftCab','В кабину')+v('liftCut','Разрез'))+nav;

@@ -145,6 +145,7 @@ export function substations(world,grid,points,views,audio){
   for(const n of grid.nodes){
     const base=node(root,n.name);
     base.position.copyFrom(points[n.id]).addInPlaceFromFloats(0,52,0);
+    n.location=base.position;
     n.trip=Math.ceil(V.Distance(points.yard,points[n.id])/82);
     const building=pedestal(base),modules={};
     const lamp=steel(base,'Под напряжением',f=>{

@@ -20,8 +20,9 @@ function diagram(grid,current){
       '<g transform="translate('+(x+dx/2)+' '+(y+dy/2)+')"><rect x="-32" y="-13" width="64" height="26" rx="13"/><text y="5">'+
       (l.broken?'× '+l.broken:l.open?'—':(l.flow?(dy===0?u>0?'→':'←':u>0?'↓':'↑'):'·')+' '+Math.abs(l.flow))+'</text></g></g>';
   }).join('');
-  const totals=k=>grid.nodes.reduce((v,p)=>v+p[k],0);
-  return '<div class="watt-head"><b>Объединённая сеть</b> <span>Выработка '+totals('output')+' кВт　 Запрос '+totals('demand')+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
+  const z=grid.balance;
+  return '<div class="watt-head"><b>Объединённая сеть</b> <span>Выработка '+z.generated+' кВт　 Запрос '+z.wanted+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
+    '<div class="dispatch-totals">ВЭС '+z.wind+' · ТЭЦ '+z.steam+' · дизель '+z.diesel+' · экспресс '+z.mobile+' · разряд (+) / заряд (−) '+z.battery+' · отдано '+z.served+' · резерв '+z.reserve+' · дефицит '+z.deficit+' кВт</div>'+
     '<div class="watt-layout"><div><div class="bus"><svg viewBox="0 0 772 384" aria-hidden="true">'+legend+'</svg>'+
     grid.nodes.map(q=>'<button class="bus-node '+(q.online?'':'broken')+'" style="left:'+100*q.x/772+'%;top:'+100*q.y/384+'%" data-grid="pick-'+q.id+'" aria-pressed="'+(q===n)+'">'+
       '<b>'+(q.priority?'◆ ':'')+q.name+'</b><span>'+(!q.online?'БЕЗ ТОКА':q.output+' / '+q.demand+' кВт')+'</span><i style="width:'+Math.round(q.battery/q.limit*100)+'%"></i></button>').join('')+
@@ -29,6 +30,9 @@ function diagram(grid,current){
     '<div class="switches">'+button('auto','Автозапуск',grid.auto)+button('start',grid.diesel?'Дизель · '+grid.diesel+' с':'Дизель −1 бочка',!!grid.diesel,!!grid.diesel)+
     button('reset','Штатная схема')+button('drill',grid.blackout?'Устойчивость '+grid.stable+' / 20 с':'Авария · лёд',!!grid.blackout,!!grid.blackout)+'</div></div>'+
     '<div class="bus-info"><h3>'+n.name+'</h3><p>'+n.work+'</p><p>Ветер '+n.wind.toFixed(1)+' м/с · резерв '+Math.round(n.battery/n.limit*100)+' % · '+(n.charge>0?'+':'')+n.charge+' кВт</p>'+
+    '<p>Свет '+n.lighting+' кВт · вся сеть '+z.lights+' кВт · снято '+z.shed+' кВт'+(n.masked?' · затемнение':'')+'</p>'+
+    '<div class="switches">'+button('night','Пробная ночь',grid.nightTest)+button('cogen','Ночные ТЭЦ',grid.cogen&&grid.auto,!grid.auto)+button('shed','Сброс нагрузки',grid.shed)+
+    button('home-'+n.id,'Дома',n.lights.home)+button('street-'+n.id,'Улицы',n.lights.street)+button('shop-'+n.id,'Цеха',n.lights.shop)+button('shade-'+n.id,'Затемнить',n.shade)+'</div>'+
     '<div class="switches">'+button('priority-'+n.id,'Приоритет',n.priority)+button('isolate-'+n.id,n.off?'Дать ток':'Снять нагрузку',n.off)+'</div>'+
     '<p>Жильё '+n.heat.home.toFixed(1)+' °C · цех '+n.heat.shop.toFixed(1)+' °C</p><h4>Линии · ток / предел</h4>'+n.links.map(l=>{
       const dest=l.a===n?l.b:l.a;
@@ -36,7 +40,7 @@ function diagram(grid,current){
         (l.broken?repair(grid,l):
         button('line-'+l.i,(l.open?'Замкнуть':Math.abs(l.flow)+' / '+l.capacity+'　Разомкнуть'),l.open))+'</div>';
     }).join('')+'<p>Дувр · комплектов '+grid.life.ledger.kits+'　 Булонь · бочек '+grid.life.sites.boulogne.fuel+'</p>'+
-    '<div class="switches">'+view('power','Стройка')+view('generation','Генераторы')+view('span','ЛЭП')+view('heat','Тепло')+view(n.view,'К месту')+view('meridian','411 кГц')+'</div></div></div>'+
+    '<div class="switches">'+view('lights','Освещение')+view('mirror','Зеркало')+view('power','Стройка')+view('generation','Генераторы')+view('span','ЛЭП')+view('heat','Тепло')+view(n.view,'К месту')+view('meridian','411 кГц')+'</div></div></div>'+
     '<div class="grid-news">'+grid.notice+'</div>';
 }
 export function switchboard(world,life,views,host,audio){
@@ -130,7 +134,7 @@ export function switchboard(world,life,views,host,audio){
     if(prev!==controls||!watch.querySelector('[data-grid]')){watch.innerHTML=controls;prev=controls}
     return [title,status,note];
   }
-  return {grid,open,command,panel,has:id=>sites.keys.includes(id),
+  return {grid,open,command,panel,get current(){return current},has:id=>sites.keys.includes(id),
     update(dt,id){
       if(!box.hidden&&last!==life.now&&!box.matches(':active')){last=life.now;box.innerHTML=diagram(grid,current)}
       sites.update(dt,world.simTime-life.origin,id,current);
