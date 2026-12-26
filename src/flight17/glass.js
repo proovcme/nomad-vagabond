@@ -11,8 +11,8 @@ export class GlassRun{
     if(key==='charge'&&['idle','crack'].includes(this.phase)){
       if(this.phase==='idle'&&!this.sand)return;
       if(!this.stock){
-        const source=life.sites.boulogne;
-        if(!source.fuel){this.notice='Топливо кончилось. Ждём танкер в Булони.';return}
+        const source=life.logistics?life.renewal.store:life.sites.boulogne;
+        if(source.fuel<=(life.logistics?1:0)){this.notice='Топливо кончилось. Ждём бочки с «Репера».';return}
         source.fuel--;this.stock=2;
       }
       if(this.phase==='idle')this.sand--;
@@ -25,8 +25,9 @@ export class GlassRun{
       else this.phase='rack';
     }else if(key==='send'&&this.phase==='rack'){
       this.sent++;this.phase='idle';this.length=0;this.heat=0;
-      life.renewal.store.parts++;
-      life.event('Сент-Клер · стёкла кабины приняты ремонтным молом. Комплект № '+this.sent);
+      if(life.logistics)life.logistics.quay.glass++;
+      else life.renewal.store.parts++;
+      life.event('Сент-Клер · стёкла переданы экспедиции. Комплект № '+this.sent);
     }
   }
   advance(h){
@@ -57,12 +58,12 @@ export function glassworks(root){
   const building=node(root,'Стекольный цех'),shell=node(root,'Съёмный фасад и кровля');
   const g=kit(building,'Кессон и переход','quay');
   g.box(0,-.61,0,33,1.22,22,'#ac9776');
-  g.box(0,-.46,15,5,.9,9,iron);
+  g.box(4.5,-.46,12.25,4.6,.9,2.52,iron);
   for(const s of [-1,1]){
     for(let i=0;i<6;i++)g.bar([-14+i*5.6,-.46,s*9],[-14+i*5.6,-6,s*4],.42,ink);
     g.box(0,-5.95,s*4.11,31,.7,1.09,rust);
-    g.bar([s*2.35,.86,10],[s*2.35,.86,19.5],.056,gold);
-    for(let j=10;j<20;j+=2)g.box(s*2.35,.44,j,.082,.9,.082,iron);
+    g.bar([4.5+s*2.21,.86,10],[4.5+s*2.21,.86,13.97],.056,gold);
+    for(let j=10;j<15;j+=2)g.box(4.5+s*2.21,.44,j,.082,.9,.082,iron);
   }
   g.finish();
   const frame=kit(building,'Кирпич, боров и фермы'),skin=kit(shell,'Витражи вытяжной башни');

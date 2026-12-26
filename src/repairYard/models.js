@@ -63,7 +63,7 @@ export function pier(parent){
     d.pipe([x,.66,17.4],[x,.77,17.4],.27,gold);
     for(let k=0;k<6;k++)d.hoop(x,.18+k*.075,17.4,.57,.073,'#b38b55','y');
   }
-  rail(d,0,0,-18.96,64);rail(d,(-32+gangway.x-1)/2,0,19.29,32+gangway.x-1);
+  rail(d,-14.85,0,-18.96,34.3);rail(d,19.35,0,-18.96,25.3);rail(d,(-32+gangway.x-1)/2,0,19.29,32+gangway.x-1);
   rail(d,(32+gangway.x+1)/2,0,19.29,32-gangway.x-1);
   for(const x of [gangway.x-1,gangway.x+1]){
     d.box(x,.57,19.28,.22,1.14,.22,red);
@@ -517,6 +517,12 @@ export function supplyShip(scene){
   }
   w.finish();
   const cargo=[];
+  for(let i=0;i<2;i++){
+    const r=node(root,'Лес · Ла-Аг',-4.5,0,(i?1:-1)*3.11),c=kit(r,'Лес для винтов','timber');
+    for(let j=0;j<7;j++)c.box(0,.1+j*.2,0,8.34,.182,1.66,j%2?'#b8774b':'#d99d65');
+    for(const x of [-3,0,3])c.box(x,.71,0,.112,1.417,1.71,ink);
+    c.finish();cargo.push({r,i,kind:'wood'});
+  }
   for(const [kind,color] of [['kits','#a77a4f'],['drums',red]])for(let i=0;i<2;i++){
     const x=(kind==='kits'?-7:5)+i*4.82,r=node(root,'Груз · '+kind,x,0,0),c=kit(r,'Фрахт');
     c.box(0,.091,0,3.6,.18,3.88,rust);

@@ -44,7 +44,12 @@ export class EastLine{
     else if(live('nieder')&&!this.cargo){
       this.lift+=dt;
       if(this.lift>=36){
-        this.lift-=36;this.cargo=true;this.gas=Math.min(6,this.gas+1);
+        this.waiting=!!this.supply&&!this.supply.chassisLoad();
+        if(this.waiting)this.lift=36;
+        else{
+          this.lift-=36;this.cargo=true;
+          if(!this.supply)this.gas=Math.min(6,this.gas+1);
+        }
       }
     }
     if(this.lift===16&&this.cargo&&!this.hook&&!this.crane&&live('cable')){

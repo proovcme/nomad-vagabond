@@ -216,7 +216,7 @@ export function wharf(root,shell,ship,actions){
     const lift=s.phase===7?blades.position.y:4.7*(1-u);
     hoist.scaling.y=1-lift/8.28;hoist.position.y=14.58*(1-hoist.scaling.y);
     blades.setEnabled((s.phase===7&&s.passed)||(s.phase===8&&t<.5));
-    returns.setEnabled(t>=.32);
+    returns.setEnabled(t>=.32&&(!s.supply||!!s.supply.raw||s.supply.quay.wood>0&&s.supply.quay.hubs>0));
     if(t<.5)returns.position.set(-43-20*(1-s.exchange),-42,511);
     else returns.position.set(-43-20*(1-s.exchange),ship.position.y+s.lift,z+19*s.unload);
     if(t>=.46&&t<.5)blades.position.x+=20*s.exchange;

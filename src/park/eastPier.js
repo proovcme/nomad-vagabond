@@ -19,7 +19,7 @@ function report(id,s){
   switch(id){
     case 'westfalen':return (v<4?'Подъём с борта':v<8?'Поворот стрелы':v<10?'Спуск на тележку':v<=13?(off?'Замок закрыт':'Подготовка'):v<15?'Старт':v<34?'На маршруте':'Возврат')+' · пусков '+s.launched+' · почта '+s.loaded;
     case 'denge':return 'Пеленг '+s.bearing+'° · '+(s.listen?'сигнал '+Math.round(s.signal*100)+' %':'найдите мотор в наушниках');
-    case 'nieder':return (off?'Стоп':s.lift===16?'Ждём кран':s.lift<16?'Подъём':s.lift>=32?'Загрузка':'Спуск')+' · '+s.height.toFixed(1)+' / 36 м';
+    case 'nieder':return (off?'Стоп':s.waiting?'Ждём прокат с «Репера»':s.lift===16?'Ждём кран':s.lift<16?'Подъём':s.lift>=32?'Загрузка':'Спуск')+' · '+s.height.toFixed(1)+' / 36 м';
     case 'cable':return off?'Тормоз включён':s.hook?'Перенос шасси':s.crane?'Возврат к клети':'Ждём баржу';
     case 'lingotto':return (off?'Стоп':s.test?'На треке':s.batches?'Ждём энергию':'Ждём шасси')+' · на складе '+s.batches+' · испытано '+s.cars;
     case 'pickup':case 'terminal':return (s.picked?'Мешок на борту':!s.bag?'Ждём акт завода':s.stopped.has('pickup')?'Крюк убран':'До подхвата '+Math.ceil((34-s.post)%28)+' с')+' · снято '+s.letters;
@@ -32,6 +32,7 @@ export function eastPier(world,audio){
   const {yard,traffic:{life}}=world.channel,root=node(yard.root,'Восточный мол',211,0,9);
   root.metadata={independentVisibility:true};
   const rows={},s=life.east=new EastLine();
+  s.supply=life.logistics;
   const updates=[...eastWorks(root,rows),eastPower(root,rows),mailStation(root,rows),mirrors(root,rows),seaBase(root,rows)];
   const views=Object.fromEntries(Object.entries(rows).map(([k,row])=>[k,row.views.outer]));
   const instruments=root.getDescendants(false,n=>n.metadata?.independentVisibility).map(dial=>[dial,1,18]);

@@ -27,6 +27,7 @@ export function rotorWorks(world,audio){
   const shore={name:'Винтовые заводы',outline:g.top.positions,segments:g.segments,p:root.position,rx:g.radiusX,rz:g.radiusZ,depth:g.depth,top:0,c:1,s:0};
   world.air.islands.push(shore);
   world.channel.traffic.stops.factory=root.position;
+  line.supply=life.logistics;
   halls(root,shell);clockTower(shell,world,actions);stand(root,shell,actions);street(root,shell);wharf(root,hold,ship,actions);
   function shadows(group){
     if(!world.shadowGenerator)return;

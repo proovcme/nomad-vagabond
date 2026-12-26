@@ -285,7 +285,9 @@ export function buildFort(parent,i,station){
     if(near)poseGroundCrew(crew,t,0,true);
     if(!active&&dist>254**2)return;
     if(r.sweep)r.turn=1.27*Math.sin(t*.19+i);
-    post.rotation.y=r.turn;lamp.setEnabled(r.light);read(.81,r.light?.86:0,station.closed?.09:.91);
+    const power=r.reserve!==0;
+    post.rotation.y=r.turn;lamp.setEnabled(r.light&&power);
+    read((r.reserve??4)/4,r.light&&power?.86:0,station.closed?.09:.91);
   };
   return r;
 }

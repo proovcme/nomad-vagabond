@@ -237,7 +237,7 @@ export function repairYard(world,tanker,buildingShip){
     stepWalk:walk.move,walkKey:walk.key,leaveWalk:walk.leave,get walking(){return walk.active},
     get indoors(){return walk.indoors||Boolean(selected&&first)},
     status:key=>state.status(map[key])+(key==='supply'&&state.shipAtYard?' · '+state.routeStatus:'')+
-      ' · прокат '+state.store.steel+' · узлы '+state.store.parts+' · топливо '+state.store.fuel,
+      (key==='supply'?' · лес на борту '+state.voyage.wood:'')+' · прокат '+state.store.steel+' · узлы '+state.store.parts+' · топливо '+state.store.fuel,
     parts:key=>partText(state[map[key]]),
     sectors:[[base,102,1900],[source,50,1750],[ship.root,51,1700],[tug,18,900]],
     dispose(){

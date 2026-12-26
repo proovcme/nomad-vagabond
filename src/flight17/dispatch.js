@@ -93,7 +93,7 @@ export class AirWatch {
       this.index=1;this.t=0;
     }
     if(this.phase==='fuel'&&!this.fuel){
-      const stock=life.sites.boulogne;
+      const stock=life.logistics?.airfield||life.sites.boulogne;
       if(stock.fuel<1){
         if(!this.reserve||this.stage!=='rescue')return;
         this.reserve--;this.fuel++;life.event('Вскрыт аварийный запас санитарной авиации.');

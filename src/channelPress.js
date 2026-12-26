@@ -59,11 +59,13 @@ export class ChannelPress {
     this.life.event('Дьеп · аварийная бригада взяла ремкомплект и выехала к сигналам.');
   }
   loadOre(){
+    this.life.logistics?.freight('picardyRail',0);
     const lots=Math.min(this.pit,(this.relief?6:4)-this.wagon);
     this.wagon+=lots;this.pit-=lots;
     if(lots)this.life.event('Дьеп · из рудного бункера на поезд передано партий — '+lots+'.');
   }
   unloadOre(){
+    this.life.logistics?.freight('picardyRail',1);
     const lots=Math.min(this.wagon,6-this.stock);
     this.wagon-=lots;
     this.stock+=lots;
@@ -118,11 +120,12 @@ export class ChannelPress {
     }
     if(t%90===0){
       this.backlog++;
-      const count=Math.min(this.backlog,this.stock,ledger.kits,2);
+      const dock=life.logistics?.dock||ledger;
+      const count=Math.min(this.backlog,this.stock,dock.kits,2);
       if(count){
         this.backlog-=count;
         this.stock-=count;
-        ledger.kits-=count;
+        dock.kits-=count;
         this.repaired+=count;
         life.event('Булонь · завершён ремонт в доке. Сдано судов за вахту — '+count+'.');
       }

@@ -46,7 +46,7 @@ export class RepairYard{
     this.store={steel:buildingShip?12:6,parts:buildingShip?8:4,fuel:4};
     this.house=asset(facilities.house,[94,null,null,null],true);
     this.ship=asset(facilities.ship,buildingShip?[null,null,null,null]:[96,76,82,92],buildingShip);
-    this.voyage={from:0,progress:0,docked:0,mode:'berth',kits:0,drums:0,arrivals:0,hold:false,issue:''};
+    this.voyage={from:0,progress:0,docked:0,mode:'berth',kits:0,drums:0,wood:0,plates:0,arrivals:0,hold:false,issue:''};
     this.time=0;this.previousPosition=0;this.completed=0;
     this.relief=null;this.lastFerry=-1;this.boarding=false;
   }
@@ -66,10 +66,10 @@ export class RepairYard{
     if(key==='hold'){this.voyage.hold=!this.voyage.hold;return}
     const [verb,id]=key.split('-');
     if(id!=='house'&&id!=='ship')return;
-    if(verb==='work')this[id].work=!this[id].work;
+    if(verb==='work'){this[id].work=!this[id].work;this[id].suspended=!this[id].work}
     if(verb==='repair'){
       this[id].repair=!this[id].repair;
-      if(this[id].repair)this[id].work=true;
+      if(this[id].repair){this[id].work=true;this[id].suspended=false}
     }
   }
   request(id,key,life){
@@ -109,8 +109,11 @@ export class RepairYard{
       const part=this.readyPart(id);
       if(!part)return;
       const repair=part.hp>0;
-      const source=repair?{[Object.keys(part.cost)[0]]:1}:part.cost;
+      const source=repair?{[Object.keys(part.cost)[0]]:1}:{...part.cost};
+      const useProp=part.id==='drive'&&life.logistics?.quay.props>0;
+      if(useProp)source.parts--;
       if(Object.entries(source).some(([kind,lots])=>this.store[kind]<lots))return;
+      if(useProp){life.logistics.quay.props--;life.event('«Репер» · винт со склада верфи передан механикам.')}
       for(const [kind,lots] of Object.entries(source))this.store[kind]-=lots;
       a.job={part,repair,done:0,duration:repair?Math.ceil(part.time*.70):part.time};
       life.event(names[id]+' · '+(repair?'ремонт':'монтаж')+' — '+part.label.toLowerCase()+'.');
@@ -160,16 +163,17 @@ export class RepairYard{
     if(sailing&&from===0&&since!==this.lastFerry&&!this.relief){
       this.lastFerry=since;
       const yard=this.store,port=life.sites.boulogne;
-      const metal=(yard.steel<3||yard.parts<2)&&life.ledger.millParts>2;
+      const onlySteel=!!life.logistics&&yard.parts>=7;
+      const metal=(yard.steel<3||yard.parts<2)&&(onlySteel||life.ledger.millParts>2)&&(!life.logistics||life.logistics.pack(onlySteel));
       const fuel=!yard.fuel&&port.fuel>2;
       if(!metal&&!fuel)return;
-      if(metal)life.ledger.millParts--;
+      if(metal&&!life.logistics)life.ledger.millParts--;
       if(fuel)port.fuel--;
-      this.relief={metal,fuel};
+      this.relief={metal,fuel,onlySteel};
       life.event('Паром «Чайка» взял резервный груз для ремонтного мола.');
     }
     if(!this.relief||sailing||from!==1||arrival===null||this.time<arrival+9)return;
-    if(this.relief.metal){this.store.steel+=2;this.store.parts++}
+    if(this.relief.metal){this.store.steel+=2;if(!this.relief.onlySteel)this.store.parts++}
     if(this.relief.fuel)this.store.fuel++;
     this.relief=null;
     life.event('Ремонтный мол · с парома принят резервный груз.');
@@ -181,6 +185,10 @@ export class RepairYard{
     this.closed=weather.dock>.62;
     this.wear('house',weather.dock,life);
     this.wear('ship',weather.ship,life);
+    if(life.logistics?.maintenance&&this.shipAtYard&&!this.ship.suspended&&!this.ship.job&&!this.ship.request){
+      const worn=this.ship.parts.find(p=>p.hp!==null&&p.hp<30);
+      if(worn)this.request('ship',worn.id,life);
+    }
     this.move(life,weather);
     this.ferry(life);
     this.work('house',life,weather.dock);
@@ -215,11 +223,12 @@ export class RepairYard{
     const age=this.time-v.docked;
     if(v.from===0){
       const needHose=v.drums>0&&!this.pumpReady;
-      v.issue=v.kits||v.drums?needHose?'Медленная разгрузка ручным насосом':'Разгрузка':
+      v.issue=v.kits||v.drums||v.wood?needHose?'Медленная разгрузка ручным насосом':'Разгрузка':
         !this.safe('ship')?'Ожидает восстановления':this.boarding?'Трап занят · отход запрещён':v.hold?'Отход задержан':'У причала ремонтного мола';
       if(age>=5&&age%3===2){
+        if(v.wood)life.logistics?.deliverShip(v);
         if(v.kits){
-          v.kits--;this.store.steel+=2;this.store.parts++;
+          v.kits--;this.store.steel+=2;if(v.plates)v.plates--;else this.store.parts++;
         }
         if(v.drums&&(this.pumpReady||age%12===5)){
           v.drums--;this.store.fuel++;
@@ -230,13 +239,19 @@ export class RepairYard{
       const ledger=life.ledger,port=life.sites.boulogne;
       v.issue='Приём ремонтных ящиков и топлива';
       if(age>=3&&age%3===0){
+        life.logistics?.loadShip(v);
         const roomForSteel=this.store.steel+2*v.kits<11;
         const roomForParts=this.store.parts+v.kits<9;
-        if(v.kits<2&&roomForSteel&&roomForParts&&ledger.millParts>2){ledger.millParts--;v.kits++}
+        if(v.kits<2&&roomForSteel&&!roomForParts&&life.logistics?.pack(true)){
+          v.kits++;v.plates++;
+        }else if(v.kits<2&&roomForSteel&&roomForParts&&ledger.millParts>2&&(!life.logistics||life.logistics.pack())){
+          if(!life.logistics)ledger.millParts--;
+          v.kits++;
+        }
         if(v.drums<2&&this.store.fuel+v.drums<8&&port.fuel>2){port.fuel--;v.drums++}
       }
     }
-    if(age<13||v.hold||v.from===0&&(this.boarding||this.ship.job||this.ship.request||!this.safe('ship')||v.kits||v.drums||!this.hasSupply)||v.from===1&&!v.kits&&!v.drums)return;
+    if(age<13||v.hold||v.from===0&&(this.boarding||this.ship.job||this.ship.request||!this.safe('ship')||v.kits||v.drums||v.wood||!this.hasSupply&&!life.logistics?.timberWanted)||v.from===1&&!v.kits&&!v.drums&&!v.wood)return;
     if((v.from?weather.origin:weather.dock)>.50){v.issue='Шквал · ждёт разрешения';return}
     if(v.from===0){
       if(!this.store.fuel){v.issue='Ожидает топливо';return}

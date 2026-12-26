@@ -28,6 +28,7 @@ export class RotorLine{
   get lift(){return 5.32*ease(clamp(Math.min(this.transfer,1-this.transfer)/.23))}
   get step(){return jobs[this.phase]}
   get prompt(){
+    if(this.supply?.rotorWaiting)return this.supply.rotorWaiting;
     if(this.phase===8){
       if(this.leg===1)return this.progress<.5?'Кран верфи снимает комплект':'Грузим лес и металл';
       return this.progress<.5?'Баржа идёт к верфи':'Обратный рейс с сырьём';
@@ -50,6 +51,7 @@ export class RotorLine{
     if(this.phase===6){this.passed=true;this.tell('Проба пройдена · снимаем нагрузку')}
     if(this.phase===8){this.tell('№ '+this.serial+' · комплект на пути в Порт-Авал')}
     if(this.phase===9){
+      this.supply?.receiveReturn();
       this.serial++;this.phase=0;
       this.wood+=4;this.hubs++;this.returns++;this.passed=false;this.trim=0;
       this.tell('Получены лес, металл и возвратная втулка');
@@ -90,7 +92,10 @@ export class RotorLine{
       if(this.phase===5&&this.rpm<84){this.age=0;continue}
       this.age+=h;
       if(this.phase===8&&this.progress>=.5&&this.sent<this.serial){
-        this.sent++;this.tell('Верфь приняла комплект № '+this.sent);
+        this.sent++;this.supply?.acceptRotor();this.tell('Верфь приняла комплект № '+this.sent);
+      }
+      if(this.phase===8&&this.progress>=.5&&this.supply&&!this.supply.raw&&!this.supply.takeReturn()){
+        this.age=duration[8]*.5;break;
       }
       if(this.phase===3&&this.auto&&this.progress>=.65)this.trim+=this.error;
       if(this.progress<1)continue;

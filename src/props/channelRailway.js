@@ -324,11 +324,13 @@ export function buildChannelCableService(scene,headlands){
       while(Math.floor(event/2)*leg+6*(event%2)<=serviceTime){
         const dock=Math.floor(event/2)%2;
         if(event%2===0){
+          route.exchange?.(dock,false,cargo);
           delivered[dock]+=cargo;
           cargo=0;
-          dockStock[dock]=Math.min(8,dockStock[dock]+2);
+          if(!route.exchange)dockStock[dock]=Math.min(8,dockStock[dock]+2);
         }else{
-          cargo=Math.min(3,dockStock[dock]);dockStock[dock]-=cargo;
+          if(route.exchange)cargo=route.exchange(dock,true,0);
+          else{cargo=Math.min(3,dockStock[dock]);dockStock[dock]-=cargo}
         }
         event++;
       }

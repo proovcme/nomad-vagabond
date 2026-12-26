@@ -170,6 +170,7 @@ export class ChannelLife {
       }
     }
     this.renewal?.step(this,t);
+    this.logistics?.step(t);
   }
   reason(id){
     const l=this.ledger;

@@ -127,7 +127,23 @@ export function courierTraffic(world,air,own){
       conditions.closed=api.fieldClosed&&!twin.side||windR.rain>.53||Math.abs(lateral)>15;
       conditions.cross=lateral;
       const slices=Math.max(1,Math.ceil(dt*18));
-      for(let i=0;i<slices;i++)twin.advance(dt/slices,conditions);
+      const freight=life.logistics;
+      for(let i=0;i<slices;i++){
+        const was=twin.phase;
+        twin.advance(dt/slices,conditions);
+        if(!freight||was===twin.phase)continue;
+        if(twin.phase==='taxi'&&twin.side===1){
+          freight.postBag=Math.min(3,freight.registry);freight.registry-=freight.postBag;
+        }
+        if(twin.phase==='park'&&freight.postBag){
+          if(twin.side)freight.registry+=freight.postBag;
+          else{
+            freight.airMail+=freight.postBag;
+            life.event('Dragon Rapide · в Дувр доставлена железнодорожная почта × '+freight.postBag);
+          }
+          freight.postBag=0;
+        }
+      }
       if(!wasParked&&twin.phase==='park')nextDeparture=visualTime+36;
     }
     const u=twin.u,s=twin.side?-1:1,start=sourceRunways[twin.side],end=sourceRunways[1-twin.side];
@@ -188,8 +204,8 @@ export function courierTraffic(world,air,own){
     const send=host.querySelector('[data-flight-order=dispatch]'),engine=host.querySelector('[data-flight-order=engine]');
     send.disabled=twin.phase!=='park';engine.disabled=twin.phase!=='cruise';
     engine.textContent=twin.cut?'Дать тягу левому':'Убрать тягу слева';
-    return [twin.status,'Моторы '+Math.round(twin.left*100)+' / '+Math.round(twin.right*100)+' % · рейсов '+twin.runs+' · уходов '+twin.diversions];
+    return [twin.status,'Почта '+(life.logistics?.postBag||0)+' · моторы '+Math.round(twin.left*100)+' / '+Math.round(twin.right*100)+' % · рейсов '+twin.runs+' · уходов '+twin.diversions];
   }
-  const api={twin,fieldClosed:false,frame,trackStation,controls,report,isCourier,command:(id,order)=>(id==='reliant'?mail:twin).command(order)};
+  const api={twin,mail,fieldClosed:false,frame,trackStation,controls,report,isCourier,command:(id,order)=>(id==='reliant'?mail:twin).command(order)};
   return api;
 }

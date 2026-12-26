@@ -1,10 +1,11 @@
+import {cargo} from '../rail/logistics.js';
 import {networkViews} from '../rail/network.js';
 import {railViews} from './freight.js';
 import {opticalViews} from './optics.js';
 import {sandViews} from './quarry.js';
 const button=(key,label)=>'<button data-ops="'+key+'">'+label+'</button>';
 const view=(id,label)=>'<button data-view="'+id+'">'+label+'</button>';
-const works=['glass','glasscut','glassfloor','glasshead','furnace'];
+const works=['cart','cartseat','glass','glasscut','glassfloor','glasshead','furnace'];
 const special=['inspection17','jacqueline','flight17','aerodrome','lower','recovery','mechanic'];
 const next={idle:'flight17',radio:'flight17',scan:'pby',dive:'surcouf',call:'lower',rescue:'storch',rope:'recovery',towing:'recovery',inspect:'inspection17',done:'inspection17'};
 export const specialView=id=>networkViews.includes(id)||works.includes(id)||special.includes(id)||sandViews.includes(id)||opticalViews.includes(id)||railViews.includes(id);
@@ -37,7 +38,7 @@ export function opsPanel(service){
       const title={rail:'Дьеп — Булонь',railcab:'Будка машиниста',railcut:'Паровоз · разрез',orecar:'Рудный вагон'};
       const repair=p.repairDue!==null?'Бригада в пути · '+(p.repairDue-p.life.now)+' с':p.life.ledger.kits?'Сигналы погасли · можно вызвать бригаду':'Сигналы погасли · ждём ремкомплект';
       return [title[id],p.stopped?repair:d?d.status:p.cut?'Приказ остановиться у станции':'Рудный состав · по расписанию',
-        (d?'Тормозной путь '+Math.ceil(d.stopping)+' м · ':'Шахта '+p.pit+' · ')+'вагон '+p.wagon+' · док '+p.stock+
+        (d?'Тормозной путь '+Math.ceil(d.stopping)+' м · ':'Шахта '+p.pit+' · ')+'вагон '+p.wagon+' · док '+p.stock+' · '+cargo(p.life.logistics.holds.picardyRail)+
         (p.cut?' · сигнал закрыт':' · уклон '+Math.round((d?.sign||1)*route.grade*1000)+'‰'),
         (p.stopped&&p.repairDue===null&&p.life.ledger.kits?button('rail-repair','Бригаду · −1 комплект'):'')+
         (d?button('rail-auto',d.auto?'Взять управление':'Сдать смену'):button('rail-take','Взять управление'))+
@@ -64,11 +65,17 @@ export function opsPanel(service){
         view('quarry','Карьер')+view('shovel','50-B')+view('shovelcut','Разрез 50-B')+view('shovelcab','Из кабины')+
         view('decauville','Вагонетка')+view('skipcut','Разрез кузова')+view('sandwinch','У лебёдки')+view('sandbin','Бункер')+view('glasscut','К печи')];
     }
+    if(id==='cart'||id==='cartseat'){
+      const l=service.ops.freight.p.life.logistics;
+      return ['Сент-Клер · тягач',l.cartStatus,'В экспедиции '+l.quay.glass+' · принято молом '+l.received+' · запас узлов '+l.life.renewal.store.parts,
+        button('cart-hold',l.truckHold?'Открыть выезд':'Задержать выезд')+view('cart','Прицеп')+view('cartseat','За рулём')+
+        view('glass','Стекольный цех')+view('repair','К получателю')+view('lingotto','Автозавод')];
+    }
     if(works.includes(id)){
       const keys={idle:['charge','Засыпать шихту'],hot:['draw','Пуск валков'],pull:['speed',g.fast?'Замедлить':'Ускорить'],
         anneal:['cut','Резать горячим'],ready:['cut','Резать'],rack:['send','Сдать комплект'],crack:['charge','Переплавить бой']};
       return ['Сент-Клер · стекольный завод',g.status,'Песок '+g.sand+'/4 · сдано '+g.sent+' · бой '+g.scrap+' · топлива '+g.stock,
-        (g.phase==='idle'&&!g.sand?'':keys[g.phase]?button('glass-'+keys[g.phase][0],keys[g.phase][1]):'')+view('hyperboloid','Гиперболоид')+view('quarry','Карьер')+view('jacqueline','Отдел кадров')+view('glass','Фасад')+view('glasscut','Разрез')+view('glassfloor','У печи · 1-е лицо')+view('glasshead','У валков · 1-е лицо')+view('furnace','Ванна')+view('aerodrome','Аэродром')];
+        (g.phase==='idle'&&!g.sand?'':keys[g.phase]?button('glass-'+keys[g.phase][0],keys[g.phase][1]):'')+view('cart','Доставка')+view('hyperboloid','Гиперболоид')+view('quarry','Карьер')+view('jacqueline','Отдел кадров')+view('glass','Фасад')+view('glasscut','Разрез')+view('glassfloor','У печи · 1-е лицо')+view('glasshead','У валков · 1-е лицо')+view('furnace','Ванна')+view('aerodrome','Аэродром')];
     }
     const s=service.air[id]?.state;
     const active=id===next[w.stage]||id==='flight17'||id==='recovery'&&w.stage==='inspect';

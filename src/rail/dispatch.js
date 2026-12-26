@@ -56,6 +56,7 @@ export class Service {
     if(this.alert>0&&(this.alert-=h)<=0)this.warning='';
     if(this.at){
       this.wait+=h;
+      if(!this.serviced&&this.wait>=.7){this.serviced=true;this.onCall?.(this.index)}
       if(this.auto&&this.passenger)this.open=!this.boarded||this.wait<6;
       this.doors=clamp(this.doors+(this.open?1:-1)*h*1.6);
       if(this.passenger&&!this.boarded&&this.doors===1){
@@ -80,7 +81,7 @@ export class Service {
     const dx=(v+this.speed)*h*.5;
     if(dx>=left||left-dx<.3&&this.speed<.8){
       this.index+=this.dir;this.x=this.here.x;this.speed=0;this.at=true;
-      this.mode='coast';this.visits++;this.wait=this.transfer=0;this.boarded=false;this.warning='';
+      this.mode='coast';this.visits++;this.serviced=false;this.wait=this.transfer=0;this.boarded=false;this.warning='';
       if(!this.index||this.index===this.stops.length-1)this.dir*=-1;
     }else this.x+=dx*this.dir;
   }
@@ -93,7 +94,7 @@ export const blade=29,clearance=52,spacing=7.6,berth=70;
 export function trackZ(x,branch){return branch?6.6*smooth((x-blade)/(clearance-blade)):0}
 export class Siding {
   constructor(){
-    this.x=10;this.v=0;this.branch=0;this.dir=1;this.mode='brake';this.stop=false;
+    this.x=10;this.v=0;this.branch=0;this.dir=1;this.mode='brake';this.stop=false;this.auto=false;this.pause=0;
     this.cars=[0,1].map(i=>({x:berth+i*spacing,branch:0,coupled:false,full:true}));
     this.notice='Подайте локомотив к почтовым вагонам';this.shipped=0;
   }
@@ -110,7 +111,9 @@ export class Siding {
     if(!this.locked)return 'Стрелка свободна · выберите путь';
     return this.branch?'Путь II · почта':'Путь I · склад';
   }
-  command(k){
+  command(k,crew=false){
+    if(k==='auto'){this.auto=!this.auto;this.pause=0;this.notice='';return}
+    if(!crew&&k!=='hold')this.auto=false;
     this.notice='';
     if(k==='hold'){this.stop=!this.stop;if(this.stop){this.mode='brake';this.notice='Семафор закрыт'}return}
     if(k==='brake'){this.mode='brake';return}
@@ -140,7 +143,7 @@ export class Siding {
       for(const c of group){
         c.coupled=false;c.branch=this.branch;
         if(c.x>=berth-.4&&c.full===!!this.branch){
-          c.full=!c.full;
+          c.full=this.branch?false:(this.refill?.()??true);
           if(this.branch)transfer++;
         }
       }
@@ -150,6 +153,17 @@ export class Siding {
     }
   }
   step(h){
+    if(this.auto&&!this.stop&&!this.v&&this.mode!=='power'&&(this.pause-=h)<=0){
+      this.pause=1.5;
+      const full=this.cars.some(c=>c.coupled&&c.full);
+      const change=this.count?full!==!!this.branch:!this.next;
+      if(!this.branch&&this.nose>=berth-.4&&!full&&this.count&&!this.next&&this.available?.()===0){
+        this.notice='Ждём почту на складе';return;
+      }
+      const key=this.contact?'join':!this.locked?(change?'points':'power'):
+        change?'reverse':this.count&&this.nose>=berth-.4?'splitAll':'power';
+      this.command(key,true);
+    }
     const d=this.dir,v=this.v,distance=Math.max(0,d>0?this.end-this.x:this.x-6);
     const brake=1.6-.21*this.count;
     const target=this.stop||this.mode==='brake'?0:this.mode==='coast'?Math.max(0,v-.16*h):Math.min(3.9,Math.sqrt(brake*2*distance));

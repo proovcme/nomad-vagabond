@@ -429,3 +429,16 @@
 #observer .edition17 h2{font:900 clamp(24px,5vw,47px) Georgia,serif;text-transform:uppercase;text-align:center;margin:10px 0}
 #observer .edition17 canvas{position:static;width:100%;height:auto;filter:grayscale(1) contrast(1.3);mix-blend-mode:multiply}
 #observer .edition17 button{background:var(--ink);color:var(--paper);padding:11px}
+
+#obsLedger [data-sheet]{margin-top:.7em;background:var(--ink);color:var(--paper)}
+#obsLedger .waybill h4{padding:.52em 0;border-bottom:2px solid var(--ink);margin:1em 0 .24em;text-transform:uppercase}
+#obsLedger .allocation{display:flex;align-items:center;gap:.44em;flex-wrap:wrap}
+#obsLedger .allocation span{font:italic 1em Georgia,serif;flex-basis:100%}
+#obsLedger .allocation button{border:1px solid var(--rule)}
+#obsLedger .allocation [aria-pressed=true]{background:var(--brick);color:var(--paper)}
+#obsLedger .rail-stock{padding:.67em;background:#b785431a;font-weight:700}
+#obsLedger .consignment{display:grid;grid-template-columns:26% 43% 1fr;gap:.36em;align-items:center;padding:.5em 0;border-bottom:1px solid var(--rule);line-height:1.32}
+#obsLedger .consignment button{padding:.32em .45em;text-align:left;background:#1443500b;text-transform:none;font-size:1em;white-space:normal}
+#obsLedger .consignment button:hover{background:var(--ink);color:var(--paper)}
+#obsLedger .consignment.short{color:var(--brick);border-left:3px solid var(--brick);padding-left:.42em}
+@media(max-width:850px){#obsLedger .consignment{grid-template-columns:100%;gap:.16em}#obsLedger .consignment button{padding-left:0}}

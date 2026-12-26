@@ -1,3 +1,4 @@
+import {factoryCart} from '../rail/transfers.js';
 import {freightDesk} from './freight.js';
 import {opticalShop} from './optics.js';
 import {quarry} from './quarry.js';
@@ -17,6 +18,7 @@ export function routes(world,air,own,views,ships,courier,scout){
   const base=root('Дувр · санитарный перрон');base.position.copyFrom(local(field,0,0,0));base.rotation.y=field.rotation.y;
   const ramp=apron(base),works=root('Сент-Клер'),yard=world.channel.yard.root;
   works.position.copyFrom(local(yard,-111,0,-46));works.rotation.y=yard.rotation.y;
+  const transfer=factoryCart(works,views);
   const hr=personnel(works),factory=glassworks(works),lower=root('Нижний пост');
   lower.position.copyFrom(local(yard,-534,0,282));lower.position.y=-186;
   factory.run.team=hr.team;
@@ -109,6 +111,7 @@ export function routes(world,air,own,views,ships,courier,scout){
       camera[2][0]=close?at.x+(pick?-.72:.28):.64;
       camera[2][2]=close?at.z+1.93:4.19;
     }
+    if(life.logistics)transfer(life.logistics,world.simTime,selected,scene.activeCamera.position);
     freight.update(selected);
     optics.update(dt,selected);
     sands.update(dt,selected);
@@ -205,12 +208,13 @@ export function routes(world,air,own,views,ships,courier,scout){
   }
   function command(id,key){
     if(id==='jacqueline')return hr.command(key,watch.clock);
+    if(key==='cart-hold'){life.logistics.truckHold=!life.logistics.truckHold;return}
     if(key.startsWith('rail-'))return freight.command(key.slice(5));
     if(key.startsWith('opt-'))return optics.run.command(key.slice(4));
     if(key.startsWith('sand-'))return sands.run.command(key.slice(5));
     if(key.startsWith('glass-')){
       const before=factory.run.sent;factory.run.command(key.slice(6),life);
-      if(factory.run.sent>before)air.storch.state.record('Принято стекло № '+factory.run.sent);
+      if(factory.run.sent>before)air.storch.state.record('Отгружено стекло № '+factory.run.sent);
       return;
     }
     const s=air[id]?.state;

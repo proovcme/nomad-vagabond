@@ -1,3 +1,4 @@
+import {waybill} from './rail/waybill.js';
 import {railNetwork,networkViews,firstPerson} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
@@ -46,6 +47,8 @@ function report(life,id){
 function drawBook(page,life){
   const log=page.querySelector('aside'),ledger=life.ledger;
   const number=1+Math.floor(life.now/180)%4;
+  const sheet=page.querySelector('.waybill');
+  if(!sheet.hidden)sheet.innerHTML=waybill(life);
   for(const [id,s] of Object.entries(life.sites)){
     const card=page.querySelector('[data-card="'+id+'"]');
     const bar=(title,value)=>'<div class="stock"><span>'+title+'</span><meter min="0" max="12" value="'+value+'"></meter><b>'+value+'</b></div>';
@@ -98,6 +101,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const fleet={carrier:'Авианосец',deck:'Палуба',patrol:'Патруль',cockpit:'Экипаж',duty:'Вахта',colossus:'Линкор',flotilla:'Эскадра'};
   const service=channelCraft(world);
   const network=service.ops.network=railNetwork(world,history,service.views);
+  life.logistics.works=service.ops;life.logistics.courier=service.courier;
   const ops=opsPanel(service);
   const edition=document.createElement('dialog');
   edition.className='edition17';
@@ -155,7 +159,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     '<div class="tools"><button id="obsPark">Машины</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
     '<div class="cameraModes"><button id="obsFly"></button><button id="obsFilm" title="Автоматическая смена камер · K">Кинохроника</button><button data-view="convoy" id="obsConvoy">Конвои</button><button data-view="birds" id="obsBirds">Птицы</button><button id="obsStorm" title="Перенести грозовой фронт сюда">Гроза</button><button id="obsHide" title="Вернуть панели можно щелчком по сцене">Без панелей · H</button></div>'+
     '<div id="newsPanel" hidden></div><div id="weatherPanel" hidden></div><div class="orbital" aria-label="Обзор в 3D"></div>'+
-    '<div id="obsLedger" hidden><div><h2>Портовая ведомость</h2><div class="ports">'+
+    '<div id="obsLedger" hidden><div><h2>Портовая ведомость</h2><button data-sheet aria-expanded="false">Логистика · показать поставки ↓</button><section class="waybill" hidden></section><div class="ports">'+
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
     '</div><h3>Пути сообщения</h3><div class="connections">'+
     [...(fourth?[['fourth','Западный проход · «Светляк»']]:[]),...(history?[['calais',history.label]]:[]),['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
@@ -371,6 +375,19 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   host.onclick=e=>{
     if(park.active)return park.action(e);
     const button=e.target.closest('button');
+    if(button?.hasAttribute('data-sheet')){
+      const sheet=$('.waybill');sheet.hidden=!sheet.hidden;
+      button.setAttribute('aria-expanded',String(!sheet.hidden));
+      button.textContent=sheet.hidden?'Логистика · показать поставки ↓':'Логистика · свернуть ↑';
+      stamp=-1;return;
+    }
+    if(button?.dataset.dispatch){select(network.command(selected,button.dataset.dispatch));return}
+    if(button?.hasAttribute('data-maintenance')){
+      life.logistics.maintenance=!life.logistics.maintenance;stamp=-1;return;
+    }
+    if(button?.dataset.allocation){
+      life.logistics.policy=button.dataset.allocation;stamp=-1;return;
+    }
     if(button?.dataset.renewal){
       const command=button.dataset.renewal;
       renewal.command(command);
@@ -859,6 +876,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   else if(history&&initial==='calais')select('calais');
   else if(initial==='well')select('tower',null,tower.views.indexOf(tower.well));
   else select(initial==='birds'||initial==='pit'||Object.hasOwn(ocean,initial)||Object.hasOwn(cruiser,initial)||Object.hasOwn(fleet,initial)||Object.hasOwn(subjects,initial)||Object.hasOwn(shore,initial)?initial:'yard');
+  if(new URLSearchParams(location.search).get('logistics')==='1'){
+    toggleBook();$('[data-sheet]').click();
+  }
   if(homes[selected]){
     const query=new URLSearchParams(location.search);
     if(query.has('home'))select(selected,null,-1);

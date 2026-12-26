@@ -31,6 +31,7 @@ export class PortLedger {
     this.life?.update(time);
   }
   unload(east,hold='cargo'){
+    this.life?.logistics?.land(east,hold);
     const {kind,lots}=this[hold];
     if(!lots)return;
     if(east && kind==='spares')this.millParts+=lots;
@@ -41,6 +42,7 @@ export class PortLedger {
     this[hold]={kind:null,lots:0};
   }
   load(east,hold='cargo'){
+    this.life?.logistics?.embark(east,hold);
     if(this[hold].lots)return;
     const other=this[hold==='cargo'?'shipCargo':'cargo'];
     const kind=east?'flour':'spares',room=10-(east?this.portFlour:this.millParts)-(other.kind===kind?other.lots:0);
