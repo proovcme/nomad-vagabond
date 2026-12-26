@@ -343,8 +343,8 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
   const phase=route?.phase ?? (inspection?32:steam?19:43);
   if(route)vehicle.rotation.z=Math.atan(route.grade);
   let priorTime=0;
-  function update(time){
-    const x=trainPosition(time,phase,route??undefined);vehicle.position.x=x;
+  function update(time,drivenX){
+    const x=drivenX??trainPosition(time,phase,route??undefined);vehicle.position.x=x;
     if(route)vehicle.position.y=1.02+x*route.grade;
     if(rods){
       const angle=x/.79;

@@ -218,6 +218,18 @@ const objects = [
     article:'Санитарная машина выезжает из ангара с тягачом. На нижней станции ждёт раненый радист. Перед вылетом убедитесь, что на перроне закончили заправку и освободили полосу.',
     sourceOverride:{date:'1930-е',source:'National Museum of the USAF · Fi 156',url:'https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/196289/fieseler-fi-156c-2-storch/',links:[['Принять вахту','../../?observe=1&view=flight17'],['Санитарный ангар','../../?observe=1&view=aerodrome']]},
     files:['src/props/civilCouriers.js','src/park/courierTraffic.js','src/park/airDispatch.js','src/flight17/routes.js','src/flight17/fleet.js','src/flight17/scenes.js','src/flight17/dispatch.js','src/flight17/panel.js']},
+  {title:'Белые пески · паровая лопата 50-B',prototype:'dover',
+    article:'На уступе над облаками машинист выдвигает рукоять и поднимает ковш. На весу поворачивает платформу. Днище открывается над вагонеткой. За образец взят паровой экскаватор Bucyrus, размеры и раскладка механизмов в кабине условны.',
+    sourceOverride:{date:'1923',source:'Nederland Area Historical Society · Bucyrus 50-B',url:'https://www.nederlandareahistoricalsociety.org/bucyrus-model-50-b',links:[['В забой','../../?observe=1&view=quarry'],['Котёл и барабан','../../?observe=1&view=shovelcut'],['В кабину','../../?observe=1&view=shovelcab']]},
+    files:['src/flight17/quarry.js']},
+  {title:'Decauville · песок для стекловаров',prototype:'dover',
+    article:'В Сири-ле-Нобль вагонетки с глиной шли по колее 600 мм. К цеху их поднимали лебёдкой. В Сент-Клере трос тянет песок через пролёт между островами. У бункера кузов поворачивается набок.',
+    sourceOverride:{date:'Начало XX века',source:'Inventaire général Bourgogne-Franche-Comté · IM71000399',url:'https://inventaire-patrimoine.bourgognefranchecomte.fr/dossier/IM71000399',links:[['На эстакаду','../../?observe=1&view=decauville'],['Разрез','../../?observe=1&view=skipcut'],['Пост лебёдчика','../../?observe=1&view=sandwinch']]},
+    files:['src/flight17/quarry.js','src/flight17/sandLine.js']},
+  {title:'Гиперболоид Г-2 · Сент-Клер',prototype:'dover',
+    article:'Вымышленный станок по мотивам романа Алексея Толстого. Сведите пятно на риску, выставьте фокус и вырежьте защитное стекло. Первую заготовку оставила ночная смена. За второй придётся идти в цех. Готовые стёкла забирает обратный паром в Булонь.',
+    sourceOverride:{date:'1920-е',source:'Алексей Толстой · Гиперболоид инженера Гарина',url:'https://ru.wikisource.org/wiki/Гиперболоид_инженера_Гарина_(Толстой)',links:[['Станок','../../?observe=1&view=hyperboloid'],['Разрез','../../?observe=1&view=opticalcut'],['Пульт','../../?observe=1&view=opticalseat']]},
+    files:['src/flight17/optics.js','src/park/boiler.js']},
   {title:'Стекольный завод Сент-Клер',prototype:'dover',
     article:'Из щели в огнеупорном поплавке валки вытягивают ленту. Выше по башне она постепенно остывает. Слишком быстрая вытяжка оставит напряжение в стекле. В отделе кадров Жаклин выдаёт назначения на смену.',
     sourceOverride:{date:'1927',source:'Bureau of Labor Statistics · вертикальная вытяжка Фурко',url:'https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0441_1927.pdf#page=161',links:[['Открыть разрез','../../?observe=1&view=glasscut'],['Отдел кадров','../../?observe=1&view=jacqueline']]},
@@ -426,9 +438,10 @@ const objects = [
       {"file":"plates/freight-viaduct.webp","caption":"Паровоз на виадуке. Красная ферма идёт под рельсами."}
     ],
     "prototype": "pClass",
+    sourceOverride:{links:[['Вести состав','../../?observe=1&view=railcab'],['Разрез котла','../../?observe=1&view=railcut']]},
     "article": "На портовые линии вышел небольшой танк-паровоз с боковыми баками, круглой парой окон и красными спицованными колёсами. Подобные паровозы P Class работали в британских доках.",
     "files": [
-      ...channelModels, "src/props/railwayTraffic.js"
+      ...channelModels, "src/props/railwayTraffic.js", "src/freightDrive.js", "src/flight17/freight.js"
     ]
   },
   {

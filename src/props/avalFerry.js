@@ -104,6 +104,14 @@ export function avalFerry(channel,east,state){
     for(const j of [-1,1])bundle.pipe([1.77*s,.176,.78*j],[1.77*s,.176,1.06*j],.18,blue);
   }
   bundle.finish();
+  const transit=pivot(boat,'Защита Г-2',4,0,0),crate=fittings(scene,transit,'Транспортная кассета');
+  crate.box(0,.84,0,1.76,1.68,.37,'#a8754b');
+  crate.hoop(0,.84,.21,1.41,.054,gold,'z');
+  for(const s of [-1,1]){
+    crate.box(.77*s,.85,0,.112,1.71,.51,red);
+    crate.box(.64*s,.08,0,.23,.16,1.34,blue);
+  }
+  crate.finish();
   const roles=['mechanic','traveller','dispatch'];
   const people=roles.map((role,i)=>buildGroundCrew(boat,'Mouette '+i,i,role));
   // Two files pass under the canopy. Keep arrivals in the island frame so
@@ -169,6 +177,7 @@ export function avalFerry(channel,east,state){
     const spin=dt*(3+11*drive.lift);
     boat.lastSpinTime=t;
     for(const [i,p] of fans.entries())p.rotation.y+=spin*(i%2?1:-1);
+    transit.setEnabled(!!state.glassHold);
     load.setEnabled(!!state.hold);
     load.position.z=state.sailing?0:a?-15.3*smooth((elapsed-2)/7):-14.5*(1-smooth((elapsed-12)/8));
     load.position.y=clamp((-load.position.z-6.3)/6.7)*(a ? .30 : 1.04);

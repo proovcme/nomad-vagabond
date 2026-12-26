@@ -5,15 +5,17 @@ import {kit,node,rail,sign,iron,ink,sand,sea,red,gold,rust} from '../park/eastKi
 export class GlassRun{
   constructor(){
     this.phase='idle';this.heat=0;this.length=0;this.stress=0;this.fast=false;
-    this.sent=0;this.scrap=0;this.stock=2;this.recycle=false;this.notice='';
+    this.sand=2;this.sent=0;this.scrap=0;this.stock=2;this.recycle=false;this.notice='';
   }
   command(key,life){
     if(key==='charge'&&['idle','crack'].includes(this.phase)){
+      if(this.phase==='idle'&&!this.sand)return;
       if(!this.stock){
         const source=life.sites.boulogne;
         if(!source.fuel){this.notice='Топливо кончилось. Ждём танкер в Булони.';return}
         source.fuel--;this.stock=2;
       }
+      if(this.phase==='idle')this.sand--;
       this.stock--;this.recycle=this.phase==='crack';this.phase='melt';
       this.heat=this.recycle?.38:0;this.length=this.stress=0;this.fast=false;this.notice='';
     }else if(key==='draw'&&this.phase==='hot')this.phase='pull';
@@ -42,6 +44,7 @@ export class GlassRun{
     }
   }
   get status(){
+    if(this.phase==='idle'&&!this.sand)return 'Песок кончился · вызовите вагонетку из карьера';
     return this.notice||({idle:'Заказ аэродрома · лобовые стёкла',melt:'Варка · '+Math.floor(100*this.heat)+' %',hot:'Ванна готова · пустите валки',
       pull:'Лента '+(this.length*8).toFixed(1)+' м · напряжение '+Math.ceil(this.stress*100)+' %',
       anneal:'Отжиг · до резки '+Math.ceil((this.stress-.1)/(this.team?.onDuty(1)?.112:.064))+' с',ready:'Лист остыл · можно резать',

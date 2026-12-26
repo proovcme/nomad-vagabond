@@ -65,6 +65,7 @@ export class ChannelLife {
   update(time){
     const until=Math.floor(time-this.origin);
     while(this.now<until)this.step(++this.now);
+    this.press?.drive?.advanceTo(time);
   }
   drawWater(t){
     // Weather is sampled on the same integer clock as food and cargo.

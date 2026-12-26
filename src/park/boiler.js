@@ -40,6 +40,10 @@ export function roofBoiler(mill,state){
     base.pipe([-4,.95,z*2.35],[4,.95,z*2.35],.037,cream);
   }
   base.finish();const shell=lid.finish();
+  const pane=fittings(scene,root,'Стекло Г-2 из Сент-Клера');
+  pane.hoop(1.05,2.05,0,2.16,.093,gold);
+  pane.pipe([1.03,2.05,0],[1.07,2.05,0],1.061,'#92eadb');
+  const filter=pane.finish();filter.material.alpha=.53;
   const lamp=rig.light;
   const ray=B.MeshBuilder.CreateCylinder('Тепловой луч',{height:2.28,diameter:.057,tessellation:8},scene);
   ray.parent=root;ray.rotation.z=Math.PI/2;ray.position.set(-.067,2.05,0);ray.material=lamp;
@@ -48,6 +52,7 @@ export function roofBoiler(mill,state){
   const flare=B.MeshBuilder.CreateSphere('Фокус',{diameter:.77,segments:12},scene);
   flare.parent=root;flare.position.set(-1.19,2.05,0);flare.scaling.x=.26;flare.material=lamp;
   return {root,cut(open){shell.setEnabled(!open)},update(t){
+    filter.setEnabled(!!state.filters||(state.burn>0&&state.charge===18));
     ray.setEnabled(state.heating);
     const power=state.heating?1+.08*Math.sin(t*8):.045;
     lamp.emissiveColor.set(power*3,power*.85,power*.15);

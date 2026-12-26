@@ -1,3 +1,4 @@
+import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
 import {repairYard,yardKeys} from './repairYard/yard.js';
 import {rotorWorks} from './rotorWorks/factory.js';
@@ -156,7 +157,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
     '</div><h3>Пути сообщения</h3><div class="connections">'+
     [...(fourth?[['fourth','Западный проход · «Светляк»']]:[]),...(history?[['calais',history.label]]:[]),['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
-    ['flight17','Борт 17 не отвечает'],['glass','Сент-Клер · листовое стекло'],['jacqueline','Жаклин Буфонидэ · отдел кадров'],['tanker','Стальной остров ⇄ Булонь · танкер «Мазут»'],['supply','Булонь ⇄ Порт-Авал · «Репер» · прокат, узлы и топливо'],['reliant','Булонь → Порт-Авал · Stinson · авиаремкомплекты'],['rapide','Дувр ⇄ Булонь · Dragon Rapide · пассажирская линия'],['feeder','Дувр ⇄ Булонь · «Ласточка» · мука и запчасти'],['rail','Дьеп → Булонь · рудный состав'],['pit','Дьеп · шахта № 3 и погрузка'],
+    ['flight17','Борт 17 не отвечает'],['glass','Сент-Клер · листовое стекло'],['hyperboloid','Гиперболоид · раскрой стекла'],['quarry','Белые пески · 50-B и узкоколейка'],['jacqueline','Жаклин Буфонидэ · отдел кадров'],['tanker','Стальной остров ⇄ Булонь · танкер «Мазут»'],['supply','Булонь ⇄ Порт-Авал · «Репер» · прокат, узлы и топливо'],['reliant','Булонь → Порт-Авал · Stinson · авиаремкомплекты'],['rapide','Дувр ⇄ Булонь · Dragon Rapide · пассажирская линия'],['feeder','Дувр ⇄ Булонь · «Ласточка» · мука и запчасти'],['rail','Дьеп → Булонь · рудный состав'],['pit','Дьеп · шахта № 3 и погрузка'],
     ['convoy','Атлантика → Дувр · конвои'],['wharf','Дувр · Западный мол и таможня'],
     ['cruiser','Крейсер «Бродяга» · плавучая мастерская'],['colossus','Линкор «Колосс» · эскадра'],
     ['carrier','Авианосец «Чайка» · палубная вахта'],['patrol','Метеопатруль · за бипланом'],
@@ -269,7 +270,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     }
     zoom=1;azimuth=elevation=0;stamp=-1;
     east.set(key);factory.select(key==='factory');renewal.select(key);
-    const main=key==='supply'?'surcouf':renewal.views[key]?'yard':east.views[key]||halls[key]?'industry':key==='airship'?'airship':seaNames[key]?'surcouf':airNames[key]?'akron':cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
+    const main=key==='supply'?'surcouf':renewal.views[key]?'yard':east.views[key]||halls[key]?'industry':key==='airship'?'airship':seaNames[key]?'surcouf':airNames[key]?'akron':cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'||railViews.includes(key)?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
     for(const b of host.querySelectorAll('nav [data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===main));
     $('#obsBirds').setAttribute('aria-pressed',String(key==='birds'));
     $('.watch').classList.toggle('ocean',!!ocean[key]);
@@ -287,7 +288,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     $('.watch').scrollTop=0;
     $('.watch').innerHTML=specialView(key)?ops.markup(key):renewal.views[key]?renewal.controls():east.views[key]?east.controls():halls[key]?
       '<button data-pier>Разрез</button><button data-board>От первого лица</button><button data-view="beacon">Маяк</button><button data-view="pontoon">Аэропочта</button><button data-view="tanker">Танкер</button><button data-view="industry">Котельная</button>':key==='industry'?
-      '<button data-view="glass">Стекольный завод</button><button data-heat>Пуск</button><button data-lid>Разрез</button><button data-board>От первого лица</button>'+
+      '<button data-view="glass">Стекольный завод</button><button data-view="quarry">Карьер</button><button data-view="hyperboloid">Гиперболоид Г-2</button><button data-heat>Пуск</button><button data-lid>Разрез</button><button data-board>От первого лица</button>'+
       '<button data-view="factory">Винтовые заводы</button><button data-view="repair">Ремонтный мол</button>'+east.shortcuts+Object.entries(works).map(([v,label])=>'<button data-view="'+v+'">'+label+'</button>').join('')+
       '<button data-well>Воздушный колодец</button>':choices?Object.entries(choices).map(([id,title])=>
       '<button data-view="'+id+'" aria-pressed="'+(key===id)+'">'+title+'</button>').join('')+
@@ -502,6 +503,14 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(!host.classList.contains('reading')&&!e.target.closest?.('input')&&flight.key(e)){
       e.preventDefault();e.stopImmediatePropagation();return;
     }
+    if(!flight.active&&!radio.open&&!host.classList.contains('reading')&&railViews.includes(selected)){
+      const handle={ArrowUp:'power',ArrowDown:'brake',KeyX:'coast'}[e.code];
+      if(handle){
+        e.stopImmediatePropagation();e.preventDefault();
+        if(!e.repeat){service.ops.freight.command(handle);stamp=-1}
+        return;
+      }
+    }
     if(e.repeat&&e.code!=='Space')return;
     if(e.code==='KeyR'||(e.code==='Escape'&&radio.open)){
       radio.toggle();e.stopImmediatePropagation();return;
@@ -631,7 +640,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     // displays without pushing the camera behind the opposite truss.
     const wellView=selected==='tower'&&tower.views[room]===tower.well;
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
-    if(park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'){
+    if(park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
       camera.fov=Math.max(.56,Math.min(1.53,(east.inside?1.31:1.16)*zoom));
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
@@ -719,8 +728,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       $('.focus span').textContent='Опытный котёл на крыше проката · топливо '+fuel+' · пар '+f.steam+' / 48';
       b.disabled=!f.optics&&!f.burn&&(fuel<2||f.steam>=48);
       b.textContent=f.optics?'Закрыть заслонку':f.burn?'Продолжить нагрев':'Нагреть · −1 топливо';
-      $('.purse').textContent=f.optics&&f.steam===48?'Накопитель полон · ждём проката':f.burn?(f.optics?'Нагрев':'Заслонка закрыта')+' · осталось '+f.burn+' из 12':
-        f.steam===48?'Накопитель полон':fuel<2?'Последняя партия для мельницы. Ждём танкер.':'1 партия даёт 12 делений пара. Инженер просит не целиться в чайник.';
+      $('.purse').textContent=f.optics&&f.steam===48?'Накопитель полон · ждём проката':f.burn?(f.optics?'Нагрев':'Заслонка закрыта')+' · осталось '+f.burn+' из '+f.charge:
+        f.steam===48?'Накопитель полон':fuel<2?'Последняя партия для мельницы. Ждём танкер.':f.filters?'Защитное стекло Г-2 · нагрев на 18 делений пара':'1 партия даёт 12 делений пара. Инженер просит не целиться в чайник.';
     }
     if(selected==='tanker'){
       const run=life.bunker,b=$('[data-maintain-tanker]');
@@ -808,7 +817,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
         (show===null?'Мастерская Леклер · сеансы в 09:12, 19:00 и 21:32':
           f.premiere!==null&&show>=f.premiere?'Две табуретки и один билет. Наконец все трое увидят конец.':
           life.now-show<39?'Первая часть · братья делят один билет с сестрой':'Копия обрывается. Вторая часть осталась в Булони.'):
-        selected==='ferry'||selected==='wheelhouse'?f.report(life.now):
+        selected==='ferry'||selected==='wheelhouse'?f.report(life.now)+(f.glassHold?' · на борту стекло Г-2':f.windows?' · ждёт стекло Г-2':''):
         selected==='mill'?(!f.mill?'Привод отключён в цехе':f.rolled===4?'Заказ верфи выполнен':!f.steam?'Ждут пара от котельной мельницы':f.pressTime?'Вальцы правят листы · '+f.pressTime+' из 24':'Ждут металл с двух судов из ремонта')+' · готово к отправке '+f.stock:
         selected==='homes'?(life.now%720<48?'Жанна спускается со второго этажа на верфь':life.now%720<180?'Жанна у стапеля · домой в 14:00':
           life.now%720<228?'Конец смены · Жанна возвращается со стапеля':life.now%720<410?'Жанна дома · бельё велено снять до первого шквала':life.now%720<681?'В квартире Жанны погас свет':'Скоро утренняя смена'):
@@ -855,13 +864,21 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(new URLSearchParams(location.search).get('section')==='1'){
     if(east.views[selected])$('[data-east=cut]').click();
     if(service.air[selected])$('[data-cut]').click();
+    if(selected==='rail')select('railcut');
+    if(selected==='hyperboloid')select('opticalcut');
     if(selected==='glass')select('glasscut');
+    if(['shovel','quarry'].includes(selected))select('shovelcut');
+    if(selected==='decauville')select('skipcut');
     if(renewal.views[selected])$('[data-renewal=cut]').click();
   }
   if(new URLSearchParams(location.search).get('seat')==='1'){
     if(east.views[selected])$('[data-east=first]').click();
     if(renewal.views[selected])$('[data-renewal=first]').click();
+    if(selected==='rail')select('railcab');
+    if(selected==='hyperboloid')select('opticalseat');
     if(selected==='glass')select('glassfloor');
+    if(['shovel','quarry'].includes(selected))select('shovelcab');
+    if(selected==='decauville')select('sandwinch');
     if(service.air[selected])$('[data-seat]').click();
     else if(park.active)host.querySelector('[data-station="first"]')?.click();
   }

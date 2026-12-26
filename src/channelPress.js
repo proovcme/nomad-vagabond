@@ -24,7 +24,7 @@ export class ChannelPress {
     this.lostTime=0;
     this.missing=false;
     this.cut=false;
-    this.terminal=null;
+    this.terminal=null;this.repairDue=null;
     this.print('morning');
   }
   get stopped(){return this.terminal!==null}
@@ -52,7 +52,25 @@ export class ChannelPress {
     });
     this.issues.length=Math.min(24,this.issues.length);
   }
+  dispatchCrew(){
+    if(!this.stopped||this.repairDue!==null||!this.life.ledger.kits)return;
+    this.life.ledger.kits--;
+    this.repairDue=this.life.now+24;
+    this.life.event('Дьеп · аварийная бригада взяла ремкомплект и выехала к сигналам.');
+  }
+  loadOre(){
+    const lots=Math.min(this.pit,(this.relief?6:4)-this.wagon);
+    this.wagon+=lots;this.pit-=lots;
+    if(lots)this.life.event('Дьеп · из рудного бункера на поезд передано партий — '+lots+'.');
+  }
+  unloadOre(){
+    const lots=Math.min(this.wagon,6-this.stock);
+    this.wagon-=lots;
+    this.stock+=lots;
+    if(lots)this.life.event('Пикардийская линия · руды для дока в Булони +'+lots+'.');
+  }
   update(t){
+    this.drive?.advanceTo(t+this.life.origin);
     const {life}=this,ledger=life.ledger;
     const time=this.trainTime(t+life.origin)-life.origin;
     const leg=Math.floor((time+this.phase)/this.half);
@@ -61,10 +79,8 @@ export class ChannelPress {
       if(this.pit===6)life.event('Дьеп · бункер полон. Подъёмник ждёт товарного.');
     }
     const dwell=time+this.phase-leg*this.half;
-    if(!this.stopped&&leg%2===0&&dwell>=2&&dwell<3){
-      const lots=Math.min(this.pit,(this.relief?6:4)-this.wagon);
-      this.wagon+=lots;this.pit-=lots;
-      if(lots)life.event('Дьеп · из рудного бункера на поезд передано партий — '+lots+'.');
+    if(!this.drive&&!this.stopped&&leg%2===0&&dwell>=2&&dwell<3){
+      this.loadOre();
     }
     let extra;
     if(t===90){
@@ -80,12 +96,9 @@ export class ChannelPress {
         extra='cut';
       }
     }
-    if(!this.stopped&&leg>Math.floor((time-1+this.phase)/this.half)){
+    if(!this.drive&&!this.stopped&&leg>Math.floor((time-1+this.phase)/this.half)){
       if(leg%2){
-        const lots=Math.min(this.wagon,6-this.stock);
-        this.wagon-=lots;
-        this.stock+=lots;
-        if(lots)life.event('Пикардийская линия · руды для дока в Булони +'+lots+'.');
+        this.unloadOre();
       }
       if(this.cut){
         this.terminal=leg*this.half-this.phase;
@@ -93,8 +106,9 @@ export class ChannelPress {
         extra='held';
       }
     }
-    if(this.cut&&t>=810&&ledger.kits){
-      ledger.kits--;
+    if(this.cut&&(this.repairDue!==null?t>=this.repairDue:t>=810&&ledger.kits)){
+      if(this.repairDue===null)ledger.kits--;
+      this.repairDue=null;
       this.relief=true;
       this.cut=false;
       if(this.stopped)this.lostTime=t-this.terminal;

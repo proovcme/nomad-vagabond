@@ -8,6 +8,7 @@ export class AvalLine {
     this.pressTime=0;this.rolled=0;this.hold=0;this.delivered=0;this.installed=0;
     // Steam from the shared mill boiler. One charge left from the night.
     this.steam=24;
+    this.windows=this.glassHold=this.filters=0;this.charge=12;
     this.burn=0;this.heating=false;this.optics=false;this.fired=0;
     this.mill=true;this.yard=true;this.pressing=false;
     this.fitting=0;this.reel=false;this.premiere=null;
@@ -25,7 +26,9 @@ export class AvalLine {
     if(!this.burn){
       const site=life.sites.boulogne;
       if(site.fuel<2||this.steam>=48)return;
-      site.fuel--;this.burn=12;this.fired++;
+      site.fuel--;this.charge=this.filters?18:12;
+      if(this.filters)this.filters--;
+      this.burn=this.charge;this.fired++;
       life.event('Булонь · гиперболоид получил партию топлива. Последнюю оставили мельнице.');
     }
     this.optics=true;
@@ -57,6 +60,10 @@ export class AvalLine {
     if(this.sailing&&elapsed>=crossing){
       this.end=1-this.from;this.since=t;this.trips++;elapsed=0;
       if(this.end)this.arrival=t;
+      if(!this.end&&this.glassHold){
+        this.filters+=this.glassHold;this.glassHold=0;
+        life.event('Булонь · защитные стёкла доставлены. Следующий нагрев даст 18 делений пара.');
+      }
       if(this.end&&this.reel){
         this.reel=false;this.premiere=t+24;
         life.event('Механик привёз из Булони последнюю часть фильма. Сеанс у ворот Леклер.');
@@ -79,6 +86,10 @@ export class AvalLine {
         }else if(this.detained){
           this.waiting=false;
         }else{
+          if(this.end&&this.windows){
+            this.windows--;this.glassHold=1;
+            life.event('Порт-Авал · «Чайка» забрала стекло для гиперболоида.');
+          }
           this.waiting=false;this.since=t;this.end+=2;
           if(this.hold||this.reel)life.event('Паром «Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
         }

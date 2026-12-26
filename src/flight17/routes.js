@@ -1,3 +1,6 @@
+import {freightDesk} from './freight.js';
+import {opticalShop} from './optics.js';
+import {quarry} from './quarry.js';
 import {personnel} from './personnel.js';
 import {Flight,AirWatch,ease} from './dispatch.js';
 import {flights} from './fleet.js';
@@ -17,6 +20,9 @@ export function routes(world,air,own,views,ships,courier,scout){
   const hr=personnel(works),factory=glassworks(works),lower=root('Нижний пост');
   lower.position.copyFrom(local(yard,-534,0,282));lower.position.y=-186;
   factory.run.team=hr.team;
+  const freight=freightDesk(world,views);
+  const optics=opticalShop(works,factory.run,life.aval,views);
+  const sands=quarry(works,factory.run,views);
   const {wreck,tug}=lowerStation(lower);
   const relief=root('Аварийная посадка · северная полоса');
   const emergency=air.c30.model.root.clone('Почтовый автожир',relief);
@@ -103,6 +109,9 @@ export function routes(world,air,own,views,ships,courier,scout){
       camera[2][0]=close?at.x+(pick?-.72:.28):.64;
       camera[2][2]=close?at.z+1.93:4.19;
     }
+    freight.update(selected);
+    optics.update(dt,selected);
+    sands.update(dt,selected);
     factory.update(dt);factory.shell.setEnabled(!['jacqueline','glasscut','glassfloor','glasshead','furnace'].includes(selected));
     ramp.shell.setEnabled(selected!=='mechanic'&&selected!=='storch');
     world.air.sample(field.position,world.simTime,wind);
@@ -196,6 +205,9 @@ export function routes(world,air,own,views,ships,courier,scout){
   }
   function command(id,key){
     if(id==='jacqueline')return hr.command(key,watch.clock);
+    if(key.startsWith('rail-'))return freight.command(key.slice(5));
+    if(key.startsWith('opt-'))return optics.run.command(key.slice(4));
+    if(key.startsWith('sand-'))return sands.run.command(key.slice(5));
     if(key.startsWith('glass-')){
       const before=factory.run.sent;factory.run.command(key.slice(6),life);
       if(factory.run.sent>before)air.storch.state.record('Принято стекло № '+factory.run.sent);
@@ -213,5 +225,5 @@ export function routes(world,air,own,views,ships,courier,scout){
     }
     watch.command(key,life);
   }
-  return {watch,factory,hr,command,frame};
+  return {watch,factory,sands,optics,freight,hr,command,frame};
 }

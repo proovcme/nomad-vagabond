@@ -1,9 +1,12 @@
+import {railViews} from './freight.js';
+import {opticalViews} from './optics.js';
+import {sandViews} from './quarry.js';
 const button=(key,label)=>'<button data-ops="'+key+'">'+label+'</button>';
 const view=(id,label)=>'<button data-view="'+id+'">'+label+'</button>';
 const works=['glass','glasscut','glassfloor','glasshead','furnace'];
 const special=['inspection17','jacqueline','flight17','aerodrome','lower','recovery','mechanic'];
 const next={idle:'flight17',radio:'flight17',scan:'pby',dive:'surcouf',call:'lower',rescue:'storch',rope:'recovery',towing:'recovery',inspect:'inspection17',done:'inspection17'};
-export const specialView=id=>works.includes(id)||special.includes(id);
+export const specialView=id=>works.includes(id)||special.includes(id)||sandViews.includes(id)||opticalViews.includes(id)||railViews.includes(id);
 export function opsPanel(service){
   const {watch:w,factory,command}=service.ops;
   const g=factory.run;
@@ -27,11 +30,43 @@ export function opsPanel(service){
   }
   function display(id){
     if(id==='jacqueline')return service.ops.hr.panel(button,view);
+    if(railViews.includes(id)){
+      const {p,route}=service.ops.freight,d=p.drive;
+      const title={rail:'Дьеп — Булонь',railcab:'Будка машиниста',railcut:'Паровоз · разрез',orecar:'Рудный вагон'};
+      const repair=p.repairDue!==null?'Бригада в пути · '+(p.repairDue-p.life.now)+' с':p.life.ledger.kits?'Сигналы погасли · можно вызвать бригаду':'Сигналы погасли · ждём ремкомплект';
+      return [title[id],p.stopped?repair:d?d.status:p.cut?'Приказ остановиться у станции':'Рудный состав · по расписанию',
+        (d?'Тормозной путь '+Math.ceil(d.stopping)+' м · ':'Шахта '+p.pit+' · ')+'вагон '+p.wagon+' · док '+p.stock+
+        (p.cut?' · сигнал закрыт':' · уклон '+Math.round((d?.sign||1)*route.grade*1000)+'‰'),
+        (p.stopped&&p.repairDue===null&&p.life.ledger.kits?button('rail-repair','Бригаду · −1 комплект'):'')+
+        (d?button('rail-auto',d.auto?'Взять управление':'Сдать смену'):button('rail-take','Взять управление'))+
+        button('rail-power','↑ Тяга')+button('rail-coast','X Выбег')+button('rail-brake','↓ Тормоз')+
+        view('railcab','В кабину')+view('railcut','Разрез')+view('rail','Снаружи')+view('orecar','Вагон')+view('pit','Шахта № 3')];
+    }
+    if(opticalViews.includes(id)){
+      const r=service.ops.optics.run,a=r.line;
+      const task=!r.blank?(g.phase==='rack'?button('opt-load','Взять лист'):view('glasscut','Изготовить лист')):
+        r.ready?button('opt-ship','Сдать на паром'):r.cooling?'':(r.open?'':button('opt-left','←')+button('opt-right','→')+button('opt-near','Фокус −')+button('opt-far','Фокус +'))+
+        button('opt-fire',r.open?'Закрыть заслонку':'Открыть луч')+button('opt-cool','Охладить');
+      return ['Гиперболоид · Г-2',r.status,r.blank?'Фокус '+r.focus+' м · нагрев '+Math.round(r.heat*100)+' % · рез '+Math.round(100*r.progress)+' %':
+        'На молу '+a.windows+' · на пароме '+a.glassHold+' · в Булони '+a.filters,task+
+        view('hyperboloid','Станок')+view('opticalcut','Разрез')+view('opticalseat','У пульта')+view('opticalglass','Стекло')+
+        view('ferry','Паром')+view('industry','Котёл')+view('glasscut','К печи')];
+    }
+    if(sandViews.includes(id)){
+      const r=service.ops.sands.run;
+      const title={quarry:'Сент-Клер · белые пески',shovel:'Bucyrus 50-B',shovelcut:'Машинное отделение · 50-B',shovelcab:'Место машиниста · 50-B',
+        decauville:'Decauville · 600 мм',skipcut:'Вагонетка № 8 · разрез',sandwinch:'Пост лебёдчика',sandbin:'Приёмная эстакада'};
+      const control=(r.full?view('glasscut','Заказ на стекло'):!r.auto&&r.ready&&r.pressure>=.24?button('sand-step',r.action):!r.ready?button('sand-brake',r.brake?'Отпустить тормоз':'Тормоз'):'')+
+        button('sand-auto',r.auto?'Взять управление':'Автосмена')+button('sand-fast',r.fast?'Экономный ход':'Полный пар');
+      return [title[id],r.status,'Пар '+Math.round(r.pressure*100)+' % · песок '+g.sand+'/4 · доставлено '+r.delivered,control+
+        view('quarry','Карьер')+view('shovel','50-B')+view('shovelcut','Разрез 50-B')+view('shovelcab','Из кабины')+
+        view('decauville','Вагонетка')+view('skipcut','Разрез кузова')+view('sandwinch','У лебёдки')+view('sandbin','Бункер')+view('glasscut','К печи')];
+    }
     if(works.includes(id)){
       const keys={idle:['charge','Засыпать шихту'],hot:['draw','Пуск валков'],pull:['speed',g.fast?'Замедлить':'Ускорить'],
         anneal:['cut','Резать горячим'],ready:['cut','Резать'],rack:['send','Сдать комплект'],crack:['charge','Переплавить бой']};
-      return ['Сент-Клер · стекольный завод',g.status,'Кабины · сдано '+g.sent+' · бой '+g.scrap+' · топлива '+g.stock,
-        (keys[g.phase]?button('glass-'+keys[g.phase][0],keys[g.phase][1]):'')+view('jacqueline','Отдел кадров')+view('glass','Фасад')+view('glasscut','Разрез')+view('glassfloor','У печи · 1-е лицо')+view('glasshead','У валков · 1-е лицо')+view('furnace','Ванна')+view('aerodrome','Аэродром')];
+      return ['Сент-Клер · стекольный завод',g.status,'Песок '+g.sand+'/4 · сдано '+g.sent+' · бой '+g.scrap+' · топлива '+g.stock,
+        (g.phase==='idle'&&!g.sand?'':keys[g.phase]?button('glass-'+keys[g.phase][0],keys[g.phase][1]):'')+view('hyperboloid','Гиперболоид')+view('quarry','Карьер')+view('jacqueline','Отдел кадров')+view('glass','Фасад')+view('glasscut','Разрез')+view('glassfloor','У печи · 1-е лицо')+view('glasshead','У валков · 1-е лицо')+view('furnace','Ванна')+view('aerodrome','Аэродром')];
     }
     const s=service.air[id]?.state;
     const active=id===next[w.stage]||id==='flight17'||id==='recovery'&&w.stage==='inspect';

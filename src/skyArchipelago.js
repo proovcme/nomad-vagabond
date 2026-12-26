@@ -3387,7 +3387,7 @@ export class SkyArchipelagoWorld {
     this.flightRoutes?.refreshCarrier();
     this.airLine?.update(this.simTime,this.sampleWind);
     const traffic=this.channel?.traffic;
-    if(traffic?.train)traffic.train.update(traffic.life.press.trainTime(this.simTime));
+    if(traffic?.train)traffic.train.update(traffic.life.press.trainTime(this.simTime),traffic.life.press.drive?.x);
     traffic?.update(this.simTime,dt,cameraPos);
     this.channel?.yard?.update(this.simTime,cameraPos);
     const wind=new BABYLON.Vector3();
