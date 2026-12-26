@@ -33,7 +33,7 @@ export class EastLine{
     }
   }
   advance(dt,wind,event){
-    const live=id=>!this.stopped.has(id);
+    const live=id=>!this.stopped.has(id)&&(!['nieder','cable','lingotto'].includes(id)||this.supply?.life?.grid?.power('yard')!==false);
     this.wind=wind;
     const target=live('turbine')?Math.min(36,Math.max(0,(wind-2)*3)):0;
     this.rpm+=(target-this.rpm)*(1-Math.exp(-dt/2));

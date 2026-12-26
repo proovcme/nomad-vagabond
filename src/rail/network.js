@@ -96,7 +96,7 @@ export function railNetwork(world,history,views){
       const f=forts[post],s=f.station;
       const route=post===2?chalk:post===5?valley:null;
       const patrol=f.moored?(f.age?'Возвращение':'Трап опущен'):'Патруль · '+Math.round(f.root.position.y)+' м над причалом';
-      return [fortNames[post],(f.flying?patrol:fortPlaces[post])+' · '+(!f.reserve?'Нет снабжения':f.light?f.sweep?'Поиск':'Луч зафиксирован':'Прожектор погашен'),
+      return [fortNames[post],(f.flying?patrol:fortPlaces[post])+' · '+(f.dark?'Нет питания':!f.reserve?'Нет снабжения':f.light?f.sweep?'Поиск':'Луч зафиксирован':'Прожектор погашен'),
         s.name+' · запас '+f.reserve+'/4'+(f.waiting?' · на причале '+f.waiting:'')+' · '+(s.closed?'Отправление запрещено':'Перегон открыт')+' · '+(route?.d||express).status,
         b('signal',s.closed?'Открыть перегон':'Закрыть перегон')+b('lamp',f.light?'Погасить':'Зажечь')+
         b('sweep',f.sweep?'Стоп поиск':'Автопоиск')+b('left','Луч ↶')+b('right','Луч ↷')+(f.flying?b('moor',f.moored?'В дозор':'К причалу'):'')+
@@ -113,7 +113,7 @@ export function railNetwork(world,history,views){
         view('points','Стрелка')+view('coupler','Сцепка')+view('moysecab','Кабина')+view('moysecut','Разрез')+view('shunt','Снаружи')+menu];
     }
     const isRapid=d===express,link=forts.findIndex(f=>f.station===d.here);
-    const signal=d.here.closed?' · закрыто фортом':d.hold?' · красный':'';
+    const signal=d.noPower?' · сеть отключена':d.here.closed?' · закрыто фортом':d.hold?' · красный':'';
     return [isRapid?'Островной экспресс':routes[branch].label,d.status,
       'Тормозной путь '+Math.ceil(d.stopping)+' м'+(d.passenger?' · в салоне '+d.riders+' · вышли '+d.total:'')+
       (isRapid?' · почта '+((chain.guard.papers||0)+(chain.guard.letters||0))+' / доставлено '+chain.bags+' · пайки '+chain.guard.food:' · '+cargo(routes[branch].hold))+signal,
@@ -124,6 +124,14 @@ export function railNetwork(world,history,views){
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
   return {sectors,command,display,update(dt,id,eye){
+    const dark=life.grid?.power('rail')===false;
+    express.noPower=dark;
+    for(const {d} of routes)d.noPower=dark;
+    for(const {r} of yards){
+      if(r.noPower&&!dark)r.notice='';
+      r.noPower=dark;
+    }
+    for(const f of forts)f.dark=life.grid?.power(['rail','rail','dover','mine','boulogne','rig'][f.i])===false;
     if(dt)express.grade=(path.at(express.x+6)[1]-path.at(express.x-6)[1])/12;
     for(let left=dt;left>0;left-=.05){
       const h=Math.min(.05,left);
@@ -133,7 +141,7 @@ export function railNetwork(world,history,views){
     }
     const t=world.simTime,h=dt||1;
     const sign=press.drive?.sign??((press.trainTime(t)+picardy.phase)%(2*press.half)<press.half?1:-1);
-    picardy.signals.forEach((show,i)=>show(!press.stopped&&!press.cut&&!press.drive?.hold&&sign===(i?-1:1),h));
+    picardy.signals.forEach((show,i)=>show(!dark&&!press.stopped&&!press.cut&&!press.drive?.hold&&sign===(i?-1:1),h));
     for(const [i,r] of routes.entries()){
       r.move(t,h);
       section(r,i===branch&&(id==='localcab'||id==='localcut'),views.localcab);

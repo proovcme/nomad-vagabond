@@ -6,7 +6,7 @@ const jump=(k,title)=>'<button data-dispatch="'+k+'">'+title+' ↗</button>';
 const row=(from,where,stock,low=false)=>'<div class="consignment'+(low?' short':'')+'"><div>'+from+'</div><div>'+where+'</div><strong>'+stock+'</strong></div>';
 export function waybill(life){
   const c=life.logistics,y=life.renewal,v=y.voyage,p=life.press,q=c.quay,l=life.ledger;
-  const a=life.aval,r=life.rotor,g=c.works.factory.run,e=life.east;
+  const food=life.victuals,a=life.aval,r=life.rotor,g=c.works.factory.run,e=life.east;
   const timber=c.line.map((s,i)=>c.stations[i].name+' '+s.wood).join(' → ');
   const source=(key,name)=>jump('train-'+c.routes.findIndex(item=>item.key===key),name);
   const dock=p.stopped?'Сигналы погасли':p.drive?.hold?'Задержан':p.cut?'Задержка у станции':p.drive?.status||'По графику';
@@ -37,6 +37,13 @@ export function waybill(life){
     row(link('hyperboloid','Гиперболоид')+link('ferry','«Чайка»'),'Стёкла · причал '+a.windows+' · паром '+a.glassHold,'Заслонки котла '+a.filters,a.detained)+
     row(link('nieder','Подъёмник')+link('lingotto','Автозавод'),e.waiting?'Ждут металл с мола':'Шасси '+e.batches+' · на испытании '+Number(!!e.test),'Машин '+e.cars+' · актов отправлено '+e.loaded,e.waiting)+
     '<h4>Дежурства, продовольствие и почта</h4>'+
+    row(link('harvest','Поля Булони'),'В амбаре '+food.farm+' · на телеге '+food.trailer+' · в элеваторе '+l.grain,'Доставлено '+food.delivered+' · в помол '+food.wheat,food.stop)+
+    row(link('boulogne','Пекарни'),'Мука · Булонь '+l.flour+' · Дувр '+l.portFlour,'Испечено партий '+food.baked.boulogne+' / '+food.baked.dover)+
+    row(link('mail','Вода из облаков'),'«Стриж» '+food.byPost+' · у верфи '+food.quay+' · «Чайка» '+food.returnWater,'В пивоварне '+food.water+' м³')+
+    row(link('fish','«Зяблик»')+link('cannery','Цех'),food.fish.status+' · в сети '+food.fish.hold,'На льду '+food.fish.stock+' · консервов выпущено '+food.fish.tins)+
+    row(link('vines','Виноградники'),food.wine.status+' · Этрета '+food.wine.cellar+' · Дьеп '+food.wine.dieppe,'Булонь '+food.wine.pier+' · на пароме '+food.wine.boat+' · кафе '+food.wine.cafe)+
+    row(link('brewery','Пивоварня'),food.stage,'Полных '+food.stock+' · порожних '+food.empty,!!food.reason)+
+    row(link('ferry','«Чайка»')+link('canteen','Кафе'),'На борту хлеб '+food.bread+' · пиво '+food.aboard+' · порожние '+food.returns,'В кафе хлеб '+food.pantry+' · пиво '+food.cellar+' · пустые '+food.used,food.hungry)+
     row(link('convoy','Конвой')+link('wharf','Таможня'),'Западный мол · апельсины '+life.atlantic.store[0]+' · треска '+life.atlantic.store[1],'Для столовой '+life.atlantic.issued)+
     row(source('chalkCoastRail','Меловая ветка'), 'Дандженесс → Дувр · в кабине '+cargo(c.cabin),'Консервы на причале '+c.coast[1].fish)+
     row(link('express','Экспресс'),c.express.status,'В салоне '+c.express.riders+' · пайки '+c.guard.food,c.express.blocked)+

@@ -442,3 +442,64 @@
 #obsLedger .consignment button:hover{background:var(--ink);color:var(--paper)}
 #obsLedger .consignment.short{color:var(--brick);border-left:3px solid var(--brick);padding-left:.42em}
 @media(max-width:850px){#obsLedger .consignment{grid-template-columns:100%;gap:.16em}#obsLedger .consignment button{padding-left:0}}
+
+/* The dispatcher's mimic board shares the port ledger's clock and paper. */
+#obsLedger.show-board{display:block;padding:clamp(10px,1.3vw,26px)}
+#obsLedger.show-board>aside,#obsLedger.show-board>div>:not(.switchboard){display:none}
+.switchboard{font-variant-numeric:tabular-nums;max-width:1480px;margin:auto}
+.watt-head,.line-switch{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+.watt-head{border-bottom:3px double var(--ink);padding-bottom:10px;font-weight:bold}
+.watt-head b{font:900 clamp(19px,2vw,32px) Georgia,serif;text-transform:uppercase;letter-spacing:-.03em}
+.watt-layout{display:grid;grid-template-columns:1.9fr minmax(310px,1fr);gap:1.4em;margin-top:1em}
+.bus{position:relative;background:radial-gradient(#215e62 1px,transparent 1.2px) 0 0/19px 19px,#092d38;border:5px solid #163c45;outline:1px solid #a47739;box-shadow:inset 0 0 65px #001c29;isolation:isolate}
+.bus svg{width:100%;display:block}
+.bus path{stroke:#516e76;stroke-width:6;fill:none}
+.bus rect{fill:#123746;stroke:#719b95}
+.bus .live path{stroke:#307772}
+.bus .live .current{stroke:#8ff6cf;stroke-width:3;stroke-dasharray:12 15;animation:induction .84s linear infinite}
+.bus .broken path,.bus .open path{stroke:#e47651;stroke-dasharray:7 5}
+.bus .broken rect,.bus .open rect{fill:#a73218}
+.bus text{font:bold 15px monospace;text-anchor:middle;fill:var(--paper)}
+@keyframes induction{to{stroke-dashoffset:-27}}
+@media(prefers-reduced-motion:reduce){.bus .live .current{animation:none}}
+#observer .bus .bus-node{position:absolute;transform:translate(-50%,-50%);width:24%;background:#0d3441;color:#ffebbe;border:1px solid #8cc4b8;padding:1.25% 0;font-size:clamp(10px,1vw,18px);text-transform:none;letter-spacing:0}
+#observer .bus .bus-node[aria-pressed=true]{color:#102f3a;background:#ffe8af;box-shadow:0 0 22px #ffc66460}
+#observer .bus .bus-node.broken{background:#932d1b;color:white}
+.bus-node span{display:block;margin-top:4px;font-family:monospace}
+.bus-node i{display:block;position:absolute;bottom:0;height:4px;background:#48caa1}
+.switches{display:flex;flex-wrap:wrap;gap:5px}
+#observer .switchboard button,#observer .power-mode .watch button,#observer [data-grid=board]{border:1px solid var(--rule);padding:.56em .7em;font-size:.81em}
+#observer .switchboard button[aria-pressed=true],#observer.power-mode .watch [aria-pressed=true]{background:var(--brick);color:var(--paper)}
+#observer .switchboard p{font-size:.98em;margin:.72em 0;line-height:1.37}
+#observer .bus-info h3{margin:0;color:var(--brick);font:900 1.6em Georgia,serif}
+.bus-info h4{margin:.85em 0 .36em}
+.line-switch{border-top:1px solid var(--rule);padding:3px 0}
+.grid-news{background:var(--ink);color:var(--paper);padding:.7em;margin-top:.93em;font-weight:700}
+#observer.power-mode .watch{white-space:normal;display:flex;flex-wrap:wrap;max-width:57%;gap:3px;justify-content:flex-end}
+#observer.power-mode .watch button{font-size:.78em;padding:.57em .68em;border:1px solid var(--rule)}
+#observer.power-mode #windReport{display:none}
+#observer.power-mode .focus>div:first-child{max-width:42%}
+#observer.power-mode .focus h2{font-size:1.46em}
+#observer.power-mode .focus .purse{font-variant-numeric:tabular-nums}
+#observer.power-mode .watch button:disabled,#observer .switchboard button:disabled{opacity:.5;cursor:default}
+#observer nav [data-view=power]{color:var(--brick);background:#efd198}
+#observer nav [data-view=power][aria-pressed=true]{color:var(--paper);background:var(--brick)}
+@media(min-width:1121px){#observer nav{grid-template-columns:repeat(10,auto)}}
+@media(max-width:930px){.watt-layout{display:block}.bus-info{margin-top:12px}.watt-head span{font-size:.89em}}
+@media(max-width:790px){
+  #observer.power-mode .focus{display:block}
+  #observer.power-mode .focus>div:first-child,#observer.power-mode .watch{max-width:100%;width:100%}
+  #observer.power-mode .focus h2{font-size:1.2em}
+  #observer.power-mode .watch{margin-top:4px;justify-content:flex-start;max-height:106px;overflow:auto}
+  #observer.power-mode .watch button{padding:4px 5px;min-height:29px;font-size:10px}
+  #observer.power-mode .focus .purse{display:block;font-size:11px}
+  #observer .bus .bus-node{font-size:clamp(8px,2.4vw,14px);width:25%}
+  .bus text{font-size:18px}
+  .bus-node i{height:2px}
+}
+#observer #obsPower{background:var(--ink);color:var(--paper)}
+#observer #obsPower[aria-pressed=true]{background:var(--brick)}
+#observer.power-mode.flying .watch{display:none}
+@media(min-width:1451px){#observer nav{grid-template-columns:repeat(20,auto)}}
+@media(max-width:1120px){#observer .tools button{padding-inline:3px;font-size:10px}}
+@media(max-width:480px){#observer .tools{width:100%;justify-content:space-between}#observer .tools button{font-size:clamp(8px,2.18vw,10px);padding-inline:2px;letter-spacing:0}#observer .cameraModes{max-width:95vw;overflow:auto}}

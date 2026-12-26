@@ -14,10 +14,10 @@ export class PortLedger {
     while(Math.min(this.nextHarvest,this.nextMilling,this.nextShift)<=time){
       const tick=Math.min(this.nextHarvest,this.nextMilling,this.nextShift);
       this.life?.update(tick);
-      if(tick===this.nextHarvest){this.grain=Math.min(12,this.grain+2);this.nextHarvest+=50;}
+      if(tick===this.nextHarvest){if(this.life?.victuals)this.life.victuals.harvest();else this.grain=Math.min(12,this.grain+2);this.nextHarvest+=50;}
       if(tick===this.nextMilling){
         if(this.grain>=2 && this.millParts>0 && this.flour<=6 && (!this.life||this.life.shift('boulogne'))){
-          this.grain-=2;this.flour+=2;this.millParts--;
+          this.grain-=2;if(this.life?.victuals)this.life.victuals.wheat+=2;this.flour+=2;this.millParts--;
         }
         this.nextMilling+=36;
       }

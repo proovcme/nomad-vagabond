@@ -84,6 +84,7 @@ function registerSkyShaders() {
       uniform sampler2D uSkyArtwork;
       uniform sampler2D uBrokenMoon;
       uniform float uArtworkReady;
+      uniform float uCurtain;
       uniform float uVolumetricClouds;
       uniform float uCruiserVista;
 
@@ -262,6 +263,25 @@ function registerSkyShaders() {
         float horizBand = exp(-abs(h - 0.008) * 9.0);
         col = mix(col, mix(vec3(0.78, 0.76, 0.69), vec3(0.07, 0.11, 0.20), nightMask), horizBand * mix(.07 + .09*s2, .45*(.15+.16*s2), nightMask));
 
+        // An ion curtain above the Channel. Folds use the view direction
+        // rather than screen UVs, so the arcs stay put during a fly-around.
+        if (uCurtain>.001 && h>-.08){
+          float t=uTime*.061;
+          vec3 skyGlow=vec3(0.);
+          for(int i=0;i<3;i++){
+            float k=float(i);
+            float a=atan(d.x,-d.z)+.08*k;
+            float b=sin(5.*a+.46*t+k*1.6)+.37*cos(11.*a-.65*t+1.6*k);
+            float u=a+.027*b+.025*sin(19.*a+.82*t);
+            float base=.078+.11*k+.092*b+.043*sin(23.*u+t);
+            float v=h-base;
+            float ribs=.26+.55*noise2(vec2(u*164.+t,t))+.3*noise2(vec2(u*517.+t*2.,k));
+            float light=smoothstep(-.04,.024,v)*exp(-max(0.,v)*(6.+1.8*k));
+            vec3 tint=mix(vec3(.05,.94,.71),vec3(.39,.17,.88),smoothstep(.0,.32,v+.06*k));
+            skyGlow+=tint*(light*ribs+.19*exp(-abs(v)*55.))*(.67-.095*k);
+          }
+          col+=skyGlow*uCurtain*smoothstep(-.08,.04,h)*(1.-smoothstep(.57,.93,h));
+        }
         // A fixed celestial bearing, well beyond local islands and weather.
         vec3 east=normalize(cross(lunarDir,vec3(0.,1.,0.)));
         vec3 up=cross(east,lunarDir);
@@ -1893,6 +1913,7 @@ export class ForestIsland {
   }
 
   updateFieldTractor(time) {
+    if(this.farmRoute){this.farmRoute(time);return}
     const x=36+7.6*Math.sin(time*.114),z=-14.35+(x-36)*.12;
     const vehicle=this.fieldTractor;
     const front=this.getTopHeightLocal(x+1.05,z+.13);
@@ -2556,12 +2577,13 @@ export class SkyArchipelagoWorld {
       'archSkyShader',
       this.scene,
       { vertex: 'archSky', fragment: 'archSky' },
-      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCruiserVista','uFront','uLightning','uSquall'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
+      { attributes: ['position'], uniforms: ['worldViewProjection','uLinearOutput', 'uSunDir', 'uTime', 'uTimeOfDay', 'uCameraPosition','uVolumetricClouds','uArtworkReady','uCurtain','uCruiserVista','uFront','uLightning','uSquall'], samplers:['uSkyArtwork','uBrokenMoon'], defines:['#define IMAGEPROCESSINGPOSTPROCESS', ...(this.scene.metadata?.printShapes ? ['#define PRINT_SHAPES'] : [])] }
     );
     this.skyMat.onBindObservable.add(()=>this.skyMat.setFloat('uLinearOutput',Number(this.scene.imageProcessingConfiguration.applyByPostProcess)));
     this.skyMat.setVector3('uSunDir', this.sunDir);
     this.skyMat.setVector3('uCameraPosition', this.scene.activeCamera.position);
     this.skyMat.setFloat('uArtworkReady',0);
+    this.skyMat.setFloat('uCurtain',0);
     this.skyMat.setFloat('uCruiserVista',0);
     this.skyMat.setFloat('uLightning',0);
     this.skyMat.setVector4('uSquall',new BABYLON.Vector4(1,0,2050,0));

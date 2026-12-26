@@ -98,7 +98,7 @@ function platforms(root,s){
   sign(root,s.label,0,3.92,-2,5.96,.89);
   const post=semaphore(root,22,0,2.81),reverse=semaphore(root,-22,0,2.81,-1);
   return (d,t,h)=>{
-    const permission=!s.closed&&!(s===d.here&&d.hold)&&!(s===d.here&&d.at&&(d.open||d.doors||!d.boarded));
+    const permission=!d.noPower&&!s.closed&&!(s===d.here&&d.hold)&&!(s===d.here&&d.at&&(d.open||d.doors||!d.boarded));
     post(permission&&d.dir>0,h);reverse(permission&&d.dir<0,h);
     cage.position.y=-31.64*smooth(.5+.73*Math.sin(t*.084+s.x));
   };

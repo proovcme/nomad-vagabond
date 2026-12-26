@@ -83,6 +83,7 @@ export class ChannelLife {
       'Остров печати · остаток воды оставили жильцам. Прачечная закрыта.');
   }
   step(t){
+    this.grid?.solve(t);this.victuals?.step(t);
     if(t&&this.cloudAtWell)this.drawWater(t);
     // Docking is a transfer, never a new source of stock. Reserve room in
     // the receiving store while the vessel is in transit.
@@ -155,10 +156,10 @@ export class ChannelLife {
         }
       }
       s.onShift=s.breakTime?0:s.fed?s.watch:Math.floor(s.watch/2);
-      if(city&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
+      if(city&&(!this.grid||this.grid.power(id))&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
         const key=id==='dover'?'portFlour':'flour';
         // Keep a lot for the next factory shift or export.
-        if(this.ledger[key]>1){this.ledger[key]--;s.food+=5;this.event(settlements[id].name+' · пекарня выдала 5 партий хлеба.')}
+        if(this.ledger[key]>1){this.ledger[key]--;s.food+=5;if(this.victuals)this.victuals.baked[id]+=5;this.event(settlements[id].name+' · пекарня выдала 5 партий хлеба.')}
       }
       if(!city&&s.reason&&this.space(id,id==='mine'?'ore':'fuel')>0)this.status(id,'');
       if(!city&&t&&t%24===0){
@@ -174,6 +175,7 @@ export class ChannelLife {
   }
   reason(id){
     const l=this.ledger;
+    if(this.grid&&!this.grid.power(id))return 'Нет питания · проверьте сеть';
     if(id==='dover'){
       if(l.kits>=4&&l.spares>=8)return 'Склад заполнен';
       if(!l.portFlour)return 'Ожидают муку';
@@ -194,7 +196,7 @@ export class ChannelLife {
   }
   working(id){
     const s=this.sites[id];
-    return !s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
+    return (!this.grid||this.grid.power(id))&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
   }
   status(id,reason){
     const s=this.sites[id];

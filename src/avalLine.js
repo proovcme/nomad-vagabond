@@ -58,7 +58,7 @@ export class AvalLine {
     }
     let elapsed=t-this.since;
     if(this.sailing&&elapsed>=crossing){
-      this.end=1-this.from;this.since=t;this.trips++;elapsed=0;
+      this.end=1-this.from;life.victuals?.land(this.end);this.since=t;this.trips++;elapsed=0;
       if(this.end)this.arrival=t;
       if(!this.end&&this.glassHold){
         this.filters+=this.glassHold;this.glassHold=0;
@@ -90,12 +90,12 @@ export class AvalLine {
             this.windows--;this.glassHold=1;
             life.event('Порт-Авал · «Чайка» забрала стекло для гиперболоида.');
           }
-          this.waiting=false;this.since=t;this.end+=2;
+          life.victuals?.ferry(this.end);this.waiting=false;this.since=t;this.end+=2;
           if(this.hold||this.reel)life.event('Паром «Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
         }
       }
     }
-    if(this.yard&&this.fitting&&!--this.fitting){
+    if(this.yard&&(!life.victuals?.hungry||t%2===0)&&life.grid?.power('yard')!==false&&this.fitting&&!--this.fitting){
       this.installed++;
       if(this.installed<this.delivered)this.fitting=28;
       life.event('Стапель № 2 · обшита секция '+this.installed+' из четырёх.');
@@ -134,14 +134,14 @@ export class PostRun {
     if(this.start===null&&life.press.number>this.last&&t>=5){
       this.waiting=!!(life.closed?.('tower',t)||life.closed?.('yard',t));
       if(!this.waiting){
-        this.bundle=life.press.number;this.start=t;
+        life.victuals?.takeWater();this.bundle=life.press.number;this.start=t;
         life.event('С острова печати вышел «Стриж». На борту «Вестник» по № '+this.bundle+'.');
       }
     }
     if(this.start!==null){
       const age=t-this.start;
       if(age===40){
-        this.last=this.bundle;this.bundle=0;
+        life.victuals?.landWater();this.last=this.bundle;this.bundle=0;
         life.event('Почта Порт-Авала приняла «Вестник» № '+this.last+'.');
       }
       if(age===61)this.atHotel=this.last;

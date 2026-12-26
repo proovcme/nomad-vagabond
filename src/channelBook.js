@@ -1,3 +1,6 @@
+import {provision} from './watch/malt.js';
+import {switchboard} from './watch/switchboard.js';
+import {nightWatch,channels} from './watch/episode.js';
 import {waybill} from './rail/waybill.js';
 import {railNetwork,networkViews,firstPerson} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
@@ -29,7 +32,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={flight17:'Борт 17',railnet:'Поезда',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 function route(v,t){
@@ -112,7 +115,6 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const factory=rotorWorks(world,audio);
   const buildingShip=new URLSearchParams(location.search).get('build')==='1';
   const renewal=repairYard(world,service.ships.tanker,buildingShip);
-  const restoreSight=channelSight(world,camera,yard,[...service.sectors,...network.sectors,...east.instruments,...factory.sectors,...renewal.sectors]);
   const shore={yard:'Верфь',slip:'Стапель',ferry:'Паром',wheelhouse:'Рубка',mill:'Прокат',landing:'Причал',cinema:'Кино',mail:'Почта',town:'Площадь',cafe:'Кафе',post:'Моро',hotel:'Гостиница',homes:'Жильё'};
   const {halls}=traffic.pier;
   const pierViews={beacon:'Ярусный маяк',pontoon:'Аэропочта'};
@@ -156,10 +158,10 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   host.id='observer';
   host.innerHTML='<header><div class="masthead"><b>ЛА-МАНШ</b><span id="obsTime"></span></div>'+
     '<div class="rates">'+[0,1,4,16].map(n=>'<button data-rate="'+n+'">'+(n?n+'×':'Пауза')+'</button>').join('')+'</div>'+
-    '<div class="tools"><button id="obsPark">Машины</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
+    '<div class="tools"><button id="obsPower" data-grid="board">Сеть</button><button id="obsPark">Машины</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
     '<div class="cameraModes"><button id="obsFly"></button><button id="obsFilm" title="Автоматическая смена камер · K">Кинохроника</button><button data-view="convoy" id="obsConvoy">Конвои</button><button data-view="birds" id="obsBirds">Птицы</button><button id="obsStorm" title="Перенести грозовой фронт сюда">Гроза</button><button id="obsHide" title="Вернуть панели можно щелчком по сцене">Без панелей · H</button></div>'+
     '<div id="newsPanel" hidden></div><div id="weatherPanel" hidden></div><div class="orbital" aria-label="Обзор в 3D"></div>'+
-    '<div id="obsLedger" hidden><div><h2>Портовая ведомость</h2><button data-sheet aria-expanded="false">Логистика · показать поставки ↓</button><section class="waybill" hidden></section><div class="ports">'+
+    '<div id="obsLedger" hidden><div><div class="switchboard" hidden></div><h2>Портовая ведомость</h2><button data-grid="ledgerBoard">Энергосеть и стройка ↗</button><button data-sheet aria-expanded="false">Логистика · показать поставки ↓</button><section class="waybill" hidden></section><div class="ports">'+
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
     '</div><h3>Пути сообщения</h3><div class="connections">'+
     [...(fourth?[['fourth','Западный проход · «Светляк»']]:[]),...(history?[['calais',history.label]]:[]),['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
@@ -177,6 +179,15 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   document.body.append(host);
   const $=selector=>host.querySelector(selector);
   const book=$('#obsLedger'),surface=$('.orbital');
+  const board=switchboard(world,life,views,host,audio);
+  const food=provision(world,views,life);
+  const restoreSight=channelSight(world,camera,yard,[...service.sectors,...network.sectors,...east.instruments,...factory.sectors,...renewal.sectors]);
+  const episode=nightWatch(world,life,views,audio);
+  const special=id=>board.has(id)||food.has(id)||channels.includes(id);
+  function openGrid(){
+    if(book.hidden)toggleBook();
+    board.open(true);$('#obsBook').textContent='Экономика';
+  }
   const radio=channelRadio(host,life);
   const controller=new AbortController();
   let selected='mine',person=null,rate=1,previous=1,zoom=1,azimuth=0,elevation=0,stamp=-1;
@@ -236,7 +247,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(radio.open)radio.toggle();
     if(!news.hidden)togglePaper();
     if(!panel.hidden)toggleWeather();
-    book.hidden=!book.hidden;
+    board.open(false);book.hidden=!book.hidden;
     $('#obsBook').textContent=book.hidden?'Экономика':'Закрыть';
     $('#obsBook').setAttribute('aria-expanded',String(!book.hidden));
     host.classList.toggle('reading',!book.hidden);
@@ -268,6 +279,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     traffic.ferry.boiler.cut(false);
     pierCut='';traffic.pier.cut('');
     traffic.ferry.inspect(key);
+    if(channels.includes(key))episode.enter();
+    host.classList.toggle('power-mode',special(key));
     selected=key;person=worker;room=volume;courierGround=false;
     if(key==='escort')escortRoute=life.atlantic.active;
     world.weather.monument=key==='tower'?tower.group:shore[key]&&!['mill','ferry','wheelhouse','mail'].includes(key)?yard.group:null;
@@ -277,7 +290,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     }
     zoom=1;azimuth=elevation=0;stamp=-1;
     east.set(key);factory.select(key==='factory');renewal.select(key);
-    const main=networkViews.includes(key)?(key.startsWith('fort')?'fort':'railnet'):key==='supply'?'surcouf':renewal.views[key]?'yard':east.views[key]||halls[key]?'industry':key==='airship'?'airship':seaNames[key]?'surcouf':airNames[key]?'akron':cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'||railViews.includes(key)?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
+    const main=food.has(key)?'harvest':board.has(key)?'power':channels.includes(key)?'meridian':networkViews.includes(key)?(key.startsWith('fort')?'fort':'railnet'):key==='supply'?'surcouf':renewal.views[key]?'yard':east.views[key]||halls[key]?'industry':key==='airship'?'airship':seaNames[key]?'surcouf':airNames[key]?'akron':cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'||railViews.includes(key)?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
     for(const b of host.querySelectorAll('nav [data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===main));
     $('#obsBirds').setAttribute('aria-pressed',String(key==='birds'));
     $('.watch').classList.toggle('ocean',!!ocean[key]);
@@ -375,6 +388,19 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   host.onclick=e=>{
     if(park.active)return park.action(e);
     const button=e.target.closest('button');
+    if(button?.dataset.food){food.command(button.dataset.food);stamp=-1;return}
+    if(button?.dataset.grid){
+      const k=button.dataset.grid;
+      if(k==='board'||k==='ledgerBoard'){if(book.classList.contains('show-board'))toggleBook();else openGrid()}
+      else if(k==='ledger')board.open(false);
+      else{board.command(k);if(k==='storm')speed(1)}
+      stamp=-1;return;
+    }
+    if(button?.dataset.watch){
+      const k=button.dataset.watch;
+      if(k==='paper')togglePaper();else episode.command(k);
+      stamp=-1;return;
+    }
     if(button?.hasAttribute('data-sheet')){
       const sheet=$('.waybill');sheet.hidden=!sheet.hidden;
       button.setAttribute('aria-expanded',String(!sheet.hidden));
@@ -495,7 +521,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(rateKey)speed(Number(rateKey));
     if(button.id==='windReport'||button.id==='obsWeather')toggleWeather();
     if(button.id==='obsPaper')togglePaper();
-    if(button.id==='obsBook')toggleBook();
+    if(button.id==='obsBook'){if(book.classList.contains('show-board')){board.open(false);$('#obsBook').textContent='Закрыть'}else toggleBook()}
     if(button.id==='obsFly')fly(!flight.active);
     if(button.id==='obsHide')host.classList.add('clear-frame');
     if(button.id==='obsFilm')film(!rolling);
@@ -660,7 +686,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     // displays without pushing the camera behind the opposite truss.
     const wellView=selected==='tower'&&tower.views[room]===tower.well;
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
-    if(firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
+    if(['controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
       camera.fov=Math.max(.56,Math.min(1.53,(east.inside?1.31:1.16)*zoom));
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
@@ -858,6 +884,18 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       $('.focus span').textContent=matchMedia('(pointer:coarse)').matches?'Слева движение · тяните вид для поворота':'WASD · Q вниз · E вверх · Shift быстрее · мышью с зажатой кнопкой — обзор';
       $('.purse').textContent='';
     }
+    if(!flight.active&&['ferry','cafe'].includes(selected)){
+      const s=life.victuals;
+      $('.purse').textContent+=selected==='cafe'?'　Пиво · на кране '+Number(!!s.onTap)+' · в погребе '+s.cellar:'　Хлеб '+s.bread+' · пиво '+s.aboard+' · пустые '+s.returns+' · вино '+s.wine.boat+' · вода '+s.returnWater;
+    }
+    if(!flight.active&&!special(selected)){
+      const sector=({mill:'boulogne',boulogne:'boulogne',dover:'dover',mine:'mine',rig:'rig',factory:'yard',glass:'yard',lingotto:'yard',cable:'yard',nieder:'yard',repair:'yard',yard:'yard',slip:'yard',rail:'rail',express:'rail',localtrain:'rail',shunt:'rail'})[selected];
+      if(sector&&!life.grid.power(sector))$('.purse').textContent='Нет тока · '+life.grid.byId[sector].name+' · откройте «Сеть»';
+    }
+    if(!flight.active&&['hotel','post','cafe'].includes(selected)&&life.meridian.recipient==='father'){
+      $('.focus span').textContent='Моро отводит стрелки на восемь минут. Из номера 12 отвечают стуком.';
+      $('.purse').textContent='Портье · «Я ведь просил не трогать эти часы».';
+    }
     if(!book.hidden)drawBook(book,life);
   }
   const moonlight=B.Color3.FromHexString('#86acfa'),sunlight=B.Color3.FromHexString('#ffeacc');
@@ -870,6 +908,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   else if(Object.hasOwn(craft,initial))park.show(initial);
   else if(Object.hasOwn(east.views,initial))select(initial);
   else if(Object.hasOwn(halls,initial))select(initial);
+  else if(special(initial))select(initial);
   else if(Object.hasOwn(service.views,initial))select(initial);
   else if(startPark||initial==='machines')park.show('ferry');
   else if(initial==='trials')park.show('tow');
@@ -910,6 +949,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     else if(park.active)host.querySelector('[data-station="first"]')?.click();
   }
   if(renewal.views[selected]&&new URLSearchParams(location.search).get('walk')==='1')$('[data-renewal=walk]').click();
+  if(new URLSearchParams(location.search).has('grid'))openGrid();
   if(initial==='free'){track();fly(true)}
   if(!park.active&&selected!=='factory'&&startPark!=='industry')film(initial==='live'||(!initial&&!matchMedia('(prefers-reduced-motion: reduce)').matches));
   if(!park.active&&new URLSearchParams(location.search).get('paper')==='1')togglePaper();
@@ -924,13 +964,18 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       }
       moved=renewal.stepWalk(dt,azimuth)||moved;
       const elapsed=dt*rate;
-      if(elapsed){
+      const veil=episode.update(elapsed,channels.includes(selected)&&!flight.active?selected:null);
+      world.skyMat?.setFloat('uCurtain',veil);
+      if(elapsed||stamp<0){
         const hours=8+(world.simTime-life.origin+elapsed)/30;
-        const daylight=Math.min(1,Math.max(0,.5+Math.sin((hours-6)*Math.PI/12)*1.24));
+        const daylight=(1-veil)*Math.min(1,Math.max(0,.5+Math.sin((hours-6)*Math.PI/12)*1.24));
         world.timeOfDay=.06+.66*daylight;
         world.sunDirLight.intensity=.87+1.65*daylight;
         world.hemiLight.intensity=.42+.62*daylight;
         B.Color3.LerpToRef(moonlight,sunlight,daylight,world.sunDirLight.diffuse);
+        world.skyMat?.setFloat('uTimeOfDay',world.timeOfDay);
+      }
+      if(elapsed){
         world._skyLifeCtx={airLine:line,isPlaying:false,camera};
         world.update(elapsed,null,camera.position);
         world.industrialCranes?.update(elapsed);
@@ -945,6 +990,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       east.frame(elapsed,flight.active);
       service.frame(elapsed,selected);
       network.update(elapsed,selected,camera.position);
+      board.update(elapsed,selected);food.update(selected);
       renewal.frame(elapsed,camera);
       park.frame(elapsed);
       if(!flight.active)track();
@@ -967,9 +1013,15 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       const door=renewal.walking?null:nearest(),hint=door?(flight.active?'G':'E')+' · '+addresses[door][1]:'Войти в здание';
       if(doors.options[0].text!==hint)doors.options[0].text=hint;
       read();park.update(rate,world.simTime);
+      if(special(selected)&&!flight.active&&!park.active){
+        const [title,status,note]=(food.has(selected)?food:board.has(selected)?board:episode).panel(selected,$('.watch'));
+        for(const [id,value] of [['.focus h2',title],['.focus span',status],['.purse',note]]){
+          const el=$(id);if(el.textContent!==value)el.textContent=value;
+        }
+      }
       if(!panel.hidden)weather.draw();
       if(!news.hidden)paper.paint();
     },
-    dispose(){network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
+    dispose(){food.dispose();episode.dispose();board.dispose();network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
   };
 }

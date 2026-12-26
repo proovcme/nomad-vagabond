@@ -37,7 +37,7 @@ export class ChannelPress {
     const quotes=[this.orePrice,mealPrice(l.sites.dover),mealPrice(l.sites.boulogne)];
     const previous=this.issues[0]?.quotes||quotes;
     // The cinema story runs once. A later shortage must not rewind the serial.
-    const episode=this.serialFinished?null:kind==='morning'?(this.number===0?'ticket':null):kind;
+    const episode=kind==='meridian'||this.serialFinished?null:kind==='morning'?(this.number===0?'ticket':null):kind;
     if(kind==='repair')this.serialFinished=true;
     this.issues.unshift({
       number:++this.number,kind,time:l.now,day:portTime(l.now).day,
@@ -72,11 +72,15 @@ export class ChannelPress {
     if(lots)this.life.event('Пикардийская линия · руды для дока в Булони +'+lots+'.');
   }
   update(t){
+    if(!this.drive&&!this.stopped&&this.life.grid?.power('rail')===false){
+      const phase=(this.trainTime(t+this.life.origin)-this.life.origin+this.phase)%this.half;
+      if(phase>=4&&phase<5)this.lostTime++;
+    }
     this.drive?.advanceTo(t+this.life.origin);
     const {life}=this,ledger=life.ledger;
     const time=this.trainTime(t+life.origin)-life.origin;
     const leg=Math.floor((time+this.phase)/this.half);
-    if(this.pit<6&&++this.hoist===54){
+    if(this.pit<6&&life.grid?.power('mine')!==false&&++this.hoist===54){
       this.hoist=0;this.pit++;this.mined++;
       if(this.pit===6)life.event('Дьеп · бункер полон. Подъёмник ждёт товарного.');
     }
@@ -121,7 +125,7 @@ export class ChannelPress {
     if(t%90===0){
       this.backlog++;
       const dock=life.logistics?.dock||ledger;
-      const count=Math.min(this.backlog,this.stock,dock.kits,2);
+      const count=life.grid?.power('boulogne')===false?0:Math.min(this.backlog,this.stock,dock.kits,2);
       if(count){
         this.backlog-=count;
         this.stock-=count;

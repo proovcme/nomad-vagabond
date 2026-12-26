@@ -10,7 +10,7 @@ const stamp=t=>{const p=portTime(t);return 'День '+p.day+' · '+p.clock};
 function received(){
   try{
     const archive=JSON.parse(sessionStorage.getItem(storageKey));
-    if(archive?.log?.length>0&&archive.log.length<=10&&archive.log.every(s=>Number.isFinite(s.time)&&typeof s.text==='string'))return archive;
+    if(archive?.log?.length>0&&archive.log.length<=36&&archive.log.every(s=>Number.isFinite(s.time)&&typeof s.text==='string'))return archive;
   }catch{}
   return {log:new Meridian().log};
 }

@@ -47,6 +47,7 @@ export class Logistics{
   // Opposite flows share the same van. A full destination retains the
   // consignment aboard. It can only be unloaded at its intended terminus.
   freight(key,end){
+    this.life.victuals?.wine.rail(key,end);
     const from=links[key],a=this.line[from+end],van=this.holds[key];
     const off=end?'wood':'parts',on=end?'parts':'wood';
     const n=move(van,a,off,4,8);
@@ -186,7 +187,7 @@ export class Logistics{
       const a=this.line[0];
       if(a.parts&&a.wood<=4){a.parts--;a.wood+=4;this.sawn+=4}
       const b=this.coast[0];
-      if(b.parts&&b.fish<4){b.parts--;b.fish+=3}
+      if(!life.victuals&&b.parts&&b.fish<4){b.parts--;b.fish+=3}
       this.valley.coal=Math.min(5,this.valley.coal+1);
       this.jobs=Math.min(3,this.jobs+1);
     }
@@ -197,7 +198,7 @@ export class Logistics{
       f.reserve+=f.waiting;f.waiting=0;this.record(f.root.name+' · запас с причала принят на борт');
     }
     if(t%180===0){
-      if(q.props>=2&&life.aval.yard&&!life.renewal.closed){
+      if(q.props>=2&&life.grid?.power('yard')!==false&&life.aval.yard&&!life.renewal.closed){
         q.props-=2;this.fitted+=2;this.record('Стапель · пара винтов установлена на судно');
       }
       for(const f of this.forts)if(f.reserve){

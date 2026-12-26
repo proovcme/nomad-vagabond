@@ -1,3 +1,5 @@
+import {Victuals} from '../src/victuals.js';
+import {PowerGrid} from '../src/power.js';
 import assert from 'node:assert/strict';
 import {ChannelLife} from '../src/channelLife.js';
 import {PortLedger} from '../src/portLedger.js';
@@ -55,12 +57,52 @@ function setup(){
   for(let i=0;i<4000;i++)shunter.step(.05);
   assert.equal(shunter.shipped,5);
 }
+{
+  const c=setup(),life=c.life;
+  const off=new Set(['dover','rail']);
+  life.grid={power:id=>!off.has(id)};
+  const provisions=new Victuals(life),{fish,wine}=provisions;
+  // No automatic voyages or milling in this isolated strike.
+  fish.command('fleet');provisions.stop=true;provisions.policy='bread';
+  const grain=life.ledger.grain;
+  for(let t=1;t<=167;t++)provisions.step(t);
+  assert.equal(wine.vat,0);assert.equal(fish.spoiled,3);
+  assert.equal(provisions.batch,0);assert.equal(life.ledger.grain,grain);
+  assert.ok(provisions.hungry);assert.equal(provisions.missed,1);
+  off.clear();fish.command('sail');
+  for(let t=168;t<196;t++)fish.step(t,life);
+  assert.equal(fish.phase,'fish');
+  for(let t=196;t<=222;t++){
+    const delta=fish.target-fish.order;
+    if(Math.abs(delta)>2)fish.command(delta>0?'deeper':'higher');
+    fish.step(t,life);
+  }
+  assert.equal(fish.catch,3);
+  for(let t=223;t<=280;t++)fish.step(t,life);
+  assert.equal(fish.landed,3);assert.equal(fish.tins,3);
+  for(let t=1;t<=450;t++)wine.step(t,life);
+  assert.equal(wine.total,6);assert.equal(wine.cellar,6);
+  wine.rail('normandyRail',0);wine.rail('normandyRail',1);
+  assert.equal(wine.dieppe,2);assert.equal(wine.cafe,0);
+  wine.rail('picardyRail',0);wine.rail('picardyRail',1);
+  provisions.ferry(0);assert.equal(wine.boat,2);assert.equal(wine.cafe,0);
+  provisions.land(1);wine.serve();wine.serve();assert.equal(wine.served,1);
+  console.log('PASS cold store failure, manual catch, full cellar and two transfers');
+}
 const c=setup(),life=c.life,l=life.ledger,opening=c.timberTotal;
 c.yards[1].r.command('auto');
+const grid=life.grid=new PowerGrid(life,(id,t)=>({speed:5.2+1.25*Math.sin(t*.033+id.length),storm:0}));
+const f=life.victuals=new Victuals(life);life.cloudAtWell=t=>t%100<53?1:0;
+
 let loaded=0,kit=0,held=0;
 const cabin=[0,0];
 for(let t=1;t<=7200;t++){
   l.update(t);
+  assert.equal(f.casks,6);assert.equal(4+6+f.crop,f.farm+f.trailer+l.grain+f.wheat+f.batch+Number(!!f.brew));
+  const w=f.wine,fish=f.fish;
+  assert.equal(w.total,w.cellar+w.freight+w.dieppe+w.picardy+w.pier+w.boat+w.cafe+w.served);
+  assert.ok([w.cellar,w.dieppe,w.pier,w.cafe].every(n=>n>=0&&n<=6));
+  assert.equal(3+fish.catch,fish.hold+fish.stock+fish.spoiled+fish.tins/3);
   for(const [hold,leg] of [['cargo',68],['shipCargo',113]]){
     const east=Math.floor(t/leg)%2;
     if(t%leg===5)l.load(east,hold);
@@ -88,6 +130,8 @@ for(let t=1;t<=7200;t++){
   for(const a of [...c.line,...Object.values(c.holds),life.renewal.store,c.quay,c.dock,...c.coast])
     assert.ok(Object.values(a).every(v=>Number.isInteger(v)&&v>=0),'inventory at '+t);
 }
+assert.ok(f.wine.served>0&&f.poured>0&&f.fish.landed>0&&f.fish.tins>9);
+console.log({wine:f.wine.served,beer:f.poured,tins:f.fish.tins,meals:f.meals});
 console.log({sawn:c.sawn,loaded,kit,held,woodUsed:c.woodUsed,mail:c.registry,repairs:life.press.repaired,rotors:life.rotor.sent,cars:life.east.cars,stock:life.renewal.store,quay:c.quay,forts:c.forts.map(f=>f.reserve)});
 assert.ok(c.sawn>8&&c.woodUsed>8&&loaded&&kit&&held);
 assert.ok(c.fitted>0&&c.registry>0&&life.press.repaired>3&&life.east.cars>4);

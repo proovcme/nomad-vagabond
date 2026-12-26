@@ -18,6 +18,7 @@ export class FreightDrive{
   get destination(){return this.sign>0?'Булонь':'Дьеп'}
   get status(){
     if(this.press.stopped)return 'Сигналы погасли · ждём бригаду замены';
+    if(this.press.life?.grid?.power('rail')===false&&this.wait)return 'Нет питания семафоров · Северная дорога';
     if(this.hold&&this.wait)return 'Семафор закрыт · отправление задержано';
     if(this.wait)return (this.sign>0?'Дьеп · погрузка':'Булонь · разгрузка')+' · '+Math.ceil(this.wait)+' с';
     const action=this.safety?'Автотормоз':this.auto?'Машинист':this.mode==='brake'?'Тормоз':this.mode==='power'?'Тяга':this.speed?'Выбег':'Дайте тягу';
@@ -34,7 +35,7 @@ export class FreightDrive{
       const p=this.press;
       if(p.stopped)continue;
       if(this.wait){
-        this.wait=Math.max(this.hold?Math.min(.05,this.wait):0,this.wait-h);
+        this.wait=Math.max(this.hold||p.life?.grid?.power('rail')===false?Math.min(.05,this.wait):0,this.wait-h);
         if(this.sign===1&&this.wait<=3&&!this.loaded){p.loadOre();this.loaded=true}
         continue;
       }

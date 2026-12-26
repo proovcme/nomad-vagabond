@@ -21,7 +21,7 @@ export class Service {
   }
   get here(){return this.stops[this.index]}
   get target(){return this.stops[this.index+this.dir]}
-  get blocked(){return this.hold||!!this.here.closed}
+  get blocked(){return this.hold||!!this.here.closed||!!this.noPower}
   get remaining(){return Math.abs(this.target.x-this.x)}
   get decel(){return 1.53+this.grade*this.dir*9.81}
   get stopping(){return this.speed**2/(2*this.decel)}
@@ -126,6 +126,7 @@ export class Siding {
     }
     if(this.v){this.notice='Сначала остановитесь';return}
     if(k==='points'){
+      if(this.noPower){this.notice='Нет питания стрелки';return}
       if(this.locked){this.notice='Стрелка занята · осадите за белую черту';return}
       this.branch=1-this.branch;this.mode='brake';this.notice='Открыт путь '+(this.branch?'II · почта':'I · склад');
     }
@@ -153,7 +154,8 @@ export class Siding {
     }
   }
   step(h){
-    if(this.auto&&!this.stop&&!this.v&&this.mode!=='power'&&(this.pause-=h)<=0){
+    if(this.noPower){this.mode='brake';this.notice='Нет питания стрелки';}
+    if(this.auto&&!this.noPower&&!this.stop&&!this.v&&this.mode!=='power'&&(this.pause-=h)<=0){
       this.pause=1.5;
       const full=this.cars.some(c=>c.coupled&&c.full);
       const change=this.count?full!==!!this.branch:!this.next;

@@ -115,7 +115,7 @@ export function routes(world,air,own,views,ships,courier,scout){
     freight.update(selected);
     optics.update(dt,selected);
     sands.update(dt,selected);
-    factory.update(dt);factory.shell.setEnabled(!['jacqueline','glasscut','glassfloor','glasshead','furnace'].includes(selected));
+    factory.update(life.grid?.power('yard')===false?0:dt);factory.shell.setEnabled(!['jacqueline','glasscut','glassfloor','glasshead','furnace'].includes(selected));
     ramp.shell.setEnabled(selected!=='mechanic'&&selected!=='storch');
     world.air.sample(field.position,world.simTime,wind);
     const closed=wind.rain>.57;

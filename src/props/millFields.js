@@ -7,7 +7,7 @@ const plots=[
 ];
 const lane=[[23,-14],[27,-13],[30,-15],[41,-14],[48,-12]];
 // Cart road skirts the lake and joins the east terminal's access pier.
-const portRoad=[[23,-14],[18,-20],[9,-25],[-2,-32],[-16,-32],[-28,-24],[-36,-12],[-41,2],[-42,12],[-37,20],[-34,26]];
+export const portRoad=[[23,-14],[18,-20],[9,-25],[-2,-32],[-16,-32],[-28,-24],[-36,-12],[-41,2],[-42,12],[-37,20],[-34,26]];
 export const portCottages=[
   {x:-17,z:-27,ry:2.68,redRoof:true},{x:-27,z:-30,ry:.71,redRoof:false},
   {x:-35,z:-22,ry:1.0,redRoof:true},{x:-41,z:-13,ry:1.2,redRoof:false},

@@ -24,6 +24,7 @@ checks.push(['Flight 17, glassworks and personnel','scripts/check_flight17.mjs']
 checks.push(['Ore train, sand haulage and optical glass','scripts/check_industry.mjs']);
 checks.push(['Passenger interlocks, shunting and flying forts','scripts/check_rail_network.mjs']);
 checks.push(['Intermodal cargo balance and recovery','scripts/check_logistics.mjs']);
+checks.push(['Grid, storm charge, building and pilot line','scripts/check_power.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}
