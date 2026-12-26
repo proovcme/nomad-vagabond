@@ -17,18 +17,18 @@ export class Staffing{
     this.assign=[0,0,0];this.pick=0;this.signed=false;this.line=staff[0][2];this.since=0;
   }
   speak(i,time){
-    this.pick=i;this.since=time;this.line=staff[i][2];
+    this.portrait=true;this.pick=i;this.since=time;this.line=staff[i][2];
   }
   place(post,time){
     if(!this.pick||this.signed)return;
     const former=this.assign.indexOf(this.pick);
     if(former!==-1)this.assign[former]=0;
-    this.assign[post]=this.pick;this.pick=0;this.since=time;
+    this.assign[post]=this.pick;this.portrait=false;this.pick=0;this.since=time;
     this.line=this.assign.every(Boolean)?'Жаклин уже сняла колпачок с ручки. Последний шанс передумать.':'Следующий! Медсправку на стол. Резюме у нас пишет мастер после первой смены.';
   }
   stamp(time){
     if(!this.assign.every(Boolean))return;
-    this.signed=!this.signed;this.pick=0;this.since=time;
+    this.signed=!this.signed;this.portrait=false;this.pick=0;this.since=time;
     this.line=!this.signed?'Вернулись? А я только проветрила.':this.assign.every((n,i)=>n===i+1)?
       'Первый раз вижу, чтобы у всех троих совпала профессия. Подписываю.':'Подписываю. На всякий случай оставлю бланк акта о браке.';
   }
@@ -71,7 +71,7 @@ export function personnel(parent){
   const seal=node(office,'Печать',-1.89,.94,0),stamp=kit(seal,'Штемпель');
   stamp.box(0,0,0,.25,.07,.17,red);stamp.pipe([0,.03,0],[0,.21,0],.042,ink);stamp.oval(0,.21,0,.17,.1,.17,gold);stamp.finish();
   const queue=[[-2,-.77],[-.18,-.21],[1.04,-.36],[2.25,-.54]];
-  const ends=[[-5.66,1.38],[7.12,2.48],[3.32,2.09]];
+  const ends=[[-5.66,1.38],[7.12,2.48],[3.32,3.04]];
   const crew=staff.map(([name,character,,features],i)=>{
     const actor=buildGroundCrew(office,name,i,'dispatch',{character,features});
     actor.root.position.set(queue[i][0],0,queue[i][1]);actor.root.scaling.setAll([1.01,1.06,.966,1][i]);actor.distance=0;
@@ -83,7 +83,10 @@ export function personnel(parent){
       const post=team.signed?team.assign.indexOf(i):-1;
       const end=ends[post],x=end?end[0]+8.3:queue[i][0],z=end?end[1]-4.59:queue[i][1];
       const at=p.root.position;
-      const dx=x-at.x,dz=z-at.z,dist=Math.hypot(dx,dz),step=Math.min(1.34*dt,dist);
+      // Stay in the aisle until opposite the destination. The furnace
+      // projects beyond the rollers and blocks the straight diagonal.
+      const aisle=-.49,across=i>0&&Math.abs(at.x-x)>.01;
+      const dx=across&&Math.abs(at.z-aisle)>.01?0:x-at.x,dz=(across?aisle:z)-at.z,dist=Math.hypot(dx,dz),step=Math.min(1.34*dt,dist);
       if(dist>.001){at.x+=dx*step/dist;at.z+=dz*step/dist;p.distance+=step}
       if(p.root.isEnabled(false)!==near)p.root.setEnabled(near);
       if(!near)continue;
@@ -93,15 +96,16 @@ export function personnel(parent){
     }
     seal.position.y=.974+(team.signed?.24*Math.max(0,1-(time-team.since)*2):0);
   }
-  return {team,office,update,command(key,time){
+  return {team,office,crew,update,command(key,time){
     const [act,n]=key.split('-');
     if(act==='talk')team.speak(+n,time);
+    if(act==='all'){team.portrait=false;team.pick=0;team.line=staff[0][2]}
     if(act==='place')team.place(+n,time);
     if(act==='stamp')team.stamp(time);
   },panel(button,view){
     const actions=staff.map(([name],i)=>button('talk-'+i,i?name:'Жаклин')).join('');
     const jobs=team.pick&&!team.signed?posts.map((name,i)=>button('place-'+i,'→ '+name)).join(''):'';
     const submit=team.assign.every(Boolean)?button('stamp',team.signed?'Пересмотреть':'Подписать'):'';
-    return [staff[team.pick][0],team.line,posts.map((name,i)=>name+' · '+(team.assign[i]?staff[team.assign[i]][0]:'—')).join('   /   '),actions+jobs+submit+view('glasscut','В цех')];
+    return [staff[team.pick][0],team.line,posts.map((name,i)=>name+' · '+(team.assign[i]?staff[team.assign[i]][0]:'—')).join('   /   '),actions+jobs+submit+(team.portrait?button('all','Все'):'' )+view('glasscut','В цех')];
   }};
 }

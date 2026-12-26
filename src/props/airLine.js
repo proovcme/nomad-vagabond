@@ -222,10 +222,14 @@ export class AirLine {
       }
       this.planes.push({root,hubs,baggageDoor});
     }
-    const mast=(island,x,z,name)=>{
+    // The western tail swings above the new ambulance apron. Extend the
+    // lattice below the observation gallery and retain the nose coupling.
+    const extraWest=21;
+    const mast=(island,x,z,name,extension=0)=>{
       const root=new B.TransformNode(name,scene);root.parent=island.group;
       root.position.set(x,island.getTopHeightLocal?.(x,z)??2,z);
-      const levels=[[0,3.0],[6,2.35],[13,1.72],[20,1.13],[26,.64]];
+      const levels=extension?[[0,3.0],[7,2.81],[14,2.54],[21,2.22],[27,1.98],[34,1.72],[41,1.13],[47,.64]]:
+        [[0,3.0],[6,2.35],[13,1.72],[20,1.13],[26,.64]];
       for(let j=0;j<levels.length-1;j++){
         const [y,r]=levels[j],[next,s]=levels[j+1];
         for(let k=0;k<4;k++){
@@ -235,11 +239,11 @@ export class AirLine {
         }
       }
       for(const [y,d,h,ink] of [[20,4.6,.40,'ochre'],[21.2,3.1,1.92,'glass'],[22.3,3.85,.42,'ivory'],[26.3,1.65,.85,'red']]){
-        part(B.MeshBuilder.CreateCylinder('mastHead',{height:h,diameter:d,tessellation:12},scene),ink,0,y,0);
+        part(B.MeshBuilder.CreateCylinder('mastHead',{height:h,diameter:d,tessellation:12},scene),ink,0,y+extension,0);
       }
       finish(root,['blue','ochre','ivory']);return root;
     };
-    this.berths=[mast(industrial,-21,16,'westMooringMast'),mast(forest,27,11,'eastMooringMast')];
+    this.berths=[mast(industrial,-21,16,'westMooringMast',extraWest),mast(forest,27,11,'eastMooringMast')];
     const moored=new B.TransformNode('passengerAirship',scene);
     const rings=[[-.02,.02,.02],[2,3.4,3.3],[7,6.3,6.1],[15,8,7.8],[26,8.8,8.2],[39,8.6,8],[50,7.1,6.8],[60,4.45,4.2],[68,.28,.28],[69,.03,.03]];
     hull(rings,'envelope');
@@ -257,7 +261,7 @@ export class AirLine {
     foil(22,8,4.3,'ivory',0,0,58).rotation.z=Math.PI/2;
     finish(moored,['envelope','blue']);
     installThrustPropellers(moored,[-6.1,6.1].map(x=>({x,y:-6.3,z:38.51,radius:1.82})),materials.get('cowling'),0);
-    moored.parent=this.berths[0];moored.position.y=26.6;this.moored=moored;
+    moored.parent=this.berths[0];moored.position.y=26.6+extraWest;this.moored=moored;
     this.experimental=buildExperimentalAircraft(scene);
     this.update(0);
   }

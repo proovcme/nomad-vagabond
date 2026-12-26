@@ -1,5 +1,5 @@
 import {personnel} from './personnel.js';
-import {Flight,AirWatch,ease,clamp} from './dispatch.js';
+import {Flight,AirWatch,ease} from './dispatch.js';
 import {flights} from './fleet.js';
 import {apron,lowerStation} from './scenes.js';
 import {glassworks} from './glass.js';
@@ -95,6 +95,14 @@ export function routes(world,air,own,views,ships,courier,scout){
     current=selected;
     const w=watch;
     hr.update(dt,watch.clock,selected==='jacqueline'||V.DistanceSquared(works.position,scene.activeCamera.position)<44**2);
+    if(selected==='jacqueline'){
+      // Switch to the portrait of the current applicant at the counter.
+      const pick=hr.team.pick,close=hr.team.portrait;
+      const at=hr.crew[pick].root.position,camera=views.jacqueline;
+      camera[1][0]=close?at.x:-.06;camera[1][1]=close?1.38:1.34;camera[1][2]=close?at.z:0;
+      camera[2][0]=close?at.x+(pick?-.72:.28):.64;
+      camera[2][2]=close?at.z+1.93:4.19;
+    }
     factory.update(dt);factory.shell.setEnabled(!['jacqueline','glasscut','glassfloor','glasshead','furnace'].includes(selected));
     ramp.shell.setEnabled(selected!=='mechanic'&&selected!=='storch');
     world.air.sample(field.position,world.simTime,wind);
@@ -103,8 +111,7 @@ export function routes(world,air,own,views,ships,courier,scout){
     const n=Math.max(1,Math.ceil(dt*24)),h=dt/n;
     for(let i=0;i<n;i++)w.advance(h,life,closed,air.storch.state);
     courier.fieldClosed=w.runway||closed;
-    if(w.phase==='hold'&&w.block>0)w.delay=true;
-    else w.delay=false;
+
     const t=w.clock;
     relief.setEnabled(w.block>0);
     if(w.block){
