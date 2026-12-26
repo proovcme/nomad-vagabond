@@ -8,7 +8,7 @@ const eyes={
   sprint:[3.64,2.62,0],gyro:[3.23,2.29,0],bugatti:[2.41,2.69,0],
   avion:[1.33,2.83,-.4],queen:[2.86,2.55,0],burnelli:[1.65,3.26,-.32],
   comet:[4.52,2.92,0],swordfish:[3.05,3.16,0],skua:[2.83,3.48,0],
-  ca60:[2.18,4.11,-.44],nemeth:[2.53,1.98,0],flea:[1.38,1.49,0]
+  reliant:[2.39,2.01,-.21],rapide:[1.63,2.05,0],ca60:[2.18,4.11,-.44],nemeth:[2.53,1.98,0],flea:[1.38,1.49,0]
 };
 export function lookout(world,service){
   const B=BABYLON,V=B.Vector3,scene=world.scene;
@@ -63,9 +63,11 @@ export function lookout(world,service){
   return {
     get active(){return aboard},
     set(id){
+      if(aboard&&service.air[aboard].state)service.air[aboard].model.root.setEnabled(true);
+      if(id&&service.air[id].state)service.air[id].model.root.setEnabled(false);
       aboard=id;frame.parent=id?service.air[id].root:null;
       if(id){
-        frame.position.copyFromFloats(...eyes[id]);
+        frame.position.copyFromFloats(...(service.air[id].v.eye||eyes[id]));
         frame.scaling.z=id==='akron'||id==='dox'||id==='ca60'?1.26:id==='flea'||id==='stipa'?.83:1;
       }
       frame.setEnabled(!!id);

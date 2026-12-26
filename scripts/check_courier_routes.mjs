@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import {SkyhookRun,TwinRun} from '../src/park/airDispatch.js';
+import {gangway,repairFloor} from '../src/repairYard/walkway.js';
+
+const life={ledger:{millParts:4},renewal:{store:{parts:0}},event(){}};
+const wind={blocked:false,cross:0,delivery:0};
+const hook=new SkyhookRun();
+const fly=(seconds)=>{for(let i=0;i<seconds*20;i++)hook.advance(.05,wind,life)};
+hook.command('request');hook.command('hook');
+wind.blocked=true;fly(19);
+assert.equal(hook.phase,'queued');
+assert.equal(life.ledger.millParts,4);
+wind.blocked=false;fly(13);
+assert.equal(hook.bag,true);
+assert.equal(life.ledger.millParts,3);
+assert.equal(life.renewal.store.parts,0);
+fly(36);
+assert.equal(hook.phase,'done');
+assert.equal(life.renewal.store.parts,1);
+fly(150);
+assert.equal(life.renewal.store.parts,1);
+hook.command('request');
+fly(17);
+assert.equal(hook.phase,'missed');
+assert.equal(life.ledger.millParts,3);
+hook.command('request');hook.command('hook');
+wind.delivery=24;fly(48);
+assert.equal(hook.delivered,1);
+assert.equal(life.ledger.millParts,2);
+assert.match(hook.status,/унесло/);
+hook.command('request');fly(10);
+assert.equal(hook.phase,'queued');
+
+const twin=new TwinRun(),field={closed:true,cross:4};
+const run=(seconds)=>{for(let i=0;i<seconds*20;i++)twin.advance(.05,field)};
+twin.command('dispatch');run(10);
+assert.equal(twin.phase,'wait');
+field.closed=false;run(11);
+assert.equal(twin.phase,'cruise');
+twin.command('engine');run(4);
+assert.ok(twin.left<.05&&twin.right>.9);
+assert.ok(twin.yaw>.1&&twin.bank<-.06);
+assert.ok(twin.slip>4);
+twin.command('engine');run(5);
+assert.ok(twin.left>.9&&Math.abs(twin.yaw)<.03);
+run(90);
+assert.equal(twin.phase,'park');
+assert.equal(twin.side,1);
+assert.equal(twin.runs,1);
+
+const open={gangwayOpen:true,walls:true,pump:true};
+const closed={...open,gangwayOpen:false};
+assert.equal(repairFloor(gangway.x,24,closed),null);
+let height=0;
+for(let z=18.9;z<28;z+=.04){
+  const next=repairFloor(gangway.x,z,open);
+  assert.ok(next!==null&&Math.abs(next-height)<.08);
+  height=next;
+}
+assert.equal(height,gangway.deck);
+assert.equal(repairFloor(gangway.x+1.5,23,open),null);
+assert.equal(repairFloor(-15,1.67,open),null);
+assert.equal(repairFloor(-9.65,1.67,open),.48);
+assert.equal(repairFloor(-9.65,-2.14,open),.48);
+assert.equal(repairFloor(-11.09,-2.14,open),null);
+console.log('PASS weather gates, timed pickup, one-time stock delivery, drift, asymmetric thrust, return and continuous gangway');

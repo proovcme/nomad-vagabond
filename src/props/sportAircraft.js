@@ -19,11 +19,11 @@ export const racers=[
 export function sportPlane(scene,id,flight=false){
   const k=airframeKit(scene,id,flight);
   const {fixed,inside,skin,wing,loft,rod,box,oval,screw}=k;
-  const sea=id==='float',gyro=id==='gyro',race=!sea&&!gyro;
-  const {length:L,span}=racers.find(a=>a.id===id);
+  const sea=id==='float',gyro=id==='gyro'||id==='c30',race=!sea&&!gyro;
+  const {length:L,span}=id==='c30'?{length:6,span:11.28}:racers.find(a=>a.id===id);
   const y=sea?1.98:gyro?1.36:1.45,r=race?.88:sea?.49:.46;
   const pilot=sea?5.08:gyro?3.47:3.96;
-  const tone=gyro?'gold':'red';
+  const tone=id==='c30'?'sea':gyro?'gold':'red';
   const rings=[[.38,.8],[.54,1],[1.32,1.03],[pilot-.8,.87],[pilot,.77],[pilot+.46,.67],[L-.53,.24],[L,.033]];
   for(const s of sides){
     const p=s===1?fixed:skin;
@@ -76,6 +76,10 @@ export function sportPlane(scene,id,flight=false){
     oval(skin,'glass',y+.69*r,0,[[x-.64,.017],[x-.33,.36,.25],[x+.22,.3,.28],[x+.52,.014]]);
   }
   if(gyro){
+    if(id==='c30'){
+      for(const s of sides)wing(s<0?skin:fixed,'red',1,[[1.04,4.88,5.89,s*1.18,.069],[1.91,5.24,5.74,s*1.18,.047]],'linen',true);
+      box(inside,'rust',2.81,1.21,0,.41,.32,.53);
+    }
     const hub=k.joint('Rotor head',2.79,3.33,0);
     for(const s of sides){
       for(const x of [1.62,3.41])rod(s>0?fixed:skin,'navy',[x,y+.15,s*.31],[2.79,3.33,0],.048);
@@ -84,7 +88,7 @@ export function sportPlane(scene,id,flight=false){
     for(let i=0;i<3;i++){
       const blade=k.joint('Blade',0,0,0,hub);
       blade.rotation.y=i*2*Math.PI/3;
-      wing(blade,'silver',1,[[0,-.076,.076,0,.062],[.6,-.18,.18,0,.057],[5.33,-.16,.16,.16,.047],[5.6,-.124,.124,.18,.039]]);
+      wing(blade,'silver',1,[[0,-.076,.076,0,.062],[.6,-.18,.18,0,.057],[5.33,-.16,.16,.16,.047],[span/2,-.124,.124,.18,.039]]);
     }
     k.moving.push(t=>hub.rotation.y=t*4.4);
   }

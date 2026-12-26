@@ -1,5 +1,7 @@
 import {worldLink,boardButton} from './worldLink.js';
 import {craft} from '../park/serviceFleet.js';
+import {paintTanker,supplyShip} from '../repairYard/models.js';
+import {RepairYard,supplyRecord} from '../repairYard/state.js';
 import {serviceCraft} from '../props/serviceCraft.js';
 import {serviceSection} from './serviceSection.js';
 import {shipWalk} from './shipWalk.js';
@@ -30,7 +32,7 @@ other.setEnabled(false);
 const [coaster,tug]=buildHarbourShips(scene);
 const tender=buildGrainTender(scene,finishes(scene));
 const battleship=buildHeavyBattleship(scene);
-const service={};
+const service={},records={...craft,supply:supplyRecord};
 const models=[
   ['carrier','Чайка','Авианосец «Чайка»',carrier,214.6,-2.59,13,'Воздушный аэродром конвоя по американскому эскизу S-584-183. Лифт разделяет высокий ангар крупных самолётов и низкий носовой ангар.'],
   ['colossus','Колосс','Линкор «Колосс»',battleship,250,-15.3,12,'Флагман тяжёлой эскадры. В основе британский проект N3 1921 года. Башенный мостик стоит перед средней башней, за ней расположены машины и котельные.'],
@@ -44,8 +46,26 @@ const models=[
 ];
 for(const [id,v] of Object.entries(craft)){
   const model=service[id]=serviceCraft(scene,id);
+  if(id==='tanker')paintTanker(model.root);
   models.push([id,v.title,v.name,model.root,v.length,0,v.centre,v.caption]);
 }
+const supply=supplyShip(scene),supplyDemo=new RepairYard();
+supplyDemo.voyage.kits=1;supplyDemo.voyage.drums=2;
+let openSupply=false;
+const run={
+  id:'supply',order:'hold',
+  get status(){return this.order==='wind'?'«Репер» · подъёмные винты на рабочем ходу':'«Репер» · груз закреплён · малый ход'},
+  advance(dt){
+    supplyDemo.time+=dt;
+    supplyDemo.voyage.mode=this.order==='wind'?'sailing':'berth';
+    supply.update(supplyDemo,openSupply,true,dt);
+  }
+};
+service.supply={root:supply.root,interior:new BABYLON.TransformNode('Осмотр «Репера»',scene),run,
+  cut(open){openSupply=open;this.render()},
+  render(){supply.update(supplyDemo,openSupply,true,0)}
+};
+models.push(['supply',supplyRecord.title,supplyRecord.name,supply.root,supplyRecord.length,0,supplyRecord.centre,supplyRecord.caption]);
 let deckTime=0;
 let mode='whole',selected=0,zoom=1,span=1,height=1;
 const params=new URLSearchParams(location.search);
@@ -127,7 +147,7 @@ function tour(){
   const vessel=service[models[selected][0]];
   if(vessel){
     strip.append(boardButton(vessel.run.id));
-    for(const [cmd,label] of Object.entries(craft[vessel.run.id].actions)){
+    for(const [cmd,label] of Object.entries(records[vessel.run.id].actions)){
       const b=document.createElement('button');b.textContent=label;b.dataset.cmd=cmd;
       b.onclick=()=>{vessel.run.order=cmd;state.power=true;if(!state.speed)state.speed=1;sync()};
       strip.append(b);
@@ -294,11 +314,11 @@ function view(next){
   if(perspective&&selected===1){camera.alpha=2.24;camera.beta=1.405}
   camera.lowerBetaLimit=.06;camera.upperBetaLimit=3.08;
   span=(pair?Math.max(length,models[ref][4]):length)*1.14;
-  height=pair?139:Math.max(length*.32,[70,70,55,40,30,44,23,10,65,31,21,36,16][selected]);
+  height=pair?139:Math.max(length*.32,([70,70,55,40,30,44,23,10,65,31,21,36,16][selected]??0));
   $('#room').textContent=(selected===2?'Крейсер «Бродяга»':title)+' · '+length+' м';
   $('#caption').textContent=pair?'Сверху — '+label+' · '+length+' м. Снизу — '+models[ref][1]+' · '+models[ref][4]+' м. Масштаб одинаковый.':note;
   if(mode==='cut'){
-    if(!sections.has(selected))sections.set(selected,vessel?serviceSection(vessel):sectionFor(models[selected][0],models[selected][3]));
+    if(!sections.has(selected))sections.set(selected,vessel?serviceSection(vessel,records[keyName]):sectionFor(models[selected][0],models[selected][3]));
     section=sections.get(selected);section.root.setEnabled(true);
     if(still)section.state.speed=0;
     section.reveal();
@@ -311,7 +331,7 @@ function view(next){
     sheet=blueprint($('#blueprint'),key,length);
     labels();
   }
-  $('#record').href=vessel?craft[keyName].url:'src/content/atlas.html?card='+encodeURIComponent(title);
+  $('#record').href=vessel?records[keyName].url:'src/content/atlas.html?card='+encodeURIComponent(title);
 }
 function select(){
   const index=models.findIndex(([id])=>id===location.hash.slice(1));

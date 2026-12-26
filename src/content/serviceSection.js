@@ -2,8 +2,8 @@ import {craft} from '../park/serviceFleet.js';
 
 // Reuse the working model in the orthographic gallery. No historical
 // drawing overlays for fictional hulls with different proportions.
-export function serviceSection(model){
-  const {run}=model,record=craft[run.id],state={speed:1,power:true};
+export function serviceSection(model,record=craft[model.run.id]){
+  const {run}=model,state={speed:1,power:true};
   const entries=record.rooms.map(([name,x,y,w,h,note],i)=>({
     name,x,y,w,h,note,type:'watch'+i,z:run.id==='airship'&&i===1?9:run.id==='surcouf'&&i===1?5:0
   }));

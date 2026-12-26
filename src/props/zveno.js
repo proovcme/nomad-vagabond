@@ -70,7 +70,7 @@ function fuselage(k){
   }
 }
 
-function carrier(k){
+export function carrier(k){
   const {skin,fixed,wing,oval,screw,rod,box,line}=k;
   fuselage(k);
   for(const s of sides){

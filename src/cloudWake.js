@@ -199,32 +199,42 @@ export function cloudWakes(world){
   const B=BABYLON,V=B.Vector3,scene=world.scene;
   const effects=[],wind={},history=new WakeHistory(1920);
   const draw=batch(B,scene,1152);
-  function register(root){
+  function register(root,wake){
     if(!root)return;
     // The ships that clone a yard model have cloned screws but no drive.
-    const rotors=root.getChildMeshes(true,m=>/liftPropeller$/i.test(m.name));
+    const rotors=wake?.rotors??root.getChildMeshes(true,m=>/liftPropeller$/i.test(m.name)).map(mesh=>({
+      r:mesh.getBoundingInfo().boundingBox.extendSize.x*root.scaling.x,
+      local:mesh.position,side:Math.sign(mesh.position.z),
+    }));
     if(!rotors.length)return;
-    const tracks=rotors.map((mesh,i)=>{
-      const r=mesh.getBoundingInfo().boundingBox.extendSize.x*root.scaling.x;
-      return {local:mesh.position,side:Math.sign(mesh.position.z),r,now:new V(),prev:new V(),time:NaN,
+    const tracks=rotors.map(({r,local,side},i)=>{
+      return {local,side,r,now:new V(),prev:new V(),time:NaN,
         step:r>6 ? .42 : r>2 ? .136 : .095,seed:effects.length*17+i*4.31};
     });
     const radius=Math.max(...tracks.map(a=>a.r*2.05+Math.abs(a.local.z)*root.scaling.x));
     const length=Math.max(...tracks.map(a=>Math.abs(a.local.x)))*1.58;
-    effects.push({root,tracks,centre:new V(),bow:new V(),stern:new V(),radius,length});
+    effects.push({root,wake,tracks,centre:new V(),bow:new V(),stern:new V(),radius,length});
   }
-  let ready=false;
+  let ready=false,supply;
   return function update(camera,t){
+    const renewal=world.channel?.traffic?.renewalBoat;
+    if(renewal!==supply){
+      const previous=effects.findIndex(effect=>effect.root===supply?.boat);
+      if(previous>=0)effects.splice(previous,1);
+      if(renewal)register(renewal.boat,renewal.wake);
+      supply=renewal;
+    }
     if(!ready){
       const line=world.airLine,traffic=world.channel?.traffic;
       register(world.vagabondBase?.group);
-      line?.carrierGroup.ships.forEach(register);
-      line?.harbourShips.forEach(register);
+      line?.carrierGroup.ships.forEach(root=>register(root));
+      line?.harbourShips.forEach(root=>register(root));
       register(traffic?.fleet.colossus);
-      traffic?.atlantic.vessels.forEach(register);
-      traffic?.atlantic.escorts.forEach(register);
+      traffic?.atlantic.vessels.forEach(root=>register(root));
+      traffic?.atlantic.escorts.forEach(root=>register(root));
       traffic?.life.vessels.forEach(v=>register(v.boat));
-      world.rescueCraft?.forEach(register);
+      register(traffic?.news?.boat,traffic?.news?.wake);
+      world.rescueCraft?.forEach(root=>register(root));
       ready=true;
     }
     const low=scene.metadata.graphicsQuality==='low';
@@ -238,7 +248,7 @@ export function cloudWakes(world){
       V.TransformCoordinatesFromFloatsToRef(-length,0,0,matrix,bow);
       V.TransformCoordinatesFromFloatsToRef(length,0,0,matrix,stern);
       world.air.sample(centre,t,wind);
-      const power=sat(root.liftDrive?.speed??1);
+      const power=sat(hull.wake?.power??root.liftDrive?.speed??1);
       const m=matrix.m,len=Math.hypot(m[8],m[10])||1;
       for(const a of tracks){
         V.TransformCoordinatesToRef(a.local,matrix,a.now);

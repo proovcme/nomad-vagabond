@@ -4,11 +4,12 @@
 export function wingMist(world,air){
   const scene=world.scene,B=BABYLON,V=B.Vector3,low=scene.metadata?.graphicsQuality==='low';
   const tracks=[],n=low?20:38,step=.059;
-  const tips={dox:[15.1,5.9],g38:[11.26,3.8],stipa:[2.78,1.33],zveno:[8.7,4.52],float:[3.58,1.93],sprint:[2.38,1.42],
-    bugatti:[3.13,1.55],avion:[2.01,1.65],queen:[2.11,3.27],burnelli:[3.95,2.65],comet:[4.15,1.7],swordfish:[3.4,3.98],skua:[3.6,1.6]};
+  const tips={pby:[8,4.6],do26:[9,5.63],walrus:[4.6,4.8],k7:[9,6.1],tb3:[8,5.3],bv141:[4.4,1.9],storch:[3.4,2.9],dox:[15.1,5.9],g38:[11.26,3.8],stipa:[2.78,1.33],zveno:[8.7,4.52],float:[3.58,1.93],sprint:[2.38,1.42],
+    bugatti:[3.13,1.55],avion:[2.01,1.65],queen:[2.11,3.27],burnelli:[3.95,2.65],comet:[4.15,1.7],swordfish:[3.4,3.98],skua:[3.6,1.6],reliant:[3.61,2.18],rapide:[3.67,2.98]};
   for(const [id,a] of Object.entries(air)){
     if(!tips[id])continue;
     for(const s of [-1,1])tracks.push({node:a.root,s,last:NaN,prev:new V(),tip:new V(),cursor:0,
+      minimum:a.state||id==='rapide'||id==='reliant'?12:0,
       radius:Math.min(.31,.043+a.v.span*.006),local:new V(...tips[id],a.v.span*.484*s),
       drops:Array.from({length:n},()=>({born:-100,p:new V(),wind:{}}))});
   }
@@ -36,13 +37,17 @@ export function wingMist(world,air){
       const matrix=node.computeWorldMatrix();
       V.TransformCoordinatesToRef(local,matrix,tip);
       const dt=t-track.last;
+      if(track.minimum&&dt>0&&V.DistanceSquared(tip,prev)<(track.minimum*dt)**2){
+        if(track.speed>=track.minimum)for(const d of drops)d.born=-100;
+        track.speed=0;prev.copyFrom(tip);track.last=t;continue;
+      }
       if(hide||!(dt>=0&&dt<1.6)||V.DistanceSquared(tip,prev)>(135*dt+1)**2||V.DistanceSquared(tip,scene.activeCamera.position)>(low?155:365)**2){
         if(track.last!==t)for(const d of drops)d.born=-100;
         prev.copyFrom(tip);track.last=t;continue;
       }
       if(dt>0){
         tip.subtractToRef(prev,delta);
-        const speed=delta.length()/dt;
+        const speed=track.speed=delta.length()/dt;
         for(let i=Math.floor(track.last/step)+1;i<=Math.floor(t/step);i++){
           const d=drops[track.cursor];
           track.cursor=(track.cursor+1)%n;

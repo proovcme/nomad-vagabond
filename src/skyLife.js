@@ -337,7 +337,7 @@ export class SkyLife {
         underWay=Math.min(1,Math.max(0,(phase-8)/8),(148-phase)/8);
         const a=Math.max(0,phase-8)*Math.PI*2/140;
         this._horizonBarge.position.set(port.x+28+260*(1-Math.cos(a)),
-          port.y+23+32*(1-Math.cos(a)),port.z+38+190*Math.sin(a));
+          port.y+(isPlaying?23:46)+32*(1-Math.cos(a)),port.z+38+190*Math.sin(a));
         this._horizonBarge.rotation.y=Math.atan2(-260*Math.sin(a),-190*Math.cos(a));
         if(phase<8 && cycle!==this._loadedCycle){
           airLine.ledger.loadAirship();this._loadedCycle=cycle;

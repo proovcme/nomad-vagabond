@@ -28,7 +28,9 @@ export function slope(f,a,b,w,h,tone){
 export function apron(root){
   const island=buildGeneratedIsland(root.getScene(),{parent:root,seed:'Crown propellers',style:'industrial',radiusX:94,radiusZ:58,depth:71,topY:-11,fractured:true});
   const f=kit(root,'Набережная','quay'),m=kit(root,'Быки и фермы');
-  f.box(4,-2,-5,172,4,94,'#978d79');
+  // The detailed slab surface is a separate mesh. Leave depth clearance
+  // beneath it so the fallback deck cannot compete with it in flyovers.
+  f.box(4,-2.05,-5,172,3.90,94,'#978d79');
   f.box(4,-7,-5,153,9,83,'#867666');
   for(const z of [-52,42]){
     m.box(4,-1,z,172,.48,.32,ink);

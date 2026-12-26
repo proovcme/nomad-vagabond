@@ -18,6 +18,9 @@ checks.push(['machine park linkages, production and orders','scripts/check_machi
 checks.push(['four machine routes and recovery','scripts/check_park_routes.mjs']);
 checks.push(['East pier, freight and airmail','scripts/check_east_line.mjs']);
 checks.push(['Crown Works and rotor trials','scripts/check_rotor_works.mjs']);
+checks.push(['Repair yard, supply freight and tanker overhaul','scripts/check_repair_yard.mjs']);
+checks.push(['Courier pickup, assisted flight and repair pier access','scripts/check_courier_routes.mjs']);
+checks.push(['Flight 17, glassworks and personnel','scripts/check_flight17.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}

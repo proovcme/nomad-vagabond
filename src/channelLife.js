@@ -168,6 +168,7 @@ export class ChannelLife {
         }
       }
     }
+    this.renewal?.step(this,t);
   }
   reason(id){
     const l=this.ledger;

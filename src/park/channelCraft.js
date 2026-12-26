@@ -1,3 +1,5 @@
+import {routes} from '../flight17/routes.js';
+import {courierTraffic} from './courierTraffic.js';
 import {cloudTop} from './cloudDeck.js';
 import {wingMist} from './vapour.js';
 import {craft} from './serviceFleet.js';
@@ -11,7 +13,7 @@ export {airNames,seaNames} from './aviation.js';
 // existing escort group, harbour traffic and ocean liner on their routes.
 export function channelCraft(world){
   const scene=world.scene,line=world.airLine,yard=world.channel.yard.root;
-  const views={},ships={},air={},notes={},B=BABYLON;
+  const B=BABYLON,V=B.Vector3,views={},ships={},air={},notes={};
   const origin=yard.getAbsolutePosition().clone();
   const owned=[];
   function own(root){
@@ -61,6 +63,8 @@ export function channelCraft(world){
     views[v.id]=[root,[x,y,0],eye];
     notes[v.id]=v.place;
   }
+  const courier=courierTraffic(world,air,own);
+  const ops=routes(world,air,own,views,ships,courier,scout);
   let opened='';
   function cut(id){
     if(opened&&air[opened]){
@@ -78,7 +82,7 @@ export function channelCraft(world){
         model.root.setEnabled(true);
       }
       model.cut(true);
-      views[id][2]=[v.length/2,v.height*.53,-v.length*.89];
+      views[id][2]=[v.length/2,v.height*.53,-v.length*(id==='c30'?1.1:.89)];
     }
   }
   const {life}=world.channel.traffic,run=life.bunker;
@@ -130,13 +134,17 @@ export function channelCraft(world){
       }
       m.render(m.run);
     }
+    courier.frame(dt);ops.frame(dt,selected);
     for(const [id,a] of Object.entries(air)){
+      if(a.state||courier.isCourier(id))continue;
       if(id!=='dox'){
         a.root.rotation.z=0;
         orbit(a.root,a.r,255+a.i*39,time*a.speed/a.r+a.i*1.38,id==='akron'?0:Math.atan(a.speed*a.speed/(9.81*a.r)));
         buffet(a.root,id==='akron'?.38:.93);
       }
-      if(a.model.root.isEnabled()){
+      const eye=scene.activeCamera?.position;
+      const nearby=!eye||V.DistanceSquared(eye,a.root.position)<650**2;
+      if(a.model.root.isEnabled()&&(id===selected||nearby)){
         if(a.model.action&&id!==selected)a.model.action.open=(time%85)>56;
         a.model.tick(time);
       }
@@ -152,6 +160,6 @@ export function channelCraft(world){
       const hidden=!boat.interior.isEnabled(false)&&boat.run.depth>=(boat===ships.surcouf?27:19)&&camera.y>boat.top+6;
       if(boat.root.isEnabled()===hidden)boat.root.setEnabled(!hidden);
     }
-  },sectors,views,notes,air,ships,frame,cut,get open(){return opened},
+  },sectors,views,notes,air,ships,frame,cut,courier,ops,get open(){return opened},
     dispose(){vapour?.dispose();cut('');for(const root of owned)root.dispose()}};
 }

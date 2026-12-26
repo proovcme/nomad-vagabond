@@ -273,6 +273,7 @@ export function newsLaunch(channel,mail){
     papers.box(x,1.07,z,1.33,1.06,.08,blue);
   }
   const cargo=papers.finish();
+  const wake={rotors:rotors.map((axle,i)=>({local:axle.position,r:2.24,side:i?1:-1})),power:0};
   function update(t){
     const age=mail.start===null?0:t-mail.start;
     const u=clamp(Math.min(age,88-age)/36),h=smooth((u-.24)/.52);
@@ -280,12 +281,13 @@ export function newsLaunch(channel,mail){
     boat.position.y=u<.5?anchors[0].y+(318-anchors[0].y)*smooth(u/.24):anchors[1].y+(318-anchors[1].y)*smooth((1-u)/.24);
     boat.rotation.y=-h*Math.PI/2;
     const up=age<36?smooth(age/2)*smooth((36-age)/2):smooth((age-50)/2)*smooth((88-age)/2);
+    wake.power=up;
     gate.rotation.x=-.57+up*2.13;
     const spin=age>0&&age<88?9:.24;
     rotors[0].rotation.y=t*spin;rotors[1].rotation.y=-t*spin;
     if(cargo.isEnabled()!==mail.carrying)cargo.setEnabled(mail.carrying);
   }
-  return {boat,anchors,update};
+  return {boat,anchors,wake,update};
 }
 
 // Exercise craft and scheduled service share a single layout and moving gear.
