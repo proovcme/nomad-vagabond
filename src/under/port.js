@@ -14,16 +14,16 @@ export function underPort(world,views,life,audio){
   let hall,track,old='',prev=0;
   const has=id=>keys.includes(id);
   function open(id){
+    if(club.includes(id)&&!track){
+      track=new Audio('assets/audio/minus-first.mp3');
+      track.loop=true;track.volume=.44;
+      track.onerror=()=>{s.music=false;s.message='Оркестр не слышно. Проверьте загрузку записи.'};
+    }
     if(club.includes(id)&&!hall)hall=cabaret(town.core,views,owned);
   }
   function command(k){
     s.command(k);
     if(k==='keys'){
-      if(!track){
-        track=new Audio('assets/audio/minus-first.mp3');
-        track.loop=true;track.volume=.44;
-        track.onerror=()=>{s.music=false;s.message='Оркестр не слышно. Проверьте загрузку записи.'};
-      }
       if(s.music)track.play().catch(()=>{s.music=false});
       else track.pause();
     }else if(k==='call'||k==='tube')audio?.playPing?.(.43);

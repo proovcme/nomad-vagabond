@@ -1,3 +1,4 @@
+import {route} from '../src/watch/transmission.js';
 import assert from 'node:assert/strict';
 import {PowerGrid} from '../src/power.js';
 import {Crossing} from '../src/watch/crossing.js';
@@ -34,6 +35,18 @@ advance(17);grid.command('arm-yard');advance(10);assert.ok(yard.lock>0);assert.e
 storm=0;advance(20);grid.command('bank-yard');advance(17);assert.equal(yard.limit,27*yard.base);
 grid.command('wind-yard');advance(21);assert.equal(yard.output,yard.rated+24);
 grid.command('remove-yard-wind');advance(21);assert.equal(yard.output,yard.rated);assert.equal(s.steel,2);
+grid.command('rotor-yard');assert.equal(yard.output,0);
+grid.command('rotor-yard');assert.equal(yard.output,yard.rated);
+for(const line of grid.lines){
+  const a={x:22,y:130,z:-5},b={x:11,y:173,z:1880};
+  const r=route(a,b,line.i);
+  assert.deepEqual(r.at(0),[a.x,a.y,a.z]);assert.deepEqual(r.at(1),[b.x,b.y,b.z]);
+  for(let i=0;i<r.count;i++){
+    const u=(i+.5)/r.count;
+    assert.ok(r.at(u)[1]<(r.at(i/r.count)[1]+r.at((i+1)/r.count)[1])/2);
+    assert.ok(Math.abs(r.at(u,2)[1]-r.at(u)[1]-8)<1e-6);
+  }
+}
 const train=new Service([{x:0},{x:133}]);
 train.step(.05);for(let i=0;i<180;i++)train.step(.05);
 assert.ok(!train.at);
@@ -50,6 +63,9 @@ grid.command('reset');wind=0;grid.auto=false;advance(50);
 assert.ok(!grid.nodes.some(n=>n.online));
 const before=life.sites.boulogne.fuel;grid.command('start');assert.equal(life.sites.boulogne.fuel,before-1);advance(2);assert.ok(grid.nodes.some(n=>n.online));
 wind=8;advance(90);assert.ok(grid.nodes.every(n=>n.online));
+const stock=s.parts;
+grid.trip(grid.lines[5]);grid.command('spare-5');assert.equal(s.parts,stock-1);
+grid.command('spare-5');assert.equal(s.parts,stock-1);advance(13);assert.ok(!grid.lines[5].broken);
 console.log('PASS grid conservation, transfer, lifting, faults, signal interlock, storm cutoff, repair and recovery');
 for(const dt of [.033,.41,.8]){
   const r=new Crossing(1);
@@ -69,3 +85,32 @@ for(const dt of [.033,.41,.8]){
   assert.equal(r.phase,'letter');r.command('father');assert.equal(r.choice,'father');
 }
 console.log('PASS optical code, wind lead, broken line, safety brake, reconnection and letter');
+
+// No command may spend a drum twice or advance thermal storage on pause.
+{
+ const ledger=new PortLedger(),town=ledger.life=new ChannelLife(ledger,0);
+ const net=town.grid=new PowerGrid(town,()=>({speed:9,storm:0,temperature:10}));
+ const plant=net.byId.dover,h=plant.heat,start=town.sites.rig.fuel;
+ const tick=t=>{
+   const e=h.energy,f=h.fuel,delivery=h.eta===1?6500:0;
+   net.solve(t);
+   assert.ok(Math.abs(h.energy-e-h.fire-h.salvage-h.coil+h.loss)<1e-8);
+   assert.ok(Math.abs(f+delivery-h.fuel-h.fire)<1e-8);
+   assert.ok(h.supply>=h.back&&h.fuel>=0);
+ };
+ net.command('oil-dover');net.command('oil-dover');assert.equal(town.sites.rig.fuel,start-1);
+ const e=h.energy;
+ net.command('frost');net.command('isolate-dover');assert.equal(h.energy,e);
+ tick(1);assert.equal(h.delivered,0);assert.ok(h.shop>10);
+ for(let t=2;t<=35;t++)tick(t);
+ assert.ok(h.cold&&h.shelter&&!h.eta);
+ net.command('isolate-dover');assert.ok(plant.online&&!town.working('dover'));
+ net.command('frost');net.command('heatmode-dover');net.command('heatmode-dover');
+ for(let t=36;t<=130;t++)tick(t);
+ assert.ok(!h.cold&&town.working('dover'));
+ net.command('boiler-dover');net.command('electric-dover');tick(131);
+ assert.equal(h.fire,0);assert.ok(h.coil>0&&plant.demand===plant.base+13);
+ net.command('pump-dover');tick(132);assert.equal(h.delivered,0);assert.equal(h.coil,0);
+ net.command('start');tick(133);assert.ok(net.byId.boulogne.heat.salvage>0);
+ console.log('PASS heating balance, delayed oil shipment, room inertia, frost, restart, electric backup and diesel recovery');
+}

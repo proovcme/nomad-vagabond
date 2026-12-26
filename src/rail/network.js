@@ -125,7 +125,7 @@ export function railNetwork(world,history,views){
   }
   return {sectors,command,display,update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
-    express.noPower=dark;
+    express.noPower=dark;express.frozen=!!life.grid?.byId?.rail?.heat?.cold;
     for(const {d} of routes)d.noPower=dark;
     for(const {r} of yards){
       if(r.noPower&&!dark)r.notice='';

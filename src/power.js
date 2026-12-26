@@ -1,3 +1,4 @@
+import {Heating} from './watch/heating.js';
 // One dispatch per port second (two minutes). A feeder can carry current
 // in either direction. A trip opens both ends, preserving the local reserve.
 // Generation and demand in kW, flywheel/accumulator stock in kW ticks.
@@ -18,9 +19,9 @@ const wiring=[[0,1,16],[0,2,17],[1,3,16],[2,3,14],[2,4,19],[3,5,17],[4,5,18],[3,
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 export class PowerGrid{
   constructor(life,sample){
-    this.life=life;this.sample=sample;
+    this.life=life;this.sample=sample;this.frost=false;
     this.nodes=districts.map(([id,name,work,view,x,y,rated,base])=>({
-      id,name,work,view,x,y,rated,base,wind:0,output:0,online:true,priority:false,off:false,
+      id,name,work,view,x,y,rated,base,heat:new Heating(),wind:0,output:0,online:true,priority:false,off:false,
       battery:base*6,limit:base*9,charge:0,demand:base,received:base,links:[],plant:{},job:null,armed:false,induction:0,store:0,lock:0,lastStrike:-99,
     }));
     this.byId=Object.fromEntries(this.nodes.map(n=>[n.id,n]));
@@ -59,6 +60,13 @@ export class PowerGrid{
       n.store=Math.round(n.induction*13);n.armed=false;n.induction=0;
       n.lastStrike=this.life.now;this.announce(n.name+' · разряд принят, ток пошёл в сеть');
     }
+    if(n&&['pump','boiler','autoheat','electric'].includes(cmd)){
+      const k=cmd==='autoheat'?'auto':cmd;n.heat[k]=!n.heat[k];
+    }
+    if(cmd==='heatmode'&&n)n.heat.mode=(n.heat.mode+1)%3;
+    if(cmd==='oil'&&n)n.heat.order(this,n,true);
+    if(cmd==='frost')this.frost=!this.frost;
+    if(cmd==='rotor'&&n)n.brake=!n.brake;
     if(cmd==='isolate'&&n)n.off=!n.off;
     if(cmd==='priority'&&n)n.priority=!n.priority;
     if(cmd==='line'&&l&&!l.broken)l.open=!l.open;
@@ -69,10 +77,14 @@ export class PowerGrid{
         this.announce('Дувр · вылет бригады на линию '+(l.i+1));
       }
     }
+    if(cmd==='spare'&&l?.broken&&!this.repair&&this.life.renewal?.store.parts>0){
+      this.life.renewal.store.parts--;this.repair=l;
+      this.announce('Мол · обходчики взяли запасной узел для линии '+(l.i+1));
+    }
     if(cmd==='auto')this.auto=!this.auto;
     if(cmd==='start')this.start();
     if(cmd==='reset'){
-      for(const q of this.nodes)q.off=q.priority=false;
+      for(const q of this.nodes)q.off=q.priority=q.brake=false;
       for(const q of this.lines)q.open=false;
       this.auto=true;this.announce('Включены исправные линии и автоматический резерв');
     }
@@ -148,7 +160,7 @@ export class PowerGrid{
     let gross=0,wanted=0;
     for(const n of this.nodes){
       const w=this.sample(n.id,t);
-      n.wind=w.speed;n.storm=w.storm;
+      n.wind=w.speed;n.storm=w.storm;n.ambient=w.temperature??10;
       if(tick){
         this.build(n);
         if(n.lock)n.lock--;
@@ -163,11 +175,13 @@ export class PowerGrid{
       const wind=clamp(w.speed/6.4,0,1);
       const yard=n.id==='yard',ice=yard&&this.blackout&&this.blackout<=80;
       const braked=yard&&life.east?.stopped.has('turbine');
-      n.output=ice||braked||w.speed>25?0:Math.round((n.rated+(n.plant.wind?24:0))*wind**1.55);
+      n.heading=Math.atan2(-(w.z||0),w.x||1);
+      n.output=n.brake||ice||braked||w.speed>25?0:Math.round((n.rated+(n.plant.wind?24:0))*wind**1.55);
+      n.rotorPower=n.lock?0:n.output;
       n.pulse=Math.min(48,n.store);
       if(tick)n.store-=n.pulse;
       n.output=n.lock?0:n.output+n.pulse;
-      n.demand=n.off?0:n.base+(n.id==='dover'?life.raid?.load||0:0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
+      n.demand=n.off?0:n.base+n.heat.draw+(n.id==='dover'?life.raid?.load||0:0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
         (n.id==='rail'&&life.haul?6:0)+(n.id==='boulogne'&&life.aval.pressing?6:0)+(n.id==='boulogne'&&life.victuals?.brew?3:0);
       wanted+=n.demand;gross+=n.output;
     }
@@ -192,6 +206,7 @@ export class PowerGrid{
       if(tick)n.battery+=n.charge;
     }
     if(!tick)return;
+    for(const n of this.nodes)n.heat.step(this,n);
     if(this.diesel)this.diesel--;
     for(const l of this.lines){
       if(l.broken||l.open)continue;

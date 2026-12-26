@@ -1,7 +1,14 @@
+import {modes,drum} from './heating.js';
 import {PowerGrid,designs} from '../power.js';
 import {substations} from './plants.js';
 const button=(k,label,on=false,off=false)=>'<button data-grid="'+k+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+label+'</button>';
 const view=(id,title)=>'<button data-view="'+id+'">'+title+' ↗</button>';
+function repair(grid,l){
+  if(grid.repair===l)return button('mend-'+l.i,'В работе · '+l.broken,true,true);
+  const dock=!grid.life.ledger.kits;
+  return button((dock?'spare-':'mend-')+l.i,dock?'С мола −1 узел':'Бригада −1 компл.',false,
+    !!grid.repair||dock&&!grid.life.renewal.store.parts);
+}
 function diagram(grid,current){
   const n=grid.byId[current];
   const legend=grid.lines.map(l=>{
@@ -23,13 +30,13 @@ function diagram(grid,current){
     button('reset','Штатная схема')+button('drill',grid.blackout?'Устойчивость '+grid.stable+' / 20 с':'Авария · лёд',!!grid.blackout,!!grid.blackout)+'</div></div>'+
     '<div class="bus-info"><h3>'+n.name+'</h3><p>'+n.work+'</p><p>Ветер '+n.wind.toFixed(1)+' м/с · резерв '+Math.round(n.battery/n.limit*100)+' % · '+(n.charge>0?'+':'')+n.charge+' кВт</p>'+
     '<div class="switches">'+button('priority-'+n.id,'Приоритет',n.priority)+button('isolate-'+n.id,n.off?'Дать ток':'Снять нагрузку',n.off)+'</div>'+
-    '<h4>Линии · ток / предел</h4>'+n.links.map(l=>{
+    '<p>Жильё '+n.heat.home.toFixed(1)+' °C · цех '+n.heat.shop.toFixed(1)+' °C</p><h4>Линии · ток / предел</h4>'+n.links.map(l=>{
       const dest=l.a===n?l.b:l.a;
       return '<div class="line-switch"><span>№ '+(l.i+1)+'　'+dest.name+'</span>'+
-        (l.broken?button('mend-'+l.i,(grid.repair===l?'В работе':'Бригада −1')+' · '+l.broken,grid.repair===l,!!grid.repair):
+        (l.broken?repair(grid,l):
         button('line-'+l.i,(l.open?'Замкнуть':Math.abs(l.flow)+' / '+l.capacity+'　Разомкнуть'),l.open))+'</div>';
     }).join('')+'<p>Дувр · комплектов '+grid.life.ledger.kits+'　 Булонь · бочек '+grid.life.sites.boulogne.fuel+'</p>'+
-    '<div class="switches">'+view('power','Стройка')+view(n.view,'К месту')+view('meridian','411 кГц')+'</div></div></div>'+
+    '<div class="switches">'+view('power','Стройка')+view('generation','Генераторы')+view('span','ЛЭП')+view('heat','Тепло')+view(n.view,'К месту')+view('meridian','411 кГц')+'</div></div></div>'+
     '<div class="grid-news">'+grid.notice+'</div>';
 }
 export function switchboard(world,life,views,host,audio){
@@ -50,6 +57,18 @@ export function switchboard(world,life,views,host,audio){
   }
   function command(k){
     if(k.startsWith('pick-')){current=k.slice(5);sites.pointTo(current)}
+    else if(k==='district'){
+      current=grid.nodes[(grid.nodes.indexOf(grid.byId[current])+1)%grid.nodes.length].id;
+      sites.pointTo(current);
+    }
+    else if(k==='nextLine'){
+      const l=grid.lines[(sites.span+1)%grid.lines.length];
+      current=l.a.id;sites.pointTo(current);sites.pickLine(l.i);
+    }
+    else if(k==='across'){
+      const l=grid.lines[sites.span];
+      current=l.a.id===current?l.b.id:l.a.id;sites.pointTo(current);sites.pickLine(l.i);
+    }
     else if(k.startsWith('plan-'))selectedSlot=k.slice(5);
     else if(k==='storm'){
       world.air.bringFront(points[current],world.simTime);world.weather.strokeOrigin=world.simTime;
@@ -59,6 +78,40 @@ export function switchboard(world,life,views,host,audio){
   }
   function panel(id,watch){
     const n=grid.byId[current],j=n.job,s=life.renewal.store,type=selectedSlot,d=designs[type];
+    if(['heat','heatCut','stoker','heatMain'].includes(id)){
+      const h=n.heat,k=n.id;
+      const controls=button('board','Сеть')+button('district','Другой район')+view('heat','Котельная')+view('heatCut','Разрез')+
+        view('stoker','К щиту')+view('heatMain','Теплотрасса')+view('generation','ВЭС')+
+        button('pump-'+k,h.pump?'Стоп насос':'Пуск насоса',h.pump)+button('boiler-'+k,h.boiler?'Погасить':'Растопить',h.boiler)+
+        button('electric-'+k,'ТЭН 12 кВт',h.electric)+button('heatmode-'+k,modes[h.mode],h.mode!==0)+
+        button('oil-'+k,h.eta?'В пути '+h.eta+' с':'Мазут −1',false,!!h.eta||h.fuel>drum||life.sites.rig.fuel<=1)+
+        button('autoheat-'+k,'Автозавоз',h.auto)+button('frost',grid.frost?'Снять мороз':'Мороз',grid.frost);
+      if(prev!==controls||!watch.querySelector('[data-grid]'))watch.innerHTML=prev=controls;
+      const action=!n.online?'Без тока':!h.pump?'Нет циркуляции':h.cold?'Цех ждёт 14 °C':h.shelter?'Пункт обогрева':h.running?'Циркуляция':'Пуск';
+      const fuel=' · мазут '+(h.fuel/drum).toFixed(2)+' б.';
+      return [n.name+' · '+action,'За бортом '+Math.round(h.outside)+'° · жильё '+h.home.toFixed(1)+'° · цех '+h.shop.toFixed(1)+'°'+fuel,
+        'Подача '+Math.round(h.supply)+'° · обратка '+Math.round(h.back)+'° · тепло '+h.delivered.toFixed(1)+' кВт'+(h.salvage?' · от дизеля '+Math.round(h.salvage)+' кВт':'')];
+    }
+    const jump=view('heat','Тепло')+view('generation','ВЭС')+view('generatorCut','Генератор')+view('generatorDesk','Машинист')+
+      view('pylon','Опора')+view('span','ЛЭП')+view('cradle','Люлька');
+    const wire=['span','cradle','pylon'].includes(id);
+    if(wire||['generation','generatorCut','generatorDesk'].includes(id)){
+      const l=grid.lines[sites.span],other=l.a===n?l.b:l.a;
+      const live=l.a===n?l.flow:-l.flow;
+      const reserve=n.id==='boulogne';
+      const controls=button('board','Сеть')+jump+view('power','Стройка')+(wire?
+        button('nextLine','Следующая ЛЭП')+button('across',other.name)+
+        (l.broken?repair(grid,l):
+        button('line-'+l.i,l.open?'Замкнуть':'Разомкнуть',l.open))+button('drill','Обледенение',false,!!grid.blackout):
+        button('district','Другой район')+button('rotor-'+n.id,n.brake?'Снять тормоз':'Тормоз',n.brake)+
+        (reserve?button('start',grid.diesel?'Дизель · '+grid.diesel+' с':'Дизель −1 бочка',!!grid.diesel,!!grid.diesel):button('pick-boulogne','Дизель Булони')));
+      if(prev!==controls||!watch.querySelector('[data-grid]'))watch.innerHTML=prev=controls;
+      if(wire)return ['ЛЭП № '+(l.i+1)+' · '+n.name+' — '+other.name,
+        l.broken?'Обрыв · до восстановления '+Math.ceil(l.broken/(l===grid.repair?8:1))+' с':l.open?'Разъединители открыты':live?('Передача · '+(live>0?n.name+' → '+other.name:other.name+' → '+n.name)):'Под напряжением · перетока нет',
+        Math.abs(live)+' / '+l.capacity+' кВт · нагрев '+Math.round(l.heat*100/11)+' % · комплектов '+life.ledger.kits+' · узлов '+s.parts];
+      return [n.name+' · машинный зал','Ветер '+n.wind.toFixed(1)+' м/с · ВЭС '+n.rotorPower+' кВт'+(reserve?' · дизель '+(grid.generate?49:0)+' кВт · бочек '+life.sites.boulogne.fuel:''),
+        'Нагрузка '+n.demand+' кВт · выработка '+n.output+' кВт · резерв '+Math.round(n.battery/n.limit*100)+' %'+(n.brake?' · вал остановлен':'')];
+    }
     const over=n.induction,armed=n.armed,sec=j&&designs[j.type].time;
     const stage=j&&(j.remove?(j.age<sec?'Разборка':'Возврат'):j.age<j.transit?'Доставка':(['Опора','Каркас','Монтаж'][Math.floor((j.age-j.transit)*3/sec)]||'Приёмка'));
     const title=n.name+' · '+(n.online?'под током':'без тока');
@@ -73,7 +126,7 @@ export function switchboard(world,life,views,host,audio){
       !n.plant[type]?button(type+'-'+n.id,'Строить',true,s.steel<d.steel||s.parts<d.parts):
       (type==='mast'?button('storm','Гроза')+button('arm-'+n.id,armed?'Снять':'Поднять',armed,!!(n.lock||n.store))+button('release-'+n.id,'Разряд',over>=50,over<50):'')+
       button('remove-'+n.id+'-'+type,'Разобрать',false,type==='mast'&&!!(armed||n.lock||n.store)))+
-      view('currents','Токи')+view('power','Снаружи')+view('plantCut','Разрез')+view('controlRoom','За щит');
+      view('currents','Токи')+view('power','Снаружи')+view('plantCut','Разрез')+view('controlRoom','За щит')+view('heat','Тепло')+view('generation','Генераторы')+view('span','ЛЭП');
     if(prev!==controls||!watch.querySelector('[data-grid]')){watch.innerHTML=controls;prev=controls}
     return [title,status,note];
   }

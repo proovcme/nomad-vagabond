@@ -191,7 +191,7 @@ export class RepairYard{
     }
     this.move(life,weather);
     this.ferry(life);
-    if(life.grid?.power('yard')===false)return;
+    if(life.grid?.power('yard')===false||life.grid?.byId?.yard?.heat?.cold)return;
     this.work('house',life,weather.dock);
     this.work('ship',life,weather.dock);
   }

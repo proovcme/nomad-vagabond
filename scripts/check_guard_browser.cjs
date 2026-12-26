@@ -32,6 +32,20 @@ const assert=require('node:assert/strict');
    return;
  }
  const records=[];
+ // A media range request may outlast the pneumatic tube animation.
+ await p.addInitScript(()=>{
+   window.Audio=class extends window.Audio{
+     constructor(...args){
+       super(...args);
+       if(this.src.includes('minus-first.mp3')){
+         this.addEventListener('playing',()=>window.orchestraStarted=true);
+         this.addEventListener('error',()=>console.error('Cabaret playback',this.error?.message));
+       }
+     }
+   };
+ });
+ p.on('requestfailed',r=>{if(r.url().includes('minus-first.mp3'))console.warn('Music request',r.failure())});
+ p.on('console',m=>{if(m.type()==='error')console.warn(m.text().slice(-210))});
  p.on('response',r=>{if(r.url().includes('minus-first.mp3'))records.push(r.status())});
  await p.goto(url+'?observe=1&quality=medium&view=defence',{waitUntil:'domcontentloaded',timeout:85000});
  await p.waitForSelector('[data-war=raid]',{timeout:130000});
@@ -54,6 +68,7 @@ const assert=require('node:assert/strict');
  await p.waitForSelector('[data-deep=back]');
  for(let i=0;i<4;i++)await deep('back');
  await deep('ray');await wait('зажёгся свет');await deep('line');await shot('optics');
+ await p.waitForFunction(()=>window.orchestraStarted,null,{timeout:120000});
  assert.ok(records.some(k=>k===200||k===206));assert.equal(await p.locator('[data-deep=keys]').getAttribute('aria-pressed'),'true');
  await view('descent');await speed(4);await p.waitForTimeout(3500);
  await view('liftCab');await shot('liftCab');await view('orchard');await speed(16);

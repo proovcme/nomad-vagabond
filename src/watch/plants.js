@@ -1,3 +1,6 @@
+import {boilerHouse} from './boilerHouse.js';
+import {powerhouse} from './generation.js';
+import {feeders} from './transmission.js';
 import {kit,node,girder,consoleDesk,rail,iron,sand,sea,rust,red,ink,gold} from '../park/eastKit.js';
 import {installLiftPropellers} from '../props/liftPropellers.js';
 import {designs} from '../power.js';
@@ -149,9 +152,12 @@ export function substations(world,grid,points,views,audio){
     });
     const lit=lamp.getChildMeshes()[0];
     lit.material=new B.StandardMaterial('Индикатор сети',scene);
-    rows[n.id]={base,building,modules,lit};
+    rows[n.id]={base,building,modules,lit,plant:powerhouse(base,n)};
   }
   const bolt=arc(root),owned=[bolt.mesh.material,bolt.halo.material];
+  for(const n of grid.nodes){
+    const row=rows[n.id];row.boiler=boilerHouse(row.base,n,points.rig,owned);
+  }
   const flight=node(root,'Служба монтажа');
   function transporter(n){
     const craft=node(flight,'Монтажный буксир'),f=kit(craft,'Силовая рама');
@@ -169,11 +175,23 @@ export function substations(world,grid,points,views,audio){
     });
     return {craft,crate,sling};
   }
-  let chart;
-  const keys=['power','currents','controlRoom','plantCut','worksFlight'];
+  const wires=feeders(root,rows,grid,views);
+  let chart,span=0;
+  function pickLine(i){span=i;wires.look(i)}
+  const keys=['heat','heatCut','stoker','heatMain','generation','generatorDesk','generatorCut','pylon','span','cradle','power','currents','controlRoom','plantCut','worksFlight'];
   function pointTo(id){
-    const {base,building,transport}=rows[id];
-    views.currents=[base,[0,28,0],[70,92,139]];
+    const {base,building,transport,plant,pylon}=rows[id];
+    pickLine(grid.byId[id].links[0].i);
+    const room=rows[id].boiler.room;
+    views.heat=[room,[0,6,0],[-21,12,29]];
+    views.heatCut=[room,[0,2.52,0],[4.92,5.63,10.34]];
+    views.stoker=[rows[id].boiler.post,[0,.82,-.38],[.13,1.63,1.47]];
+    views.heatMain=[base,[-11,1.14,-24.14],[-4.8,6.18,-16.97]];
+    views.generation=[plant.hall,[0,15,0],[-53,25,78]];
+    views.generatorDesk=[plant.rack,[0,.87,-.08],[.06,1.69,1.56]];
+    views.generatorCut=[plant.hall,[0,1.54,0],[-3.4,4.47,10.12]];
+    views.pylon=[pylon,[0,64,0],[69,89,116]];
+    views.currents=[base,[15,114,-23],[111,146,224]];
     views.power=[base,[0,12,0],[39,27,62]];
     views.controlRoom=[building.cabin,[0,1.61,-6],[0,1.7,1.31]];
     views.plantCut=[building.cabin,[0,1.23,-.33],[4,4.32,5.31]];
@@ -181,7 +199,7 @@ export function substations(world,grid,points,views,audio){
   }
   pointTo('yard');
   let flash=-1,shownAt=-99,previous=null;
-  return {keys,pointTo,root,update(dt,t,selected,current){
+  return {keys,pointTo,root,pickLine,get span(){return span},update(dt,t,selected,current){
     for(const n of grid.nodes){
       const row=rows[n.id],{base,building,modules,lit}=row,job=n.job;
       const focus=current===n.id&&keys.includes(selected);
@@ -189,6 +207,8 @@ export function substations(world,grid,points,views,audio){
       const near=focus||V.DistanceSquared(scene.activeCamera.position,base.position)<1100**2;
       if(base.isEnabled(false)!==near)base.setEnabled(near);
       if(near){
+        row.plant.update(dt,grid,focus?selected:'');
+        row.boiler.update(dt,t,focus?selected:'');
         lit.material.emissiveColor.set(...(n.online?[.24,1.45,1.2]:[1,.07,.02]));
         building.gauges(n.wind/35,n.online?.83:0,n.induction/105);
       }
@@ -233,7 +253,8 @@ export function substations(world,grid,points,views,audio){
         if(near)audio?.playDistantThunder?.();
       }
     }
-    if((selected==='currents'||t-shownAt<5.2&&previous)&&!chart)chart=currentMap(root,grid,rows);
+    wires.update(t,selected,span);
+    if((selected==='currents'||t-shownAt<5.2&&previous)&&!chart)chart=currentMap(root,wires.lines);
     chart?.update(t,selected==='currents'||t-shownAt<5.2);
     const age=t-shownAt;
     for(const b of [bolt.mesh,bolt.halo]){
@@ -243,7 +264,7 @@ export function substations(world,grid,points,views,audio){
   },dispose(){
     for(const m of Object.values(rows)){
       m.lit.material.dispose();
-      for(const mesh of m.building.cabin.getChildMeshes()){
+      for(const mesh of [...m.building.cabin.getChildMeshes(),...m.plant.rack.getChildMeshes(),...m.boiler.post.getChildMeshes()]){
         if(mesh.parent?.metadata?.independentVisibility||mesh.parent?.parent?.metadata?.independentVisibility)mesh.material.dispose(false,true);
       }
     }
@@ -251,19 +272,12 @@ export function substations(world,grid,points,views,audio){
   }};
 }
 
-// A switchable chart in world space. Arcs are the dispatcher's overlay,
-// not solid wires through the flight lanes. Moving dots follow signed flow.
-function currentMap(parent,grid,rows){
-  const B=BABYLON,V=B.Vector3,scene=parent.getScene();
+// The dispatch overlay follows the same sagged conductors as the cradles.
+function currentMap(parent,lines){
+  const B=BABYLON,scene=parent.getScene();
   const layer=node(parent,'Нагрузка межостровных линий'),material=new B.StandardMaterial('Поток',scene);
   material.emissiveColor.set(.3,1,.84);material.disableLighting=true;
-  const paths=grid.lines.map(l=>{
-    const a=rows[l.a.id].base.position,b=rows[l.b.id].base.position;
-    const position=u=>{
-      const point=V.Lerp(a,b,u);
-      point.y+=3+Math.sin(u*Math.PI)*Math.min(177,.22*V.Distance(a,b));
-      return point;
-    };
+  const paths=lines.map(({l,position})=>{
     const tube=B.MeshBuilder.CreateLines('Линия '+(l.i+1),{points:Array.from({length:61},(_,i)=>position(i/60))},scene);
     tube.parent=layer;tube.isPickable=false;
     const beads=Array.from({length:6},()=>{
@@ -275,6 +289,7 @@ function currentMap(parent,grid,rows){
   return {update(time,on){
     layer.setEnabled(on);if(!on)return;
     for(const {tube,l,beads,position} of paths){
+      tube.setEnabled(!l.broken);
       tube.color.set(...(l.broken?[1,.19,.04]:l.open?[.36,.41,.42]:l.flow?[.29,1,.83]:[.42,.62,.72]));
       for(const [i,m] of beads.entries()){
         m.setEnabled(!!l.flow&&!l.broken&&!l.open);

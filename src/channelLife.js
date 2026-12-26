@@ -177,6 +177,7 @@ export class ChannelLife {
   reason(id){
     const l=this.ledger;
     if(this.grid&&!this.grid.power(id))return 'Нет питания · проверьте сеть';
+    if(this.grid?.byId?.[id]?.heat?.cold)return 'Холодный цех · прогрейте до 14 °C';
     if(id==='dover'){
       if(l.kits>=4&&l.spares>=8)return 'Склад заполнен';
       if(!l.portFlour)return 'Ожидают муку';
@@ -197,7 +198,7 @@ export class ChannelLife {
   }
   working(id){
     const s=this.sites[id];
-    return (!this.grid||this.grid.power(id))&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
+    return (!this.grid||this.grid.power(id))&&!this.grid?.byId?.[id]?.heat?.cold&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
   }
   status(id,reason){
     const s=this.sites[id];
