@@ -1,3 +1,4 @@
+import {headquarters,commandViews} from './headquarters.js';
 import {Sounding} from './probe.js';
 import {Raid} from './raid.js';
 import {battery} from './battery.js';
@@ -5,13 +6,14 @@ import {skyhook} from './skyhook.js';
 import {scramble} from './sky.js';
 
 const ranges=['rocket','probeCut','fwCut','silk','fw61','fwCab','hook'];
-const keys=[...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
+const keys=[...commandViews,...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
 const has=id=>keys.includes(id);
 const v=(k,label)=>'<button data-view="'+k+'">'+label+'</button>';
 const b=(k,label,on=false,off=false)=>'<button data-war="'+k+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+label+'</button>';
-export function homeGuard(world,views,life,service,host,audio){
+export function homeGuard(world,views,life,service,host,audio,pier){
   const s=life.raid=new Raid(life),owned=[];
   const q=s.probe=new Sounding(life);
+  const hq=headquarters(pier,views,owned);
   const station=s.fort.station.root;
   const {root,train,tower}=battery(station,views,owned);
   const scope=skyhook(root,views,owned),air=scramble(root,service.air.zveno,views,owned);
@@ -47,15 +49,18 @@ export function homeGuard(world,views,life,service,host,audio){
       b('salvo',s.cool?'Перезарядка':'Залп',s.eta<=16,!s.ready||!s.armed||!s.known||!s.alert||!!s.cool||!s.rounds)+
       b('auto','Дежурный',s.auto):s.active?'':b('raid','Налёт')+b('low','Низкий рейд');
     const pilot=id==='heli'||id==='heliCab';
-    const html=orders+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
-      v('defence','ПВО')+v('chainHome','Chain Home')+v('radar','Экран')+v('vnos','ВНОС')+v('mbv','МБВ')+v('heli','ЦАГИ')+v('rocket','Ракеты')+v('skyhook','Лисицкий')+v('plotRoom','КП')+v('wing','Звено')+
+    const staff=commandViews.includes(id);
+    const link=staff?v('hqBoard','Планшет')+v('hqCut','Разрез')+v('hqOutside','Снаружи')+v('fair','На мол')+
+      (s.active&&!s.result?b('darken',s.darken?'Снять затемнение':'Укрыть мол',life.fair.blackout,s.alert):''):'';
+    const html=orders+link+v('hq','Штаб Дувра')+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
+      v('defence','ПВО')+v('chainHome','Chain Home')+v('radar','Экран')+v('vnos','ВНОС')+v('mbv','МБВ')+v('heli','ЦАГИ')+v('rocket','Ракеты')+v('skyhook','Лисицкий')+v('plotRoom','КП сектора')+v('wing','Звено')+
       (s.active?v('bombers','Группа'):'')+(s.active&&s.launch!==null?v('interceptor','И-Z'):'');
     if(old!==html||!watch.querySelector('[data-view=mbv]'))watch.innerHTML=old=html;
-    const title={heli:'ЦАГИ 1-ЭА',heliCab:'Наблюдатель ЦАГИ',mbv:'«Гром» · МБВ',mbvCab:'Пост машиниста',mbvCut:'Броневой пояс',skyhook:'Горизонтальный небоскрёб',vnos:'ВНОС · Дандженесс',radar:'Chain Home · развёртка',plotRoom:'Командный зал',wing:'«Звено» Вахмистрова',interceptor:'Перехват · И-Z',bombers:'Воздушный дозор',chainHome:'Chain Home'}[id]||'Меловая ветка · ПВО';
+    const title={hq:'Штаб ПВО · Дувр',hqCut:'Зал связи · разрез',hqBoard:'Планшет группы',hqOutside:'Штаб над молом',heli:'ЦАГИ 1-ЭА',heliCab:'Наблюдатель ЦАГИ',mbv:'«Гром» · МБВ',mbvCab:'Пост машиниста',mbvCut:'Броневой пояс',skyhook:'Горизонтальный небоскрёб',vnos:'ВНОС · Дандженесс',radar:'Chain Home · развёртка',plotRoom:'КП сектора · Дандженесс',wing:'«Звено» Вахмистрова',interceptor:'Перехват · И-Z',bombers:'Воздушный дозор',chainHome:'Chain Home'}[id]||'Меловая ветка · ПВО';
     const target=s.active?(s.low?'Рейд':'Налёт')+' · '+s.eta+' с · отвернули '+s.repelled+'/'+s.flight.length:'Дежурство';
     const hint=!s.live?'Отключён Дувр':!s.armed?'Форт без снабжения':!s.active?'Два сценария · часы мира продолжают идти':s.result?'Группа уходит':!s.alert?(s.echo&&!s.tracked?'Снимите отметку':s.tracked||s.known?'Объявите тревогу':s.visual?'Телефон ВНОС':'Наблюдайте'):
       !s.known?'Подтвердите с ВНОС':s.launch===null&&s.eta>=24?'Поднимите звено':s.ready?s.eta<=16?'Ближняя зона · залп':'Огонь с 16 с':'Броневагон в пути';
-    const note=pilot?'Высота '+Math.round(s.scout.height)+' м · винт '+Math.round(100*s.scout.rpm)+' % · топливо '+Math.ceil(s.scout.fuel)+' с · снос '+s.scout.offset.toFixed(1)+' м':id==='radar'?(s.echo?'Дальность '+Math.round(s.distance)+' м':'Помехи · отметки нет'):battery?
+    const note=staff?'В укрытии '+life.fair.sheltered+'/6 · '+hint:pilot?'Высота '+Math.round(s.scout.height)+' м · винт '+Math.round(100*s.scout.rpm)+' % · топливо '+Math.ceil(s.scout.fuel)+' с · снос '+s.scout.offset.toFixed(1)+' м':id==='radar'?(s.echo?'Дальность '+Math.round(s.distance)+' м':'Помехи · отметки нет'):battery?
       Math.round(s.car.speed*3.6)+' км/ч · '+s.rounds+' залпов · '+(s.car.at?s.car.here.name:Math.round(s.car.remaining)+' м'):hint;
     const fuel=pilot&&!s.scout.fuel&&!life.logistics.airfield.fuel;
     return [title,fuel?'Аэродром Дувра пуст. Горючее идёт из Булони.':s.note,target+' · '+note+(s.repair?' · ремонт '+Math.ceil(s.repair)+' с':'')];
@@ -81,6 +86,7 @@ export function homeGuard(world,views,life,service,host,audio){
     const last=s.bursts.at(-1),local=has(id);
     if(last&&fire!==last.at){fire=last.at;if(local&&dt<.5)audio?.playFlakCannon?.()}
     if(local&&s.result&&stage!==s.sequence){stage=s.sequence;if(s.damage)audio?.playExplosion?.(.66)}
+    hq(s,world.simTime,id);
     train.update(s,id);scope(s,world.simTime,id);air.update(s,id,world.simTime);
     const f=s.fort;
     if(s.active&&s.alert&&!s.result&&f.sweep)f.post.rotation.y=Math.atan2(-154,74+(s.strike-s.age)*34);

@@ -8,7 +8,7 @@ export class Raid{
     this.scout=new Lookout();
     this.car=new Service([{name:'Депо',x:0},{name:'Батарея',x:154}],{limit:14});
     this.car.auto=false;this.age=-1;this.sequence=0;this.next=424;
-    this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
+    this.contact=null;this.darken=false;this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
     this.bursts=[];this.flight=[];this.note='Дежурная смена. Выберите сценарий или дождитесь налёта.';
   }
   get active(){return this.age>=0}
@@ -27,7 +27,7 @@ export class Raid{
   }
   start(low,manual){
     if(this.active)return;
-    this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
+    this.contact=null;this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
     this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];
     this.auto=!manual;this.flight=Array.from({length:low?2:3},()=>({turn:null}));
     this.post(low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
@@ -45,11 +45,12 @@ export class Raid{
     if(['power','brake','coast'].includes(k)){this.car.command(k);return}
     if(k==='home'&&this.car.at&&this.car.index===1){this.car.auto=true;this.car.wait=6;return}
     if(!this.active||this.result)return;
+    if(k==='darken'){this.darken=!this.darken;return}
     if(k==='plot'&&this.echo&&!this.tracked){
-      this.tracked=true;this.note='Отметка на планшете. Цель подтвердит пост ВНОС.';
+      this.tracked=true;this.contact={distance:this.distance};this.note='Отметка на планшете. Цель подтвердит пост ВНОС.';
     }
     if(k==='phone'&&this.visual&&!this.known){
-      this.known=true;this.note=this.low?'Два двухмоторных, ниже мачт. Идут на мост.':'Три двухмоторных без опознавательных знаков. Курс на передатчик.';
+      this.known=true;this.contact={distance:this.distance};this.note=this.low?'Два двухмоторных, ниже мачт. Идут на мост.':'Три двухмоторных без опознавательных знаков. Курс на передатчик.';
     }
     if(k==='alarm'&&(this.tracked||this.known)&&!this.alert){
       this.alert=true;this.branch.d.alarm=true;this.dispatch();
@@ -88,6 +89,7 @@ export class Raid{
       }
       if(!this.active)continue;
       this.age+=h;
+      if(this.contact&&!this.result&&((this.tracked&&this.echo)||(this.known&&this.visual)))this.contact.distance=this.distance;
       if(this.auto&&!this.result){
         if(this.age>3)this.command('plot');
         if(this.visual)this.command('phone');
@@ -112,7 +114,7 @@ export class Raid{
           this.repair=this.low?74:25;
           this.post(this.low?'Попали в привод моста. Меловая ветка ждёт путейцев.':'Повреждён фидер Дувра. Вызовите ремонтников в сети.');
         }else this.post('Отбой. Мост цел. Пропускайте состав с консервами.');
-        this.branch.d.alarm=false;
+        this.branch.d.alarm=false;this.darken=false;
       }
       if(this.result&&this.age-this.result>=27){
         if(this.auto)this.command('home');

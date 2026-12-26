@@ -26,6 +26,7 @@ checks.push(['Passenger interlocks, shunting and flying forts','scripts/check_ra
 checks.push(['Intermodal cargo balance and recovery','scripts/check_logistics.mjs']);
 checks.push(['Grid, storm charge, building and pilot line','scripts/check_power.mjs']);
 checks.push(['Lower port, optical clock, reconnaissance, raids and recovery','scripts/check_raid.mjs']);
+checks.push(['Dover promenade, mail and civil defence','scripts/check_fair.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}
