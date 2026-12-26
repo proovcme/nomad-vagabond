@@ -1,3 +1,4 @@
+import {endings as midnightNews} from './midnight/run.js';
 import {endings} from './districts/gold.js';
 import {theories} from './content/channelTheories.js';
 import {drawMoon} from './content/moon.js';
@@ -44,6 +45,7 @@ const letters=[
 ];
 function lead(n){
   switch(n.kind){
+    case 'midnight':return [...midnightNews[n.mail],'etretat-station','К поезду','midnight'];
     case 'gold':return [...endings[n.deal],'etretat','На Золотой остров','goldIsland'];
     case 'jonah':return ['Кит доставил четверг из Кале','Почтальон Эдит получила открытку от брата. «'+n.postcard+'» Штемпель на сутки старше нашего выпуска. Наборщик Альф отказался в третий раз менять дату.','etretat-station','На народный мол','fair'];
     case 'atlas':return ['Второй Порт-Авал открыл окна','Под облаками заработала гостиница «Атлас». Гарин направил луч в часы и зажёг целую улицу. Госпожа Буфонидэ просит обоих портье зайти за одной зарплатой.','freight-viaduct','К нижней станции','atlasBelow'];

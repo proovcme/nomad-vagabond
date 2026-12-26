@@ -332,7 +332,7 @@ function street(root){
     hands[1].rotation.z=(time/30+8)*Math.PI/6;
     flag.setEnabled(!!story&&time>=630);
     flag.rotation.y=.1*Math.sin(time*2.6);
-    window12.setEnabled(!!story&&time>=342);
+    window12.setEnabled(!!story&&(time>=342||story.mail==='hotel'));
     bag.setEnabled(story?.berth===null);
   };
 }
