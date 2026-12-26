@@ -22,7 +22,7 @@ function diagram(grid,current){
   }).join('');
   const z=grid.balance;
   return '<div class="watt-head"><b>Объединённая сеть</b> <span>Выработка '+z.generated+' кВт　 Запрос '+z.wanted+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
-    '<div class="dispatch-totals">ВЭС '+z.wind+' · ТЭЦ '+z.steam+' · дизель '+z.diesel+' · экспресс '+z.mobile+' · разряд (+) / заряд (−) '+z.battery+' · отдано '+z.served+' · резерв '+z.reserve+' · дефицит '+z.deficit+' кВт</div>'+
+    '<div class="dispatch-totals">ВЭС '+z.wind+' · ТЭЦ '+z.steam+' · дизель '+z.diesel+' · экспресс '+z.mobile+' · Тесла '+z.wireless+' · разряд (+) / заряд (−) '+z.battery+' · отдано '+z.served+' · резерв '+z.reserve+' · дефицит '+z.deficit+' кВт</div>'+
     '<div class="watt-layout"><div><div class="bus"><svg viewBox="0 0 772 384" aria-hidden="true">'+legend+'</svg>'+
     grid.nodes.map(q=>'<button class="bus-node '+(q.online?'':'broken')+'" style="left:'+100*q.x/772+'%;top:'+100*q.y/384+'%" data-grid="pick-'+q.id+'" aria-pressed="'+(q===n)+'">'+
       '<b>'+(q.priority?'◆ ':'')+q.name+'</b><span>'+(!q.online?'БЕЗ ТОКА':q.output+' / '+q.demand+' кВт')+'</span><i style="width:'+Math.round(q.battery/q.limit*100)+'%"></i></button>').join('')+
@@ -40,7 +40,7 @@ function diagram(grid,current){
         (l.broken?repair(grid,l):
         button('line-'+l.i,(l.open?'Замкнуть':Math.abs(l.flow)+' / '+l.capacity+'　Разомкнуть'),l.open))+'</div>';
     }).join('')+'<p>Дувр · комплектов '+grid.life.ledger.kits+'　 Булонь · бочек '+grid.life.sites.boulogne.fuel+'</p>'+
-    '<div class="switches">'+view('lights','Освещение')+view('mirror','Зеркало')+view('power','Стройка')+view('generation','Генераторы')+view('span','ЛЭП')+view('heat','Тепло')+view(n.view,'К месту')+view('meridian','411 кГц')+'</div></div></div>'+
+    '<div class="switches">'+view('tesla','Тесла')+view('lights','Освещение')+view('mirror','Зеркало')+view('power','Стройка')+view('generation','Генераторы')+view('span','ЛЭП')+view('heat','Тепло')+view(n.view,'К месту')+view('meridian','411 кГц')+'</div></div></div>'+
     '<div class="grid-news">'+grid.notice+'</div>';
 }
 export function switchboard(world,life,views,host,audio){

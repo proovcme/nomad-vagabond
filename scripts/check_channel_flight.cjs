@@ -20,7 +20,7 @@ const url=process.argv[2]||'http://127.0.0.1:5197/';
   });
   const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
   const keys=page.keyboard;
-  const cam=id=>page.click('.watch [data-view="'+id+'"]');
+  const cam=id=>require('./observer_view.cjs')(page,id);
   await page.goto(new URL('?observe=1&view=free',url).href,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#observer.flying #obsTime:not(:empty)');
   await page.click('[data-rate="0"]');await shot('flight');

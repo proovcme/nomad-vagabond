@@ -102,7 +102,7 @@ const assert=require('node:assert/strict');
  await p.waitForSelector('#observer .focus h2',{timeout:125000});
  assert.match(await p.locator('#observer .focus h2').innerText(),/переправа/i);
  await shot('world-ferry');
- await p.locator('#observer nav [data-view="cruiser"]').click();
+ await require('./observer_view.cjs')(p,'cruiser',true);
  await p.locator('#obsBook').click();
  await p.locator('#obsLedger [data-view="calais"]').click();
  await shot('world-return');

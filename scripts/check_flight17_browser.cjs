@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
  const p=await b.newPage({viewport:{width:1440,height:900}});
  p.setDefaultTimeout(20000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
- const l=s=>p.locator(s).first(),click=async s=>l(s).click(),ops=s=>click('[data-ops="'+s+'"]'),view=s=>click('footer [data-view="'+s+'"]'),speed=n=>click('[data-rate="'+n+'"]'),shot=async name=>{await p.waitForTimeout(500);console.log(name,await l('.focus span').textContent());await p.screenshot({path:'artifacts/flight17/'+name+'.jpg',quality:90})};
+ const l=s=>p.locator(s).first(),click=async s=>l(s).click(),ops=s=>click('[data-ops="'+s+'"]'),view=s=>require('./observer_view.cjs')(p,s),speed=n=>click('[data-rate="'+n+'"]'),shot=async name=>{await p.waitForTimeout(500);console.log(name,await l('.focus span').textContent());await p.screenshot({path:'artifacts/flight17/'+name+'.jpg',quality:90})};
  const wait=async pat=>p.waitForFunction(a=>new RegExp(a).test(document.querySelector('.focus span')?.textContent),pat,{timeout:42000});
  const url=process.env.NOMAD_URL||'http://127.0.0.1:5188/';
  await p.goto(url+'?observe=1&quality=medium&view=flight17',{waitUntil:'domcontentloaded'});

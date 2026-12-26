@@ -1,3 +1,4 @@
+import {dancer} from './dancer.js';
 import {kit,node,sign,iron,ink,sand,red,gold,rust} from '../park/eastKit.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {shine} from '../under/town.js';
@@ -30,10 +31,10 @@ function skirt(root,colour,material){
       const a=i*2*pi/n,x=Math.sin(a),z=Math.cos(a);
       const fold=.038*Math.sin(18*a+u*1.6)+.015*Math.sin(u*48);
       const wave=Math.sin(beat*pi*2-u*1.4+3*a);
-      const high=.75*lift*x*x+kick*Math.max(0,z)**3;
-      const r=.155+u*(.21+.215*lift+fold+.023*wave+.15*kick*Math.max(0,z));
+      const high=.65*lift*x*x+kick*.96*Math.max(0,z)**2;
+      const r=.116+Math.sqrt(u)*(.286+.206*lift+fold+.022*wave+.115*kick*Math.max(0,z));
       positions[k++]=x*r;
-      positions[k++]=hip+.16+u*(-.80+high+.045*wave)+.019*Math.cos(a*18)*u;
+      positions[k++]=hip+.133+u*(-.797+high+.045*wave)+.019*Math.cos(a*18)*u;
       positions[k++]=z*r*.91;
     }
     B.VertexData.ComputeNormals(positions,indices,normals);
@@ -44,17 +45,12 @@ function skirt(root,colour,material){
 function troupe(stage,owned){
   const cloth=new BABYLON.StandardMaterial('Атлас и тесьма',stage.getScene());
   cloth.backFaceCulling=false;cloth.twoSidedLighting=true;cloth.emissiveColor.set(.22,.19,.18);owned.push(cloth);
-  const cast=['Люсьенна','Симона','Роз','Жинетт','Клер','Мадлен'].map((name,i)=>{
-    const colour=i%2?silk:'#9e1744';
-    const a=buildGroundCrew(stage,name,i%4,'traveller',{character:['alice','leonie','editor'][i%3],
-      features:{coat:colour,scarf:cream,glasses:false,smile:8,hat:'beret',hair:['#552332','#ae6533','#352135','#dbac65','#221a28','#733f2e'][i]}});
-    const p=kit(a.neck,'Плюмаж');
-    for(let j=-1;j<2;j++){
-      p.oval(.076*j,.376-Math.abs(j)*.04,-.05,.072,.296,.057,j?colour:cream,-j*.42);
-      p.pipe([0,.202,-.04],[j*.071,.41,-.04],.007,gold);
-    }
-    p.oval(0,.248,.085,.064,.067,.041,gold);p.finish();
-    return {a,ruffle:skirt(a.root,colour,cloth)};
+  const satin=new BABYLON.StandardMaterial('Сценические костюмы',stage.getScene());
+  satin.backFaceCulling=false;satin.twoSidedLighting=true;satin.emissiveColor.set(.19,.15,.15);
+  satin.specularColor.set(.14,.08,.08);owned.push(satin);
+  const cast=Array.from({length:6},(_,i)=>{
+    const a=dancer(stage,i,satin);
+    return {a,ruffle:skirt(a.root,a.colour,cloth)};
   });
   return t=>{
     const beat=t*2.4,part=Math.floor(beat/16);
@@ -64,11 +60,11 @@ function troupe(stage,owned){
       const pulse=Math.sin(pi*phase/2)**2;
       const kick=ease((pulse-.12)/.77)*(part===0?.73:1);
       const finale=ease((beat-60)/1.9),step=Math.sin(local*pi)**2;
-      const lift=.56+kick*.41+.03*Math.sin(local*pi);
-      const hop=.074*step*(1-finale),hipY=.868-.037*(1-step)*(1-finale);
+      const lift=.41+kick*.53+.03*Math.sin(local*pi);
+      const hop=.074*step*(1-finale),hipY=.906-.005*(1-step)*(1-finale);
       const pivot=part===2?.35*Math.sin(beat*pi/4):0;
-      a.root.position.set((i-2.5)*1.32+.14*Math.sin(beat*pi/4)+.065*side*kick,.02+hop,.31*Math.cos((i-2.5)*.8)+.33*Math.sin(beat*pi/8));
-      a.root.rotation.y=pivot+.105*side*kick;
+      a.root.position.set((i-2.5)*1.32+.14*Math.sin(beat*pi/4)+.065*side*kick,.006+hop,.31*Math.cos((i-2.5)*.8)+.33*Math.sin(beat*pi/8));
+      a.root.rotation.y=pivot+.38*side*kick;
       a.torso.position.y=hipY-.03;a.torso.rotation.set(-.16*kick,.05*side,-.13*side*kick);
       a.neck.rotation.set(.08*kick,-pivot*.6,.08*side*kick);
       for(const {hip,knee,foot,side:d} of a.legs){
@@ -77,7 +73,7 @@ function troupe(stage,owned){
         const bend=active?.92*Math.sin(phase*pi)**2*(1-finale):.13*(1-step);
         const swing=active?kick*(1.9+part*.13)*(1-finale)+.62*bend:0;
         hip.position.y=hipY;
-        hip.rotation.set(-swing-.5*bend,0,d*(.052+.14*finale));
+        hip.rotation.set(-swing-.5*bend,0,d*(.052+.14*finale+(active?.22*kick:0)));
         knee.rotation.set(bend,0,0);
         foot.rotation.set(swing*.23-bend*.41,0,0);
       }
@@ -87,7 +83,7 @@ function troupe(stage,owned){
         elbow.rotation.set(-.32,0,-d*.13);
       }
       ruffle(local,hipY,kick*(1-finale),lift);
-      a.updateCloth();
+      a.lids.influence=Math.max(.0001,1-Math.abs((t+i*.69)%3.9-1.6)/.092);
     }
   };
 }
@@ -125,7 +121,8 @@ function theatre(root,views,owned){
   const lamp=new BABYLON.PointLight('Софит',new BABYLON.Vector3(0,4.4,3.1),root.getScene());
   lamp.parent=stage;lamp.range=12;lamp.diffuse.set(1,.79,.69);lamp.includedOnlyMeshes=stage.getChildMeshes();
   views.rouge=[stage,[0,.79,-.6],[0,1.59,7.44]];
-  views.wings=[stage,[-1.2,.92,0],[4.58,1.41,2.52]];
+  views.soloist=[stage,[.32,1,0],[.77,1.31,2.93]];
+  views.wings=[stage,[.52,.88,0],[4.37,1.28,2.58]];
   views.rougeCut=[stage,[0,1.5,1],[5,7,12]];
   return (s,t,visible)=>{
     stage.setEnabled(visible);
@@ -178,7 +175,7 @@ export function mill(deck,views,owned){
   views.blancheMill=[root,[0,12,0],[-12,16,51]];
   const show=theatre(root,views,owned);
   return (s,id,t)=>{
-    const inside=['rouge','wings','rougeCut'].includes(id);
+    const inside=['rouge','wings','soloist','rougeCut'].includes(id);
     shell.setEnabled(!inside);show(s,t,inside);
     sails.rotation.z=s.rotor+.72;
     for(const m of lights)m.emissiveColor.setAll(s.showOn?2.6:.035);

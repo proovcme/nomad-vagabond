@@ -511,3 +511,35 @@
 #observer .watch [data-helm][aria-pressed=true]{background:var(--brick)}
 #observer .watch:has([data-helm=leave]){max-height:142px;overflow:auto;display:flex;flex-wrap:wrap}
 #observer .watch:has([data-helm=leave]) [data-view]{display:none}
+
+/* The directory only occupies the viewport while choosing a destination. */
+#observer footer{display:flex;align-items:center;gap:14px;padding-inline:10px}
+#observer footer .focus{flex:1;min-width:0;padding-block:.48em}
+#observer footer nav{display:flex;order:-1;flex-direction:column;flex:none;border:0;gap:3px;overflow:visible}
+#observer footer nav button{border:0;min-height:33px;padding:.55em .82em;text-align:left}
+#observer footer #places,#observer footer #angles{background:var(--ink);color:var(--paper);text-align:center}
+#observer footer nav button[aria-expanded=true]{background:var(--brick)}
+#observer #angles{display:none}
+#observer:not(.flying):not(.in-seat) footer:has(.watch>button:nth-child(4 of [data-view])):not(:has([data-helm=leave])) #angles{display:block}
+#observer:not(.flying):not(.in-seat) footer:not(.show-angles) .watch:has(>button:nth-child(4 of [data-view]))>button[data-view]{display:none}
+#observer footer.show-angles .watch>:not([data-view]){display:none}
+#observer footer.show-angles .watch{display:flex;flex-wrap:wrap;max-height:min(28vh,175px);overflow:auto;align-content:flex-start;gap:3px}
+#observer footer.show-angles .watch>button[data-view]{border:1px solid var(--rule);padding:.55em .7em}
+#observer #destinations{position:absolute;bottom:calc(100% + 6px);left:-2px;box-sizing:border-box;width:min(890px,100%);background:var(--paper);border:2px solid var(--ink);box-shadow:0 6px 26px #0e253844;max-height:min(63dvh,570px);overflow:auto;overscroll-behavior:contain}
+#observer #destinations [hidden]{display:none}
+#observer #destinations .finder{position:sticky;top:0;display:flex;padding:9px;gap:8px;background:var(--ink);color:var(--paper)}
+#observer #destinations input{min-width:0;flex:1;border:0;background:#fff8e9;font:inherit;color:var(--ink);padding:.5em .8em;border-radius:0}
+#observer #destinations .stops{display:grid;grid-template-columns:repeat(4,1fr);padding:10px;gap:8px}
+#observer #destinations h3{margin:0 0 4px;padding:.4em;color:var(--brick);font-size:1em;border-bottom:1px solid var(--rule)}
+#observer #destinations section button{display:block;width:100%;font-size:.92em;letter-spacing:0;text-transform:none;padding:.42em .52em}
+#observer #destinations p{padding:10px 18px 20px}
+#observer nav:has(.alarm) #places::after{content:' •';color:#ffb544}
+#observer .watch [data-tesla]:not([aria-pressed=true]):enabled{background:var(--ink);color:var(--paper)}
+@media(max-width:760px){
+  #observer footer{gap:7px;padding-inline:5px}
+  #observer footer nav button{min-height:35px;padding:.55em}
+  #observer #destinations .stops{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px}
+  #observer #destinations input{font-size:16px}
+  #observer footer .focus h2{font-size:1.16em}
+  #observer footer.show-angles .watch{max-height:23dvh}
+}

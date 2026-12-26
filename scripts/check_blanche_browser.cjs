@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
  const url=process.env.NOMAD_URL||'http://127.0.0.1:5188/';
  const tag=process.env.NOMAD_URL?'public-':'test-';
- const click=async s=>p.locator(s).first().click(),view=s=>click('footer [data-view="'+s+'"]'),speed=n=>click('[data-rate="'+n+'"]');
+ const click=async s=>p.locator(s).first().click(),view=s=>require('./observer_view.cjs')(p,s),speed=n=>click('[data-rate="'+n+'"]');
  const shot=async name=>{
    await p.waitForTimeout(380);
    console.log(name,await p.locator('.focus span').textContent(),await p.locator('.purse').textContent());

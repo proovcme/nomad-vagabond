@@ -1,9 +1,9 @@
 import {bridge} from './bridge.js';
 import {Street,degrees} from './street.js';
 
-const cameras={blanche:'Бульвар',blCable:'Канатка',blSeat:'В кабине',blancheSide:'Подвески',blancheAxle:'Ось',blancheWalk:'Пешеходы',blancheTram:'Трамвай',blancheCab:'Водитель',blancheCut:'Разрез вагона',bee:'Шмель',beeCab:'Рубка',beeCut:'Машины буксира',blancheMill:'Мельница',rouge:'Канкан',wings:'Кулисы',rougeCut:'Зал в разрезе'};
+const cameras={blanche:'Бульвар',blCable:'Канатка',blSeat:'В кабине',blancheSide:'Подвески',blancheAxle:'Ось',blancheWalk:'Пешеходы',blancheTram:'Трамвай',blancheCab:'Водитель',blancheCut:'Разрез вагона',bee:'Шмель',beeCab:'Рубка',beeCut:'Машины буксира',blancheMill:'Мельница',rouge:'Канкан',wings:'Кулисы',soloist:'У рампы',rougeCut:'Зал в разрезе'};
 const has=k=>Object.hasOwn(cameras,k);
-const club=k=>['rouge','wings','rougeCut','blancheMill'].includes(k);
+const club=k=>['rouge','wings','soloist','rougeCut','blancheMill'].includes(k);
 const button=(k,label,on=false,off=false)=>'<button data-blanche="'+k+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+label+'</button>';
 const view=k=>'<button data-view="'+k+'">'+cameras[k]+'</button>';
 export function boulevard(world,life,views,audio){
@@ -39,7 +39,7 @@ export function boulevard(world,life,views,audio){
       title='Мулен Руж · канкан';
       info=s.running?'Шесть солисток · «Галоп над проливом»':'Антракт';
       hint='Крылья вращает ветер. Рампа и привод сцены питаются от Дувра.';
-      controls=button('band',music?'Тише':'Оркестр ♫',music,!s.showOn)+button('house',s.running?'Антракт':'Занавес')+view('rouge')+view('wings')+view('rougeCut')+view('blancheMill')+view('blanche');
+      controls=button('band',music?'Тише':'Оркестр ♫',music,!s.showOn)+button('house',s.running?'Антракт':'Занавес')+view('rouge')+view('soloist')+view('wings')+view('rougeCut')+view('blancheMill')+view('blanche');
     }else if(tug){
       title='Спасательный буксир «Шмель»';
       info=s.returnTrip?'Возвращается к складу':s.bolt?'Муфта на борту':'Дувр · склад у причала';

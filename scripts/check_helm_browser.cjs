@@ -9,14 +9,14 @@ const assert=require('node:assert/strict');
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
  const url=process.env.NOMAD_URL||'http://127.0.0.1:5188/';
  const tag=process.env.NOMAD_URL?'public-':'test-';
- const click=async s=>p.locator(s).first().click(),view=s=>click('footer [data-view="'+s+'"]'),speed=n=>click('[data-rate="'+n+'"]');
+ const click=async s=>p.locator(s).first().click(),view=s=>require('./observer_view.cjs')(p,s),speed=n=>click('[data-rate="'+n+'"]');
  const shot=async name=>p.screenshot({path:'artifacts/flight17/'+tag+name+'.jpg',quality:90});
  const cmd=k=>click('[data-helm="'+k+'"]');
  await p.goto(url+'?observe=1&quality=medium&view=akron',{waitUntil:'domcontentloaded',timeout:85000});
  await p.waitForSelector('[data-helm=take]',{timeout:140000});await speed(1);
  const keys=process.argv.includes('--all')?[...Object.keys(airNames).filter(x=>x!=='akron'),'akron',...Object.keys(seaNames).filter(x=>x!=='supply'),'supply']:['g38','stipa','akron','surcouf','tanker','supply'];
  for(const key of keys){
-   if(key==='surcouf')await click('nav [data-view=surcouf]');else await view(key);
+   if(key==='surcouf')await require('./observer_view.cjs')(p,key,true);else await view(key);
    await cmd('take');await cmd('right');await p.keyboard.press('w');
    await p.waitForFunction(()=>document.querySelector('.purse').innerText.includes('80 %'));
    assert.ok((await p.locator('.focus span').innerText()).includes('Ходовая проба'));

@@ -289,6 +289,8 @@ function sculpt(profile,coatOnly=false){
       oval(s*136,141,1,11,31,31,steel);
       oval(s*146,141,1,4,14,14,gold);
     }
+  }else if(hat==='plume'){
+    // The stage headdress is articulated separately.
   }else if(hat==='wrap'){
     oval(0,231,-123,76,68,69,hair);
     section([[194,107,32,-119],[207,114,74,-129],[228,116,122,-133],[244,115,126,-131],[258,112,120,-124],[271,102,105,-112]],'#de7c2d',.13);

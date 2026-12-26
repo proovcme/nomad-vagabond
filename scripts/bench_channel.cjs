@@ -22,8 +22,10 @@ const views=process.argv.slice(3);
     window.bench={s,e,sceneStats,gpu};
   });
   for(const view of views.length?views:['yard','town','post','rail']){
-   if(['patrol','colossus','deck','flotilla'].includes(view)&&!await page.locator('.watch [data-view="'+view+'"]').count())await page.click('#observer nav [data-view="carrier"]');
-   await page.locator('#observer .cameraModes [data-view="'+view+'"],#observer nav [data-view="'+view+'"],.watch [data-view="'+view+'"]').first().click();
+   if(['patrol','colossus','deck','flotilla'].includes(view)&&!await page.locator('.watch [data-view="'+view+'"]').count())await require('./observer_view.cjs')(page,'carrier',true);
+   const mode=page.locator('#observer .cameraModes [data-view="'+view+'"]');
+   if(await mode.count())await mode.first().click();
+   else await require('./observer_view.cjs')(page,view);
    const metrics=await page.evaluate(async()=>{
     const {s,e,sceneStats:i,gpu}=window.bench;
     const frame=()=>new Promise(r=>requestAnimationFrame(r));

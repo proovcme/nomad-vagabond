@@ -17,7 +17,7 @@ const url=process.argv[2]||'http://127.0.0.1:5197/';
     await page.screenshot({path:'artifacts/port-aval/'+n+'.jpg',quality:92});
     console.log(n,await page.textContent('#obsTime'),await page.textContent('.focus span'));
   };
-  const nav=id=>page.click('#observer nav [data-view="'+id+'"]');
+  const nav=id=>require('./observer_view.cjs')(page,id,true);
   const rate=n=>page.click('#observer [data-rate="'+n+'"]');
   const label=t=>page.waitForFunction(t=>document.querySelector('.focus h2').textContent.includes(t),t);
   const phase=t=>page.waitForFunction(t=>document.querySelector('.focus span').textContent.includes(t),t);

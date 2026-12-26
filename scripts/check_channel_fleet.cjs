@@ -16,8 +16,8 @@ async function run(){
     };
     monitor(page);
     const press=key=>page.keyboard.press(key);
-    const nav=id=>page.click('#observer nav [data-view="'+id+'"]');
-    const watch=id=>page.click('#observer .watch [data-view="'+id+'"]');
+    const nav=id=>require('./observer_view.cjs')(page,id,true);
+    const watch=id=>require('./observer_view.cjs')(page,id);
     const rate=n=>page.click('.rates [data-rate="'+n+'"]');
     const see=(sel,text)=>page.locator(sel).filter({hasText:text}).waitFor();
     await page.goto(new URL('?observe=1&view=carrier',url).href,{waitUntil:'domcontentloaded'});
@@ -27,7 +27,7 @@ async function run(){
     const clock=await page.textContent('#obsTime');
     for(const id of ['deck','duty','cockpit','flotilla','colossus']){
       await watch(id);
-      await page.waitForSelector('.watch [data-view="'+id+'"][aria-pressed=true]');
+      await page.waitForSelector('.watch [data-view="'+id+'"][aria-pressed=true]',{state:'attached'});
     }
     await see('.focus h2','Линкор «Колосс»');
     await press('ArrowLeft');await see('.focus h2','Крейсер «Бродяга»');

@@ -70,7 +70,41 @@ function wheel(i){
     <g transform="translate(266 -61) rotate(-35)" fill="${ink}">${aircraft}</g>
   </g>`;
 }
+function tilt(i){
+  const pitch=45*i-90;
+  return `<circle cx="650" cy="96" r="65" fill="${gold}"/>
+    <path d="M75 277H737M241 277L379 151 502 277" fill="none" stroke="${ink}" stroke-width="9"/>
+    <g transform="translate(379 151) rotate(${pitch})">
+    ${repeat(2,j=>`<path fill="${paper}" stroke="${ink}" stroke-width="4" d="M-78 ${j?70:-70}h136q20 6 0 12h-136z"/>`)}
+    <path fill="none" stroke="${ink}" stroke-width="5" d="M-54-65V76M42-65V76M-54-66L42 76M-54 76L42-66M42 0H107"/>
+    <rect x="36" y="-19" width="56" height="38" rx="14" fill="${rust}"/>
+    <ellipse cx="104" rx="6" ry="105" fill="${ink}"/>
+    <g transform="rotate(${-pitch})">
+    <circle r="33" fill="${paper}" stroke="${ink}" stroke-width="4"/>
+    <path d="M-18-9V14H7" fill="none" stroke="${rust}" stroke-width="6"/>
+    <circle cy="-14" r="6" fill="${ink}"/><path d="M0-6V6H13L16 21" fill="none" stroke="${ink}" stroke-width="7"/>
+    </g></g>${person(583,273)}${person(602,273)}`;
+}
+function liner(cut){
+  return `<path fill="${glass}" d="M0 238H800V304H0z"/>
+    <circle cx="665" cy="96" r="64" fill="${gold}"/>
+    <g stroke="${ink}" stroke-width="4" fill="${paper}">
+    ${repeat(2,i=>`<g transform="translate(${i?560:240} 135)">
+    <path d="M-20 0L-34 90H34L20 0Z"/><rect x="-68" y="83" width="136" height="35" rx="17"/>
+    <path fill="${rust}" d="M-64 105H64V111H-64Z"/></g>`)}
+    <path d="M30 91L261 88 336 53H464L539 88 770 91 473 161H327Z" fill="${cut?ink:paper}"/></g>
+    ${repeat(10,i=>`<g transform="translate(${125+61*i} 91)"><circle r="16" fill="${ink}"/><ellipse rx="3" ry="29" fill="${rust}" transform="rotate(${i%2?34:-34})"/></g>`)}
+    ${cut?repeat(3,j=>`<path fill="${gold}" d="M${312+12*j} ${115+14*j}h${176-24*j}v9h-${176-24*j}z"/>`):repeat(17,i=>`<circle cx="${240+i*20}" cy="120" r="4" fill="${ink}"/>`)}
+    <path d="M0 257H138M421 267H616M312 238H454M649 245H800" stroke="${paper}" stroke-width="4"/>`;
+}
 const plates={
+  tilt:{draw:tilt,labels:['Взлёт','Переход','Полёт'],captions:[
+    'Винт над головой. Крылья стоят вертикально.',
+    'Вся машина повернулась на 45°. Сиденье сохраняет горизонт.',
+    'Винт тянет вперёд. Крыльям нужна скорость.']},
+  liner:{draw:liner,labels:['С причала','В разрезе'],captions:[
+    'Два поплавка держат крыло над гаванью.',
+    'Вариант для Булони. Под моторами разместили три яруса кают.']},
   market:{draw:market,labels:['Утро · рынок','Вечер · кино'],captions:[
     'Кровлю раздвинули. Над рыбными рядами открыт просвет.',
     'Пол сомкнулся. Девятое кресло пустует до конца смены.']},
