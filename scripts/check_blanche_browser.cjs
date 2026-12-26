@@ -5,8 +5,16 @@ const assert=require('node:assert/strict');
  try{
  const p=await browser.newPage({viewport:{width:1440,height:900}});
  p.setDefaultTimeout(135000);
- let song=0;
- p.on('response',r=>{if(r.url().endsWith('/assets/audio/blanche.mp3')&&r.ok())song++});
+ // Measure playback, not how long it takes to take the first screenshot.
+ await p.addInitScript(()=>{
+   const NativeAudio=window.Audio;
+   window.Audio=class extends NativeAudio {
+     constructor(...args){
+       super(...args);
+       if(this.src.endsWith('/assets/audio/blanche.mp3'))window.blancheTrack=this;
+     }
+   };
+ });
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
  const url=process.env.NOMAD_URL||'http://127.0.0.1:5188/';
  const tag=process.env.NOMAD_URL?'public-':'test-';
@@ -20,9 +28,14 @@ const assert=require('node:assert/strict');
  const cmd=k=>click('[data-blanche="'+k+'"]');
  await p.goto(url+'?observe=1&quality=medium&view=rouge',{waitUntil:'domcontentloaded',timeout:85000});
  await p.waitForSelector('[data-blanche=band]',{timeout:140000});
- await cmd('band');await shot('rouge');
+ const response=p.waitForResponse(r=>r.url().endsWith('/assets/audio/blanche.mp3')&&r.ok(),{timeout:35000});
+ await cmd('band');await response;
+ await p.waitForFunction(()=>window.blancheTrack?.readyState>=2&&!window.blancheTrack.paused&&!window.blancheTrack.muted,null,{timeout:35000});
+ const first=await p.evaluate(()=>window.blancheTrack.currentTime);
+ await p.waitForFunction(start=>Math.abs(window.blancheTrack.currentTime-start)>.3,first,{timeout:8000});
+ await shot('rouge');
  await p.waitForSelector('[data-blanche=band][aria-pressed=true]');
- assert(song>0,'orchestra track not loaded');await p.keyboard.press('h');await shot('chorus');await p.keyboard.press('h');await view('wings');await shot('wings');
+ await p.keyboard.press('h');await shot('chorus');await p.keyboard.press('h');await view('wings');await shot('wings');
  await view('rougeCut');await shot('rougeCut');await view('blancheMill');await shot('millFacade');
  await view('blanche');await speed(0);await shot('blanche');
  await view('blCable');await cmd('hold');await shot('ropeway');await view('blSeat');await shot('cableInside');await cmd('hold');
