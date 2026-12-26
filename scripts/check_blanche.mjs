@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {PortLedger} from '../src/portLedger.js';
+import {ChannelLife} from '../src/channelLife.js';
 import {Street} from '../src/blanche/street.js';
 
 function street(){
@@ -22,6 +24,19 @@ for(const wind of [-22,-10,0,9,22]){
   s.life.grid.on=true;s.step(17,wind);assert(s.showOn&&s.auto&&!s.damage&&s.repairs===1&&!s.tug);
   s.command('fault');s.command('call');assert(!s.bolt);
 }
+// The first coastal sailing can claim every spare before the rescue call.
+const ledger=new PortLedger(),life=ledger.life=new ChannelLife(ledger,0);
+const shift=new Street(life);
+ledger.update(22);ledger.load(false,'shipCargo');
+assert.equal(ledger.spares,0);
+shift.command('fault');shift.command('call');assert(!shift.bolt);
+ledger.update(54);
+const ore=life.sites.dover.ore,flour=ledger.portFlour;
+ledger.update(55);
+assert.equal(life.sites.dover.ore,ore-1);assert.equal(ledger.portFlour,flour-1);
+assert.equal(ledger.spares,2);
+shift.command('call');assert(shift.bolt);assert.equal(ledger.spares,1);
+assert.equal(ledger.shipCargo.lots,3);
 const a=street(),b=street();
 a.command('fault');b.command('fault');
 a.step(10,4);

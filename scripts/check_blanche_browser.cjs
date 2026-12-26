@@ -42,7 +42,11 @@ const assert=require('node:assert/strict');
  for(const k of ['blancheTram','blancheCab','blancheCut','blancheWalk','blancheAxle']){
    await view(k);await shot(k);
  }
- await cmd('fault');await cmd('call');await speed(4);await wait('Дайте тягу');await speed(0);await shot('lean');
+ await cmd('fault');await speed(4);
+ // The freighter can empty Dover while we are watching the show.
+ const call=p.locator('[data-blanche=call]');
+ if(await call.isDisabled())await shot('waitingForDover');
+ await cmd('call');await wait('Дайте тягу');await speed(0);await shot('lean');
  for(const k of ['bee','beeCab','beeCut']){await view(k);await shot(k)}
  await view('blancheSide');await cmd('hook');await speed(4);await p.waitForTimeout(1700);await speed(0);await shot('pull');
  await p.keyboard.press('h');await shot('streetLift');await p.keyboard.press('h');
