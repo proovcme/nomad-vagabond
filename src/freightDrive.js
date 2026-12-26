@@ -9,7 +9,7 @@ export class FreightDrive{
     this.x=route.from+length*(1-this.sign*Math.cos(Math.PI*u))/2;
     this.speed=press.stopped?0:length*Math.PI*Math.sin(Math.PI*u)/(2*route.run);
     this.wait=Math.max(0,5-t);this.mode='coast';this.auto=false;this.safety=false;
-    this.arrivals=0;this.loaded=t>=2;
+    this.hold=false;this.arrivals=0;this.loaded=t>=2;
   }
   get remaining(){return Math.max(0,this.sign>0?this.route.to-this.x:this.x-this.route.from)}
   get slope(){return this.sign*this.route.grade*9.81}
@@ -18,11 +18,13 @@ export class FreightDrive{
   get destination(){return this.sign>0?'Булонь':'Дьеп'}
   get status(){
     if(this.press.stopped)return 'Сигналы погасли · ждём бригаду замены';
+    if(this.hold&&this.wait)return 'Семафор закрыт · отправление задержано';
     if(this.wait)return (this.sign>0?'Дьеп · погрузка':'Булонь · разгрузка')+' · '+Math.ceil(this.wait)+' с';
     const action=this.safety?'Автотормоз':this.auto?'Машинист':this.mode==='brake'?'Тормоз':this.mode==='power'?'Тяга':this.speed?'Выбег':'Дайте тягу';
     return action+' · '+Math.round(this.speed*3.6)+' км/ч · '+this.destination+' через '+Math.round(this.remaining)+' м';
   }
   command(k){
+    if(k==='hold')this.hold=!this.hold;
     if(k==='auto'){this.auto=!this.auto;this.mode='coast'}
     else if(['brake','power','coast'].includes(k)){this.auto=false;this.mode=k}
   }
@@ -32,7 +34,7 @@ export class FreightDrive{
       const p=this.press;
       if(p.stopped)continue;
       if(this.wait){
-        this.wait=Math.max(0,this.wait-h);
+        this.wait=Math.max(this.hold?Math.min(.05,this.wait):0,this.wait-h);
         if(this.sign===1&&this.wait<=3&&!this.loaded){p.loadOre();this.loaded=true}
         continue;
       }

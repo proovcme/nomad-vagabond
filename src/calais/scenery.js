@@ -651,7 +651,7 @@ export function scenery(world,s,saved,history=false){
       shuttle.rotation.y=(leg<40?1:-1)*Math.PI*.5*arc;
     }
   }
-  return {root,sites,prepare,enter,update,skiff,cable,antenna,train,bridge,shuttle};
+  return {root,sites,prepare,enter,update,skiff,cable,antenna,train,bridge,shuttle,signals};
 }
 
 // Only build the eastern shelves once the player has decided the line's fate.
@@ -669,7 +669,7 @@ export function railHistory(world){
     ferry:[model.shuttle,[0,-1,0],[-18,9,-23]],
     secret:[model.sites.garden.root,[0,0,0],[-31,18,-42]]
   };
-  return {view:views[s.ending],label:{
+  return {train:s.ending==='bridge'?model.train:null,signals:model.signals,view:views[s.ending],label:{
     bridge:'Кале · первый пассажирский поезд',
     ferry:'Кале · почтовая переправа',
     secret:'Сады Леру · семейная почта'

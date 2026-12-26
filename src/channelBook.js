@@ -1,3 +1,4 @@
+import {railNetwork,networkViews,firstPerson} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
 import {repairYard,yardKeys} from './repairYard/yard.js';
@@ -27,8 +28,8 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={flight17:'Борт 17',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
-  cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Поезд',tower:'Башня Татлина'};
+const subjects={flight17:'Борт 17',railnet:'Поезда',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+  cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 function route(v,t){
   const leg=tenderPosition(v,t);
@@ -96,6 +97,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const cruiser={cruiser:'Бродяга',hangar:'Ангар',winch:'Подъёмник',balloon:'Зонд',boatswain:'Боцман'};
   const fleet={carrier:'Авианосец',deck:'Палуба',patrol:'Патруль',cockpit:'Экипаж',duty:'Вахта',colossus:'Линкор',flotilla:'Эскадра'};
   const service=channelCraft(world);
+  const network=service.ops.network=railNetwork(world,history,service.views);
   const ops=opsPanel(service);
   const edition=document.createElement('dialog');
   edition.className='edition17';
@@ -106,7 +108,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const factory=rotorWorks(world,audio);
   const buildingShip=new URLSearchParams(location.search).get('build')==='1';
   const renewal=repairYard(world,service.ships.tanker,buildingShip);
-  const restoreSight=channelSight(world,camera,yard,[...service.sectors,...east.instruments,...factory.sectors,...renewal.sectors]);
+  const restoreSight=channelSight(world,camera,yard,[...service.sectors,...network.sectors,...east.instruments,...factory.sectors,...renewal.sectors]);
   const shore={yard:'Верфь',slip:'Стапель',ferry:'Паром',wheelhouse:'Рубка',mill:'Прокат',landing:'Причал',cinema:'Кино',mail:'Почта',town:'Площадь',cafe:'Кафе',post:'Моро',hotel:'Гостиница',homes:'Жильё'};
   const {halls}=traffic.pier;
   const pierViews={beacon:'Ярусный маяк',pontoon:'Аэропочта'};
@@ -157,6 +159,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
     '</div><h3>Пути сообщения</h3><div class="connections">'+
     [...(fourth?[['fourth','Западный проход · «Светляк»']]:[]),...(history?[['calais',history.label]]:[]),['ore','Дувр ⇄ Рудокоп · «Крот» · вахта, руда и провизия'],['fuel','Булонь ⇄ Стальной остров · «Фитиль» · вахта, топливо и хлеб'],
+    ['express','Ла-Аг — Булонь · островной экспресс'],['shunt','Барфлёр · манёвры'],['fort','Дозор · береговые и летающие форты'],
     ['flight17','Борт 17 не отвечает'],['glass','Сент-Клер · листовое стекло'],['hyperboloid','Гиперболоид · раскрой стекла'],['quarry','Белые пески · 50-B и узкоколейка'],['jacqueline','Жаклин Буфонидэ · отдел кадров'],['tanker','Стальной остров ⇄ Булонь · танкер «Мазут»'],['supply','Булонь ⇄ Порт-Авал · «Репер» · прокат, узлы и топливо'],['reliant','Булонь → Порт-Авал · Stinson · авиаремкомплекты'],['rapide','Дувр ⇄ Булонь · Dragon Rapide · пассажирская линия'],['feeder','Дувр ⇄ Булонь · «Ласточка» · мука и запчасти'],['rail','Дьеп → Булонь · рудный состав'],['pit','Дьеп · шахта № 3 и погрузка'],
     ['convoy','Атлантика → Дувр · конвои'],['wharf','Дувр · Западный мол и таможня'],
     ['cruiser','Крейсер «Бродяга» · плавучая мастерская'],['colossus','Линкор «Колосс» · эскадра'],
@@ -270,7 +273,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     }
     zoom=1;azimuth=elevation=0;stamp=-1;
     east.set(key);factory.select(key==='factory');renewal.select(key);
-    const main=key==='supply'?'surcouf':renewal.views[key]?'yard':east.views[key]||halls[key]?'industry':key==='airship'?'airship':seaNames[key]?'surcouf':airNames[key]?'akron':cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'||railViews.includes(key)?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
+    const main=networkViews.includes(key)?(key.startsWith('fort')?'fort':'railnet'):key==='supply'?'surcouf':renewal.views[key]?'yard':east.views[key]||halls[key]?'industry':key==='airship'?'airship':seaNames[key]?'surcouf':airNames[key]?'akron':cruiser[key]?'cruiser':fleet[key]?'carrier':key==='pit'||railViews.includes(key)?'rail':key==='slip'?'yard':key==='homes'||key==='mail'||key==='cinema'||key==='cafe'||key==='post'||key==='hotel'?'town':key;
     for(const b of host.querySelectorAll('nav [data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===main));
     $('#obsBirds').setAttribute('aria-pressed',String(key==='birds'));
     $('.watch').classList.toggle('ocean',!!ocean[key]);
@@ -503,11 +506,11 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(!host.classList.contains('reading')&&!e.target.closest?.('input')&&flight.key(e)){
       e.preventDefault();e.stopImmediatePropagation();return;
     }
-    if(!flight.active&&!radio.open&&!host.classList.contains('reading')&&railViews.includes(selected)){
+    if(!flight.active&&!radio.open&&!host.classList.contains('reading')&&(railViews.includes(selected)||networkViews.includes(selected))){
       const handle={ArrowUp:'power',ArrowDown:'brake',KeyX:'coast'}[e.code];
       if(handle){
         e.stopImmediatePropagation();e.preventDefault();
-        if(!e.repeat){service.ops.freight.command(handle);stamp=-1}
+        if(!e.repeat){if(networkViews.includes(selected))network.command(selected,handle);else service.ops.freight.command(handle);stamp=-1}
         return;
       }
     }
@@ -640,7 +643,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     // displays without pushing the camera behind the opposite truss.
     const wellView=selected==='tower'&&tower.views[room]===tower.well;
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
-    if(park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
+    if(firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
       camera.fov=Math.max(.56,Math.min(1.53,(east.inside?1.31:1.16)*zoom));
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
@@ -864,6 +867,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(new URLSearchParams(location.search).get('section')==='1'){
     if(east.views[selected])$('[data-east=cut]').click();
     if(service.air[selected])$('[data-cut]').click();
+    const cut={express:'expresscut',shunt:'moysecut',localtrain:'localcut',fort:'fortcut'}[selected];
+    if(cut)select(cut);
     if(selected==='rail')select('railcut');
     if(selected==='hyperboloid')select('opticalcut');
     if(selected==='glass')select('glasscut');
@@ -874,6 +879,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(new URLSearchParams(location.search).get('seat')==='1'){
     if(east.views[selected])$('[data-east=first]').click();
     if(renewal.views[selected])$('[data-renewal=first]').click();
+    const cab={express:'expresscab',shunt:'moysecab',localtrain:'localcab',fort:'fortdesk'}[selected];
+    if(cab)select(cab);
     if(selected==='rail')select('railcab');
     if(selected==='hyperboloid')select('opticalseat');
     if(selected==='glass')select('glassfloor');
@@ -917,6 +924,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       factory.frame(elapsed,dt,camera.position,flight.active);
       east.frame(elapsed,flight.active);
       service.frame(elapsed,selected);
+      network.update(elapsed,selected,camera.position);
       renewal.frame(elapsed,camera);
       park.frame(elapsed);
       if(!flight.active)track();
@@ -942,6 +950,6 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       if(!panel.hidden)weather.draw();
       if(!news.hidden)paper.paint();
     },
-    dispose(){factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
+    dispose(){network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
   };
 }

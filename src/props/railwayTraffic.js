@@ -343,7 +343,7 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
   const phase=route?.phase ?? (inspection?32:steam?19:43);
   if(route)vehicle.rotation.z=Math.atan(route.grade);
   let priorTime=0;
-  function update(time,drivenX){
+  function update(time,drivenX,drive){
     const x=drivenX??trainPosition(time,phase,route??undefined);vehicle.position.x=x;
     if(route)vehicle.position.y=1.02+x*route.grade;
     if(rods){
@@ -359,7 +359,8 @@ export function buildRailService(scene,origin,heading,scale,steam,inspection=fal
       turntables[0].rotation.y=t<5?yaw:0;
       turntables[1].rotation.y=t>=35&&t<40?yaw:Math.PI;
       const progress=Math.max(0,(t%35-5)/30);
-      if(t%35>=5)airscrew.rotation.x+=Math.max(0,Math.min(.1,time-priorTime))*Math.sin(progress*Math.PI)*49;
+      const spin=drive?drive.speed/drive.limit:Math.sin(progress*Math.PI);
+      airscrew.rotation.x+=Math.max(0,Math.min(.1,time-priorTime))*spin*49;
     }
     priorTime=time;
   }

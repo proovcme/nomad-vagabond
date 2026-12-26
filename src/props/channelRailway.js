@@ -1,3 +1,4 @@
+import {semaphore} from '../rail/line.js';
 import {buildRailService,installRailBufferStops} from './railwayTraffic.js';
 import {buildWindGenerator} from './windGenerator.js';
 import {installLiftPropellers} from './liftPropellers.js';
@@ -204,10 +205,12 @@ export function buildChannelRailways(scene, headlands) {
         }
         stationPlaque(scene,line,stations[index],stop,grade);
       }
-      const signal=stop+(index?-13.0:13.0);
-      beam(iron,signal,1.75,3.08,.18,3.21,.18);
-      beam(oxide,signal+.51,3.22,3.08,1.14,.22,.12,.24);
-      beam(lamp,signal,2.87,3.04,.24,.25,.21);
+    }
+    const signals=[from+13,to-13].map((x,i)=>semaphore(line,x,x*grade+.45,3.08,i?-1:1));
+    function move(time,drivenX){
+      update(time,drivenX);
+      const dir=(time+phase)%(2*(run+5))<run+5?0:1;
+      if(drivenX==null)signals.forEach((show,i)=>show(i===dir,1));
     }
     for(const [mat,parts] of batches){
       const mesh=B.Mesh.MergeMeshes(parts,true,true);
@@ -218,7 +221,7 @@ export function buildChannelRailways(scene, headlands) {
     installLiftPropellers(line,rotors,{mount:iron,blade:timber},{cowled:true});
     installRailBufferStops(line,length,grade);
     const stops = [from,to].map(x=>{const point=at(x,0);point.y+=x*grade;return point;});
-    return [{name,line,vehicle,update,stationNames:stations,stations:stops,length,grade,from,to,phase,run}];
+    return [{name,line,vehicle,update:move,signals,stationNames:stations,stations:stops,length,grade,from,to,phase,run}];
   });
 }
 

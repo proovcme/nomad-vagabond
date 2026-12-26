@@ -3,9 +3,8 @@ import {kit,node,sign,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js'
 import {gauge} from '../park/eastFinish.js';
 
 export const railViews=['rail','railcab','railcut','orecar'];
-export function freightDesk(world,views){
-  const traffic=world.channel.traffic,route=traffic.train,p=traffic.life.press;
-  const engine=route.vehicle,detail=node(engine,'Машинное отделение · Пикардия');
+export function steamDetail(engine,label){
+  const detail=node(engine,'Машинное отделение');
   const f=kit(detail,'Рама, жаровые трубы и водяная рубашка');
   f.box(0,1.31,0,9,.42,2.91,rust);f.box(0,1.56,0,9.1,.12,3,ink);
   for(const s of [-1,1]){
@@ -61,8 +60,13 @@ export function freightDesk(world,views){
   }
   f.box(-9.9,1.45,0,9.3,.28,2.89,ink);
   f.box(-19.1,1.26,0,7.06,.22,2.84,ink);f.finish();
-  sign(detail,'PICARDIE    •    03',-2.96,2.08,1.551,1.54,.31);
+  sign(detail,label,-2.96,2.08,1.551,1.54,.31);
   detail.setEnabled(false);
+  return {detail,gauges,lever};
+}
+export function freightDesk(world,views){
+  const traffic=world.channel.traffic,route=traffic.train,p=traffic.life.press;
+  const engine=route.vehicle,{detail,gauges,lever}=steamDetail(engine,'PICARDIE    •    03');
   views.railcab=[detail,[3.79,1.74,.49],[-3.66,3.78,1.29]];
   views.railcut=[engine,[0,1.78,0],[2.78,5.63,9.92]];
   views.orecar=[engine,[-18,2.26,0],[-13.55,7.29,9.64]];
@@ -71,7 +75,7 @@ export function freightDesk(world,views){
   let hidden=null;
   return {p,route,command(k){
     if(k==='repair')return p.dispatchCrew();
-    if(!p.drive)p.drive=new FreightDrive(p,route,world.simTime);
+    if(!p.drive){p.drive=new FreightDrive(p,route,world.simTime);p.drive.auto=k==='hold'}
     if(k!=='take')p.drive.command(k);
   },update(id){
     const show=id==='railcut'||id==='railcab';

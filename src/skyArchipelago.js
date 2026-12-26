@@ -3372,13 +3372,13 @@ export class SkyArchipelagoWorld {
   update(dt, _ship, cameraPos) {
     this.simTime += dt;
     animateLiftPropellers(this.scene,dt);
-    for(const train of this.horizonRail.trains)train.update(this.simTime);
+    for(const train of this.horizonRail.trains)if(!train.dispatched)train.update(this.simTime);
     // The menu preview builds only the horizon scenery.
     if (this.channel) {
       this.channel.tower?.update(this.simTime);
       if(!this.channel.traffic)this.channel.industry?.update(this.simTime);
       for (const train of this.channel.railways || []){
-        if(train!==this.channel.traffic?.train)train.update(this.simTime);
+        if(!train.dispatched&&train!==this.channel.traffic?.train)train.update(this.simTime);
       }
       for (const route of this.channel.packetRoutes || []) route.update(this.simTime);
       const ferry=this.channel.cableFerry;
