@@ -33,8 +33,8 @@ export function instruments(root,x,y,z,sign=1,labels=['ХОД','ТОРМОЗ','�
 
 // A single, bidirectional interwar railcar. The shell opens towards +Z.
 // Seats, luggage, grab rails, bogies and the engine stay on the same chassis.
-export function autorail(parent,number=38){
-  const enamel=number===38?red:'#17625c';
+export function autorail(parent,number=38,electric=false){
+  const enamel=electric?'#145364':number===38?red:'#17625c';
   const root=node(parent,'Rapide des Îles · '+number),outside=node(root,'Съёмная стенка и крыша');
   const f=kit(root,'Кузов'),skin=kit(outside,'Каркас крыши'),wood=kit(root,'Салон','timber');
   const wheels=axleSet(root,[-8.26,-6.41,6.41,8.26]);
@@ -92,12 +92,33 @@ export function autorail(parent,number=38){
   skin.rounded(0,3.57,0,21.74,.24,3.06,iron);
   skin.rounded(0,3.77,0,21.14,.22,2.69,sea);
   skin.rounded(0,3.891,0,20.74,.12,2.13,iron);
-  skin.rounded(-6.64,4,0,3.42,.59,1.81,ink);
+  if(electric){
+    for(const z of [-1,1]){
+      skin.box(0,1.44,z*1.516,11.86,.125,.043,'#c27a34');
+      skin.pipe([-8.5,3.96,z*.57],[8.5,3.96,z*.57],.041,rust);
+    }
+    for(let i=0;i<14;i++)skin.box(-7.93+i*.21,4.075,0,.088,.29,1.44,iron);
+  }else{
+    skin.rounded(-6.64,4,0,3.42,.59,1.81,ink);
   for(let i=0;i<11;i++)skin.box(-7.93+i*.25,4.21,0,.079,.186,1.67,iron);
+  }
   for(const x of [-4,-2,0,2,4,7.61])skin.oval(x,3.977,0,.43,.154,.42,sand);
   for(let i=0;i<6;i++)skin.oval(i*1.89-4.77,3.39,0,.434,.23,.429,'#ffd989');
+  if(electric){
+    for(const x of [-7.36,7.36]){
+      f.pipe([x,.62,-.69],[x,.62,.69],.42,ink);
+      for(let j=0;j<7;j++)f.hoop(x,.62,-.53+.17*j,.77,.072,rust,'z');
+      f.box(x,.66,1.21,.84,.42,.14,sea);
+    }
+    for(let j=0;j<5;j++){
+      f.box((j-2)*1.12,.53,0,1.04,.63,2.1,iron);
+      for(let i=0;i<5;i++)f.box((j-2)*1.12,.32+i*.098,1.07,.83,.041,.046,ink);
+    }
+    for(let i=0;i<6;i++)f.pipe([-7.91+i*.176,1.28,-1.02],[-7.91+i*.176,2.09,-1.02],.068,gold);
+  }else{
   const motor=node(root,'Тяговый дизель',-7.85,1.16,-.52);motor.scaling.setAll(.59);
   const m=kit(motor,'Блок и валы');engine(m,0,0,0,2.56);m.finish();
+  }
   f.finish();wood.finish();skin.finish();
   sign(outside,'N O R D    •    '+number,0,1.712,1.52,3,.44);
   const leaves=[];
@@ -109,7 +130,7 @@ export function autorail(parent,number=38){
     k.box(.29,2.02,.079*z,.224,.059,.079,gold);k.finish();
     leaves.push({leaf,d,z});
   }
-  const gauges=[instruments(root,9.78,1.17,0),instruments(root,-9.78,1.17,0,-1)];
+  const gauges=[1,-1].map(s=>electric?instruments(root,9.78*s,1.17,0,s,['ХОД','СЕТЬ','ТОК'],['×10 км/ч','×200 В','×10 А']):instruments(root,9.78*s,1.17,0,s));
   const people=node(root,'Пассажиры'),riders=[];
   for(let i=0;i<6;i++){
     const actor=buildGroundCrew(people,'Пассажир '+i,i%4,'traveller',{seated:i<4});
@@ -124,7 +145,10 @@ export function autorail(parent,number=38){
     for(const {leaf,z,d:s} of leaves)leaf.position.x=s*(6.46+(z===(d.lane?1:-1)?1.04*d.doors:0));
     if(people.isEnabled(false)!==near)people.setEnabled(near);
     if(!near)return;
-    for(const read of gauges)read(d.speed/d.limit,d.stopping/230,d.remaining/1450,d.mode);
+    for(const read of gauges){
+      if(electric)read(d.speed*.036,d.volts/2000,d.amps/100,d.braking?'brake':d.mode);
+      else read(d.speed/d.limit,d.stopping/230,d.remaining/1450,d.mode);
+    }
     wheels(d.x-d.carriage);
     riders.forEach((a,i)=>{
       const isSeat=i<4,enter=i===4,active=isSeat?d.riders>i*4:d.at&&d.doors>.81&&!d.boarded&&(enter||d.riders>0);

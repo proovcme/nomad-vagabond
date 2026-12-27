@@ -10,6 +10,16 @@
 
 [Парк машин · локальный запуск](http://127.0.0.1:5188/?observe=1&view=machines) · [Миссии и прототипы](workshop/MACHINES.md) · [Четыре рейса](workshop/TRIALS.md) · [Бэклог и критерии приёмки техники](BACKLOG.md)
 
+## Высотная электростанция и ночная дорога
+
+[Башня Хоннефа · 270 м](https://locia.work/nomad/?observe=1&view=honnef) · [Ночной рейс](https://locia.work/nomad/?observe=1&view=electric&night=1) · [Подстанция в разрезе](https://locia.work/nomad/?observe=1&view=subcut) · [Наливной № 82](https://locia.work/nomad/?observe=1&view=oiltrain) · [Схема сети](https://locia.work/nomad/?observe=1&view=generation&grid=1)
+
+Войдите в клеть и поднимитесь на пост в 240 метрах над эстакадой. Снимите одно из трёх колёс с нагрузки и проверьте выдачу на щите. Шесть районов обмениваются энергией по восьми линиям. В **Сети** есть ведомость генерации, пять групп потребителей в каждом районе и передатчик Actadis для ночного освещения.
+
+Электричка Дьеп — Булонь берёт ток от двух секций контактной сети. На параллельном пути маневровый тепловоз возит цистерны с соляркой и бензином. Запас депо растёт только при сливе. [Управление, опыты с отключениями, пределы расчёта и исторические источники](workshop/POWER.md).
+
+![Высотная ВЭС над Северной дорогой](workshop/goods/honnef.jpg)
+
 ## NORD · экипировка
 
 [Паровоз Дьеп — Булонь](https://locia.work/nomad/?observe=1&view=railcab) · [Маневровый Moyse](https://locia.work/nomad/?observe=1&view=moysecab) · [Товарный NORD](https://locia.work/nomad/?observe=1&view=goodscab) · [Автомотриса № 38](https://locia.work/nomad/?observe=1&view=expresscab) · [Как заправлять](workshop/GOODS.md#экипировка-поездов)

@@ -42,7 +42,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 function route(v,t){
@@ -168,7 +168,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   host.id='observer';
   host.innerHTML='<header><div class="masthead"><b>ЛА-МАНШ</b><span id="obsTime"></span></div>'+
     '<div class="rates">'+[0,1,4,16].map(n=>'<button data-rate="'+n+'">'+(n?n+'×':'Пауза')+'</button>').join('')+'</div>'+
-    '<div class="tools"><button id="obsPower" data-grid="board">Сеть</button><button id="obsPark">Машины</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
+    '<div class="tools"><button id="obsNight" data-grid="moon" title="Ночная вахта · повторно для возврата к часам">Ночь</button><button id="obsPower" data-grid="board">Сеть</button><button id="obsPark">Машины</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
     '<div class="cameraModes"><button id="obsFly"></button><button id="obsFilm" title="Автоматическая смена камер · K">Кинохроника</button><button data-view="convoy" id="obsConvoy">Конвои</button><button data-view="birds" id="obsBirds">Птицы</button><button id="obsStorm" title="Перенести грозовой фронт сюда">Гроза</button><button id="obsHide" title="Вернуть панели можно щелчком по сцене">Без панелей · H</button></div>'+
     '<div id="newsPanel" hidden></div><div id="weatherPanel" hidden></div><div class="orbital" aria-label="Обзор в 3D"></div>'+
     '<div id="obsLedger" hidden><div><div class="switchboard" hidden></div><h2>Портовая ведомость</h2><button data-grid="ledgerBoard">Энергосеть и стройка ↗</button><button data-sheet aria-expanded="false">Логистика · показать поставки ↓</button><section class="waybill" hidden></section><div class="ports">'+
@@ -191,6 +191,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const $=selector=>host.querySelector(selector);
   const book=$('#obsLedger'),surface=$('.orbital');
   const board=switchboard(world,life,views,host,audio);
+  if(new URLSearchParams(location.search).get('night')==='1')board.command('night');
   const food=provision(world,views,life);
   const restoreSight=channelSight(world,camera,yard,[...service.sectors,...network.sectors,...east.instruments,...factory.sectors,...renewal.sectors]);
   const episode=nightWatch(world,life,views,audio);
@@ -442,7 +443,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       const k=button.dataset.grid;
       if(k==='board'||k==='ledgerBoard'){if(book.classList.contains('show-board'))toggleBook();else openGrid()}
       else if(k==='ledger')board.open(false);
-      else{board.command(k);if(k==='storm')speed(1)}
+      else{board.command(k==='moon'?'night':k);if(k==='storm')speed(1)}
       stamp=-1;return;
     }
     if(button?.dataset.watch){
@@ -971,6 +972,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     }
     if(!book.hidden)drawBook(book,life);
   }
+  const dayFog=world.scene.fogColor.clone(),darkFog=B.Color3.FromHexString('#15293e');
+  const daylightIBL=world.scene.environmentIntensity;
   const moonlight=B.Color3.FromHexString('#86acfa'),sunlight=B.Color3.FromHexString('#ffeacc');
   const initial=new URLSearchParams(location.search).get('view');
   speed(1);flight.set(false);
@@ -1041,9 +1044,16 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       const veil=episode.update(elapsed,channels.includes(selected)&&!flight.active?selected:null);
       world.skyMat?.setFloat('uCurtain',veil);
       if(elapsed||stamp<0){
+        const nightButton=$('#obsNight');
+        if(nightButton.ariaPressed!==String(life.grid.nightTest)){
+          nightButton.ariaPressed=String(life.grid.nightTest);nightButton.textContent=life.grid.nightTest?'По часам':'Ночь';
+        }
         const hours=8+(world.simTime-life.origin+elapsed)/30;
         const daylight=life.grid.nightTest?0:(1-veil)*Math.min(1,Math.max(0,.5+Math.sin((hours-6)*Math.PI/12)*1.24));
-        world.timeOfDay=.06+.66*daylight;
+        world.timeOfDay=.018+.702*daylight;
+        if(world.graphics)world.graphics.nightWatch=1-daylight;
+        world.scene.environmentIntensity=.24+(daylightIBL-.24)*daylight;
+        B.Color3.LerpToRef(darkFog,dayFog,daylight,world.scene.fogColor);
         world.sunDirLight.intensity=.35+2.17*daylight;
         world.hemiLight.intensity=.23+.81*daylight;
         B.Color3.LerpToRef(moonlight,sunlight,daylight,world.sunDirLight.diffuse);
@@ -1111,6 +1121,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       if(!panel.hidden)weather.draw();
       if(!news.hidden)paper.paint();
     },
-    dispose(){helm.stop();lab.dispose();street.dispose();cityTrain.dispose();region.dispose();fair.dispose();guard.dispose();lower.dispose();food.dispose();episode.dispose();board.dispose();network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
+    dispose(){
+      if(world.graphics)world.graphics.nightWatch=0;
+      world.scene.environmentIntensity=daylightIBL;world.scene.fogColor.copyFrom(dayFog);
+      helm.stop();lab.dispose();street.dispose();cityTrain.dispose();region.dispose();fair.dispose();guard.dispose();lower.dispose();food.dispose();episode.dispose();board.dispose();network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
   };
 }

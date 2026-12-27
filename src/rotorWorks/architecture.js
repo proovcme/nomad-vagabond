@@ -206,7 +206,7 @@ export function inside(root,shell){
     for(const s of sides)r.pipe([x+3+s*.39,y+.36,-10],[x+3,y-2.44,-10],.038,ink);
     r.hoop(x+3,y-2.65,-10,.54,.11,gold,'z');
   }
-  f.finish();r.finish();l.finish();
+  f.finish();r.finish();return l.finish();
 }
 
 // A landmark above the shared party wall. The clock uses port minutes.

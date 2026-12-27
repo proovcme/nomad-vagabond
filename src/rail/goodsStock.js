@@ -134,7 +134,7 @@ function platform(s,i){
   };
   return {update,deck};
 }
-function wagon(parent,w){
+export function wagon(parent,w){
   const root=node(parent,'NORD · '+w.id),k=kit(root,'Швеллеры, буксы и борта');
   const wheels=axleSet(root,[-2.08,2.08],.48);
   const flat=w.type==='платформа',box=w.type==='крытый',tank=w.type==='цистерна';

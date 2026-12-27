@@ -8,6 +8,8 @@ export function hornType(id){
   if(/^(rail(cab|cut)?|orecar|local(train|cab|cut))$/.test(id))return 'steam';
   if(/^(goods(pilot|cab|cut|deck)?|express(cab|cut)?|shunt|moyse(cab|cut)|salon)$/.test(id))return 'diesel';
   if(id==='pneurail'||/^mich(eline|cab|cut)$/.test(id))return 'bus';
+  if(['electric','emucab','emucut','pantograph'].includes(id))return 'electric';
+  if(['oiltrain','oilcab','oilcut','pour'].includes(id))return 'diesel';
   if(id==='kempmagnet'||/^kemp(er|cab|cut)$/.test(id))return 'electric';
   if(/^sky(helm|rail|cut|lock)$/.test(id))return 'ship';
 }

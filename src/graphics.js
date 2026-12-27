@@ -54,6 +54,7 @@ function createPosterFinish(scene, camera, finish) {
     varying vec2 vUV;
     uniform sampler2D textureSampler;
     uniform float strength;
+    uniform float nightWatch;
     uniform float grainAmount;
     uniform float grainPitch;
     uniform float printShapes;
@@ -200,15 +201,20 @@ function createPosterFinish(scene, camera, finish) {
         float textureInk = (pigment*.50 + tooth*.76) * grainAmount * safeRange;
         finish += textureInk * vec3(1.03, .98, .89);
       }
+      // Ink and previously baked daylight must cool down along with
+      // the sky. Preserve the bright amber cores of emissive lamps.
+      float lamp = smoothstep(.75,1.,rgb.r)*smoothstep(.10,.48,rgb.r-rgb.b);
+      finish *= mix(vec3(1.),vec3(.55,.69,.89),nightWatch*(1.-lamp));
       gl_FragColor = vec4(clamp(finish, 0.0, 1.0), source.a);
     }
   `;
   const pass = new BABYLON.PostProcess(
-    'nomadPosterFinish', 'nomadPoster', ['strength', 'grainAmount', 'grainPitch', 'printShapes', 'printTexel'], null,
+    'nomadPosterFinish', 'nomadPoster', ['strength', 'nightWatch', 'grainAmount', 'grainPitch', 'printShapes', 'printTexel'], null,
     1, camera, BABYLON.Texture.BILINEAR_SAMPLINGMODE, scene.getEngine()
   );
   pass.onApply = (effect) => {
     effect.setFloat('strength', finish.posterStrength);
+    effect.setFloat('nightWatch',finish.nightWatch||0);
     effect.setFloat('grainAmount', finish.quality === 'low' || !finish.posterPaper ? 0 : .051);
     effect.setFloat('grainPitch', finish.quality === 'ultra' ? 1.45 : 1);
     effect.setFloat('printShapes', finish.printShapes ? (finish.quality === 'low' ? 1 : 2) : 0);

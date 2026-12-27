@@ -76,6 +76,11 @@ export function feeders(root,rows,grid,views){
   }
   const lines=grid.lines.map(l=>{
     const r=route(ends[l.a.id],ends[l.b.id],l.i);
+    let last=r.at(0);l.length=0;
+    for(let i=1;i<=r.count*16;i++){
+      const point=r.at(i/(r.count*16));
+      l.length+=Math.hypot(...point.map((v,j)=>v-last[j]));last=point;
+    }
     const group=node(root,'ЛЭП № '+(l.i+1)),f=kit(group,'Линейные аэростаты');
     for(let i=1;i<r.count;i++)aerostat(f,...r.at(i/r.count));
     const at=i=>r.at(i/(r.count*16));

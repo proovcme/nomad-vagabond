@@ -4,7 +4,7 @@ const units={diesel:'л',petrol:'л',coal:'кг',water:'л'};
 const names={diesel:'Солярка',petrol:'Бензин',coal:'Уголь',water:'Вода'};
 const action={diesel:'Принять солярку',petrol:'Принять бензин',water:'Набрать воду',coal:'Загрузить уголь'};
 const rate={diesel:8,petrol:4,coal:20,water:110};
-const lots={diesel:200,petrol:200,coal:500,water:1000};
+const lots={coal:500,water:1000};
 const commodities=Object.keys(lots);
 const limits={bus:{petrol:48},steam:{coal:520,water:3200},diesel:{diesel:380},shunt:{diesel:136},railcar:{diesel:210},prop:{petrol:150}};
 export class RailDepot {
@@ -18,7 +18,7 @@ export class RailDepot {
     this.engines.push(tank);return tank;
   }
   restock(key,h){
-    const c=this.chain,city=c.life.sites.boulogne,w=c.life.water;
+    const c=this.chain,w=c.life.water;
     const lot=lots[key];
     const job=this.pending[key];
     if(job){
@@ -34,16 +34,13 @@ export class RailDepot {
       }else if(key==='water'){
         if(!w||w.volume<=3)return;
         w.volume--;
-      }else{
-        if(city.fuel<2)return;
-        city.fuel--;
       }
       this.pending[key]={left:key==='water'?9:22};
     }
   }
   step(h){
     for(const key of commodities)this.restock(key,h);
-    for(const tank of this.engines)tank.service(h);
+    if(this.chain.life.grid?.power('rail')!==false)for(const tank of this.engines)tank.service(h);
   }
 }
 class Tank {
@@ -68,6 +65,7 @@ class Tank {
     return this.keys.map(k=>names[k]+' '+this.level[k].toFixed(1)+' / '+this.cap[k]+' '+units[k]).join(' · ');
   }
   get status(){
+    if(this.depot.chain.life.grid?.power('rail')===false)return 'Нет питания · транспорт Северной дороги';
     if(this.busy){
       if(this.wait>0)return (this.station?(this.key==='coal'?'Подвод тележки':'Подвод рукава'):'Выезд бригады')+' · '+Math.ceil(this.wait)+' с';
       return 'Экипировка · '+names[this.key]+' · осталось '+Math.ceil(this.left)+' '+units[this.key];
@@ -77,6 +75,7 @@ class Tank {
   }
   say(s){this.note=s;this.timer=3}
   request(k){
+    if(this.depot.chain.life.grid?.power('rail')===false)return;
     if(this.busy||!this.keys.includes(k))return;
     if(!this.still||this.closed){this.say('Остановитесь вне зоны манёвров и парома');return}
     const need=this.cap[k]-this.level[k],store=this.stockroom;
@@ -117,7 +116,7 @@ class Tank {
   }
 }
 
-export function fuelPanel(tank,raw,button){
+export function fuelPanel(tank,raw,button,view){
   const b=(id,label)=>button('rr-'+id,label);
   if(!tank)return raw;
   const open=b('supply',tank.busy?'Идёт экипировка':tank.empty?'Нет топлива':tank.low?'Малый запас':'Экипировка');
@@ -129,7 +128,7 @@ export function fuelPanel(tank,raw,button){
   const buttons=tank.keys.map(k=>b('fill-'+k,(tank.station?action[k]:'Подвоз · '+names[k])+' · '+Math.floor(store[k])+' '+units[k])).join('');
   return ['Экипировка · '+raw[0],tank.status,tank.stock,
     (tank.busy?'':buttons)+b('topup',tank.auto?'Автозаправка · вкл':'Автозаправка · выкл')+
-    b('brake','Тормоз')+b('supply','К управлению')];
+    (view&&tank.kind!=='bus'&&tank.kind!=='steam'?view('oiltrain','За цистернами'):'')+b('brake','Тормоз')+b('supply','К управлению')];
 }
 
 export function attachDepot(chain,fleet,yards,routes,picardy,bus){

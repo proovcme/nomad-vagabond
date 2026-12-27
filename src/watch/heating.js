@@ -29,7 +29,7 @@ export class Heating{
       h.fuel+=drum;grid.announce(n.name+' · топливо в котельной.');
     }
     if(h.auto&&h.fuel<drum*.23&&!h.eta)h.order(grid,n,false);
-    h.running=h.pump&&n.online;
+    h.running=h.pump&&n.online&&n.breakers?.city!==false;
     const out=h.outside=n.ambient-(grid.frost?28:0);
     const leak=1+Math.min(30,n.wind)*.015;
     const rooms=.28*leak*(h.home-out),works=.34*leak*(h.shop-out);

@@ -33,7 +33,11 @@ export function opsPanel(service){
     }
   }
   function display(id){
-    return fuelPanel(service.ops.network?.getTank?.(id),basePanel(id),button);
+    const panel=basePanel(id);
+    if(g.powered===false&&(works.slice(2).includes(id)||sandViews.includes(id)||opticalViews.includes(id))){
+      panel[1]='Нет тока · Сеть → Потребители → Порт-Авал → Промышленность';
+    }
+    return fuelPanel(service.ops.network?.getTank?.(id),panel,button,view);
   }
   function basePanel(id){
     if(networkViews.includes(id)){

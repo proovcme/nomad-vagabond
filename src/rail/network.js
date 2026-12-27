@@ -1,3 +1,4 @@
+import {traction,electricViews} from './electric.js';
 import {experimental,trials} from './experimental.js';
 import {servicing} from './serviceCart.js';
 import {attachDepot} from './refuel.js';
@@ -28,8 +29,8 @@ const rapid=['express','expresscab','expresscut','salon','platform'];
 const local=['localtrain','localcab','localcut'];
 const shunt=['shunt','points','coupler','moysecab','moysecut'];
 const defence=['fort','fortcut','fortdesk','fortlamp'];
-export const networkViews=[...trials,...ferryViews,...goodsViews,...dutyViews,'railnet','signalbox','boxwindow','crossing',...rapid,...local,...shunt,...defence];
-export const firstPerson=['michcab','kempcab','skyhelm','skylock','goodspilot','goodscab','goodsdeck','goodsbook',...dutyViews,'signalbox','boxwindow','cartseat','expresscab','salon','localcab','moysecab','fortdesk','fortlamp'];
+export const networkViews=[...electricViews,...trials,...ferryViews,...goodsViews,...dutyViews,'railnet','signalbox','boxwindow','crossing',...rapid,...local,...shunt,...defence];
+export const firstPerson=['emucab','oilcab','subdesk','michcab','kempcab','skyhelm','skylock','goodspilot','goodscab','goodsdeck','goodsbook',...dutyViews,'signalbox','boxwindow','cartseat','expresscab','salon','localcab','moysecab','fortdesk','fortlamp'];
 export function railNetwork(world,history,views,audio){
   const B=BABYLON,root=new B.TransformNode('Северная железная дорога',world.scene);
   const routes=branches(world,history),path=alignment(world.channel.railways),stations=path.stations;
@@ -90,7 +91,7 @@ export function railNetwork(world,history,views,audio){
   const current=()=>north.trains[train];
   if(!trials.includes(query.get('view'))&&!ferryViews.includes(query.get('view'))&&networkViews.includes(query.get('view'))&&query.get('duty')==='1')north.action(current(),'shift');
   function cameras(){
-    test.cameras(camera);
+    test.cameras(camera);electric.cameras(camera);
     const stock=stocks[train];
     posts.cameras(camera,current());
     camera('goodsbook',cabin,[0,1.52,0],[0,2.01,-2.27]);
@@ -127,10 +128,10 @@ export function railNetwork(world,history,views,audio){
     camera('fortdesk',f.root,[0,-.55,7],[0,1.94,.64]);
     camera('fortlamp',f.post,[0,1,7],[0,2.66,-1.34]);
   }
-  cameras();
   const picardy=world.channel.traffic.train;
   const press=world.channel.traffic.life.press,marks=cargoMarks(routes,picardy,chain);
   const fuel=attachDepot(chain,fleet,yards,routes,picardy,chain.trials[0]);
+  const electric=traction(root,chain);sectors.push(...electric.sectors);cameras();
   const carts=[...north.trains.map((d,i)=>servicing(d.tank,stocks[i].root)),
     ...fleet.map(g=>servicing(g.tank,freight.engines[g.slot].root)),
     ...yards.map(y=>servicing(y.r.tank,y.loco)),...routes.map(r=>servicing(r.d.tank,r.vehicle)),
@@ -143,6 +144,7 @@ export function railNetwork(world,history,views,audio){
     return byTrain(id)?.tank;
   }
   function command(id,key){
+    if(electricViews.includes(id))return electric.command(id,key);
     const tank=getTank(id);
     if(tank){
       if(key==='supply'){tank.manual=!tank.manual;return}
@@ -241,6 +243,7 @@ export function railNetwork(world,history,views,audio){
     const b=(k,v)=>button('rr-'+k,v),menu=view('railnet','Все поезда');
     const postView=view('signalbox','Диспетчерская'),switchTrain=b('pick'+(1-train),'К № '+(train?38:39));
     const selected=current();
+    if(electricViews.includes(id))return electric.display(id,b,view);
     if(trials.includes(id))return test.select(id).panel(b,view);
     if(ferryViews.includes(id))return ferryPanel(ferry,b,view);
     if(goodsViews.includes(id))return goodsPanel(goods,id,leaf,b,view);
@@ -256,7 +259,7 @@ export function railNetwork(world,history,views,audio){
         view('skyrail','Паром D')+view('boxwindow','К окну')+view('crossing','Разъезд')+view('expresscab','В кабину')+menu];
     }
     if(id==='crossing'||id==='boxwindow')return ['Этрета · разъезд','№ 38 · '+express.status,'№ 39 · '+reverseRail.status+' · скрещений '+north.crossings,postView+view(id==='crossing'?'boxwindow':'crossing',id==='crossing'?'Из окна':'Разъезд')+switchTrain+view('express','К № '+selected.number)+menu];
-    const network=view('micheline','Мишелина')+view('kemper','Кемпер')+view('skyrail','Летучий паром')+view('goods','Товарный № '+goods.number)+b('board-'+goods.slot,'Движение грузовых')+postView+view('stationdesk','Дежурный')+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
+    const network=view('electric','Электричка')+view('oiltrain','Цистерны')+view('substation','Тяговая сеть')+view('micheline','Мишелина')+view('kemper','Кемпер')+view('skyrail','Летучий паром')+view('goods','Товарный № '+goods.number)+b('board-'+goods.slot,'Движение грузовых')+postView+view('stationdesk','Дежурный')+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
     if(id==='railnet')return ['Северная дорога',stations.map(s=>s.name).join(' → '),
       (stations.at(-1).x-stations[0].x).toFixed(0)+' м · '+(express.total+reverseRail.total)+' пассажиров доставлено · почта '+chain.bags,
       network+view('rail','Дьеп — Булонь')+routes.map((r,i)=>b('train-'+i,r.label)).join('')+view('decauville','Узкоколейка')+view('fort','Форты')];
@@ -310,10 +313,10 @@ export function railNetwork(world,history,views,audio){
       if(r.noPower&&!dark)r.notice='';
       r.noPower=dark;
     }
-    for(const f of forts)f.dark=life.grid?.power(['rail','rail','dover','mine','boulogne','rig'][f.i])===false;
+    for(const f of forts)f.dark=life.grid?.power(['rail','rail','dover','mine','boulogne','rig'][f.i],'guard')===false;
     for(let left=dt;left>0;left-=.05){
       const h=Math.min(.05,left);
-      fuel.step(h,world.simTime-left+h);
+      fuel.step(h,world.simTime-left+h);electric.step(h);
       if(press.tank.blocked&&!press.drive){
         press.drive=new FreightDrive(press,picardy,world.simTime);press.drive.auto=true;
       }
@@ -330,7 +333,7 @@ export function railNetwork(world,history,views,audio){
       section(r,i===branch&&(id==='localcab'||id==='localcut'),views.localcab);
     }
     for(const update of carts)update();
-    test.update(id,t,eye);marks.update();line(north,t,h);
+    electric.update(id,t,dt,eye,world.air);test.update(id,t,eye);marks.update();line(north,t,h);
     const eyeGoods=views.goods[2];
     const turn=goods.task?.key==='turn',working=goods.yard;
     eyeGoods[0]=turn?13:working?16:6+goods.count*2.7;
@@ -385,7 +388,7 @@ export function railNetwork(world,history,views,audio){
       if(r.r)delete r.r.dispatched;
     }
     for(const cart of carts)cart.dispose();
-    delete press.tank;drift.dispose();posts.dispose();desk?.dispose();marks.dispose();delete cable.exchange;delete life.logistics;
+    electric.dispose();delete press.tank;drift.dispose();posts.dispose();desk?.dispose();marks.dispose();delete cable.exchange;delete life.logistics;
     shore.root.dispose();west.root.dispose();root.dispose();
   }};
 }

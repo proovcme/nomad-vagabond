@@ -19,7 +19,7 @@ export class Sounding{
   get ready(){return ['ready','lost','done'].includes(this.phase)}
   command(k){
     if(k==='fire'&&this.ready&&!this.flying){
-      if(!this.life.grid.power('dover')){this.note='Дувр без питания.';return}
+      if(!this.life.grid.power('dover','guard')){this.note='Дувр без питания.';return}
       if(!this.kits){
         if(!this.life.logistics.coast[1].parts){this.note='Ждём узлы с ремонтного мола.';return}
         this.life.logistics.coast[1].parts--;this.kits=2;

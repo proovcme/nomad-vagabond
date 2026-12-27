@@ -85,10 +85,11 @@ class Sector{
     this.bins[3]=1;this.bins[5]=1;this.bins[0]=1;
     this.point={x:0,y:0,z:0};
   }
-  get live(){return this.n.online&&!this.n.off}
+  get live(){return this.n.online&&!this.n.off&&this.n.breakers?.guard!==false}
+  get industrial(){return this.n.online&&!this.n.off&&this.n.breakers?.works!==false}
   get light(){return this.lamp&&this.live&&!this.damage}
   get cold(){return this.n.heat.cold}
-  get press(){return this.live&&!this.damage&&!this.trip&&this.power&&!this.cold&&(!!this.job||!this.autoMill)}
+  get press(){return this.industrial&&!this.damage&&!this.trip&&this.power&&!this.cold&&(!!this.job||!this.autoMill)}
   get draw(){return (this.press?4:0)+(this.lamp?2:0)+(Math.abs(this.rate)>.1?2:0)+(this.raid?2:0)}
   get connected(){return this.online&&this.live&&!this.damage}
   get danger(){return !!this.raid&&!this.raid.result}
@@ -102,11 +103,11 @@ class Sector{
     return key?this.source[key]>1:needs[this.i].every(i=>this.bins[i]>0);
   }
   get state(){
-    return !this.live?'Без тока':this.damage?'Повреждён':this.cold?'Холодный цех':this.trip?'Перегрев':!this.power?'Отключён':
+    return !this.industrial?'Без тока':this.damage?'Повреждён':this.cold?'Холодный цех':this.trip?'Перегрев':!this.power?'Отключён':
       this.job?'В работе '+Math.floor(100*this.job/works[this.i][4])+' %':this.stock>=4?'Склад полон':!this.canMake?'Ждём сырьё':'Готов';
   }
   start(){
-    if(!this.canMake||this.job||this.stock>=4||!this.live||this.cold||this.trip||this.damage||!this.power)return;
+    if(!this.canMake||this.job||this.stock>=4||!this.industrial||this.cold||this.trip||this.damage||!this.power)return;
     const key=material[this.i];
     if(key)this.source[key]--;
     else for(const i of needs[this.i])this.bins[i]--;
@@ -240,7 +241,7 @@ export class DistrictNetwork{
   get count(){return this.rows.filter(r=>r.danger).length}
   send(i,target){
     const from=this.rows[i],to=this.rows[target];
-    if(!from.stock||!from.live||from.damage||to.bins[i]>=3||this.trips.some(t=>t.from===from))return;
+    if(!from.stock||!from.industrial||from.damage||to.bins[i]>=3||this.trips.some(t=>t.from===from))return;
     from.stock--;this.trips.push({from,to,left:0,time:5+dist(from.p,to.p)/96});
     this.log(from,works[i][1]+' → '+to.n.name);
   }
@@ -273,11 +274,11 @@ export class DistrictNetwork{
       train.step(h);
       for(const r of this.rows){
         r.n.mobile=train.station===r?train.load:0;
-        r.wind=r.n.wind;r.step(h);r.n.defence=r.draw;
+        r.wind=r.n.wind;r.step(h);r.n.press=r.press?4:0;r.n.defence=r.draw-r.n.press;
       }
       for(let i=this.trips.length-1;i>=0;i--){
         const t=this.trips[i];t.left+=h;
-        if(t.left<t.time||!t.to.live)continue;
+        if(t.left<t.time||!t.to.industrial)continue;
         t.to.bins[t.from.i]++;this.log(t.to,'Приняли · '+works[t.from.i][1]);
         this.trips.splice(i,1);
       }

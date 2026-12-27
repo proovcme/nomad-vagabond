@@ -43,7 +43,7 @@ export function buildWindGenerator(scene, name, parent, position, materials) {
         B.Vector3.TransformNormalToRef(wind,worldToTower,localWind);
         turbineHead.rotation.y=Math.atan2(localWind.x,localWind.z);
       }
-      turbineRotor.rotation.z+=dt*.54*speed;
+      turbineRotor.rotation.z+=dt*(this.generator?this.generator.rpm*Math.PI/30:.54*speed);
       return speed;
     },
   };

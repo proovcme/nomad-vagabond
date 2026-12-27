@@ -551,3 +551,10 @@
 #observer.at-instruments .watch .ops{gap:4px}
 #observer.at-instruments .watch .ops button[data-ops="rr-shift"]{background:var(--ink);color:var(--paper)}
 #observer.at-instruments .watch .ops button:is([data-ops="rr-call"],[data-ops="rr-accept"],[data-ops="rr-issue"],[data-ops="rr-return"]){background:#175c51;color:#fff4d2}
+#observer .source-ledger{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#observer .source-ledger :is(td,th){border-bottom:1px solid #78613866;padding:.42em .22em;text-align:right}
+#observer .source-ledger th:first-child{text-align:left}
+#observer .source-ledger thead,#observer .source-ledger tbody tr:last-child{background:#183946;color:#ffefcd}
+#observer .source-ledger tbody tr:last-child{font-weight:bold}
+@media(max-width:600px){#observer .source-ledger{font-size:11px}}
+#observer #obsNight[aria-pressed=true]{background:#102637;color:#ffdd92}

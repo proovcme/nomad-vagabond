@@ -1,3 +1,5 @@
+import {circuits} from './loads.js';
+import {connectWind,sourceNames,shoreLights} from './energy.js';
 import {modes,drum} from './heating.js';
 import {PowerGrid,designs} from '../power.js';
 import {substations} from './plants.js';
@@ -11,6 +13,8 @@ function repair(grid,l){
 }
 function diagram(grid,current){
   const n=grid.byId[current];
+  if(grid.consumers)return consumers(grid,n);
+  if(grid.readings)return readings(grid,n);
   const legend=grid.lines.map(l=>{
     const {x,y}=l.a,{x:X,y:Y}=l.b;
     const dx=X-x,dy=Y-y,u=l.flow<0?-1:1;
@@ -21,8 +25,8 @@ function diagram(grid,current){
       (l.broken?'× '+l.broken:l.open?'—':(l.flow?(dy===0?u>0?'→':'←':u>0?'↓':'↑'):'·')+' '+Math.abs(l.flow))+'</text></g></g>';
   }).join('');
   const z=grid.balance;
-  return '<div class="watt-head"><b>Объединённая сеть</b> <span>Выработка '+z.generated+' кВт　 Запрос '+z.wanted+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
-    '<div class="dispatch-totals">ВЭС '+z.wind+' · ТЭЦ '+z.steam+' · дизель '+z.diesel+' · экспресс '+z.mobile+' · Тесла '+z.wireless+' · разряд (+) / заряд (−) '+z.battery+' · отдано '+z.served+' · резерв '+z.reserve+' · дефицит '+z.deficit+' кВт</div>'+
+  return '<div class="watt-head"><b>Объединённая сеть</b>'+button('readings','Генерация и расход')+button('consumers','Потребители')+' <span>Выработка '+z.generated+' кВт　 Запрос '+z.wanted+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
+    '<div class="dispatch-totals">ВЭС '+z.wind+' · ТЭЦ '+z.steam+' · дизель '+z.diesel+' · экспресс '+z.mobile+' · Тесла '+z.wireless+' · гроза '+z.pulse+' · разряд (+) / заряд (−) '+z.battery+' · отдано '+z.served+' · резерв '+z.reserve+' · дефицит '+z.deficit+' кВт · ЛЭП 6,3 кВ · потери '+z.lossW.toFixed(1)+' Вт</div>'+
     '<div class="watt-layout"><div><div class="bus"><svg viewBox="0 0 772 384" aria-hidden="true">'+legend+'</svg>'+
     grid.nodes.map(q=>'<button class="bus-node '+(q.online?'':'broken')+'" style="left:'+100*q.x/772+'%;top:'+100*q.y/384+'%" data-grid="pick-'+q.id+'" aria-pressed="'+(q===n)+'">'+
       '<b>'+(q.priority?'◆ ':'')+q.name+'</b><span>'+(!q.online?'БЕЗ ТОКА':q.output+' / '+q.demand+' кВт')+'</span><i style="width:'+Math.round(q.battery/q.limit*100)+'%"></i></button>').join('')+
@@ -49,6 +53,7 @@ export function switchboard(world,life,views,host,audio){
   const points={dover:at(a.root,-11,-13),boulogne:at(b.root,-12,14),mine:at(dredger.group,4,0),
     rig:at(rig.group,2,2),yard:at(world.channel.yard.root,-78,-8),rail:at(life.logistics.stations[2].root,-10,-6)};
   const grid=life.grid=new PowerGrid(life,(id,t)=>world.air.sample(points[id],life.origin+t));
+  const disconnect=connectWind(world,grid),lights=shoreLights(world,grid);
   const sites=substations(world,grid,points,views,audio);
   let current='yard',selectedSlot='mast',prev='',last=-1;
   const box=host.querySelector('.switchboard'),book=host.querySelector('#obsLedger');
@@ -60,7 +65,10 @@ export function switchboard(world,life,views,host,audio){
     if(on){book.scrollTop=0;box.innerHTML=diagram(grid,current)}
   }
   function command(k){
-    if(k.startsWith('pick-')){current=k.slice(5);sites.pointTo(current)}
+    if(k==='readings'||k==='consumers'||k==='scheme'){
+      grid.readings=k==='readings';grid.consumers=k==='consumers';book.scrollTop=0;
+    }
+    else if(k.startsWith('pick-')){current=k.slice(5);sites.pointTo(current)}
     else if(k==='district'){
       current=grid.nodes[(grid.nodes.indexOf(grid.byId[current])+1)%grid.nodes.length].id;
       sites.pointTo(current);
@@ -91,7 +99,7 @@ export function switchboard(world,life,views,host,audio){
         button('oil-'+k,h.eta?'В пути '+h.eta+' с':'Мазут −1',false,!!h.eta||h.fuel>drum||life.sites.rig.fuel<=1)+
         button('autoheat-'+k,'Автозавоз',h.auto)+button('frost',grid.frost?'Снять мороз':'Мороз',grid.frost);
       if(prev!==controls||!watch.querySelector('[data-grid]'))watch.innerHTML=prev=controls;
-      const action=!n.online?'Без тока':!h.pump?'Нет циркуляции':h.cold?'Цех ждёт 14 °C':h.shelter?'Пункт обогрева':h.running?'Циркуляция':'Пуск';
+      const action=!grid.power(n.id,'city')?'Без тока':!h.pump?'Нет циркуляции':h.cold?'Цех ждёт 14 °C':h.shelter?'Пункт обогрева':h.running?'Циркуляция':'Пуск';
       const fuel=' · мазут '+(h.fuel/drum).toFixed(2)+' б.';
       return [n.name+' · '+action,'За бортом '+Math.round(h.outside)+'° · жильё '+h.home.toFixed(1)+'° · цех '+h.shop.toFixed(1)+'°'+fuel,
         'Подача '+Math.round(h.supply)+'° · обратка '+Math.round(h.back)+'° · тепло '+h.delivered.toFixed(1)+' кВт'+(h.salvage?' · от дизеля '+Math.round(h.salvage)+' кВт':'')];
@@ -112,7 +120,7 @@ export function switchboard(world,life,views,host,audio){
       if(prev!==controls||!watch.querySelector('[data-grid]'))watch.innerHTML=prev=controls;
       if(wire)return ['ЛЭП № '+(l.i+1)+' · '+n.name+' — '+other.name,
         l.broken?'Обрыв · до восстановления '+Math.ceil(l.broken/(l===grid.repair?8:1))+' с':l.open?'Разъединители открыты':live?('Передача · '+(live>0?n.name+' → '+other.name:other.name+' → '+n.name)):'Под напряжением · перетока нет',
-        Math.abs(live)+' / '+l.capacity+' кВт · нагрев '+Math.round(l.heat*100/11)+' % · комплектов '+life.ledger.kits+' · узлов '+s.parts];
+        Math.abs(live)+' / '+l.capacity+' кВт · '+(l.length/1000).toFixed(2)+' км · '+l.current.toFixed(2)+' А · ΔU '+l.drop.toFixed(1)+' В · '+l.watts.toFixed(1)+' Вт · нагрев '+Math.round(l.heat*100/11)+' %'];
       return [n.name+' · машинный зал','Ветер '+n.wind.toFixed(1)+' м/с · ВЭС '+n.rotorPower+' кВт'+(reserve?' · дизель '+(grid.generate?49:0)+' кВт · бочек '+life.sites.boulogne.fuel:''),
         'Нагрузка '+n.demand+' кВт · выработка '+n.output+' кВт · резерв '+Math.round(n.battery/n.limit*100)+' %'+(n.brake?' · вал остановлен':'')];
     }
@@ -137,6 +145,48 @@ export function switchboard(world,life,views,host,audio){
   return {grid,open,command,panel,get current(){return current},has:id=>sites.keys.includes(id),
     update(dt,id){
       if(!box.hidden&&last!==life.now&&!box.matches(':active')){last=life.now;box.innerHTML=diagram(grid,current)}
-      sites.update(dt,world.simTime-life.origin,id,current);
-    },dispose(){sites.dispose();delete life.grid}};
+      lights.update();sites.update(dt,world.simTime-life.origin,id,current);
+    },dispose(){disconnect();lights.dispose();sites.dispose();delete life.grid}};
+}
+
+function readings(grid,n){
+  const z=grid.balance,m=grid.meter;
+  const row=(name,total,here,energy)=>'<tr><th>'+name+'</th><td>'+total+'</td><td>'+here+'</td><td>'+energy.toFixed(1)+'</td></tr>';
+  const all=Object.entries(sourceNames).map(([k,name])=>row(name,z.sources[k],n.sources[k],n.energy[k]||0)).join('');
+  const mode=['По графику','Отбор пара','Отключена'][n.steamMode||0];
+  const farms=(grid.machines||[]).map((w,i)=>w.id!==n.id?'':'<div class="line-switch"><span>'+w.name+' · '+
+    w.speed.toFixed(1)+' м/с · '+Math.round(w.rpm)+' об/мин · '+w.kw.toFixed(1)+' кВт</span>'+
+    button('machine-'+i,w.storm?'Шторм':w.brake?'Отпустить':'Тормоз',w.brake)+'</div>').join('');
+  return '<div class="watt-head"><b>Генерация · '+n.name+'</b>'+button('consumers','Потребители')+button('scheme','К схеме сети')+'</div>'+
+    '<div class="switches">'+grid.nodes.map(q=>button('pick-'+q.id,q.name,q===n)).join('')+'</div>'+
+    '<div class="watt-layout"><div><table class="source-ledger"><thead><tr><th>Источник</th><th>Сеть · кВт</th><th>Район · кВт</th><th>Здесь · кВт·ч</th></tr></thead><tbody>'+
+    all+row('Всего',z.generated,n.output,Object.values(n.energy).reduce((a,b)=>a+b,0))+'</tbody></table>'+
+    '<p>По сети · потребители '+z.served+' кВт · батареи '+(z.battery>=0?'отдали ':'приняли ')+Math.abs(z.battery)+' кВт · свободно '+z.reserve+' кВт · дефицит '+z.deficit+' кВт</p>'+
+    '<p>ЛЭП 6,3 кВ · потери '+z.lossW.toFixed(1)+' Вт · за вахту '+grid.lines.reduce((a,l)=>a+l.kwh,0).toFixed(3)+' кВт·ч</p><p>За вахту · выработка '+m.generated.toFixed(1)+' · потребление '+m.served.toFixed(1)+' · невостребовано '+m.spilled.toFixed(1)+' · недоотпуск '+m.unserved.toFixed(1)+' кВт·ч</p>'+
+    '<div class="switches">'+view('windfleet','Ветряки')+view('honnef','Хоннеф · 270 м')+view('substation','Тяговая подстанция')+view('electric','Электричка')+view('oiltrain','Цистерны')+'</div></div>'+
+    '<div class="bus-info"><h3>'+n.name+'</h3><p>Запрос '+n.demand+' кВт · из них тяговый преобразователь '+n.traction+' · насосы налива '+n.pumping+
+    ' · освещение '+n.lighting+' · тепло '+(n.breakers.city&&!n.off?n.heat.draw:0)+' кВт</p>'+
+    '<p>Мазут '+Math.round(n.heat.fuel/drum*100)+'% · котёл '+Math.round(n.heat.water)+' °C · батарея '+Math.round(n.battery/n.limit*100)+'%</p>'+
+    '<div class="switches">'+button('steam-'+n.id,'ТЭЦ · '+mode,n.steamMode===1)+button('rotor-'+n.id,n.brake?'Пустить ВЭС':'Остановить ВЭС',n.brake)+
+    button('start',grid.diesel?'Дизель · '+grid.diesel+' с':'Дизель −1 бочка',!!grid.diesel,!!grid.diesel)+view('generation','Машинный зал')+'</div>'+
+    '<h4>Дополнительные установки</h4>'+(farms||'Районная ВЭС без выносных машин')+'</div></div>';
+}
+
+function consumers(grid,n){
+  const z=grid.balance;
+  const row=(name,total,here)=>'<tr><th>'+name+'</th><td>'+total+'</td><td>'+here+'</td></tr>';
+  const all=Object.entries(circuits).map(([k,name])=>row(name,grid.nodes.reduce((v,q)=>v+q.totals[k],0),n.totals[k])).join('');
+  const keys=Object.entries(circuits).map(([k,name])=>button('feed-'+n.id+'-'+k,name+' · '+(n.breakers[k]?'вкл':'выкл'),n.breakers[k])).join('');
+  return '<div class="watt-head"><b>Потребители · '+n.name+'</b>'+button('readings','Генерация и расход')+button('scheme','К схеме сети')+'</div>'+
+    '<div class="switches">'+grid.nodes.map(q=>button('pick-'+q.id,q.name,q===n)).join('')+'</div>'+
+    '<div class="watt-layout"><div><table class="source-ledger"><thead><tr><th>Запрос</th><th>Сеть · кВт</th><th>Здесь · кВт</th></tr></thead><tbody>'+
+    all+row('Потери · списание',grid.nodes.reduce((v,q)=>v+q.lineLoss,0),n.lineLoss)+row('Освещение',z.lights+z.shed,n.lighting+n.shed)+row('Всего',z.wanted,n.demand)+'</tbody></table>'+
+    '<p>Подано '+(n.received+Math.max(0,-n.charge))+' из '+n.demand+' кВт · '+(n.off?'нагрузка снята':!n.online?'остановка приводов':'шины под током')+'</p>'+
+    '<h4>Дувр · передатчик Actadis</h4><p>Команда уличным фонарям идёт по замкнутым ЛЭП. Автоматика ПВО имеет приоритет.</p>'+
+    '<div class="switches">'+button('night','Пробная ночь',grid.nightTest)+button('actadis-off','Погасить улицы')+button('actadis-on','Зажечь улицы')+'</div>'+
+    '<p>'+(grid.signal||'Сигнал ещё не подавали')+'</p></div>'+
+    '<div class="bus-info"><h3>Отходящие линии</h3><div class="switches">'+keys+'</div>'+
+    n.loads.map(l=>'<div class="line-switch"><span>'+l.name+'</span><b>'+(l.demand?l.demand+' кВт':'откл.')+'</b></div>').join('')+
+    '<p>Свет · '+n.lighting+' кВт · '+(n.masked?'маскировка':!grid.night?'день':n.lit.street?'фонари горят':'улицы темны')+'</p>'+
+    '<div class="switches">'+view(n.view,'К месту')+view('lights','Освещение')+view('heat','Теплосеть')+view('electric','Тяга')+'</div></div></div>';
 }

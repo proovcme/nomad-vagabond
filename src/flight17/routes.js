@@ -21,7 +21,7 @@ export function routes(world,air,own,views,ships,courier,scout){
   const transfer=factoryCart(works,views);
   const hr=personnel(works),factory=glassworks(works),lower=root('Нижний пост');
   lower.position.copyFrom(local(yard,-534,0,282));lower.position.y=-186;
-  factory.run.team=hr.team;
+  life.glassRun=factory.run;factory.run.team=hr.team;
   const freight=freightDesk(world,views);
   const optics=opticalShop(works,factory.run,life.aval,views);
   const sands=quarry(works,factory.run,views);
@@ -113,9 +113,11 @@ export function routes(world,air,own,views,ships,courier,scout){
     }
     if(life.logistics)transfer(life.logistics,world.simTime,selected,scene.activeCamera.position);
     freight.update(selected);
-    optics.update(dt,selected);
-    sands.update(dt,selected);
-    factory.update(life.grid?.power('yard')===false?0:dt);factory.shell.setEnabled(!['jacqueline','glasscut','glassfloor','glasshead','furnace'].includes(selected));
+    const powered=life.grid?.power('yard')!==false;
+    factory.run.powered=powered;
+    optics.update(powered?dt:0,selected);
+    sands.update(powered?dt:0,selected);
+    factory.update(powered?dt:0);factory.shell.setEnabled(!['jacqueline','glasscut','glassfloor','glasshead','furnace'].includes(selected));
     ramp.shell.setEnabled(selected!=='mechanic'&&selected!=='storch');
     world.air.sample(field.position,world.simTime,wind);
     const closed=wind.rain>.57;
@@ -210,6 +212,7 @@ export function routes(world,air,own,views,ships,courier,scout){
     if(id==='jacqueline')return hr.command(key,watch.clock);
     if(key==='cart-hold'){life.logistics.truckHold=!life.logistics.truckHold;return}
     if(key.startsWith('rail-'))return freight.command(key.slice(5));
+    if(/^(opt|sand|glass)-/.test(key)&&life.grid?.power('yard')===false)return;
     if(key.startsWith('opt-'))return optics.run.command(key.slice(4));
     if(key.startsWith('sand-'))return sands.run.command(key.slice(5));
     if(key.startsWith('glass-')){
