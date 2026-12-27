@@ -41,6 +41,7 @@ checks.push(['Industry, harbour, garrisons and Leclerc','scripts/check_industry_
 checks.push(['Intermodal cargo balance and recovery','scripts/check_logistics.mjs']);
 checks.push(['Grid, storm charge, building and pilot line','scripts/check_power.mjs']);
 checks.push(['Lower port, optical clock, reconnaissance, raids and recovery','scripts/check_raid.mjs']);
+checks.push(['Drifting radar shadow, delayed acoustic bearings, filter room and night interception','scripts/check_night_watch.mjs']);
 checks.push(['Dover promenade, mail and civil defence','scripts/check_fair.mjs']);
 checks.push(['District defence, lighting, industry and vehicles','scripts/check_districts.mjs']);
 checks.push(['Midnight mail','scripts/check_midnight.mjs']);

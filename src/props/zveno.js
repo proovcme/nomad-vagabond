@@ -177,3 +177,11 @@ export function zveno(scene){
   }};
   return formation;
 }
+
+// Standalone coastal patrol, independent of the five carrier aircraft.
+export function patrolFighter(scene){
+  const k=airframeKit(scene,'Сова · И-16');
+  const {p}=companion(k,'И-16',0);
+  p.position.setAll(0);
+  return k.finish();
+}

@@ -1,3 +1,4 @@
+import {patrolFighter} from '../props/zveno.js';
 import {airframeKit,sides} from '../props/airframeKit.js';
 import {node,kit,sand,iron,ink} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
@@ -73,6 +74,9 @@ export function scramble(root,zveno,views,owned){
   const pilots=model.wingmen.map(({p})=>({p,home:p.position.clone(),here:new V(),target:new V()}));
   for(const {p} of pilots)p.metadata={independentVisibility:true};
   views.bombers=[targets[0].root,[7,0,0],[-39,15,51]];
+  const fighter=patrolFighter(scene);
+  fighter.root.parent=root;fighter.root.setEnabled(false);owned.push(fighter.mat);
+  views.nightCab=[fighter.root,[-9,.33,0],[2.52,1.08,0]];
   views.interceptor=[pilots[0].p,[4,.51,0],[15,5,7]];
   views.wing=[zveno.root,[11,4,0],[-23,13,39]];
   const inv=new B.Matrix(),burst=bursts(root,owned);
@@ -97,7 +101,17 @@ export function scramble(root,zveno,views,owned){
     }
     const lead=s.flight.findIndex(f=>f.turn===null);
     views.bombers[0]=active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
-    if(!active||s.launch===null)return;
+    const a=s.watch.pilot;
+    fighter.root.setEnabled(!!a);
+    views.interceptor[0]=a?fighter.root:pilots[0].p;
+    fighter.mat.emissiveColor.set(.13,.14,.17);
+    if(a){
+      const yaw=Math.PI/2+a.heading*Math.PI/180;
+      fighter.root.position.set(a.x,a.y,a.z);
+      fighter.root.rotation.set(a.bank,yaw,0);
+      fighter.tick(t);
+    }
+    if(!active||s.night||s.launch===null)return;
     for(const rotor of model.props)rotor.rotation.x=.45+rotor.sign*t*10;
     const elapsed=s.age-s.launch;
     root.computeWorldMatrix(true).invertToRef(inv);

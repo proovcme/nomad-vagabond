@@ -74,7 +74,10 @@ export function skyhook(parent,views,owned){
     if(code===last)return;
     const hand=s.rdf&&s.active&&!s.result&&!s.tracked;
     dial.rotation.z=-s.dial*Math.PI/180;
-    if(hand){
+    if(s.night){
+      keys.splice(0,keys.length,'chlDesk','earDesk','filterRoom','vectorDesk');
+      face?.(['CHL','СЛУХ','ФИЛЬТР','НАВЕДЕНИЕ']);
+    }else if(hand){
       keys.splice(0,keys.length,'sense','ccw','cw','plot');
       face?.([s.sense?'ДАЛЬНОСТЬ':'ПЕЛЕНГ','− 5°',s.dial+'°  + 5°','ПЕРЕДАТЬ']);
     }else if(!s.active){

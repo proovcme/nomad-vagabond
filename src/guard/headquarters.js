@@ -70,7 +70,8 @@ function board(room,owned){
       box(854,y-30,399,2,'#36545a');label(859,y+8,t,22);label(1056,y+8,v,22,color);
     };
     line(0,'CHAIN HOME',!s.live?'НЕТ ТОКА':!s.echo?'ПОИСК':s.tracked?'ПРИНЯТО':'ОТМЕТКА',s.echo&&!s.tracked?ochre:mint);
-    line(1,'ВНОС',!s.visual?'ПОИСК':s.known?'ПРИНЯТО':'У ТРУБЫ',s.visual&&!s.known?ochre:mint);
+    if(s.night)line(1,'CH LOW',!s.live?'НЕТ ТОКА':!s.watch.motor?'СТОП':s.watch.shade?'ТЕНЬ':s.age-s.watch.lastScan<7?'ЗАСЕЧКА':'ОБЗОР');
+    else line(1,'ВНОС',!s.visual?'ПОИСК':s.known?'ПРИНЯТО':'У ТРУБЫ',s.visual&&!s.known?ochre:mint);
     line(2,'ИСТРЕБИТЕЛИ',s.active&&s.launch!==null?'В ВОЗДУХЕ':s.life.logistics.airfield.fuel?'ГОТОВЫ':'НЕТ ТОПЛИВА');
     line(3,'БАТАРЕЯ',!s.armed?'НЕТ ПОДВОЗА':s.ready?s.rounds+' ЗАЛПОВ':s.car.at?'ДЕПО':'В ПУТИ');
     line(4,'МОСТ',s.repair?'РЕМОНТ':alarm?'СТОП':'ПРОПУСК');

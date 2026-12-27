@@ -4,6 +4,14 @@
 
 [Играть](https://locia.work/nomad/) · [Сразу в кабину поезда](https://locia.work/nomad/?observe=1&view=driver) · [Открыть схемы](https://locia.work/nomad/?observe=1&view=waterworks&plans=1) · [Инструкция дежурного](workshop/WATCH.md)
 
+## Ночная вахта Дандженесса
+
+[Сесть за Chain Home Low](https://locia.work/nomad/?observe=1&view=chlDesk) · [Пройти смену по шагам](workshop/NIGHT_WATCH.md) · [Читать в атласе](https://locia.work/nomad/src/content/atlas.html?systems=chl)
+
+Нажмите **Ночной рейд** на пульте. Перейдите к слушателю, затем в фильтр. Когда поступят два согласованных донесения, нажмите **Свести → Радио → Навести**. Следите за возрастом засечки. Дрейфующий «Страж» может закрыть группу от решётки, пока истребитель «Сова» продолжает лететь по последней команде.
+
+![Зеркала Денжа](workshop/goods/watch-chl-mirrors.jpg)
+
 ## Смена у приёмника и на железной дороге
 
 [Сесть за приёмник Chain Home](https://locia.work/nomad/?observe=1&view=radar) · [Пройти смену по фотографиям и увидеть исторические приборы](workshop/CHAIN_HOME.md)
@@ -47,7 +55,7 @@
 
 ![Сборочный арсенал и его поставщики](workshop/goods/watch-arsenal.jpg)
 
-[Как это работает](https://locia.work/nomad/src/content/atlas.html?systems=rail) — 15 статей с источниками, описанием игровых допущений и опытами на месте. Для ПВО взят британский опыт 1940 года. [Что достоверно в папке и на постах](workshop/WATCH.md#достоверность-постов).
+[Как это работает](https://locia.work/nomad/src/content/atlas.html?systems=rail) — 16 статей с источниками, описанием игровых допущений и опытами на месте. Для ПВО взят британский опыт 1940 года. [Что достоверно в папке и на постах](workshop/WATCH.md#достоверность-постов).
 
 [Ключ на семнадцать](https://locia.work/nomad/?observe=1&view=ferry&plans=leclerc) — история из мастерской Леклер, посвящённая Эриху Марии Ремарку. Передайте свёрток на «Чайку». Его судьба зависит от парома и смены в доке.
 

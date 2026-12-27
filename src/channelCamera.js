@@ -81,13 +81,14 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
     // displays without pushing the camera behind the opposite truss.
     const wellView=selected==='tower'&&tower.views[room]===tower.well;
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
-    if(['waterDesk','powerDesk','serviceBox','tiltSeat','bennieSeat','teleEye','teslaDesk','blSeat','beeCab','blancheCab','cityCab','sixSeat','goldCab','gunSeat','lampSeat','millCab','trainCab','gondola','mailDeck','stoker','generatorDesk','fwCab','heliCab','mbvCab','radar','plotRoom','vnos','liftCab','garin','stage','controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
+    if(['waterDesk','powerDesk','serviceBox','tiltSeat','bennieSeat','teleEye','teslaDesk','blSeat','beeCab','blancheCab','cityCab','sixSeat','goldCab','gunSeat','lampSeat','millCab','trainCab','gondola','mailDeck','stoker','generatorDesk','fwCab','heliCab','mbvCab','chlDesk','earDesk','filterRoom','vectorDesk','nightCab','radar','plotRoom','vnos','liftCab','garin','stage','controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
       camera.fov=Math.max(.56,Math.min(1.53,(selected==='trimDesk'?1.26:railDesks.includes(selected)?1.0:east.inside?1.31:1.16)*zoom));
       if(cabViews.includes(selected)){
         const halfWidth=.80/Math.min(1.34,aspect);
         camera.fov=Math.max(.56,Math.min(2.27,2*Math.atan(halfWidth)*zoom));
       }
+      if(['chlDesk','earDesk','filterRoom','vectorDesk'].includes(selected))camera.fov=Math.max(.56,Math.min(2.27,2*Math.atan(Math.max(.50,.83/aspect))*zoom));
       if(selected==='radar')camera.fov=Math.max(.56,Math.min(2.2,2*Math.atan(Math.max(.525,.78/aspect))*zoom));
       if(selected==='trimScope')camera.fov=Math.max(.086,.23*zoom);
       if(selected==='trimDesk'&&aspect<1.38){

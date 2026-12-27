@@ -74,7 +74,7 @@ export function industrySheets(book,board,network,visit,page){
     if(view==='fort'){keys[2]='post'+network.post;return 6}
     if(view==='orders'){keys[0]='shop'+sector;return 4}
     if(view==='sectors'){keys[5]='sector'+sector;return 9}
-    if(['hq','chainHome','vnos','mbv','defence','radar'].includes(view)){keys[5]='coast';return 9}
+    if(['hq','hqBoard','chlDesk','chl','mirrors','earDesk','shadowRock','filterRoom','filterCut','vectorDesk','nightCab','chainHome','vnos','mbv','defence','radar'].includes(view)){keys[5]='coast';return 9}
     if(view==='phone'){keys[4]='wire'+north.block(network.current()).id;return 8}
     if(view==='meridian'){keys[4]='wireless';return 8}
     if(view==='yard'||view==='repair'){keys[3]=view==='repair'?'reper0':'ferry1';return 7}

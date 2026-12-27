@@ -1,3 +1,4 @@
+import {ListeningWatch,approach} from './listening.js';
 import {plot} from './plot.js';
 import {Lookout} from './helicopter.js';
 import {Service,clamp,smooth} from '../rail/dispatch.js';
@@ -6,7 +7,7 @@ import {Service,clamp,smooth} from '../rail/dispatch.js';
 export class Raid{
   constructor(life){
     this.life=life;this.fort=life.logistics.forts[2];this.branch=life.logistics.routes.find(q=>q.key==='chalkCoastRail');
-    this.scout=new Lookout();
+    this.scout=new Lookout();this.watch=new ListeningWatch(this);this.night=false;
     this.car=new Service([{name:'Депо',x:0},{name:'Батарея',x:154}],{limit:14});
     this.car.auto=false;this.age=-1;this.sequence=0;this.next=424;
     this.contact=null;this.darken=false;this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
@@ -18,8 +19,8 @@ export class Raid{
   get armed(){return !!this.fort.reserve&&!this.fort.dark}
   get eta(){return Math.max(0,Math.ceil(this.strike-this.age))}
   get gate(){return this.low&&this.scout.height<45?13:0}
-  get visual(){return this.active&&this.age>=this.gate+4+(this.life.soundingUntil>this.life.now?0:this.storm*6)}
-  get echo(){return this.active&&this.live&&this.age>=(this.low?24:1)}
+  get visual(){return this.active&&!this.night&&this.age>=this.gate+4+(this.life.soundingUntil>this.life.now?0:this.storm*6)}
+  get echo(){return this.active&&this.live&&this.watch.high}
   get distance(){return Math.abs(this.strike-this.age)*34}
   // Two crossed receiving pairs feed the goniometer. The indicated
   // bearing is local to the array. Only the approaching sector is used.
@@ -33,17 +34,21 @@ export class Raid{
   get balanced(){return this.sense&&this.echo&&this.residual<.055}
   get ready(){return this.car.x>116&&this.car.speed<.5}
   get repelled(){return this.flight.filter(f=>f.turn!=null).length}
-  get load(){return this.active?5:0}
+  get load(){return (this.active?5:0)+(this.watch.motor?1:0)+(this.night&&this.watch.channel?1:0)}
   post(message){
     this.note=message;this.life.event('ВНОС · '+message);this.life.meridian.post(this.life.now,'Пост «Иголка»',message);
   }
-  start(low,manual){
+  start(low,manual,night=false){
     if(this.active)return;
     this.rdf=this.sense=false;this.dial=-65;
-    this.contact=null;this.plots=[];this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
+    this.watch.clear();this.night=night;
+    this.watch.message='Отметки идут по телефону';
+    this.restoreClock=night&&!this.life.grid.nightTest;
+    if(this.restoreClock)this.life.grid.command('night');
+    this.contact=null;this.plots=[];this.age=0;this.low=low;this.sequence++;this.strike=night?100:low?51:72;
     this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];
     this.auto=!manual;this.flight=Array.from({length:low?2:3},()=>({turn:null}));
-    this.post(low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
+    this.post(night?'Ночная смена. Сверьте Денж и CHL в фильтрационной комнате.':low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
   }
   dispatch(){
     const d=this.car;
@@ -51,6 +56,11 @@ export class Raid{
     d.auto=true;d.hold=false;d.wait=6;
   }
   command(k){
+    if(k==='nightRaid'){this.start(true,true,true);return}
+    if(['scan','focusEar','hornLeft','hornRight','mergePlot','guide','holdCourse','port10','star10','radioLink'].includes(k)){
+      this.watch.command(k);return;
+    }
+    if(this.night&&['practice','plot','phone','scramble','salvo'].includes(k))return;
     if(k==='practice'){
       if(!this.active)this.start(false,true);
       if(!this.result&&!this.tracked){this.rdf=true;this.auto=false;this.sense=false;this.note='Запомните дальность второго пика. Переведите на пеленг.'}
@@ -114,19 +124,20 @@ export class Raid{
         this.life.logistics.coast[1].parts--;this.rounds=6;
         this.life.logistics.record('Дандженесс · бронепоезд получил комплект со склада');
       }
+      if(this.active)this.age+=h;
+      this.watch.step(h,wind);
       if(!this.active)continue;
-      this.age+=h;
-      const heard=this.contact&&!this.result&&((this.tracked&&this.echo)||(this.known&&this.visual));
-      if(heard)this.contact.distance=this.distance;
-      plot(this.plots,this.life.now,heard?this.distance:null);
-      if(this.auto&&!this.result){
+      const heard=this.watch.joined?this.watch.fresh&&!this.result:this.contact&&!this.result&&((this.tracked&&this.echo)||(this.known&&this.visual));
+      if(heard)this.contact.distance=this.watch.joined?this.watch.track.z:this.distance;
+      plot(this.plots,this.life.now,heard?this.contact.distance:null);
+      if(!this.night&&this.auto&&!this.result){
         if(this.age>3)this.command('plot');
         if(this.visual)this.command('phone');
         if(!this.alert)this.command('alarm');
         if(this.age>this.gate+10)this.command('scramble');
         if(this.eta<=13&&this.repelled<this.flight.length)this.command('salvo');
       }
-      if(this.launch!==null&&this.eta>0){
+      if(!this.night&&this.launch!==null&&this.eta>0){
         const air=this.age-this.launch;
         if(!this.first&&air>=23){this.first=true;this.turn()}
         if(!this.second&&air>=34&&this.tracked){this.second=true;this.turn()}
@@ -147,6 +158,8 @@ export class Raid{
       }
       if(this.result&&this.age-this.result>=27){
         if(this.auto)this.command('home');
+        if(this.restoreClock&&this.life.grid.nightTest)this.life.grid.command('night');
+        this.night=false;this.watch.clear();
         this.rdf=this.sense=false;this.next=this.life.now+645;this.age=-1;this.result=0;this.first=this.second=false;
       }
     }
@@ -158,6 +171,10 @@ export class Raid{
     out.z=(this.strike-t+q)*34+i*22-136*Math.sin(angle)-34*Math.max(0,q-angle*4)*Math.cos(angle);
     out.y=(this.low?36:116)+i*9+5*Math.sin(t*.38+i)+Math.min(75,q*5);
     out.yaw=-Math.PI/2+side*angle;
+    if(this.night){
+      out.x+=approach(out.z);
+      out.yaw+=Math.atan((approach(out.z+1)-approach(out.z-1))*.5);
+    }
     out.bank=-side*smooth(q/2)*(1-clamp((q-8)/4))*.65;
     return out;
   }

@@ -49,7 +49,7 @@ export function situation(l,n){
     inputs:[!coast.live?'РЛС без тока':coast.active&&coast.tracked?'Засечка есть':'Chain Home',coast.active&&coast.known?'ВНОС донёс':'ВНОС · наблюдение'],
     output:[coast.active&&coast.launch!=null?'Звено в воздухе':'Горючее × '+l.logistics.airfield.fuel,'Бронепоезд · '+coast.rounds+' залп.'].join('<br>'),
     marks:coast.active?coast.plots:null,cycle:coast.note,manifest:coast.active&&coast.alert&&!coast.result?'Тревога · ветка закрыта':'',
-    actions:[['/radar','К индикатору'],['/vnos','К телефону ВНОС'],['/mbv','Бронепоезд']],shipments:['#post2','#air','#sector0']});
+    actions:[['/chlDesk','Ночная вахта'],['/filterRoom','Фильтр'],['/radar','К индикатору'],['/vnos','К телефону ВНОС'],['/mbv','Бронепоезд']],shipments:['#post2','#air','#sector0']});
   defence.push({key:'fleet',title:'Дозор флота',place:'Авианосец «Чайка»',view:'patrol',kind:'plane',
     inputs:[air.destination,air.pilot,air.phase],output:'«'+v.escort+'»<br>'+escortDuty(v),
     cycle:net.rows.find(r=>r.danger&&r.raid.naval)?.raid.naval||'Вахта флота · слушают эфир',
