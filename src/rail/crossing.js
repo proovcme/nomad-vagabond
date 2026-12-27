@@ -1,3 +1,4 @@
+import {LiftPlant} from './propulsion.js';
 import {clamp,smooth} from './dispatch.js';
 
 export const deckHalf=32;
@@ -16,6 +17,7 @@ export class Crossing {
     this.side=0;this.height=0;this.speed=0;this.cross=0;this.lift=0;this.heave=0;this.sway=0;
     this.phase='idle';this.locked=true;this.secured=false;this.manual=false;
     this.paused=false;this.dark=false;this.trips=0;this.empty=0;this.age=0;
+    this.plant=new LiftPlant();this.span=288;this.drift=[0,0,0];
     this.motors=[true,true,true,true];this.message='';this.train=null;this.carried=null;
     // Six through workings per freight cycle. Each reserves a distinct
     // ferry slot between the two passenger crossings on D.
@@ -31,16 +33,19 @@ export class Crossing {
   }
   get online(){return this.motors.filter(Boolean).length}
   get demand(){return 2.12+this.mass*.011+Math.min(.44,.02*Math.abs(this.cross))}
+  get reserve(){return this.port?44:19}
+  get capacity(){return this.plant.capacity(this.motors)}
   get mass(){return this.carried?(this.carried.mass??39+.08*this.carried.riders):0}
   get aligned(){return Math.abs(this.height)<.025&&Math.abs(this.side)<.025}
   get flying(){return ['fly','trim','ready'].includes(this.phase)}
   get status(){
     if(this.dark)return 'Нет тока · аварийная подвеска';
     if(this.message)return this.message;
+    if(this.locked&&this.plant.fuel<this.reserve)return 'Запас ниже рейсового · ждём «Фитиль» в Булони';
     if(this.paused)return 'Висение · удержание точки';
     if(this.phase==='trim')return 'Стык · '+Math.round(this.height*100)+' см по высоте · '+Math.round(this.side*100)+' см вбок';
-    if(this.phase==='fly')return (this.carried?'С поездом':'Порожняком')+' → '+ports[this.to]+' · '+Math.ceil(Math.abs(this.ends[this.to]-this.x))+' м';
-    if(this.phase==='cast'&&this.online<this.demand)return 'Мало тяги · включите четвёртый двигатель';
+    if(this.phase==='fly')return (this.carried?'С поездом':'Порожняком')+' → '+ports[this.to]+' · '+Math.ceil(Math.abs(this.ends[this.to]-this.x)*this.span/288)+' м';
+    if(this.phase==='cast'&&this.capacity<this.demand)return 'Мало тяги · проверьте винты и обороты';
     return stages[this.phase]+' · '+ports[this.port];
   }
   set(phase){
@@ -52,7 +57,7 @@ export class Crossing {
     this.message='';
     if(k==='watch'){
       this.manual=!this.manual;this.paused=false;
-      if(!this.manual)this.motors.fill(true);
+      if(!this.manual){this.motors.fill(true);this.plant.full()}
       return;
     }
     if(!this.manual||this.dark)return;
@@ -63,8 +68,19 @@ export class Crossing {
       if(this.motors[i]&&this.online===3){this.message='Оставьте три двигателя';this.expires=this.line.now+2;return}
       this.motors[i]=!this.motors[i];return;
     }
-    if(k==='cast'&&this.online<this.demand){
-      this.message='Мало тяги · включите четвёртый двигатель';this.expires=this.line.now+3;return;
+    const plant=this.plant;
+    if(k==='bunker'){
+      this.message=plant.bunker(this)?'Принято 200 л':'Нужна бочка в Булони и место в баке';
+      this.expires=this.line.now+3;return;
+    }
+    if(k==='screw'){plant.selected=(plant.selected+1)%4;return}
+    if(k==='raise'||k==='ease'){
+      const r=plant.screws[plant.selected];
+      r.limit=clamp(Math.round(r.limit*20)+(k==='raise'?1:-1),9,20)/20;return;
+    }
+    if(k==='cast'&&plant.fuel<this.reserve)return;
+    if(k==='cast'&&this.capacity<this.demand){
+      this.message='Мало тяги · проверьте винты и обороты';this.expires=this.line.now+3;return;
     }
     if(p==='fly'&&['power','brake','hover'].includes(k)){
       this.paused=k==='hover'?!this.paused:k==='brake';return;
@@ -88,7 +104,7 @@ export class Crossing {
   launch(){
     this.locked=false;this.speed=0;this.elapsed=0;this.paused=false;
     this.wind=this.cross;this.updraft=this.lift;
-    this.duration=(16+.045*this.mass+.18*Math.abs(this.cross))*4/this.online;
+    this.duration=this.span/288*(16+.045*this.mass+.18*Math.abs(this.cross))*4/this.online;
     this.set('fly');
   }
   dock(){
@@ -102,21 +118,22 @@ export class Crossing {
     const response=1-Math.exp(-h/3);
     this.heave+=(.73*Math.sin(this.line.now*.13)+clamp(this.lift*.2,-.33,.33)-this.heave)*response;
     this.sway+=(.63*Math.cos(this.line.now*.094)+clamp(this.cross*.055,-.42,.42)-this.sway)*response;
-    if(this.dark||this.paused)return;
+    this.plant.step(this,h);
+    if(this.dark||this.paused||(this.locked&&this.plant.fuel<this.reserve))return;
     this.age+=h;
     const d=this.block.owner;
     if(this.phase==='idle'&&d&&!d.at&&this.approaching(d)){
       this.train=d;this.to=d.dir===1?0:1;
-      if(this.port!==this.to)this.launch();
+      if(this.port!==this.to){this.plant.full();this.launch()}
       else this.set('board');
     }
     const automatic=!this.manual||!this.carried;
     switch(this.phase){
       case 'secure':if(automatic&&this.age>=1.2){this.secured=true;this.set('cast')}break;
-      case 'cast':if(automatic&&this.age>=.9){this.locked=false;this.set('ready')}break;
+      case 'cast':if(automatic&&this.capacity>=this.demand&&this.age>=.9){this.locked=false;this.set('ready')}break;
       case 'ready':if(automatic&&this.age>=.8)this.launch();break;
       case 'fly':{
-        this.elapsed+=h;
+        this.elapsed+=h*this.plant.rate;
         const u=Math.min(1,this.elapsed/this.duration),t=smooth(u),arch=4*t*(1-t);
         const old=this.x;
         this.x=this.ends[this.port]+(this.ends[this.to]-this.ends[this.port])*t;
@@ -177,7 +194,7 @@ export class Crossing {
 export const apron=48;
 export function crossingGeometry(path,f){
   const [a,b]=f.ends;
-  const banks=[a-deckHalf,b+deckHalf];
+  const banks=path.banks=[a-deckHalf,b+deckHalf];
   path.gap=[banks[0]-apron,banks[1]+apron];
   const ramps=path.gap.map((x,i)=>{
     const dir=i?-1:1;
@@ -189,6 +206,7 @@ export function crossingGeometry(path,f){
   const frame={};
   function update(){
     for(const r of ramps){
+      if(r.dir===1){r.p=path.at(r.x);r.q=path.at(r.x+apron)}
       const {p,q,dir,bearing}=r;
       const dx=(q[0]-p[0])*dir-f.sway*Math.sin(bearing);
       const dz=(q[2]-p[2])*dir+f.sway*Math.cos(bearing);
@@ -200,13 +218,14 @@ export function crossingGeometry(path,f){
       r.center=point(r,dir*(apron+deckHalf));
     }
     const [w,e]=ramps,t=(f.x-a)/(b-a),arch=4*t*(1-t);
+    f.span=Math.hypot(...e.center.map((v,j)=>v-w.center[j]));
     const delta=e.yaw-w.yaw;
-    const yaw=w.yaw+t*Math.atan2(Math.sin(delta),Math.cos(delta)),pitch=w.pitch+(e.pitch-w.pitch)*t;
+    const yaw=w.yaw+t*Math.atan2(Math.sin(delta),Math.cos(delta)),pitch=w.pitch+(e.pitch-w.pitch)*t+arch*f.plant.pitch;
     const c=Math.cos(yaw),s=Math.sin(yaw);
-    const z=f.side+arch*14;
+    const z=f.side+arch*(14+45*f.plant.list);
     const p=w.center.map((n,j)=>n+(e.center[j]-n)*t);
-    p[0]+=s*z;p[2]+=c*z;p[1]+=f.height;
-    frame.p=p;frame.yaw=yaw;frame.pitch=pitch;
+    p[0]+=s*z;p[2]+=c*z;p[1]+=f.height-arch*f.plant.sink;
+    frame.list=path.list=arch*f.plant.list;frame.p=p;frame.yaw=yaw;frame.pitch=pitch;
     frame.axis=[c*Math.cos(pitch),Math.sin(pitch),-s*Math.cos(pitch)];
   }
   update();

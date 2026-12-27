@@ -3,6 +3,7 @@ import {networkViews} from '../rail/network.js';
 import {railViews} from './freight.js';
 import {opticalViews} from './optics.js';
 import {sandViews} from './quarry.js';
+import {hornType} from '../rail/horn.js';
 const button=(key,label)=>'<button data-ops="'+key+'">'+label+'</button>';
 const view=(id,label)=>'<button data-view="'+id+'">'+label+'</button>';
 const works=['cart','cartseat','glass','glasscut','glassfloor','glasshead','furnace'];
@@ -31,7 +32,11 @@ export function opsPanel(service){
     }
   }
   function display(id){
-    if(networkViews.includes(id))return service.ops.network.display(id,button,view);
+    if(networkViews.includes(id)){
+      const panel=service.ops.network.display(id,button,view);
+      if(hornType(id))panel[3]+=button('horn','Гудок · V');
+      return panel;
+    }
     if(id==='jacqueline')return service.ops.hr.panel(button,view);
     if(railViews.includes(id)){
       const {p,route}=service.ops.freight,d=p.drive;
@@ -42,7 +47,7 @@ export function opsPanel(service){
         (p.cut?' · сигнал закрыт':' · уклон '+Math.round((d?.sign||1)*route.grade*1000)+'‰'),
         (p.stopped&&p.repairDue===null&&p.life.ledger.kits?button('rail-repair','Бригаду · −1 комплект'):'')+
         (d?button('rail-auto',d.auto?'Взять управление':'Сдать смену'):button('rail-take','Взять управление'))+
-        button('rail-power','↑ Тяга')+button('rail-coast','X Выбег')+button('rail-brake','↓ Тормоз')+button('rail-hold',d?.hold?'Открыть сигнал':'Закрыть сигнал')+
+        button('rail-power','↑ Тяга')+button('rail-coast','X Выбег')+button('rail-brake','↓ Тормоз')+button('horn','Гудок · V')+button('rail-hold',d?.hold?'Открыть сигнал':'Закрыть сигнал')+
         view('railcab','В кабину')+view('railcut','Разрез')+view('rail','Снаружи')+view('orecar','Вагон')+view('pit','Шахта № 3')+view('railnet','Все поезда')+view('shunt','Манёвры')+view('express','Экспресс')+view('fort','Форты')];
     }
     if(opticalViews.includes(id)){

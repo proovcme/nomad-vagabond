@@ -47,6 +47,7 @@ export function alignment(routes){
   return {stations,at,length:samples.at(-1).x};
 }
 export function placeTrain(root,path,x,wheelbase=12,train=null){
+  root.rotation.x=path.list&&x>path.banks[0]&&x<path.banks[1]?path.list:0;
   if(train){
     for(const [s,lane] of [[train.here,train.lane],[train.target,train.nextLane]]){
       const offset=x-s.x;
@@ -140,11 +141,12 @@ export function viaduct(root,path){
     const p=at(x),a=at(x-.5),b=at(x+.5),nx=a[2]-b[2],nz=b[0]-a[0],l=Math.hypot(nx,nz);
     return (y,z)=>[p[0]+nx*z/l,p[1]+y,p[2]+nz*z/l];
   }
+  path.westRoot=node(root,'Западная связка');
   const runs=path.gap?[[0,path.gap[0]],[path.gap[1],length]]:[[0,length]];
   for(const [start,end] of runs){
     const spans=Math.ceil((end-start)/93);
     for(let i=0;i<spans;i++){
-    const k=kit(root,'Пролёт Nord '+i),step=(end-start)/spans/12;
+    const k=kit(start?root:path.westRoot,'Пролёт Nord '+i),step=(end-start)/spans/12;
     let a=joint(start+i*step*12);
     for(let j=0;j<12;j++){
       const x=start+(12*i+j)*step,b=joint(x+step);

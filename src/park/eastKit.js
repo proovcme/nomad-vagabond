@@ -47,7 +47,7 @@ export function rail(f,x,y,z,L){
   f.pipe([x-L/2,y+1,z],[x+L/2,y+1,z],.05,sand);
   for(let i=0;i<=Math.ceil(L/3);i++)f.box(x-L/2+i*L/Math.ceil(L/3),y+.51,z,.085,1.02,.085,red);
 }
-export function consoleDesk(f,x,y,z,labels=['ТОК','МАСЛО','ВАЛ']){
+export function consoleDesk(f,x,y,z,labels=['ТОК','МАСЛО','ВАЛ'],units=[]){
   const hands=[];
   f.box(x,y+.46,z+.26,1.93,.77,.1,ink);
   for(let j=0;j<7;j++){
@@ -60,7 +60,7 @@ export function consoleDesk(f,x,y,z,labels=['ТОК','МАСЛО','ВАЛ']){
   for(let i=-1;i<=1;i++){
     const a=x+i*.54;
     f.pipe([a,y+1.09,z],[a,y+1.09,z+.15],.174,gold);
-    hands.push(gauge(f.root,labels[i+1],'× 10',.157,a,y+1.09,z+.16,Math.PI));
+    hands.push(gauge(f.root,labels[i+1],units[i+1]||'× 10',.157,a,y+1.09,z+.16,Math.PI));
     f.hoop(a,y+1.09,z+.16,.334,.021,iron,'z');
     f.pipe([a-.2,y+.92,z+.21],[a-.2,y+1.03,z+.31],.018,ink);
     f.oval(a-.2,y+1.03,z+.31,.07,.07,.07,red);

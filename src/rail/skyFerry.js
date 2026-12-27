@@ -1,3 +1,4 @@
+import {gauge} from '../park/eastFinish.js';
 import {kit,node,sign,rail,engine,consoleDesk,ink,iron,red,sand,sea,rust,gold} from '../park/eastKit.js';
 import {semaphore} from './line.js';
 import {ports,deckHalf,apron} from './crossing.js';
@@ -61,7 +62,7 @@ function berth(root,r,i){
   p.finish();
   return {hinge,update(f,h,lit){
     guides.setEnabled(lit);
-    hinge.rotation.set(0,r.yaw+(i?Math.PI:0),r.dir*r.pitch);
+    hinge.position.set(...r.p);hinge.rotation.set(0,r.yaw+(i?Math.PI:0),r.dir*r.pitch);
     const dock=f.port===i&&f.locked;
     pins.position.x=dock?-1.4:0;
     signal(dock&&f.phase==='board'&&!f.dark,h);
@@ -157,7 +158,13 @@ export function flyingBac(parent,path,geometry,f){
   b.pipe([2,2.51,0],[2,5.28,0],.062,ink);
   b.oval(2,5.33,0,.29,.26,.29,gold);
   const desk=node(cabin,'Стрелочные приборы',0,0,1.12);desk.rotation.y=Math.PI;
-  const g=kit(desk,'Пульт'),read=consoleDesk(g,0,0,0,['СНОС','ЛИФТ','ХОД']);g.finish();b.finish();
+  const g=kit(desk,'Пульт'),read=consoleDesk(g,0,0,0,['СНОС','ЛИФТ','ХОД']);const meters=f.plant.screws.map((_,i)=>{
+    const x=(i<2?-1:1)*(1.08+.31*(i%2));
+    g.box(x,.94,0,.32,.54,.23,ink);
+    g.pipe([x,1.08,.12],[x,1.08,.165],.142,gold);
+    return gauge(desk,'М'+(i+1),'×100 кН',.13,x,1.08,.174,Math.PI);
+  });
+  g.finish();b.finish();
   sign(cabin,'N O R D    •    BAC   04',0,.41,1.82,4.22,.54);
   const nav=[];
   const standards=kit(deck,'Стойки рабочих фонарей'),lamps=kit(deck,'Рабочие фонари');
@@ -196,9 +203,9 @@ export function flyingBac(parent,path,geometry,f){
   return {deck,cabin,update(id,dt,lit,meshes,supply){
     geometry.update();
     const p=geometry.frame;
-    deck.position.set(...p.p);deck.rotation.set(0,p.yaw,p.pitch);
-    for(const [j,v] of rotors.entries())v.rotation.y+=dt*(j===0||j===3?1:-1)*(f.dark?1.5:6+Math.abs(f.speed)*.21+f.mass*.024);
-    if(id==='skycut')for(const [i,w] of wheels.entries())if(f.motors[i])w.rotation.x+=dt*6.37;
+    deck.position.set(...p.p);deck.rotation.set(p.list,p.yaw,p.pitch);
+    for(const [j,v] of rotors.entries())v.rotation.y+=dt*(j===0||j===3?1:-1)*f.plant.screws[j].rpm*Math.PI/30;
+    if(id==='skycut')for(const [i,w] of wheels.entries())w.rotation.x+=dt*f.plant.screws[i].rpm*.28;
     const inspect=id==='skycut';
     work.setEnabled(lit&&supply>0);
     for(const marker of nav)marker.setEnabled(lit);
@@ -211,6 +218,7 @@ export function flyingBac(parent,path,geometry,f){
     cover.setEnabled(id!=='skycut');
     blocks.position.y=f.secured?0:-.92;
     for(const berth of berths)berth.update(f,dt,lit);
+    if(id==='skyhelm')meters.forEach((meter,i)=>meter?.(f.plant.screws[i].kn/1000));
     if(id==='skyhelm')read(clamp(.5+f.side*.34),clamp(.5+f.height*.34),Math.abs(f.speed)/30);
   }};
 }
@@ -227,10 +235,16 @@ export function ferryPanel(f,b,v){
   }
   if(f.manual&&f.locked&&['idle','board','secure','cast'].includes(p))
     keys+=f.motors.map((on,i)=>b('motor'+i,'М'+(i+1)+(on?' · вкл':' · выкл'))).join('');
+  const plant=f.plant,i=plant.selected,r=plant.screws[i];
+  if(f.manual){
+    keys+=b('screw','Винт '+(i+1)+' ›')+b('ease','−5%')+b('raise','+5%');
+    if(f.locked&&f.port&&plant.fuel<=400)keys+=b('bunker','Принять 200 л');
+  }
   const target=f.train||f.block.owner;
   const label=target?'№ '+target.number+(f.mass?' · '+Math.round(f.mass)+' т':''):'Жезл D свободен';
-  return ['Летучий паром № 4 · '+label,f.status,
-    (f.manual?'Ваша вахта':'Автовахта')+' · '+f.online+'/4 · ветер '+f.cross.toFixed(1)+' м/с · перепад '+(2*f.heave).toFixed(2)+' м · рейсов '+f.trips,
+  const gauge=f.manual?'М'+(i+1)+' · '+Math.round(r.limit*100)+'% · '+Math.round(r.rpm)+' об/мин · '+Math.round(r.kn)+' кН · '+(60*r.flow).toFixed(1)+' л/мин':'Σ '+Math.round(plant.total)+' кН · '+(60*plant.flow).toFixed(1)+' л/мин';
+  return ['Летучий паром № 4 · '+label+' · '+plant.fuel.toFixed(1)+' л',f.status,
+    gauge+' · ветер '+f.cross.toFixed(1)+' м/с · дрейф '+Math.hypot(...f.drift).toFixed(1)+' м · пролёт '+Math.round(f.span)+' м · рейсов '+f.trips,
     keys+v('skyrail','Снаружи')+v('skyhelm','Рубка')+v('skylock','Стык')+v('skycut','Разрез')+
     (target?b('driver','В поезд'):'')+v('signalbox','Диспетчер')+v('railnet','Все поезда')];
 }

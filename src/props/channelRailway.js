@@ -1,3 +1,4 @@
+import {spanRig} from '../rail/drift.js';
 import {semaphore} from '../rail/line.js';
 import {buildRailService,installRailBufferStops} from './railwayTraffic.js';
 import {buildWindGenerator} from './windGenerator.js';
@@ -267,11 +268,11 @@ export function buildChannelCableService(scene,headlands){
     if(solid)makeSolid(mesh);
     return mesh;
   };
-  const generators=[];
+  const generators=[],terminals=[];
   let defense;
   for(const [i,ground] of ends.entries()){
     const root=new B.TransformNode('channelCableTerminal'+i,scene);
-    root.position.copyFrom(ground);root.rotation.y=heading;
+    terminals.push(root);root.position.copyFrom(ground);root.rotation.y=heading;
     box(root,'cableTerminalLanding',timber,[0,3.35+rise,0],[13,1.5,10],true);
     box(root,'cableStationWinchHouse',enamel,[i?5:-5,7.1+rise,-7.6],[4,6,5],true);
     for(const side of [-1,1])box(root,'cablePortalColumn',wire,[0,(rise+17)*.5,side*5],[1.6,rise+29,1.45],true);
@@ -293,6 +294,7 @@ export function buildChannelCableService(scene,headlands){
     wires.push(cable);
   }
   const span=B.Mesh.MergeMeshes(wires,true,true);span.name='channelCableAndPowerSpan';span.material=wire;makeSolid(span);
+  const adjust=spanRig(span,...ends),start=ends[0].clone();
   const cabin=new B.TransformNode('channelCableFerry',scene);cabin.rotation.y=heading;
   box(cabin,'ferryFloor',enamel,[0,0,0],[9,.8,4.2],true);
   for(const side of [-1,1]){
@@ -311,6 +313,13 @@ export function buildChannelCableService(scene,headlands){
   const route={ends,cabin,defense,power:1,manifest:'Ящики для Дувра',state:'погрузка',delivered,
     positionAt:u=>point(u,0,-17.7),
     update(time,wind=fairWind,otherWind=wind){
+      const d=stops[0].drift;
+      if(d||!ends[0].equals(start)){
+        ends[0].copyFrom(start);
+        if(d)ends[0].addInPlaceFromFloats(...d);
+        adjust(...(d||[]));terminals[0].position.copyFrom(ends[0]);
+        cabin.rotation.y=Math.atan2(ends[0].z-ends[1].z,ends[1].x-ends[0].x);
+      }
       const dt=Math.max(0,time-lastTime);
       lastTime=time;
       let output=0;

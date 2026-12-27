@@ -11,6 +11,7 @@ import {provision} from './watch/malt.js';
 import {switchboard} from './watch/switchboard.js';
 import {nightWatch,channels} from './watch/episode.js';
 import {waybill} from './rail/waybill.js';
+import {hornType,blow} from './rail/horn.js';
 import {railNetwork,networkViews,firstPerson} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
@@ -41,7 +42,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 function route(v,t){
@@ -472,6 +473,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       return;
     }
     if(button?.dataset.ops){
+      if(button.dataset.ops==='horn'){blow(audio,selected);return}
       if(button.dataset.ops==='read'){edition.showModal();return}
       if(button.dataset.ops==='expose'&&service.ops.watch.window){
         // Record the actual search pass before switching to the submarine.
@@ -602,6 +604,10 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       e.preventDefault();e.stopImmediatePropagation();return;
     }
     if(!flight.active&&!radio.open&&!host.classList.contains('reading')&&(railViews.includes(selected)||networkViews.includes(selected))){
+      if(e.code==='KeyV'&&hornType(selected)){
+        if(!e.repeat)blow(audio,selected);
+        e.stopImmediatePropagation();e.preventDefault();return;
+      }
       const handle={ArrowUp:'power',ArrowDown:'brake',KeyX:'coast'}[e.code];
       if(handle){
         e.stopImmediatePropagation();e.preventDefault();

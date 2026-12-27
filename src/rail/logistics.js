@@ -86,6 +86,7 @@ export class Logistics{
   }
   call(i,train=this.express){
     const s=this.stations[i],g=train.guard||this.guard;
+    if(this.trials&&i===1&&g.can){this.petrol++;g.can=false;this.record('Барфлёр · канистра 20 л для Micheline')}
     if(g.papers){
       this.bags+=g.papers;
       this.record(s.name+' · вручено почты '+g.papers);
@@ -94,6 +95,10 @@ export class Logistics{
     if(i===4){
       this.registry+=g.letters||0;this.bags+=g.letters||0;g.letters=0;
       const city=this.life.sites.boulogne;
+      if(this.trials&&this.petrol===0&&!this.cans&&!g.can&&city.fuel>2&&!this.north.trains.some(t=>t.guard?.can)){
+        city.fuel--;this.cans=(this.cans||0)+10;
+      }
+      if(this.trials&&this.cans>0&&!this.petrol&&!g.can&&!this.north.trains.some(t=>t.guard?.can)){this.cans--;g.can=true}
       while(city.food>4&&this.rations.food<12){city.food--;this.rations.food+=6}
       move(this.rations,g,'food',12,12,this.goods?3:0);
     }

@@ -173,7 +173,8 @@ export function buildIslandPacketRoutes(scene, islands) {
     ['Остров Уайт','Бичи-Хед','Дандженесс'],
     ['Мыс Ла-Аг','Барфлёр','Этрета','Дьеп'],
   ].map((names,index)=>{
-    const stops=names.map(name=>islands.find(island=>island.name===name).quay);
+    const land=names.map(name=>islands.find(island=>island.name===name));
+    const stops=land.map(island=>island.quay);
     const boat=buildGrainTender(scene,finishes(scene));
     boat.name='channelIslandPacket'+index;
     boat.scaling.setAll(1.22);
@@ -186,10 +187,15 @@ export function buildIslandPacketRoutes(scene, islands) {
       };
       const a=point(stop,null,0),b=point(stop,altitude,92),c=point(next,altitude,92),d=point(next,null,0);
       const times=[a,b,c,d].slice(1).map((p,i)=>B.Vector3.Distance(p,[a,b,c][i])/46);
-      return {points:[a,b,c,d],times,duration:7+times.reduce((n,t)=>n+t,0)};
+      return {base:[a,b,c,d],points:[a,b,c,d].map(p=>p.clone()),times,duration:7+times.reduce((n,t)=>n+t,0)};
     });
     const length=legs.reduce((n,l)=>n+l.duration,0);
     const service={boat,stops:legs.map(l=>l.points[0]),update(time){
+      for(const [i,l] of legs.entries())for(let j=0;j<4;j++){
+        const d=land[(i+Number(j>1))%land.length].drift;
+        const p=l.points[j].copyFrom(l.base[j]);
+        if(d)p.addInPlaceFromFloats(...d);
+      }
       let t=(time+index*19)%length;
       let i=0;
       while(i<legs.length-1&&t>=legs[i].duration)t-=legs[i++].duration;

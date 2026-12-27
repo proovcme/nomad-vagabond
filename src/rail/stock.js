@@ -21,9 +21,9 @@ export function axleSet(root,positions,r=.46){
   }
   return x=>{for(const a of wheels)a.rotation.z=-x/r};
 }
-export function instruments(root,x,y,z,sign=1){
+export function instruments(root,x,y,z,sign=1,labels=['ХОД','ТОРМОЗ','ПУТЬ'],units){
   const stand=node(root,'Пост управления',x,y,z);stand.rotation.y=-sign*Math.PI/2;
-  const panel=kit(stand,'Контроллер и приборы'),read=consoleDesk(panel,0,0,0,['ХОД','ТОРМОЗ','ПУТЬ']);
+  const panel=kit(stand,'Контроллер и приборы'),read=consoleDesk(panel,0,0,0,labels,units);
   panel.finish();const lever=node(stand,'Контроллер',.61,.71,.39),handle=kit(lever,'Рычаг');
   handle.pipe([0,0,0],[0,.32,0],.024,gold);handle.oval(0,.35,0,.117,.11,.11,red);handle.finish();
   return (v,stop,left,mode)=>{

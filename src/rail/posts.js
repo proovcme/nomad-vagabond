@@ -1,3 +1,4 @@
+import {spanRig} from './drift.js';
 import {node,kit,sand,gold,iron,ink,sea,red,rust,sign} from '../park/eastKit.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {placeTrain} from './line.js';
@@ -56,13 +57,17 @@ function house(s){
 }
 function wires(parent,path,b){
   const a=path.stations[b.id].x,z=path.stations[b.id+1].x,count=2*Math.ceil((z-a)/80);
-  const root=node(parent,'Линия '+b.code),k=kit(root,'Траверсы и медная пара');
+  const root=node(path.westRoot||parent,'Линия '+b.code);
+  const west=kit(root,'Траверсы и медная пара');
+  const east=b.id===3&&path.gap?kit(parent,'Провод Булони'):null;
+  const loop=east?kit(parent,'Бронированная петля'):null;
   const hut=node(root,'Распайка');
   let last,lastX;
   for(let j=0;j<=count;j++){
     const x=a+(z-a)*j/count;
     const mid=path.gap&&b.id===3?x<=path.gap[0]&&x+(z-a)/count>path.gap[0]:j===count/2;
     if(path.gap&&x>path.gap[0]&&x<path.gap[1])continue;
+    const k=east&&x>=path.gap[1]?east:west;
     const p=path.at(x),q=path.at(x+1),ang=Math.atan2(q[2]-p[2],q[0]-p[0]);
     const pos=(h,r)=>[p[0]-r*Math.sin(ang),p[1]+h,p[2]+r*Math.cos(ang)];
     if(j||!b.id){
@@ -79,11 +84,11 @@ function wires(parent,path,b){
       if(last&&x-lastX>100){
         // Anchored, armoured pair under the ferry, with a service loop for heave.
         const left=last(-6,r),right=pos(-6,r);
-        k.bar(last(6.52,r),left,.061,ink);k.bar(pos(6.52,r),right,.061,ink);
+        west.bar(last(6.52,r),left,.061,ink);k.bar(pos(6.52,r),right,.061,ink);
         let from=left;
         for(let l=1;l<=24;l++){
           const u=l/24,to=left.map((v,i)=>v+(right[i]-v)*u-(i===1?184*u*(1-u):0));
-          k.bar(from,to,.09,ink);from=to;
+          loop.bar(from,to,.09,ink);from=to;
         }
       }else if(last){
         const left=last(6.52,r),right=pos(6.52,r),m=left.map((v,i)=>(v+right[i])/2-(i===1?.71:0));
@@ -96,7 +101,13 @@ function wires(parent,path,b){
     }
     last=pos;lastX=x;
   }
-  k.finish();
+  west.finish();east?.finish();
+  if(loop){
+    const vector=x=>new BABYLON.Vector3(...path.at(x));
+    const mesh=loop.finish();
+    path.cable=spanRig(mesh,vector(path.gap[0]),vector(path.gap[1]));
+    mesh.parent.parent=parent;
+  }
   const h=kit(hut,'Испытательная коробка');
   h.box(0,-.12,3.5,4,.13,3.38,iron);
   h.box(0,1.33,3.5,1.13,1.21,.31,sea);

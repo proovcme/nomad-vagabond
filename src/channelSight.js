@@ -28,7 +28,7 @@ function railSections(world){
         k.bar(at(x,-2.62),at(end,-2.62),.33,'#354e54');
         for(let i=0;i<6;i++)k.bar(at(x+(end-x)*i/6,i%2?0:-2.62),at(x+(end-x)*(i+1)/6,i%2?-2.62:0),.24,'#854733');
       }
-      g.far=k.finish();g.far.freezeWorldMatrix();
+      g.far=k.finish();g.far.computeWorldMatrix(true);
       g.bounds=g.far.getBoundingInfo().boundingSphere;
       for(const m of [...g.near,g.far])parts.set(m,g);
       sections.push(g);
@@ -138,6 +138,7 @@ export function channelSight(world,camera,yard,craft=[]){
     const planes=scene.frustumPlanes,data=candidates.data=visible;
     let used=collect(global,planes,data,0);
     for(const {bounds,near,far} of sections){
+      far.computeWorldMatrix();
       if(!bounds.isInFrustum(planes))continue;
       if(V.DistanceSquared(bounds.centerWorld,camera.position)>(bounds.radiusWorld+465)**2)data[used++]=far;
       else used=collect(near,planes,data,used);

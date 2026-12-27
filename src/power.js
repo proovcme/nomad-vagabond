@@ -193,7 +193,7 @@ export class PowerGrid{
       if(tick&&lab?.node===n)lab.tick();
       n.wireless=lab&&(!tick||lab.node===n)&&this.nodes[lab.at]===n&&!n.off&&!n.lock?lab.power:0;
       n.output+=n.wireless;
-      n.demand=n.off?0:n.base+n.heat.draw+(n.id==='rig'&&lab?(lab.drive?4:0)+(lab.stand.on?8:0):0)+(n.defence||0)+(n.id==='dover'?(life.raid?.load||0)+(life.fair?.load||0)+(life.blanche?.load||0):0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
+      n.demand=n.off?0:n.base+n.heat.draw+(n.id==='rail'?life.logistics?.trials?.[1].load||0:0)+(n.id==='rig'&&lab?(lab.drive?4:0)+(lab.stand.on?8:0):0)+(n.defence||0)+(n.id==='dover'?(life.raid?.load||0)+(life.fair?.load||0)+(life.blanche?.load||0):0)+(yard?(life.lower?.load||0)+(life.renewal?.ship.job?4:0)+(life.renewal?.house.job?3:0)+(life.east?.crane?4:0):0)+
         (n.id==='rail'&&life.haul?6:0)+(n.id==='boulogne'&&life.aval.pressing?6:0)+(n.id==='boulogne'&&life.victuals?.brew?3:0);
       const district=life.districts?.rows.find(r=>r.n===n);
       n.masked=!!(n.shade||district?.danger||(n.id==='dover'&&life.fair?.blackout));
