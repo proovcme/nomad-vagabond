@@ -58,8 +58,9 @@ export function placeTrain(root,path,x,wheelbase=12,train=null){
       return;
     }
   }
-  const a=path.at(x-wheelbase/2),b=path.at(x+wheelbase/2);
-  root.position.set(...path.at(x));
+  const at=path.running||path.at;
+  const a=at(x-wheelbase/2),b=at(x+wheelbase/2);
+  root.position.set(...at(x));
   root.rotation.y=-Math.atan2(b[2]-a[2],b[0]-a[0]);
   root.rotation.z=Math.atan2(b[1]-a[1],wheelbase);
 }
@@ -139,12 +140,14 @@ export function viaduct(root,path){
     const p=at(x),a=at(x-.5),b=at(x+.5),nx=a[2]-b[2],nz=b[0]-a[0],l=Math.hypot(nx,nz);
     return (y,z)=>[p[0]+nx*z/l,p[1]+y,p[2]+nz*z/l];
   }
-  const spans=Math.ceil(length/93);
-  for(let i=0;i<spans;i++){
-    const k=kit(root,'Пролёт Nord '+i),step=length/spans/12;
-    let a=joint(i*step*12);
+  const runs=path.gap?[[0,path.gap[0]],[path.gap[1],length]]:[[0,length]];
+  for(const [start,end] of runs){
+    const spans=Math.ceil((end-start)/93);
+    for(let i=0;i<spans;i++){
+    const k=kit(root,'Пролёт Nord '+i),step=(end-start)/spans/12;
+    let a=joint(start+i*step*12);
     for(let j=0;j<12;j++){
-      const x=(12*i+j)*step,b=joint(x+step);
+      const x=start+(12*i+j)*step,b=joint(x+step);
       k.bar(a(-1.72,0),b(-1.72,0),1.42,'#665b53');
       for(const s of [-1,1]){
         k.bar(a(-.073,s),b(-.073,s),.073,iron);
@@ -165,6 +168,7 @@ export function viaduct(root,path){
       k.hoop(x,y,z,8.96,.17,ink,'y');
     }
     k.finish();
+    }
   }
   return (d,t,h)=>{for(const update of stops)update(d,t,h)};
 }

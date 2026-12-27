@@ -1,10 +1,10 @@
 const groups=[
   ['Порты и улицы','dover boulogne town blanche rouge cabaret fair industry tower midnight'],
-  ['Машины и рейсы','cruiser surcouf carrier airship akron railnet goods signalbox rail nightTrain ore fuel feeder coaster'],
+  ['Машины и рейсы','cruiser surcouf carrier airship akron railnet skyrail goods signalbox rail nightTrain ore fuel feeder coaster'],
   ['Снабжение','orders rig mine yard power glass generation span lights heat harvest'],
   ['Службы и опыты','tesla goldIsland descent jonah meridian flight17 sectors hq defence fort rocket']
 ];
-const tags={goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
+const tags={skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
   goldIsland:'гиперболоид',surcouf:'подлодка сюркуф',akron:'самолёт самолеты',generation:'ток электричество',railnet:'поезд железная дорога'};
 const clean=s=>s.toLowerCase().replaceAll('ё','е').trim();
 export function worldMenu(host,subjects){

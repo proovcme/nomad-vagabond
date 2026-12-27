@@ -1,3 +1,4 @@
+import {Runaround} from './runaround.js';
 import {advanceYard,controlYard,marshal,roadName,throat,limit} from './marshalling.js';
 import {air,trial,trials,advanceFreight,gross} from './brakes.js';
 import {Service} from './dispatch.js';
@@ -88,16 +89,16 @@ export class Goods extends Service{
   get parked(){return this.wagons.filter(w=>w.station===this.index)}
   get chosen(){return this.wagons.find(w=>w.id===this.selected&&(w.station===this.index||this.train.includes(w)))}
   get turning(){return this.side!==this.dir&&this.count>0}
+  get turn(){return this.task?.turn}
   get turnStage(){
-    const u=1-this.task.left/this.task.duration;
-    return u<.19?'Отцепка и вытяжка':u<.25?'Перевод стрелки':u<.75?'По обгонному пути':
-      u<.81?'Возврат стрелки':'Осаживание к хвосту';
+    const t=this.turn;
+    return t.label+(t.key==='drive'?' · '+Math.round(t.remaining)+' м · '+(3.6*t.v).toFixed(1)+' км/ч':'');
   }
   get crane(){return this.line.freights.find(t=>t.index===this.index&&t.task?.w)}
-  get plan(){return times[this.slot][this.dir===1?0:1]}
+  get plan(){return (this.ferry?.orders||times)[this.slot][this.dir===1?0:1]}
   // IV begins on the return trip. Its eastbound columns belong to the
   // cycle that started at Boulogne before the La Hague turn.
-  get epoch(){return (this.round-Number(this.slot===1&&this.dir>0))*1800}
+  get epoch(){return (this.round-Number(this.slot===1&&this.dir>0))*this.line.leg*6}
   get mass(){
     let t=48;
     for(let i=0;i<this.count;i++){
@@ -162,7 +163,7 @@ export class Goods extends Service{
       return (p.paused?'Стоп · ':p.waiting?'Приказ · ':'')+p.steps[p.index].label+' · '+(p.index+1)+'/'+p.steps.length;
     }
     if(this.task?.key==='test')return trials[this.task.phase]+' · '+this.gauge;
-    if(this.task?.key==='turn')return 'Обгон · '+this.turnStage+' · '+Math.ceil(this.task.left)+' с';
+    if(this.task?.key==='turn')return 'Обгон · '+this.turnStage;
     if(this.task)return ops[this.task.key]+(this.task.w?' № '+this.task.w.id:'')+' · '+Math.ceil(this.task.left)+' с';
     if(this.pending)return 'Ждём освобождения пути · '+ops[this.pending];
     if(this.turning)return 'Нужен обгон локомотива';
@@ -298,6 +299,10 @@ export class Goods extends Service{
       this.task.left=this.task.duration=plan.duration;
       plan.waiting=this.orders;
     }
+    if(key==='turn'){
+      this.task.turn=new Runaround(this);
+      if(this.takeTurn){this.takeTurn=false;this.orders=true;this.crew=false}
+    }
     if(after||key==='turn'){
       this.pipe=0;this.cylinder=0;
       for(const v of this.train){v.slack=v.relative=v.pipe=v.cylinder=0}
@@ -324,9 +329,14 @@ export class Goods extends Service{
   }
   command(k){
     this.notice='';this.warning='';
+    if(k==='takeTurn'){this.takeTurn=!this.takeTurn;return}
     if(k==='receive'&&this.at&&!this.section){
       this.arrival=(this.arrival+1)%3;this.request=0;
       this.line.record(this,'Приём · '+this.target.name+' · '+this.destination);return;
+    }
+    if(this.turn&&!['hold','crew','orders','pace'].includes(k)){
+      if(this.orders)this.turn.command(k);
+      return;
     }
     if(this.yard){
       const p=this.yard,step=p.steps[p.index];
@@ -350,6 +360,10 @@ export class Goods extends Service{
     if(k==='pace'){this.slow=!this.slow;return}
     if(this.yard&&k==='execute'){this.yard.waiting=false;this.yard.paused=false;return}
     if(this.yard&&k==='halt'){this.yard.paused=true;return}
+    if(k==='packing'&&this.at&&!this.task&&!this.section&&this.train.includes(this.chosen)){
+      const w=this.chosen;w.leak=!w.leak;this.checked=false;this.request=0;
+      this.report('№ '+w.id+(w.leak?' · неплотность рукава':' · прокладка заменена'));return;
+    }
     if(k==='hose'&&this.at&&!this.task&&!this.section&&this.train.includes(this.chosen)){
       const w=this.chosen;w.shut=!w.shut;this.checked=false;this.request=0;
       this.report('№ '+w.id+(w.shut?' · кран закрыт':' · кран открыт'));return;
@@ -360,7 +374,7 @@ export class Goods extends Service{
         this.yard.waiting=this.yard.paused=false;
         if(this.yard.drive)this.yard.drive.mode='power';
       }
-      for(const w of this.train)w.shut=false;
+      if(!this.crew)for(const w of this.train){w.shut=false;w.leak=false}
       this.pending=null;this.crew=!this.crew;this.selected=null;this.insert=null;
       if(this.crew&&this.at&&!this.section&&this.nextJob()!=='test')this.checked=false;
       return;
@@ -413,6 +427,9 @@ export class Goods extends Service{
             if(step.route&&!plan.waiting)plan.points=step.i;
             if(!plan.waiting&&!plan.paused)this.task.left-=dt;
             if(advanceYard(plan,dt,this.orders))this.finish();
+          }else if(this.turn){
+            const turn=this.turn;
+            for(let t=h*(this.slow?1:2);t>0&&this.turn===turn;t-=.025)turn.step(Math.min(.025,t));
           }else if(this.task.key==='test'){
             if(trial(this,h))this.finish();
           }else if((this.task.left-=h)<=0)this.finish();

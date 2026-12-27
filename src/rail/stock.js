@@ -125,7 +125,7 @@ export function autorail(parent,number=38){
     if(people.isEnabled(false)!==near)people.setEnabled(near);
     if(!near)return;
     for(const read of gauges)read(d.speed/d.limit,d.stopping/230,d.remaining/1450,d.mode);
-    wheels(d.x);
+    wheels(d.x-d.carriage);
     riders.forEach((a,i)=>{
       const isSeat=i<4,enter=i===4,active=isSeat?d.riders>i*4:d.at&&d.doors>.81&&!d.boarded&&(enter||d.riders>0);
       a.root.setEnabled(active);

@@ -90,16 +90,16 @@ export function printBoard(ctx,line,d,page,notice){
   }else if(page==='plan'){
     write('ПЛАН  ┄┄   /   ХОД  ━━',42,118,25,ink,388,'left');
     write('№ '+d.number+'    '+d.here.name+'    '+printTime(line.due(d)),1390,118,28,red,630,'right');
-    const start=Math.floor(line.now/300)*300;
-    const px=t=>258+(t-start)*3.58,py=x=>169+201*(x-stops[0].x)/(stops[4].x-stops[0].x);
+    const start=Math.floor(line.now/line.leg)*line.leg;
+    const px=t=>258+(t-start)*1074/line.leg,py=x=>169+201*(x-stops[0].x)/(stops[4].x-stops[0].x);
     for(const s of stops){
       const y=py(s.x);
       write(s.name,43,y,21,ink,187,'left');box(248,y,1124,1,ink);
     }
-    for(let i=0;i<=30;i++){
+    for(let i=0;i<=line.leg/10;i++){
       const t=start+10*i;
       box(px(t),149,i%3?1:2,238,i%3?'#c5ad84':'#998265');
-      if(i%3===0)write(printTime(t),px(t),410,19);
+      if(i%4===0)write(printTime(t),px(t),410,19);
     }
     for(const [i,t] of line.trains.entries()){
       ctx.lineWidth=4;ctx.strokeStyle=i?green:red;

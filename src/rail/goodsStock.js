@@ -246,18 +246,8 @@ function wagon(parent,w){
 }
 // Cars stay fixed while the engine clears each switch, reverses twice
 // and couples to the opposite buffer. Reverse the list only on completion.
-function onLoop(g){
-  if(g.task?.key!=='turn')return false;
-  const u=1-g.task.left/g.task.duration;
-  return u>=.22&&u<.78;
-}
-function engineOffset(g){
-  const x=nose(g.count);
-  if(g.task?.key!=='turn')return g.side*x;
-  const u=1-g.task.left/g.task.duration;
-  return g.side*(u<.25?mix(x,74,smooth(u/.19)):u<.81?
-    mix(74,-74,smooth((u-.25)/.5)):mix(-74,-x,smooth((u-.81)/.19)));
-}
+const onLoop=g=>!!g.turn?.loop;
+const engineOffset=g=>g.side*(g.turn?.x??nose(g.count));
 function align(r,s,x,z,y=0,yaw=0){
   const c=Math.cos(s.yaw),v=Math.sin(s.yaw);
   r.position.set(s.px+c*x+v*z,s.py+y,s.pz-v*x+c*z);
@@ -295,6 +285,19 @@ export function goodsStock(root,path,fleet){
   light.diffuse=new B.Color3(1,.86,.65);light.groundColor=new B.Color3(.38,.41,.42);light.intensity=.93;
   light.includedOnlyMeshes=[...engines,...pilots,...units.values()].flatMap(u=>u.root.getChildMeshes()).concat(stations.map(s=>s.deck));
   light.parent=root;light.setEnabled(false);
+  const hitch=node(joint,'Подвес винтовой стяжки',0,.86,0),screw=node(hitch,'Винт');
+  const f=kit(hitch,'Две скобы'),thread=kit(screw,'Шпиндель и рукоять');
+  for(const d of [-1,1]){
+    f.hoop(.27*d,0,0,.26,.052,iron,'z');
+    f.pipe([.13*d,0,0],[.39*d,0,0],.047,iron);
+  }
+  f.finish();
+  thread.pipe([-.25,0,0],[.25,0,0],.054,rust);
+  thread.pipe([0,.26,0],[0,-.26,0],.025,gold);thread.oval(0,-.26,0,.086,.086,.086,red);thread.finish();
+  const hose=node(joint,'Соединительная головка',0,.56,.47),handle=node(hose,'Кран');
+  const pipe=kit(hose,'Воздушный рукав'),valve=kit(handle,'Рукоять крана');
+  pipe.pipe([-.13,0,0],[.13,0,0],.094,iron);pipe.hoop(0,0,0,.21,.036,brass);pipe.finish();
+  valve.box(0,.13,0,.19,.04,.055,red);valve.finish();
   let crew;
   return {pivot,joint,pilot,engines,update(id,h,selected){
     const visible=['goods','goodscab','goodscut','goodsdeck','goodspilot'].includes(id);
@@ -316,12 +319,12 @@ export function goodsStock(root,path,fleet){
       const engine=engines[g.slot],job=g.task,plan=g.yard;
       const x=engineOffset(g),turn=job?.key==='turn';
       const position=plan&&yardPose(plan,g);
-      engine.place(g.x+(position?.x??x),0);
+      engine.place(g.x-g.carriage+(position?.x??x),0);
       if(position)alignCut(engine.root,g.here,position);
       else place(engine.root,path,g,x,onLoop(g));
       engine.cover.setEnabled(g!==selected||id!=='goodscut');engine.link.position.x=spacing/2;
       engine.link.setEnabled(g.side<0&&g.count>0&&!plan&&!turn);
-      engine.read(g.speed/19,g.cylinder/3.5,g.pipe/5,g.mode);
+      engine.read(g.turn?g.turn.v/5:g.speed/19,g.cylinder/3.5,g.pipe/5,g.turn?.mode||g.mode);
       if(g===selected){
         if(plan){
           const p=yardPose(plan,plan.loco);
@@ -330,7 +333,7 @@ export function goodsStock(root,path,fleet){
         }else{
           place(pivot,path,g,turn?x*.86:g.side*spacing/2);
           const j=g.train.indexOf(g.chosen||job?.w);
-          place(joint,path,g,j<0?g.side*(nose(g.count)-spacing*(Math.max(1,g.count)-.5)):g.side*(car(g.count,j)+spacing/2));
+          place(joint,path,g,g.turn?g.turn.joint:j<0?g.side*(nose(g.count)-spacing*(Math.max(1,g.count)-.5)):g.side*(car(g.count,j)+spacing/2));
         }
       }
       let slack=0;
@@ -340,7 +343,7 @@ export function goodsStock(root,path,fleet){
         slack+=w.slack;
         const offset=g.side*(car(g.count,j)-slack);
         place(unit.root,path,g,offset);
-        unit.update(g.x+offset,g.side>0?j>0||!turn:j<g.count-1,false,!turn&&j===g.count-1?-g.side:0);
+        unit.update(g.x-g.carriage+offset,g.side>0?j>0||!turn:j<g.count-1,!!g.turn?.secured,!turn&&j===g.count-1?-g.side:0);
       }
     }
     for(const [w,unit] of units){
@@ -350,12 +353,15 @@ export function goodsStock(root,path,fleet){
         alignCut(unit.root,g.here,p);
         const step=g.yard.steps[g.yard.index];
         const secured=!step.group.includes(w)&&!step.group.includes(g)&&p.i>=3;
-        unit.update(g.x+p.x,false,secured);
+        unit.update(g.x-g.carriage+p.x,false,secured);
       }else if(w.station!=null){
         const s=fleet[0].stops[w.station],i=w.stand+3;
         align(unit.root,s,stop(i),roads[i]);unit.update(s.x+stop(i),false,true);
       }
     }
+    const t=selected.turn;
+    hitch.setEnabled(!!t?.hook);hose.setEnabled(!!t?.hoses);
+    if(t){screw.rotation.x=t.tight?.36:1.55;handle.rotation.y=t.cocks?0:Math.PI/2}
     if(visible&&selected.at){
       crew??=yardStaff(root);crew.root.setEnabled(true);
       const s=selected.here;

@@ -1,3 +1,5 @@
+import {Crossing,crossingGeometry} from './crossing.js';
+import {flyingBac,ferryPanel,ferryViews} from './skyFerry.js';
 import {goodsFleet,feederOrder,localNotice} from './goods.js';
 import {goodsStock} from './goodsStock.js';
 import {goodsViews,goodsPanel} from './goodsPanel.js';
@@ -21,12 +23,13 @@ const rapid=['express','expresscab','expresscut','salon','platform'];
 const local=['localtrain','localcab','localcut'];
 const shunt=['shunt','points','coupler','moysecab','moysecut'];
 const defence=['fort','fortcut','fortdesk','fortlamp'];
-export const networkViews=[...goodsViews,...dutyViews,'railnet','signalbox','boxwindow','crossing',...rapid,...local,...shunt,...defence];
-export const firstPerson=['goodspilot','goodscab','goodsdeck','goodsbook',...dutyViews,'signalbox','boxwindow','cartseat','expresscab','salon','localcab','moysecab','fortdesk','fortlamp'];
+export const networkViews=[...ferryViews,...goodsViews,...dutyViews,'railnet','signalbox','boxwindow','crossing',...rapid,...local,...shunt,...defence];
+export const firstPerson=['skyhelm','skylock','goodspilot','goodscab','goodsdeck','goodsbook',...dutyViews,'signalbox','boxwindow','cartseat','expresscab','salon','localcab','moysecab','fortdesk','fortlamp'];
 export function railNetwork(world,history,views,audio){
   const B=BABYLON,root=new B.TransformNode('Северная железная дорога',world.scene);
   const routes=branches(world,history),path=alignment(world.channel.railways),stations=path.stations;
-  const north=new NorthLine(stations),[express,reverseRail]=north.trains,line=viaduct(root,path);
+  const north=new NorthLine(stations),[express,reverseRail]=north.trains,ferry=new Crossing(north);
+  const geometry=crossingGeometry(path,ferry),line=viaduct(root,path),bac=flyingBac(root,path,geometry,ferry);
   const cabin=signalBox(stations[2].root),stocks=north.trains.map(d=>autorail(root,d.number));
   const posts=fieldPosts(root,north,path,cabin,stocks);
   let repair,desk,notice='',expiry=0,page='board';
@@ -49,14 +52,16 @@ export function railNetwork(world,history,views,audio){
   chain.attach(stations,forts,express,routes,yards);
   chain.north=north;
   const fleet=goodsFleet(north,chain),freight=goodsStock(root,path,fleet);
+  for(const g of fleet)g.ferry=ferry;
   let goods=north.goods,leaf='sheet';
   routes.forEach(feederOrder);
   express.guard=chain.guard;reverseRail.guard={food:0};
   reverseRail.onBoard=i=>chain.call(i,reverseRail);
   const cable=world.channel.cableFerry;
   cable.exchange=(...args)=>chain.cable(...args);
-  const sectors=[...stocks.map(s=>[s.root,18,1550]),...stations.map(s=>[s.root,239,1650]),...forts.map(f=>[f.root,86,1950])];
+  const sectors=[[bac.deck,55,1950],...stocks.map(s=>[s.root,18,1550]),...stations.map(s=>[s.root,239,1650]),...forts.map(f=>[f.root,86,1950])];
   const query=new URLSearchParams(location.search);
+  if(ferryViews.includes(query.get('view'))&&query.get('duty')==='1')ferry.manual=true;
   if(query.get('yard')==='manual')for(const y of yards)y.r.booked=null;
   let post=fortNames.findIndex((_,i)=>String(i+1)===query.get('post')),yard=query.get('depot')==='2'?1:0;
   if(post<0)post=0;
@@ -67,13 +72,14 @@ export function railNetwork(world,history,views,audio){
   }
   if(goodsViews.includes(query.get('view'))){
     goods=fleet.find(g=>g.number===Number(query.get('freight')))||goods;
+    if(query.get('turn')==='manual')goods.takeTurn=true;
     if(query.get('marshal')==='1')goods.crew=false;
     if(query.get('traffic')==='1')leaf='traffic';
   }
   north.selectedGoods=goods;
   let train=query.get('rapid')==='39'?1:0;
   const current=()=>north.trains[train];
-  if(networkViews.includes(query.get('view'))&&query.get('duty')==='1')north.action(current(),'shift');
+  if(!ferryViews.includes(query.get('view'))&&networkViews.includes(query.get('view'))&&query.get('duty')==='1')north.action(current(),'shift');
   function cameras(){
     const stock=stocks[train];
     posts.cameras(camera,current());
@@ -87,6 +93,10 @@ export function railNetwork(world,history,views,audio){
     camera('boxwindow',cabin,[11,-2.75,11],[.02,1.86,2.06]);
     camera('crossing',stations[2].root,[0,0,-4.8],[35,19,-4.65]);
     const f=forts[post],y=yards[yard],r=routes[branch];
+    camera('skyrail',bac.deck,[0,0,0],[53,30,62]);
+    camera('skycut',bac.deck,[17,-3.42,4],[21,-2.36,13]);
+    camera('skyhelm',bac.cabin,[0,-.73,6],[0,1.71,-.51]);
+    camera('skylock',bac.deck,[37,-1,0],[27,1.66,3]);
     camera('railnet',stock.root,[0,-2,0],[44,23,56]);
     camera('express',stock.root,[0,1.66,0],[14,6,20]);
     camera('expresscut',stock.root,[0,1.71,0],[1,6.17,15.77]);
@@ -112,6 +122,15 @@ export function railNetwork(world,history,views,audio){
   const press=world.channel.traffic.life.press,marks=cargoMarks(routes,picardy,chain);
   const byTrain=id=>local.includes(id)?routes[branch].d:rapid.includes(id)?current():shunt.includes(id)?yards[yard].r:null;
   function command(id,key){
+    if(ferryViews.includes(id)){
+      if(key==='driver'){
+        const d=ferry.train||ferry.block.owner;
+        if(!d)return;
+        if(d.passenger){train=north.trains.indexOf(d);cameras();return 'expresscab'}
+        north.selectedGoods=goods=d;cameras();return 'goodscab';
+      }
+      ferry.command(key);return;
+    }
     if(/^(freight|board|ride)-[012]$/.test(key)){
       north.selectedGoods=goods=fleet[Number(key.at(-1))];cameras();
       if(key.startsWith('ride-'))return 'goods';
@@ -188,6 +207,7 @@ export function railNetwork(world,history,views,audio){
     const b=(k,v)=>button('rr-'+k,v),menu=view('railnet','Все поезда');
     const postView=view('signalbox','Диспетчерская'),switchTrain=b('pick'+(1-train),'К № '+(train?38:39));
     const selected=current();
+    if(ferryViews.includes(id))return ferryPanel(ferry,b,view);
     if(goodsViews.includes(id))return goodsPanel(goods,id,leaf,b,view);
     if(dutyViews.includes(id))return workplace(north,selected,id,notice,b,view,repair);
     if(id==='signalbox'){
@@ -198,10 +218,10 @@ export function railNetwork(world,history,views,audio){
         (manual?'Ручная вахта':'Автовахта')+' · '+info+' · участок '+north.block(selected).code,
         b('shift',manual?'Сдать пост':'Принять пост')+switchTrain+commands+(north.extension?b('hang','Отбой'):'')+b('board','Линия')+b('plan','График')+b('log','Журнал')+b('board-'+goods.slot,'Товарные')+
         view('stationdesk','Пост · '+selected.here.name)+view('linesman','Обходчик')+
-        view('boxwindow','К окну')+view('crossing','Разъезд')+view('expresscab','В кабину')+menu];
+        view('skyrail','Паром D')+view('boxwindow','К окну')+view('crossing','Разъезд')+view('expresscab','В кабину')+menu];
     }
     if(id==='crossing'||id==='boxwindow')return ['Этрета · разъезд','№ 38 · '+express.status,'№ 39 · '+reverseRail.status+' · скрещений '+north.crossings,postView+view(id==='crossing'?'boxwindow':'crossing',id==='crossing'?'Из окна':'Разъезд')+switchTrain+view('express','К № '+selected.number)+menu];
-    const network=view('goods','Товарный № '+goods.number)+b('board-'+goods.slot,'Движение грузовых')+postView+view('stationdesk','Дежурный')+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
+    const network=view('skyrail','Летучий паром')+view('goods','Товарный № '+goods.number)+b('board-'+goods.slot,'Движение грузовых')+postView+view('stationdesk','Дежурный')+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
     if(id==='railnet')return ['Северная дорога',stations.map(s=>s.name).join(' → '),
       (stations.at(-1).x-stations[0].x).toFixed(0)+' м · '+(express.total+reverseRail.total)+' пассажиров доставлено · почта '+chain.bags,
       network+view('rail','Дьеп — Булонь')+routes.map((r,i)=>b('train-'+i,r.label)).join('')+view('decauville','Узкоколейка')+view('fort','Форты')];
@@ -234,13 +254,16 @@ export function railNetwork(world,history,views,audio){
       b('auto',d.auto?'Взять управление':'Сдать смену')+b('power','↑ Тяга')+b('coast','X Выбег')+b('brake','↓ Тормоз')+
       (d.passenger?b('doors',d.open?'Закрыть двери':'Открыть двери'):'')+b('hold',d.hold?'Открыть сигнал':'Закрыть сигнал')+
       view(isRapid?'expresscab':'localcab','Кабина')+view(isRapid?'expresscut':'localcut','Разрез')+view(isRapid?'express':'localtrain','Снаружи')+
-      (isRapid?postView+view('stationdesk',d.pilot?'К приказу':'К жезлу')+switchTrain+view('salon','Салон')+view('platform','Перрон'):'')+menu+
+      (isRapid?(d.section?.id===3?view('skyrail','Паром D'):'')+postView+view('stationdesk',d.pilot?'К приказу':'К жезлу')+switchTrain+view('salon','Салон')+view('platform','Перрон'):'')+menu+
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
   let sectionStamp='';
   return {sectors,command,display,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
     const alerts=life.districts?.rows;
+    const wind=world.air.sample(bac.deck.position,world.simTime);
+    ferry.cross=wind.x*Math.sin(geometry.frame.yaw)+wind.z*Math.cos(geometry.frame.yaw);
+    ferry.lift=wind.y;ferry.dark=dark;
     for(const d of [...north.trains,...fleet]){
       d.alarm=!!alerts?.[2].danger;d.damaged=express.damaged;
       d.noPower=dark;d.frozen=!!life.grid?.byId?.rail?.heat?.cold;
@@ -272,9 +295,15 @@ export function railNetwork(world,history,views,audio){
     eyeGoods[1]=turn?16:working?19:7+goods.count*1.6;
     eyeGoods[2]=turn?-23:working?-25:-10-goods.count*2.35;
     views.goods[1][2]=0;
+    bac.update(id,dt);
+    const side=(ferry.flying||ferry.phase==='lock'?ferry.to:ferry.port)?1:-1;
+    views.skylock[1][0]=side*37;views.skylock[2][0]=side*27;
     freight.update(id,h,goods);
     const driving=views.goodscab;
-    const facing=turn&&goods.task.left/goods.task.duration<.78&&goods.task.left/goods.task.duration>.22?-goods.side:goods.side;
+    const facing=goods.turn?.facing??goods.side;
+    const coupling=turn||goods.at&&!goods.yard&&goods.train.includes(goods.chosen);
+    views.goodsdeck[1]=coupling?[0,.69,.19]:[0,1.25,1.8];
+    views.goodsdeck[2]=coupling?[.06,1.53,.61]:[1.9,1.96,-3.26];
     driving[1][0]=facing*6;driving[2][0]=facing*-.77;
     for(const [i,d] of north.trains.entries()){
       const stock=stocks[i],selected=train===i&&rapid.includes(id);

@@ -27,6 +27,10 @@ const skyPier='Париж · башня для самолётов';
 const balls='Ярмольчук · поезд на шарах';
 const islandDeck='Армстронг · аэродром в океане';
 const roof='Коверт · палуба на спине дирижабля';
+const bac='Ночной паром · спальный вагон в море';
+const cradle='Уоррингтон · подвесной мост для вагонов';
+const pneus='Мишлен · поезд на пневматических шинах';
+const magnet='Кемпер · поезд без колёс';
 export const channelReading=[
   {
     title:courier,date:'1905 · Британия',source:'The Kipling Society · With the Night Mail',
@@ -158,7 +162,34 @@ export const channelProjects=[
     url:'https://www.gla.ac.uk/myglasgow/archivespecialcollections/digitisedcollections/takeflight/georgebennierailplane/',
     article:'Джордж Бенни предложил подвесить обтекаемый вагон к верхнему рельсу и разгонять его воздушными винтами. Для испытаний построили короткую линию в Шотландии.',
     gameConnection:'Вагон возит топливо с промысла к лаборатории. В первом классе сидят инженеры. В центре салона едет бочка. У бочки пожизненный билет.',
-    links:[['Вызвать вагон','../../?observe=1&view=bennie']],seeAlso:[power,rail,balls],
+    links:[['Вызвать вагон','../../?observe=1&view=bennie']],seeAlso:[power,rail,balls,magnet],
+  },
+  {
+    title:bac,category:'Техника',date:'1936 · Ла-Манш',source:'Shipping Wonders of the World · Dover–Dunkirk Train Ferry',
+    url:'https://www.shippingwondersoftheworld.com/dover_ferry.html',
+    article:'Устроившись вечером в купе в Лондоне, пассажир мог проснуться во Франции в том же вагоне. Спальные вагоны ночного поезда в Дувре подавали на палубу по переходному мосту. По другую сторону пролива к ним прицепляли французский локомотив.',
+    gameConnection:'У нас на перегоне D паром везёт и локомотив. На палубе пассажиров просят не выходить из вагона до полной остановки острова. На посту стыковки видна причина этой просьбы.',
+    links:[['Взять вахту на пароме № 4','../../?observe=1&view=skyrail&duty=1'],['Технический обзор порта Дувр','https://webmarketing.portofdover.com/website/DWDR/Desktop%20Studies/Train%20Ferry%20Dock%20%26%20Dunkirk%20Jetty%20Desktop%20Study_FINAL.pdf']],
+    seeAlso:[cradle,express,pneus],
+  },{
+    title:cradle,category:'Техника',date:'1916 · работал в межвоенные годы',source:'Historic England · Warrington Transporter Bridge',
+    url:'https://historicengland.org.uk/listing/the-list/list-entry/1139433',
+    article:'В Уоррингтоне завод оказался сразу на двух берегах Мерси. Под стальной фермой между башнями висела платформа. На неё с заводской ветки заходил вагон, и платформа переносила его через реку вместе с куском пути.',
+    gameConnection:'На островах роль верхней фермы взяли на себя четыре подъёмных винта. Проверьте через разрез, как стоят дизели в боковых корпусах. Заход состава меняет нагрузку на подъёмную установку.',
+    links:[['В машинное отделение','../../?observe=1&view=skycut'],['История переправы','https://www.nationaltransporttrust.org.uk/heritage-sites/heritage-detail/bank-quay-transporter-bridge-warrington']],
+    seeAlso:[bac,magnet,balls],
+  },{
+    title:pneus,category:'Техника',date:'1931 · Франция',source:'L’Aventure Michelin · La Micheline',
+    url:'https://laventure.michelin.com/wp-content/uploads/2025/05/QCM_reponses.pdf#page=4',
+    article:'Michelin поставила железнодорожный вагон на пневматические шины. Резина смягчала толчки и приглушала шум. Для хода по узкой головке рельса понадобилось особое колесо с направляющим ребордным диском.',
+    gameConnection:'Предложение почтовой службы архипелага. В раннем рейсе через жилой остров важна тишина. На соседней верфи после клёпки сыплется обрезь металла. Кто проверит путь перед выпуском машины и где держать запасные колёса?',
+    seeAlso:[bac,'Автомотрисы Renault и Bugatti',balls],
+  },{
+    title:magnet,category:'Техника',date:'1934 · заявка на патент',source:'Герман Кемпер · DE643316C',
+    url:'https://patents.google.com/patent/DE643316C/de',
+    article:'Кемпер предложил подвесить бесколёсный вагон к железной направляющей с помощью магнитного поля. Задача состояла и в том, чтобы электромагнит, подхватив вагон, не притянул его к рельсу вплотную.',
+    gameConnection:'Проект для высотного порта. Пришвартованный остров непрерывно меняет высоту. Опытная тележка могла бы брать почтовые мешки снизу прямо на ходу. При погасшей сети их примет страховочная клеть. В смете она проходит как «второй почтальон».',
+    seeAlso:[cradle,express,power],
   },
   {
     title:skyPier,links:[['В Булонь','../../?observe=1&view=beacon']],date:'1934 · проект',source:'Cité de l’architecture · La tour de 2000 mètres',

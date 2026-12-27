@@ -8,10 +8,10 @@ export function goodsPanel(g,id,leaf,b,v){
   const hold=b('hold',g.hold?'Снять задержку':'Задержать');
   const crew=b('crew',g.crew?'Взять сборку':'Автосборка');
   const run=b('auto',g.auto?'Взять тягу':'Сдать тягу')+b('power','↑ Тяга')+b('coast','X Выбег')+b('brake','↓ Тормоз');
-  const nav=v('goods','Состав')+(g.at?v('goodspilot','Маневровый'):'')+v('goodsdeck','Составитель')+v('goodscab','Кабина')+v('goodscut','Разрез')+
+  const nav=v('goods','Состав')+(g.section?.id===3?v('skyrail','Паром D'):'')+(g.at?v('goodspilot','Маневровый'):'')+v('goodsdeck','Составитель')+v('goodscab','Кабина')+v('goodscut','Разрез')+
     v('goodsbook','Накладные')+v('signalbox','Диспетчер')+v('railnet','Все поезда');
   const pick=g.line.freights.map(t=>b('freight-'+t.slot,(g===t?'● ':'')+'№ '+t.number)).join('');
-  let prep=crew;
+  let prep=crew+(g.crew?b('takeTurn',g.takeTurn?'Отменить ручной обгон':'Принять обгон'):'');
   const sort=g.at&&!g.crew&&!g.section;
   const orders=b('orders',g.orders?'Без остановок':'По командам');
   if(g.yard&&id!=='goodsbook'){
@@ -23,7 +23,15 @@ export function goodsPanel(g,id,leaf,b,v){
     const note='Стрелки '+roadName(p.points)+' · '+Math.round(Math.abs(loco.speed)*3.6)+' км/ч · № '+g.task.w.id+' · '+(g.slow?'1×':'20×');
     return [title+' · вытяжка',g.status,note,op+driver+orders+b('pace',g.slow?'Ускорить':'Натурный ход')+hold+nav];
   }
-  if(sort&&g.turning)prep+=b('turn','Обгон локомотива');
+  if(g.turn&&id!=='goodsbook'){
+    const t=g.turn;
+    const command=t.key==='drive'?b('power','↑ Тяга')+b('coast','Выбег')+b('brake','↓ Тормоз'):b(t.key,t.label);
+    return [title+' · '+g.track,g.status,
+      (t.secured?'Закреплён':'Без башмаков')+' · '+(t.hook?t.tight?'Винт затянут':'Стяжка на крюке':'Расцеплен')+
+      ' · '+(t.hoses?t.cocks?'Краны открыты':'Краны закрыты':'Рукава сняты'),
+      (g.orders?command:'')+orders+b('pace',g.slow?'Ускорить':'Натурный ход')+hold+nav];
+  }
+  if(sort&&g.turning)prep+=orders+b('turn','Обгон локомотива');
   else if(sort){
     const w=g.chosen,on=g.train.includes(w);
     const card=(v,i)=>b('car-'+v.id,(v===w?'✓ ':'')+(v.station==null?(i+1)+' · ':'Парк ')+v.id+(v.qty?' ▪':''));
@@ -33,6 +41,7 @@ export function goodsPanel(g,id,leaf,b,v){
     if(on&&g.count>1)prep+=b('move','Переставить');
     if(!w||on)prep+=b('drop','Отцепить')+b('load','Загрузить')+b('empty','Выгрузить');
     if(on)prep+=b('hose',w.shut?'Открыть кран':'Перекрыть кран');
+    if(on&&id==='goodsdeck')prep+=b('packing',w.leak?'Заменить прокладку':'Имитировать утечку');
     prep+=b('test','Проба тормозов')+orders;
   }
   if(id==='goodsbook')return [title,g.status,g.manifest,
@@ -43,9 +52,9 @@ export function goodsPanel(g,id,leaf,b,v){
   const info=(cab?'Тормозной путь '+Math.ceil(g.stopping)+' м · ':g.at?'Отпр. '+dateOfRun(g.due)+' · ':'Жезл '+g.block.code+' · ')+
     g.mass+' т · '+(g.count?'вагонов '+g.count:'без вагонов')+(g.checked?' · тормоза проверены':'');
   const w=g.chosen;
-  const valve=id==='goodsdeck'&&sort&&g.train.includes(w)?' · № '+w.id+' ТМ '+w.pipe.toFixed(1)+' · ТЦ '+w.cylinder.toFixed(1)+' бар':'';
+  const valve=id==='goodsdeck'&&sort&&g.train.includes(w)?' · № '+w.id+' ТМ '+w.pipe.toFixed(1)+' · ТЦ '+w.cylinder.toFixed(1)+' · ЗР '+w.reserve.toFixed(1)+' бар':'';
   const detail=sort&&w?' · № '+w.id+' '+w.type+' · '+cargoName(w)+(w.qty?' → '+g.stops[w.to].name:''):'';
-  return [title+' · '+g.track,g.status,info+(valve||detail)+(cab||id==='goodsdeck'?' · '+g.gauge:''),(cab?run:prep)+hold+(sort?'':pick)+nav];
+  return [title+' · '+g.track,g.status,info+(valve||detail)+(cab||id==='goodsdeck'&&!valve?' · '+g.gauge:''),(cab?run:prep)+hold+(sort?'':pick)+nav];
 }
 
 // Paper on the dispatcher's desk. Its leaves read the same wagons

@@ -60,7 +60,7 @@ const fs=require('node:fs');
   await op('board-0');await shot('desk');await view('goods');
   if(process.env.FULL){
     await speed(16);await expectText('Обгон ·');await speed(1);
-    await expectText('По обгонному пути.*2[45] с');await speed(0);await shot('loop');
+    await expectText('По обгонному пути.*[67]\\d м');await speed(0);await shot('loop');
     await view('goodscab');await shot('loopcab');await view('goods');
     await speed(4);await expectText('тормоза проверены');await speed(0);await shot('returned');
   }

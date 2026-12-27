@@ -9,7 +9,7 @@ export function printTime(t){
   return [Math.floor(m/60)%24,m%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 const plan=[[8,59,155,223,308],[308,244,155,86,8]];
-const leg=300;
+
 export const phaseName={idle:'Нет запроса',calling:'Вызов…',offered:'Вызов принят',accepted:'Путь согласован',
   issued:'Жезл у машиниста',clear:'Семафор открыт',running:'На перегоне',arrived:'Сдать жезл'};
 
@@ -22,6 +22,7 @@ function makeTrain(stops,i){
 }
 export class NorthLine {
   constructor(stops){
+    this.leg=300;this.timetable=plan;
     this.stops=stops;this.trains=[makeTrain(stops,0),makeTrain(stops,1)];
     this.sections=stops.slice(1).map((_,i)=>section(i));
     this.sounds=[];this.trace=[];this.now=0;this.journal=[];this.serial=0;this.crossings=0;
@@ -30,14 +31,14 @@ export class NorthLine {
   block(d){return d.section||this.sections[Math.min(d.index,d.index+d.dir)]}
   due(d){return d.planned+d.shift}
   plan(i,start){
-    const row=plan[(i+start/leg)%2];
+    const row=this.timetable[(i+start/this.leg)%2];
     return row.map((at,i)=>({i,at:start+at})).sort((a,b)=>a.at-b.at);
   }
   schedule(d){
     const from=d.at?d.index:d.index+d.dir;
     const dir=from===0?1:from===4?-1:d.dir;
     const round=d.leg+Number(!d.at&&dir!==d.dir);
-    return plan[dir===1?0:1].map((at,i)=>({i,at:round*leg+at+(d.at&&i===from?d.shift:0)}))
+    return this.timetable[dir===1?0:1].map((at,i)=>({i,at:round*this.leg+at+(d.at&&i===from?d.shift:0)}))
       .filter(s=>(s.i-from)*dir>=0).sort((a,b)=>dir*(a.i-b.i));
   }
   record(d,text,from=d.index,to=from){
@@ -199,7 +200,7 @@ export class NorthLine {
     }else if(!at&&d.at){
       d.lane=d.nextLane;
       if(d.index===0||d.index===4)d.leg++;
-      d.planned=leg*d.leg+plan[d.dir===1?0:1][d.index];
+      d.planned=this.leg*d.leg+this.timetable[d.dir===1?0:1][d.index];
       d.nextLane=Number(d.dir<0&&d.index>1);
       this.set(d,'arrived');this.record(d,'Прибыл на '+trackName(d.lane));
       if(this.trains.some(q=>d!==q&&q.at&&q.index===d.index)){
@@ -208,14 +209,14 @@ export class NorthLine {
     }
   }
   step(h){
-    this.now+=h;
+    this.now+=h;this.ferry?.update(h);
     for(const b of this.sections)advanceCircuit(this,b,h);
     for(const d of this.trains)this.tick(d,h);
     if(this.freights)for(const g of this.freights)g.advance(h);
     exchange(this);
     if(!this.trace.length||this.now-this.trace.at(-1).time>=1){
       this.trace.push({time:this.now,x:this.trains.map(d=>d.x),goods:this.freights?.map(g=>g.x)});
-      if(this.trace.length>330)this.trace.shift();
+      if(this.trace.length>this.leg+30)this.trace.shift();
     }
   }
   green(index,lane,dir){

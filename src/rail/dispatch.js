@@ -6,7 +6,7 @@ export function smooth(n){n=clamp(n);return n*n*(3-2*n)}
 export class Service {
   constructor(stops,{passenger=false,limit=14,grade=0}={}){
     this.stops=stops;this.passenger=passenger;this.limit=limit;this.grade=grade;
-    this.x=stops[0].x;this.speed=0;this.dir=1;this.index=0;this.at=true;
+    this.carriage=0;this.x=stops[0].x;this.speed=0;this.dir=1;this.index=0;this.at=true;
     this.mode='coast';this.auto=true;this.hold=false;this.wait=0;this.doors=0;this.open=false;
     this.boarded=false;this.riders=0;this.total=0;this.visits=0;this.warning='';
   }
@@ -33,6 +33,7 @@ export class Service {
       const what=this.open?(this.boarded?'Посадка завершена':'Идёт посадка'):this.doors?'Двери закрываются':this.blocked?'Семафор закрыт':this.passenger&&!this.boarded?'Откройте двери':this.auto?'Стоянка':'Дайте тягу';
       return this.here.name+' · '+what;
     }
+    if(this.ferry?.train===this&&this.ferry.protect(this)<.5)return 'Паром · '+this.ferry.status;
     const verb=this.auto?'Машинист':this.mode==='brake'?'Тормоз':this.mode==='power'?'Тяга':'Выбег';
     return verb+' · '+Math.round(this.speed*3.6)+' км/ч · '+this.target.name+' через '+Math.ceil(this.remaining)+' м';
   }
@@ -84,7 +85,9 @@ export class Service {
       }
       this.at=false;this.warning='';
     }
-    const v=this.speed,left=this.remaining,a=this.decel;
+    const ferryStop=this.ferry?.protect(this)??Infinity;
+    if(!ferryStop){this.ferry.stop(this);return}
+    const v=this.speed,left=Math.min(this.remaining,ferryStop),a=this.decel;
     const limit=Math.min(this.limit,Math.sqrt(2*a*left));
     if(this.integrate)this.speed=this.integrate(h,limit);
     else{
@@ -94,6 +97,7 @@ export class Service {
     }
     const dx=(v+this.speed)*h*.5;
     if(dx>=left||left-dx<.3&&this.speed<.8){
+      if(ferryStop<=this.remaining){this.x+=this.dir*left;this.ferry.stop(this);return}
       this.index+=this.dir;this.x=this.here.x;this.speed=0;this.at=true;
       this.mode='coast';this.visits++;this.serviced=false;this.wait=this.transfer=0;this.boarded=false;this.warning='';
       if(!this.index||this.index===this.stops.length-1)this.dir*=-1;

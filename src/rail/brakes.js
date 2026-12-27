@@ -2,7 +2,7 @@ import {clamp} from './dispatch.js';
 
 const weight={wood:4,parts:3,wine:2,ore:5,food:1};
 export const gross=w=>w.tare+(w.qty?weight[w.kind]*w.qty:0);
-export const air=()=>({pipe:0,cylinder:0,shut:false,slack:0,relative:0});
+export const air=()=>({pipe:0,cylinder:0,reserve:0,leak:false,shut:false,slack:0,relative:0});
 export const trials=['Зарядка магистрали','Торможение · осмотр хвоста','Отпуск · осмотр колодок'];
 // Gauge pressures in bar. The rear distributor sees the preceding pipe,
 // not the driver's valve. A closed isolating cock traps the downstream air.
@@ -12,9 +12,15 @@ export function propagate(g,dt,command){
     const v=i<0?g:g.train[i];
     const old=v.pipe;
     if(!v.shut)v.pipe+=(ahead-old)*(1-Math.exp(-dt/(i<0?.23:.14)));
+    if(v.leak)v.pipe*=Math.exp(-dt*.52);
     ahead=old;
-    const target=3.5*clamp((5-v.pipe)/1.4);
-    v.cylinder+=(target-v.cylinder)*(1-Math.exp(-dt/(target>v.cylinder?.32:.46)));
+    // The local check valve admits air only from a charged pipe. Applying
+    // the brake spends air in the auxiliary tank. Release vents to ambient.
+    if(v.pipe>4.7&&v.pipe>v.reserve)v.reserve+=(v.pipe-v.reserve)*(1-Math.exp(-dt/.34));
+    const target=Math.min(v.reserve,3.5*clamp((5-v.pipe)/1.4));
+    const delta=(target-v.cylinder)*(1-Math.exp(-dt/(target>v.cylinder?.32:.46)));
+    v.reserve=Math.max(0,v.reserve-.23*Math.max(0,delta));
+    v.cylinder+=delta;
   }
 }
 export function trial(g,h){
@@ -22,12 +28,12 @@ export function trial(g,h){
   propagate(g,h,job.phase===1?3.6:5);
   job.left-=h;
   const applied=job.phase===1;
-  const responds=w=>applied?w.cylinder>3.1&&w.pipe<3.8:w.pipe>4.93&&w.cylinder<.16;
+  const responds=w=>applied?w.cylinder>3.1&&w.pipe<3.8:w.pipe>4.93&&w.reserve>4.64&&w.cylinder<.16;
   if(responds(g)&&g.train.every(responds)){
     if(++job.phase===3)return true;
     job.left=8;
   }else if(job.left<=0){
-    const fault=g.train.find(w=>w.shut)||g.train.find(w=>!responds(w));
+    const fault=g.train.find(w=>w.shut||w.leak)||g.train.find(w=>!responds(w));
     g.crew=false;g.selected=fault?.id;g.task=null;
     g.warning='Проба сорвана · '+(fault?'проверьте рукав № '+fault.id:'проверьте кран машиниста');
     g.report(g.warning);

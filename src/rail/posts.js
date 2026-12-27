@@ -58,9 +58,12 @@ function wires(parent,path,b){
   const a=path.stations[b.id].x,z=path.stations[b.id+1].x,count=2*Math.ceil((z-a)/80);
   const root=node(parent,'Линия '+b.code),k=kit(root,'Траверсы и медная пара');
   const hut=node(root,'Распайка');
-  let last;
+  let last,lastX;
   for(let j=0;j<=count;j++){
-    const x=a+(z-a)*j/count,mid=j===count/2,p=path.at(x),q=path.at(x+1),ang=Math.atan2(q[2]-p[2],q[0]-p[0]);
+    const x=a+(z-a)*j/count;
+    const mid=path.gap&&b.id===3?x<=path.gap[0]&&x+(z-a)/count>path.gap[0]:j===count/2;
+    if(path.gap&&x>path.gap[0]&&x<path.gap[1])continue;
+    const p=path.at(x),q=path.at(x+1),ang=Math.atan2(q[2]-p[2],q[0]-p[0]);
     const pos=(h,r)=>[p[0]-r*Math.sin(ang),p[1]+h,p[2]+r*Math.cos(ang)];
     if(j||!b.id){
       k.bar(pos(-1,1.78),pos(-.21,3.8),.115,iron);
@@ -73,7 +76,16 @@ function wires(parent,path,b){
         k.bar(pos(6.28,r),pos(6.58,r),.071,cream);
         k.bar(pos(6.41,r),pos(6.48,r),.123,sand);
       }
-      if(last){
+      if(last&&x-lastX>100){
+        // Anchored, armoured pair under the ferry, with a service loop for heave.
+        const left=last(-6,r),right=pos(-6,r);
+        k.bar(last(6.52,r),left,.061,ink);k.bar(pos(6.52,r),right,.061,ink);
+        let from=left;
+        for(let l=1;l<=24;l++){
+          const u=l/24,to=left.map((v,i)=>v+(right[i]-v)*u-(i===1?184*u*(1-u):0));
+          k.bar(from,to,.09,ink);from=to;
+        }
+      }else if(last){
         const left=last(6.52,r),right=pos(6.52,r),m=left.map((v,i)=>(v+right[i])/2-(i===1?.71:0));
         k.bar(left,m,.021,ink);k.bar(m,right,.021,ink);
       }
@@ -82,7 +94,7 @@ function wires(parent,path,b){
       placeTrain(hut,path,x,2);
       k.bar(pos(-.13,1.61),pos(-.13,5.3),.19,sea);
     }
-    last=pos;
+    last=pos;lastX=x;
   }
   k.finish();
   const h=kit(hut,'Испытательная коробка');
@@ -193,7 +205,7 @@ function apparatus(root){
   const mat=legend.material=new B.StandardMaterial('Эмаль',scene);
   const map=new B.DynamicTexture('Таблички',{width:1024,height:160},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
   map.uScale=-1;map.uOffset=1;mat.disableLighting=true;mat.emissiveTexture=map;
-  let last;
+  let last,lastX;
   return {targets,dispose(){lamp.dispose();map.dispose();mat.dispose()},show(n,d,receiving){
     const b=n.block(d),out=['issued','clear','running'].includes(d.phase);
     const title=(receiving?d.target:d.here).label+'   •   '+b.code+'   •   Nº '+d.number;
