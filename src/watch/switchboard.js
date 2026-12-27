@@ -94,6 +94,7 @@ export function switchboard(world,life,views,host,audio){
     else if(k==='storm'){
       world.air.bringFront(points[current],world.simTime);world.weather.strokeOrigin=world.simTime;
     }else grid.command(k);
+    grid.office?.tick(false,true);
     if(!box.hidden)box.innerHTML=diagram(grid,current);
     prev='';
   }

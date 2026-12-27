@@ -34,6 +34,7 @@ checks.push(['NORD shared yard, priority and runarounds','scripts/check_marshall
 checks.push(['NORD freight timetable and wagon custody','scripts/check_goods.mjs']);
 checks.push(['Guided cab and real departure interlocks','scripts/check_driver.mjs']);
 checks.push(['Passenger interlocks, shunting and flying forts','scripts/check_rail_network.mjs']);
+checks.push(['Simulation events and traced cargo','scripts/check_sim.mjs']);
 checks.push(['Industry, harbour, garrisons and Leclerc','scripts/check_industry_ledger.mjs']);
 checks.push(['Intermodal cargo balance and recovery','scripts/check_logistics.mjs']);
 checks.push(['Grid, storm charge, building and pilot line','scripts/check_power.mjs']);

@@ -3,6 +3,7 @@ import {installLiftPropellers} from '../props/liftPropellers.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {barrage} from './barrage.js';
 import {shine} from '../under/town.js';
+import {printTime} from '../rail/block.js';
 import {works} from './network.js';
 const sides=[-1,1];
 
@@ -21,22 +22,26 @@ function districtTable(room,net,owned){
   const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
   let last='';
   return (r,industry)=>{
-    const key=[r.i,industry,Math.floor(net.now*3),net.wave,net.count,r.online,r.lamp,r.auto,r.power,r.feed,r.oil].join();
+    const key=[r.i,industry,Math.floor(net.now*3),net.wave,net.alerts,r.online,r.lamp,r.auto,r.power,r.feed,r.oil].join();
     if(key===last)return;last=key;
     rect(0,0,1152,576,'#10252b');
     text(32,47,industry?'ПРОМЫШЛЕННОСТЬ    /    СНАБЖЕНИЕ':'ВОЗДУШНАЯ ОБОРОНА    /    СВЯЗЬ',29);
-    text(855,47,industry?'РЕЙСОВ    '+net.trips.length:'ТРЕВОГА    '+net.count+' / 6',27,net.count?scarlet:mint);
+    text(855,47,industry?'РЕЙСОВ    '+net.trips.length:'ТРЕВОГА    '+net.alerts+' / 6',27,net.alerts?scarlet:mint);
     const cols=[32,309,614,806,989];
-    (industry?['РАЙОН','ПАРТИЯ','СТАНОК','НА СКЛАДЕ','В ПУТИ']:['РАЙОН','ОБСТАНОВКА','СВЯЗЬ','ЗАЛПЫ','ТРОС']).forEach((v,i)=>text(cols[i],98,v,19,amber));
+    (industry?['РАЙОН','ПАРТИЯ','СТАНОК','НА СКЛАДЕ','ПРИНЯТО']:['РАЙОН','ОБСТАНОВКА','СВЯЗЬ','ЗАЛПЫ','ТРОС']).forEach((v,i)=>text(cols[i],98,v,19,amber));
     for(const [i,s] of net.rows.entries()){
       const y=114+i*64,a=s.raid;
-      rect(18,y,1116,59,s.alert?'#602d2a':s===r?'#276055':'#1c373d');
-      if(s===r)rect(17,y,6,59,amber);
-      const trip=net.trips.find(t=>t.from===s);
-      const status=!s.live?'НЕТ ТОКА':a?.result?(s.damage?'ПРОРЫВ':'ОТБОЙ'):s.alert?'Целей '+(a.count-a.turned)+' · '+Math.ceil(a.eta)+' с':'ДЕЖУРСТВО';
-      const items=industry?[s.n.name,works[i][1],s.state,s.stock+' шт.',trip?Math.ceil(Math.max(0,trip.time-trip.left))+' с':'—']:
-        [s.n.name,status,!s.connected?'НЕТ':a?.relay?'КП 0'+(a.relay.i+1):'ЕСТЬ',s.ammo+' / 6',Math.round(s.cable)+' м'];
-      items.forEach((v,j)=>text(cols[j],y+38,v,22,j===0||!s.live?cream:s.alert?amber:mint));
+      const here=s===r,alarm=here?s.alert:s.relayed;
+      const office=net.life.grid.office,report=office?.feeds[i];
+      const quiet=office?.lines.has(s.n.id);
+      rect(18,y,1116,59,alarm?'#602d2a':here?'#276055':'#1c373d');
+      if(here)rect(17,y,6,59,amber);
+      const status=!here&&!s.wired?'НЕТ СВЯЗИ':!s.live?'НЕТ ТОКА':a?.result?(s.damage?'ПРОРЫВ':'ОТБОЙ'):
+        alarm?'H'+a.number+' · целей '+(a.count-a.turned):'ДЕЖУРСТВО';
+      const items=industry?[s.n.name,works[i][1],here?s.state:report?.state||'—',here?s.stock+' шт.':report?report.stock+' шт.':'—',
+        here?'МЕСТНЫЙ':quiet?'ОБРЫВ':report?printTime(report.time):'—']:
+        [s.n.name,status,!s.wired?'НЕТ':a?.relay?'КП 0'+(a.relay.i+1):'ЕСТЬ',here||s.wired?s.ammo+' / 6':'—',here||s.wired?Math.round(s.cable)+' м':'—'];
+      items.forEach((v,j)=>text(cols[j],y+38,v,22,j===0||!s.live?cream:alarm?amber:mint));
     }
     text(31,548,industry?'ЭКСПРЕСС   /   '+net.train.station.n.name+'    •    '+net.train.load+' кВт':'КП 0'+(r.i+1)+'    /    '+r.last,24,amber);
     tex.update();

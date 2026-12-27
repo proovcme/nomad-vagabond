@@ -82,7 +82,7 @@ export function districts(world,life,views,host,audio,homes,board){
   }
   function panel(id,watch){
     const r=report(),n=r.n,a=r.raid,f=group(id),s=train;
-    const district=net.rows.map((x,j)=>b('pick-'+j,(x.alert?'⚠ ':'')+x.n.name,j===current)).join('');
+    const district=net.rows.map((x,j)=>b('pick-'+j,((x===r?x.alert:x.relayed)?'⚠ ':'')+x.n.name,j===current)).join('');
     const links=v('sectors','Штабы')+v('orders','Заводы')+v('nightTrain','Экспресс');
     let body='',title=n.name,info='',hint='';
     const sun=life.sun,grid=life.grid,z=grid.balance;

@@ -1,3 +1,4 @@
+import {printTime} from '../rail/block.js';
 import {connections} from './streets.js';
 import {dispatchRoom,inspection} from './dispatchRoom.js';
 
@@ -21,6 +22,7 @@ export function feeders(world,grid,sites,views,host){
     if(k==='local-alarm'&&net.log[0])pick(net.log[0].b,net.log[0].home);
     if(k.startsWith('local-trip-')||k.startsWith('local-house-')){
       net.command(k.startsWith('local-house-')?h:b,k.split('-')[2]);
+      grid.office?.tick(false,true);
     }
     prev='';
   }
@@ -43,10 +45,15 @@ export function feeders(world,grid,sites,views,host){
     const status=q.blown||q.fault?(q.blown?'Перегорела вставка':'Повреждена изоляция')+(q.closed?' · разомкните':' · нужна замена'):!q.closed?'Рубильник открыт':!q.volts?'Без питания':'Под током';
     const readings=q.volts.toFixed(0)+' В · '+q.amps.toFixed(1)+' А · '+q.kw.toFixed(2)+' кВт';
     const dark=b.homes.filter(r=>!r.volts).length;
-    return [individual?h.title:id==='powerDesk'?'Энергодиспетчер · Порт-Авал':'ТП '+b.serial+' · '+b.title,
+    if(id==='powerDesk'){
+      const copy=grid.office?.plates.get(b.n.id),report=copy?.value.blocks.find(f=>f.serial===b.serial);
+      return ['Энергодиспетчер · Порт-Авал',
+        report?b.n.name+' · '+(grid.office.route(2,b.n.id).fault||'Донесение')+' · '+printTime(copy.time)+' · '+(report.volts?'Под током':'Без питания')+' · '+Math.round(report.volts)+' В · '+report.amps.toFixed(1)+' А':'Ожидание вызова',
+        grid.office?.notices[0]?.msg||'Схемы → Журнал · запросить сводку или передать приказ'];
+    }
+    return [individual?h.title:'ТП '+b.serial+' · '+b.title,
       status+' · '+readings,
       individual?(h.industrial?'Три фазы':'Фаза '+['А','В','С'][h.phase])+' · '+h.limit+' А · '+h.energy.toFixed(2)+' кВт·ч · '+b.title:
-      id==='powerDesk'?(net.log[0]?.msg||net.blocks.length+' ТП · '+net.houses.size+' вводов · вызовов нет'):
       b.n.name+' · 6,3 / 0,38 кВ · без тока '+dark+' из '+b.homes.length+' · '+b.limit+' А'];
   }
   const change=({target})=>{

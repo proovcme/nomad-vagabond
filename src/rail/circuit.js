@@ -1,12 +1,11 @@
+import {circuitFault} from './telephoneLine.js';
+export {circuitFault};
 // The railway's two-wire circuit is separate from the traction supply.
 // All delays are on the simulation clock, including replies outside the camera.
 const alphabet={'.':'Е','-':'Т','.-':'А','-.':'Н','..':'И','...':'С','---':'О','.-.':'Р','-.-':'К','.--.':'П','-..':'Д','--':'М','.-..':'Л','--.':'Г','..-':'У','....':'Х','-...':'Б','.--':'В','-..-':'Ь','--..':'З','-.-.':'Ц','---.':'Ч','----':'Ш','--.-':'Щ','..-.':'Ф','..--':'Ю','.-.-':'Я','-.--':'Ы','..-..':'Э','.--.-':'Ъ','....-':'4','...--':'3','---..':'8','----.':'9'};
 export function section(i){
   return {id:i,code:'ABCD'[i],owner:null,cut:false,relay:false,jam:false,isolated:false,
     charge:1,phone:null,telegraph:'',letter:'',last:'',test:false};
-}
-export function circuitFault(b){
-  return b.cut?'Обрыв провода':b.isolated?'Цепь разомкнута':b.charge<=0?'Батарея разряжена':'';
 }
 export function ring(n,d,code,voice=''){
   const b=n.block(d);
@@ -62,6 +61,7 @@ export function communications(n,d,k,at){
     if(!b.telegraph)return 'Лента пуста';
     const to=at===a?z:a;
     b.last=b.telegraph;b.telegraph='';
+    n.register?.sim?.report('signals','rail',n.stops[at].name,'На '+n.stops[to].name+' · '+b.last,'Телеграф',to);
     n.record(d,'Морзе · '+b.last,at,to);
     if(b.last==='СТОП'&&!d.hold)n.action(d,'hold');
     if(b.last==='ХОД'&&d.hold)n.action(d,'hold');
@@ -136,5 +136,6 @@ export function exchange(n){
   const words=s.closed?'Запрет форта':trains.length?'У платформы № '+trains.map(t=>t.number).join(' и '):'Платформа свободна';
   e.due=0;e.reply=s.name+' · '+words;
   n.record(e.d,words,e.to,2);
+  n.register?.sim?.report('signals','rail',s.name,words,'Телефон',e.to);
   n.sounds.push({train:e.d.number,code:'1',voice:s.name+' слушает. '+words});
 }

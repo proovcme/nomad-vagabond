@@ -1,3 +1,4 @@
+import {TimberBook} from '../sim/timber.js';
 // Port lots change owner at the dock or during a station call. All transfers
 // are bounded by source stock, free room and the vehicle's capacity.
 const kinds={wood:'лес',parts:'запчасти',food:'паёк',fish:'консервы',coal:'уголь',papers:'почта',fuel:'топливо',kits:'комплекты'};
@@ -15,9 +16,13 @@ export class Logistics{
   constructor(life){
     this.life=life;
     this.line=[lots(4,2),lots(2),lots(2),lots(2),lots(2)];
+    this.timber=new TimberBook(life.sim);
+    this.timberYard={};
+    this.timber.add(this.timberYard,2,'Начальный запас завода');
     this.sawn=0;this.woodUsed=0;
     this.holds=Object.fromEntries(Object.keys(links).map(k=>[k,lots()]));
     this.quay={wood:2,hubs:2,props:0,glass:0};this.fitted=0;this.plate=3;this.rolled=0;this.chassis=0;
+    this.timber.add(this.quay,this.quay.wood,'Остаток верфи');
     this.dock={kits:2};this.airfield={fuel:1};this.aux={cargo:{kits:0},shipCargo:{kits:0}};this.cabin={};this.canned=0;
     this.coast=[{fish:3,parts:1},{fish:1,parts:1}];
     this.valley={coal:3};this.rations={food:5};this.guard={food:0};
@@ -31,6 +36,7 @@ export class Logistics{
     this.manifest.length=Math.min(8,this.manifest.length);
   }
   attach(stations,forts,express,routes,yards){
+    if(!this.stations)this.line.forEach((s,i)=>{if(s.wood)this.timber.add(s,s.wood,'Остаток · '+stations[i].name)});
     this.stations=stations;this.forts=forts;this.express=express;this.routes=routes;this.yards=yards;
     for(const f of forts){f.reserve=3;f.consumed=0;f.waiting=0}
     for(const r of routes){
@@ -53,6 +59,8 @@ export class Logistics{
     const off=end?'wood':'parts',on=end?'parts':'wood';
     const n=move(van,a,off,4,8);
     const m=van[off]?0:move(a,van,on,4-van[on]);
+    if(n&&off==='wood')this.timber.pass(van,a,n,van.wood,this.stations[from+end].name);
+    if(m&&on==='wood')this.timber.pass(a,van,m,a.wood,'Местный · '+this.stations[from].name);
     if(n||m)this.record(this.stations[from+end].name+' · '+[n?kinds[off]+' принято '+n:'',m?kinds[on]+' в вагон '+m:''].filter(Boolean).join(' · '));
   }
   supply(f,store,key){
@@ -161,6 +169,20 @@ export class Logistics{
     if(this.plate<=0||!onlySteel&&l.millParts<=2)return false;
     this.plate--;if(!onlySteel)l.millParts--;return true;
   }
+  cutTimber(serial){
+    this.timber.issue(this.timberYard,serial);
+  }
+  timberReport(){
+    const t=this.timber;
+    const stores=[...this.line.map((bin,i)=>[this.stations[i].name,bin]),
+      ...Object.entries(this.holds).map(([k,bin])=>['Местный · '+this.stations[links[k]].name,bin]),
+      ['Пакгауз',this.yards[0]?.r],...(this.goods?.wagons||[]).map(w=>['Вагон '+w.id,w]),
+      ['Репер',this.life.renewal.voyage],['Верфь',this.quay],['Шпиндель',this.raw],['Завод',this.timberYard]];
+    const cargo=stores.flatMap(([label,bin])=>bin?t.describe(bin).map(text=>[label,text]):[]);
+    for(const [id,rows] of [...t.products].reverse())for(const q of rows)
+      cargo.push(['Винт № '+id,q.id+' · '+q.path.join(' → ')]);
+    return cargo;
+  }
   takeReturn(){
     const q=this.quay;
     if(!q.wood||!q.hubs){
@@ -168,6 +190,7 @@ export class Logistics{
       return false;
     }
     this.rotorWaiting='';q.wood--;q.hubs--;this.raw={wood:1,hubs:1};
+    this.timber.pass(q,this.raw,1,q.wood,'«Шпиндель»');
     this.record('«Шпиндель» · загружены лес и втулка');return true;
   }
   acceptRotor(){
@@ -175,6 +198,7 @@ export class Logistics{
   }
   receiveReturn(){
     if(!this.raw)return;
+    this.timber.pass(this.raw,this.timberYard,this.raw.wood,0,'Завод · 4 заготовки');
     this.woodUsed+=this.raw.wood;this.raw=null;
   }
   get timberWanted(){return this.quay.wood<4&&this.line[4].wood>0}
@@ -182,10 +206,14 @@ export class Logistics{
     if(!this.timberWanted)return;
     const capacity=(this.policy==='repairs'?1:2)-v.wood;
     const n=move(this.line[4],v,'wood',Math.min(capacity,4-this.quay.wood-v.wood),2);
+    this.timber.pass(this.line[4],v,n,this.line[4].wood,'«Репер»');
     if(n)this.record('Булонь · «Репер» взял лес × '+n);
   }
   deliverShip(v){
-    if(move(v,this.quay,'wood',1))this.record('Порт-Авал · лес с «Репера» на склад верфи');
+    if(move(v,this.quay,'wood',1)){
+      this.timber.pass(v,this.quay,1,v.wood,'Склад верфи');
+      this.record('Порт-Авал · лес с «Репера» на склад верфи');
+    }
   }
   step(t){
     const life=this.life,l=life.ledger,store=life.renewal.store,q=this.quay;
@@ -195,7 +223,7 @@ export class Logistics{
     }
     if(t%120===0){
       const a=this.line[0];
-      if(a.parts&&a.wood<=4){a.parts--;a.wood+=4;this.sawn+=4}
+      if(a.parts&&a.wood<=4){a.parts--;a.wood+=4;this.sawn+=4;this.timber.add(a,4,'Лесопилка · Ла-Аг')}
       const b=this.coast[0];
       if(!life.victuals&&b.parts&&b.fish<4){b.parts--;b.fish+=3}
       this.valley.coal=Math.min(5,this.valley.coal+1);

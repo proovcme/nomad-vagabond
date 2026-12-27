@@ -22,7 +22,8 @@ import {industrialLedger} from '../src/watch/industrialLedger.js';
 import {portOrder} from '../src/watch/portRegister.js';
 import {ferryDrive} from '../src/machineMotion.js';
 
-assert.equal(new Set(systemGuides.map(a=>a.id)).size,14);
+assert.equal(new Set(systemGuides.map(a=>a.id)).size,systemGuides.length);
+for(const id of ['rail','power','defence','industry','freight','ports','signals'])assert.ok(systemGuides.some(a=>a.id===id));
 for(const page of systemGuides){
   assert.ok(page.steps.length>=4&&page.tryIt&&page.principle&&page.article);
   assert.ok(page.links.some(([,url])=>url.startsWith('https://')));
@@ -61,7 +62,16 @@ const check=()=>{
   }
   return Object.values(data).map(a=>a.length);
 };
-assert.deepEqual(check(),[20,26,14,11,10,8]);
+check();
+for(const [group,required] of Object.entries({
+  plants:['rotor','wood','glass'],routes:['reper','ferry','spindle'],ports:['wharf','ferry0','ferry1'],
+  signals:['wireless',...n.sections.map(b=>'wire'+b.id)],guard:forts.map((_,i)=>'post'+i),
+  defence:['coast','fleet',...net.rows.map(r=>'sector'+r.i)]
+})){
+  const records=sheets()[group];
+  for(const key of required)assert.ok(records.some(q=>q.key===key),group+' · '+key);
+  assert.ok(records.every(q=>q.title&&q.view),group);
+}
 assert.equal(row('glass').reason.link,'/glass');
 life.grid.byId.yard.breakers.works=false;
 assert.equal(row('glass').reason.link,'@glass');
@@ -130,3 +140,48 @@ const marks=[];
 for(const t of [0,1,3,5,8])plot(marks,t,340-t);
 assert.deepEqual(marks.map(m=>m.age),[1,2,3]);plot(marks,16,null);assert.equal(marks.length,0);
 console.log('PASS',check(),'depot reserve, outage, unloading, patrol, holds, parcel and newspaper');
+
+// No UI shortcuts. The same clerk and circuits run with the book closed.
+import {Office} from '../src/watch/office.js';
+import {Waterworks} from '../src/watch/water.js';
+for(const node of life.grid.nodes)node.water=new Waterworks(node.id);
+const desk=new Office(life,n),pump=life.grid.byId.yard.water;
+const tick=t=>{n.now+=t;desk.tick(true)};
+tick(.5);
+const send=()=>desk.send(desk.select(0,'yard'),true);
+assert.ok(send());tick(1.1);assert.equal(desk.pending.stage,'Повтор');
+assert.equal(pump.main,true);desk.confirm();desk.pull('yard');tick(1);
+assert.ok(!desk.pending);assert.equal(pump.main,true);
+const last=desk.plates.get('yard').value.water.tower;
+pump.tower-=1000;tick(8);assert.equal(desk.plates.get('yard').value.water.tower,last);
+assert.equal(send(),false);desk.pull('yard');assert.equal(desk.plates.get('yard').value.water.tower,last-1000);
+assert.ok(send());tick(1.1);desk.confirm();tick(.9);assert.equal(pump.main,false);
+assert.ok(send());tick(1.2);desk.confirm();pump.main=true;tick(1);
+assert.equal(pump.main,true);assert.match(desk.notice,/изменилась/);
+assert.ok(send());tick(16);assert.ok(!desk.pending);assert.equal(pump.main,true);
+desk.relieve();assert.equal(desk.shift,1);
+const signed=(i,k)=>{
+  assert.ok(desk.send(desk.select(i,k),true),k);
+  tick(1.2);desk.confirm();tick(1);
+  assert.match(desk.notice,/исполнено/);
+};
+signed(2,'yard');assert.equal(life.grid.byId.yard.brake,true);
+signed(1,'yard');assert.equal(life.grid.byId.yard.heat.pump,false);
+signed(7,'ferry1');assert.equal(f.detained,true);
+signed(7,'ferry1');assert.equal(f.detained,false);
+signed(4,'shop0');assert.equal(west.power,false);
+signed(3,'express0');assert.equal(n.trains[0].hold,true);
+const reg=n.register;
+n.sections[0].cut=true;reg.hand=true;reg.advance();assert.equal(reg.location(n.trains[0]),null);
+n.sections[0].cut=false;reg.advance();const m=reg.entries.find(q=>q.number===38);
+assert.ok(m.received>m.time&&!m.drawn);assert.ok(reg.sign(m.id));assert.equal(reg.sign(m.id),undefined);
+assert.equal(reg.marks('Э38',0).length,1);
+west.raid=null;west.command('filter');west.launch(true);
+net.step(17);
+assert.ok(west.raid.slips.length>=2);
+assert.equal(west.raid.plots.length,0);assert.ok(!west.raid.relay);
+west.command('verify');net.step(1.2);
+assert.ok(west.relayed);assert.equal(west.raid.plots.length,1);
+desk.pull('dover');net.step(1.2);assert.ok(!west.raid.relay);
+assert.equal(west.relayed,false);
+console.log('PASS command echo, signatures, cancellation, stale returns, daybook, interrupted graph and manual filter');

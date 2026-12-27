@@ -9,7 +9,7 @@ export const fortSector=['rail','rail','dover','mine','boulogne','rig'];
 // watch. Neither can leave its assignment to replace a fighter or a gun.
 function observer(r){
   const l=r.net.life,watch=l.patrol,escort=l.atlantic?.active;
-  if(!r.connected)return null;
+  if(!r.wired)return null;
   if(watch&&watch.destination===r.n.name&&watch.age>=40&&watch.age<78)
     return {name:'Патруль · '+watch.pilot,naval:true};
   if(!r.i&&escort&&!escort.waiting&&escort.age>=110&&escort.age<180)
@@ -96,7 +96,7 @@ class Sector{
     this.ammo=6;this.cool=0;this.shots=0;this.damage=0;this.online=true;this.auto=true;
     this.cable=12;this.winch=0;this.rate=0;this.drift=0;this.wind=0;this.tension=0;
     this.lamp=false;this.tracking=true;this.yaw=this.bearing=0;this.tilt=this.elevation=.48;
-    this.raid=null;this.last='На дежурстве';this.flash=0;this.reloading=0;this.black=false;
+    this.manualFilter=false;this.raid=null;this.last='На дежурстве';this.flash=0;this.reloading=0;this.black=false;
     this.bins[3]=1;this.bins[5]=1;this.bins[0]=1;
     this.point={x:0,y:0,z:0};
   }
@@ -109,6 +109,8 @@ class Sector{
   get connected(){return this.online&&this.live&&!this.damage}
   get danger(){return !!this.raid&&!this.raid.result}
   get alert(){return this.danger&&this.raid.reported}
+  get wired(){return this.connected&&!this.net.life.sim?.disconnected.has(this.n.id)}
+  get relayed(){return this.alert&&this.raid.filter>=1&&this.wired}
   get aligned(){return Math.abs(wrap(this.bearing-this.yaw))<.055&&Math.abs(this.elevation-this.tilt)<.055}
   get source(){
     const l=this.net.life;
@@ -127,6 +129,7 @@ class Sector{
     const key=material[this.i];
     if(key)this.source[key]--;
     else for(const i of needs[this.i])this.bins[i]--;
+    if(key==='wood')this.net.life.logistics.timber?.pass(this.source,null,1,this.source.wood,'Тарный цех');
     this.job=.001;
   }
   service(){
@@ -144,19 +147,25 @@ class Sector{
       if(this.job>=works[this.i][4]){
         const count=works[this.i][3];this.job=0;this.stock+=count;this.made+=count;this.wear++;
         this.net.log(this,works[this.i][1]+' на склад × '+count);
+        this.net.life.sim?.report('industry',this.n.id,works[this.i][0],works[this.i][1]+' × '+count,'Выработка');
       }
     }
     if(this.damage){this.damage=Math.max(0,this.damage-h);if(this.damage&&this.autoMill&&this.speed<.1&&this.damage<48)this.service()}
   }
   launch(low=false){
     if(this.raid)return;
-    this.raid={number:++this.net.serial,plots:[],low,t:0,eta:low?52:68,count:low?2:3,turned:0,reported:false,relay:null,result:'',exit:0,screen:false,pending:0};
+    this.raid={number:++this.net.serial,plots:[],slips:[],low,t:0,eta:low?52:68,count:low?2:3,turned:0,reported:false,relay:null,result:'',exit:0,screen:false,pending:0};
     this.last='На дежурстве';
   }
   command(k){
     if(k==='raid'||k==='low')this.launch(k==='low');
     if(k==='duty')this.auto=!this.auto;
     if(k==='link')this.online=!this.online;
+    if(k==='filter')this.manualFilter=!this.manualFilter;
+    if(k==='verify'&&this.alert&&this.wired&&this.raid.slips.length>1&&!this.raid.verified){
+      this.raid.verified=true;
+      this.net.life.sim?.report('defence',this.n.id,this.n.name,'H'+this.raid.number+' · сведения сопоставлены','Фильтр');
+    }
     if(k==='lamp'){this.auto=false;this.lamp=!this.lamp}
     if(k==='follow'){this.auto=false;this.tracking=!this.tracking}
     if(['left','right','up','down'].includes(k)){
@@ -179,9 +188,16 @@ class Sector{
     this.last=a.low?'Низкая группа под облаками':'Группа на подступах';
     if(naval)a.naval=name+' · донесение принято, КП 0'+(this.i+1);
   }
+  sighting(a,name){
+    if(a.slips.some(q=>q.name===name))return;
+    const time=this.net.life.now;
+    a.slips.push({name,time,range:Math.round((26*a.eta+34)/50)*50});
+    this.net.life.sim?.report('defence',this.n.id,name,'КП 0'+(this.i+1)+' · H'+a.number+' · '+a.slips.at(-1).range+' м','Донесение');
+  }
   transmit(a){
     a.sent=true;
     const name=a.reporter;
+    this.sighting(a,name);
     const note=name+' · донесение принято, КП 0'+(this.i+1);
     this.net.log(this,note);
     this.net.life.meridian?.post(this.net.life.now,name,'КП 0'+(this.i+1)+' · '+this.n.name+' · '+(a.low?'группа под облаками':'группа на подходе'));
@@ -230,17 +246,24 @@ class Sector{
       else if(a.t>=warning)this.report(warning===2||a.low&&warning===4?'Chain Home':'Местный пост');
     }
     if(a.reported){
-      if(this.connected){
+      if(this.wired){
         if(!a.sent)this.transmit(a);
-        a.filter+=h;
+        if(a.t>=4&&radar&&(!a.low||guard.scout.height>=45))this.sighting(a,'Chain Home');
+        if(a.t>=(a.low?10:4))this.sighting(a,'Местный пост');
+        if(a.t>=(a.low?15:7))this.sighting(a,'ВНОС · '+this.n.name);
+        if(!this.manualFilter||a.verified)a.filter+=h;
+        if(a.filter>=1&&!a.announced){
+          a.announced=true;
+          this.net.life.sim?.report('defence',this.n.id,this.n.name,'H'+a.number+' · принято сектором','Группа');
+        }
       }
-      plot(a.plots,this.net.life.now,this.connected&&a.filter>=1?26*a.eta+34:null);
+      plot(a.plots,this.net.life.now,this.relayed?26*a.eta+34:null);
     }
-    if(a.filter>=1&&!a.relay&&this.connected){
-      const buddy=this.net.rows.find(r=>r!==this&&r.connected&&!r.danger&&r.auto);
+    if(this.relayed&&!a.relay){
+      const buddy=this.net.rows.find(r=>r!==this&&r.wired&&!r.danger&&r.auto);
       if(buddy){a.relay=buddy;this.net.log(this,'Передано на КП · '+buddy.n.name)}
     }
-    if(a.relay&&(!this.connected||!a.relay.connected||a.relay.danger))a.relay=null;
+    if(a.relay&&(!this.wired||!a.relay.wired||a.relay.danger))a.relay=null;
     this.point.x=42*Math.sin(a.t*.062);this.point.y=a.low?35:119;this.point.z=26*a.eta+34;
     this.bearing=Math.atan2(this.point.x+14,this.point.z-8);
     this.elevation=Math.atan2(this.point.y-4,Math.hypot(this.point.x+14,this.point.z-8));
@@ -277,13 +300,14 @@ export class DistrictNetwork{
     this.trips=[];this.dispatch=true;
   }
   log(r,msg){this.life.logistics.record(r.n.name+' · '+msg)}
-  get alerts(){return this.rows.reduce((sum,r)=>sum+Number(r.alert),0)}
+  get alerts(){return this.rows.reduce((sum,r)=>sum+Number(r.relayed),0)}
   get count(){return this.rows.filter(r=>r.danger).length}
   send(i,target){
     const from=this.rows[i],to=this.rows[target];
     if(!from.stock||!from.industrial||from.damage||to.bins[i]>=3||this.trips.some(t=>t.from===from))return;
     from.stock--;this.trips.push({from,to,left:0,time:5+dist(from.p,to.p)/96});
     this.log(from,works[i][1]+' → '+to.n.name);
+    this.life.sim?.report('freight',from.n.id,from.n.name,'Курьер № '+(i+1)+' · '+works[i][1]+' → '+to.n.name,'Отправка');
   }
   routes(){
     for(const r of this.rows){
@@ -319,6 +343,7 @@ export class DistrictNetwork{
       for(let i=this.trips.length-1;i>=0;i--){
         const t=this.trips[i];t.left+=h;
         if(t.left<t.time||!t.to.industrial)continue;
+        this.life.sim?.report(t.from.i===0?'military':'industry',t.to.n.id,t.to.n.name,'Курьер № '+(t.from.i+1)+' · '+works[t.from.i][1],'Приёмка');
         t.to.bins[t.from.i]++;t.from.lastDelivery={to:t.to.i,time:this.life.now};this.log(t.to,'Приняли · '+works[t.from.i][1]);
         this.trips.splice(i,1);
       }

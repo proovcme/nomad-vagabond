@@ -1,3 +1,4 @@
+import {TrainRegister} from './register.js';
 // North line: four paired electric instruments. One key out per section.
 // Times are seconds on the Channel clock (one real second at 1× = two minutes).
 import {section,exchange,advanceCircuit,circuitFault,ring,communications,maintenance} from './circuit.js';
@@ -26,6 +27,8 @@ export class NorthLine {
     this.stops=stops;this.trains=[makeTrain(stops,0),makeTrain(stops,1)];
     this.sections=stops.slice(1).map((_,i)=>section(i));
     this.sounds=[];this.trace=[];this.now=0;this.journal=[];this.serial=0;this.crossings=0;
+    this.register=new TrainRegister(this);
+    for(const t of this.trains)this.register.enter(t,'стоит');
     this.points=stops.map(()=>[0,0]); // west and east end of each passing loop
   }
   block(d){return d.section||this.sections[Math.min(d.index,d.index+d.dir)]}
@@ -197,12 +200,14 @@ export class NorthLine {
       d.delay=Math.max(0,this.now-this.due(d));d.shift=0;
       if(!d.pilot)ring(this,d,'2');
       d.section.phone=null;this.set(d,'running');
+      this.register.enter(d,'отпр.');
       this.record(d,'Отправлен · '+d.section.code,d.index,d.index+d.dir);
     }else if(!at&&d.at){
       d.lane=d.nextLane;
       if(d.index===0||d.index===4)d.leg++;
       d.planned=this.leg*d.leg+this.timetable[d.dir===1?0:1][d.index];
       d.nextLane=Number(d.dir<0&&d.index>1);
+      this.register.enter(d,'приб.');
       this.set(d,'arrived');this.record(d,'Прибыл на '+trackName(d.lane));
       if(this.trains.some(q=>d!==q&&q.at&&q.index===d.index)){
         this.crossings++;this.record(d,'Скрещение № 38 / 39');
@@ -215,6 +220,7 @@ export class NorthLine {
     for(const d of this.trains)this.tick(d,h);
     if(this.freights)for(const g of this.freights)g.advance(h);
     exchange(this);
+    this.register.advance();
     if(!this.trace.length||this.now-this.trace.at(-1).time>=1){
       this.trace.push({time:this.now,x:this.trains.map(d=>d.x),goods:this.freights?.map(g=>g.x)});
       if(this.trace.length>this.leg+30)this.trace.shift();

@@ -135,11 +135,22 @@ for(let t=1;t<=7200;t++){
   assert.ok(c.line.every(a=>a.wood<=8&&a.parts<=8));
   assert.ok(Object.values(c.holds).every(h=>h.parts+h.wood<=4));
   assert.equal(c.timberTotal,opening+c.sawn,'timber balance at '+t);
+  for(const store of [...c.line,...Object.values(c.holds),c.quay,life.renewal.voyage])
+    assert.equal(c.timber.total(store),store.wood,'identified inventory at '+t);
+  for(const w of c.goods.wagons)assert.equal(c.timber.total(w),w.kind==='wood'?w.qty:0,'wagon '+w.id);
+  assert.equal(c.timber.total(c.timberYard)*4,life.rotor.wood,'blanks at '+t);
   for(const a of [...c.line,...Object.values(c.holds),life.renewal.store,c.quay,c.dock,...c.coast])
     assert.ok(Object.values(a).every(v=>Number.isInteger(v)&&v>=0),'inventory at '+t);
 }
+assert.ok([...c.timber.products.values()].flat().some(q=>q.waybill&&q.path.includes('«Репер»')&&q.path.includes('«Шпиндель»')),'railway to rotor');
 console.log('Main line',c.goods.delivered,'Yards',c.yards.map(y=>y.r.shipped),'Canteen',c.mess);
-assert.ok(c.goods.visits===32&&Object.values(c.goods.delivered).every(n=>n>0));
+// Require each scheduled service to cover both directions and the main
+// freight to complete its timetable even when more services are added.
+const roundTrip=2*(c.stations.length-1);
+for(const train of c.north.freights)assert.ok(train.visits>=roundTrip,'incomplete route '+train.number);
+const cycles=Math.floor(c.north.now/(c.north.leg*6)+1e-6);
+assert.ok(c.goods.visits>=cycles*roundTrip,'missed scheduled freight');
+assert.ok(Object.values(c.goods.delivered).every(n=>n>0));
 assert.ok(c.yards.every(y=>y.r.shipped>2)&&c.mess.served>2);
 assert.ok(f.wine.served>0&&f.poured>0&&f.fish.landed>0&&f.fish.tins>9);
 console.log({wine:f.wine.served,beer:f.poured,tins:f.fish.tins,meals:f.meals});

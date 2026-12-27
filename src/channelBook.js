@@ -10,11 +10,11 @@ import {underPort} from './under/port.js';
 import {provision} from './watch/malt.js';
 import {switchboard} from './watch/switchboard.js';
 import {nightWatch,channels} from './watch/episode.js';
-import {waybill} from './rail/waybill.js';
+import {drawBook,route,report} from './watch/economyBook.js';
 import {hornType,blow} from './rail/horn.js';
-import {drawingBook} from './watch/drawings.js';
-import {driverPanel} from './rail/drivePanel.js';
-import {railNetwork,networkViews,firstPerson} from './rail/network.js';
+import {watchController} from './watch/controller.js';
+import {channelCamera,railDesks} from './channelCamera.js';
+import {railNetwork,networkViews} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
 import {repairYard,yardKeys} from './repairYard/yard.js';
@@ -46,58 +46,6 @@ const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
 const subjects={waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
-
-function route(v,t){
-  const leg=tenderPosition(v,t);
-  if(v.waiting)return port(leg.a)+' · задержка из-за шквала';
-  const cargo=v.hold?commodities[v.hold.kind]+' × '+v.hold.lots:'порожнем';
-  return port(leg.a)+' → '+port(leg.b)+' · '+(leg.elapsed<8?'смена у трапа, ещё '+(2*(8-leg.elapsed))+' мин':cargo+' · ещё '+(2*leg.eta)+' мин');
-}
-function report(life,id){
-  const s=life.sites[id];
-  if(s.breakTime)return s.fed?'Обеденный перерыв':s.food<s.rations?'Нет провизии':'Не хватило жетонов';
-  return life.reason(id)||(!s.fed?'Неполная смена':'Идёт работа');
-}
-
-function drawBook(page,life){
-  const log=page.querySelector('aside'),ledger=life.ledger;
-  const number=1+Math.floor(life.now/180)%4;
-  const sheet=page.querySelector('.waybill');
-  if(!sheet.hidden)sheet.innerHTML=waybill(life);
-  for(const [id,s] of Object.entries(life.sites)){
-    const card=page.querySelector('[data-card="'+id+'"]');
-    const bar=(title,value)=>'<div class="stock"><span>'+title+'</span><meter min="0" max="12" value="'+value+'"></meter><b>'+value+'</b></div>';
-    card.querySelector('section').innerHTML='<div>'+settlements[id].people+' жителей · на смене '+s.onShift+'</div>'+
-      '<strong>'+settlements[id].trade+'</strong> · циклов за день '+s.productionToday+'<div class="work-status '+(life.reason(id)||!s.fed?'low':'')+'">'+report(life,id)+'</div>'+
-      '<div class="lunch">'+(mealPrice(s)?'Цена обеда · '+mealPrice(s)+' жет.':'Столовая закрыта')+'</div>'+
-      bar('Провизия',s.food)+bar(s.ore!==undefined?'Руда':'Топливо',s.ore??s.fuel);
-  }
-  page.querySelector('.tenders').innerHTML='<div><b>«Мазут»</b><br>'+life.bunker.report+'</div>'+life.vessels.map(v=>'<div><b>«'+v.name+'»</b><br>'+route(v,life.now)+'</div>').join('');
-  page.querySelector('.stocks').innerHTML='<b>Дувр</b> · мука '+ledger.portFlour+' · запчасти '+ledger.spares+' · ремкомплекты '+ledger.kits+
-    '<br><b>Булонь</b> · зерно '+ledger.grain+' · мука '+ledger.flour+' · запчасти '+ledger.millParts+
-    '<br><b>Остров печати</b> · вода '+life.water.volume+' из 12 м³ · прачечная / выстирано партий '+life.water.washed+' · пропущено '+life.water.missed+
-    (life.renewal?'<br><button data-view="repair">Ремонтный мол ↗</button> · прокат '+life.renewal.store.steel+' · узлы '+life.renewal.store.parts+' · топливо '+life.renewal.store.fuel+' · принятые работы '+life.renewal.completed+
-    '<br><button data-view="supply">«Репер» ↗</button> · '+life.renewal.routeStatus+' · ящики '+life.renewal.voyage.kits+' · бочки '+life.renewal.voyage.drums:'')+
-    '<br><button data-view="factory">Винтовые заводы ↗</button> · заготовок '+life.rotor.wood+' · втулок '+life.rotor.hubs+' · '+life.rotor.step+' · принято верфью '+life.rotor.sent+
-    '<br><button data-view="lingotto">Восточный мол ↗</button> · шасси '+life.east.batches+' · испытано '+life.east.cars+' · почта на дальней линии '+life.east.loaded+
-    '<br><b>Дьеп – Булонь</b> · '+(life.press.stopped?'поезд стоит':life.press.cut?'до ближайшей станции':'по графику')+
-    ' · бункер '+life.press.pit+' · в составе '+life.press.wagon+' · руда у дока '+life.press.stock+' · цена '+life.press.orePrice+' жет. · очередь '+life.press.backlog+
-    '<br><b>Паром «Чайка»</b> · '+life.aval.report(life.now)+' · прокат на складе '+life.aval.stock+' · доставлено '+life.aval.delivered+
-    '<br><b>«Стриж»</b> · '+life.post.report(life.now)+' · доставлено по № '+life.post.last+
-    '<br><b>Атлантика</b> · '+life.atlantic.bulletin+
-    '<br>Охранение · «'+life.atlantic.active.escort+'» · '+escortDuty(life.atlantic.active)+
-    '<br>Западный мол · апельсины '+life.atlantic.store[0]+' · треска '+life.atlantic.store[1]+
-    ' · в столовую выдано '+life.atlantic.issued+' · вывезено запчастей '+life.atlantic.shipped+
-    Object.entries(life.sites).map(([id,s])=>s.letter&&life.now-s.letter.time<18?
-      '<br><button data-view="'+id+'" data-worker="'+s.letter.watch+'">'+port(id)+' · читают письмо с конвоя № '+s.letter.number+' ↗</button>':'').join('')+
-    '<br><b>Крейсер «Бродяга»</b> · '+soundingCycle(life.now).phase+
-    (life.sounding.report?' · '+clock(life.sounding.report.time)+' · '+life.sounding.report.text:'')+
-    '<br><b>Авианосец «Чайка»</b> · '+life.patrol.phase+' · '+life.patrol.pilot+' · вернулись '+life.patrol.returns+
-    life.patrol.log.slice(0,3).map(row=>'<br>'+clock(row.time)+' · '+row.text).join('')+
-    '<br><b>Порт-Авал</b> · '+life.meridian.report(life.now)+
-    '<br><b>«Ласточка»</b> · '+ledger.manifest+' &nbsp; / &nbsp; <b>Сухогруз</b> · '+ledger.describeHold(ledger.shipCargo);
-  log.innerHTML='<h3>Хроника · смена № '+number+'</h3>'+life.history.map(e=>'<div class="dispatch"><time>'+clock(e.time)+'</time><span>'+e.message+'</span></div>').join('');
-}
 
 export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=false){
   startChannelLife(world);
@@ -228,31 +176,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     world.weather.accelerated=n>1;
     for(const button of host.querySelectorAll('[data-rate]'))button.setAttribute('aria-pressed',String(+button.dataset.rate===n));
   }
-  const drawings=drawingBook(host,board,network,(key,district,rail)=>{
-    if(key.startsWith('tune-')){radio.tune(Number(key.slice(5)));return}
-    if(key.startsWith('magneto-')){network.command('signalbox','pick'+key.at(-1));key='magneto'}
-    if(driver.active){
-      if(key==='driver')return;
-      driver.release();
-    }
-    if(!rail)board.command('pick-'+district);
-    if(key==='powerDesk'||(selected==='serviceBox'&&key==='waterworks'))board.low.address('pump/'+district);
-    if(key==='pumpBox'){board.low.address('pump/'+district);select('serviceBox');return}
-    if(key==='board'){select('generation');openGrid();return}
-    if(/^(orders|sectors|delivery|millCab|flak|bastion|gunSeat)-[0-5]$/.test(key)){
-      region.command('pick-'+key.at(-1));key=key.split('-')[0];
-    }
-    if(/^(ride|rapid|fort|train|wire)-/.test(key))key=network.command('railnet',key);
-    select(key);
-  });
-  const plans=forced=>{
-    destinations.close();
-    if(rolling)film(false);
-    if(radio.open)radio.toggle();
-    const view=['magneto','linesman'].includes(selected)?'phone':networkViews.includes(selected)?selected.startsWith('fort')?'fort':'rail':region.has(selected)||selected;
-    drawings.open(view,forced,region.report().i);
-  };
-  const driver=driverPanel(host,network,{select,speed,exit,plans,horn:()=>blow(audio,selected)});
+  const watchDesk=watchController({host,board,network,region,radio,current:()=>selected,select,speed,exit,openGrid,
+    prepare(){destinations.close();if(rolling)film(false)},horn:()=>blow(audio,selected)});
+  const {drawings,plans,driver}=watchDesk;
   const park=machinePark(host,traffic,select,speed,exit,world,service);
   const focus=new V();
   const panel=$('#weatherPanel');
@@ -309,7 +235,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(on){film(false);if(renewal.walking){renewal.leaveWalk();renewControls()}if(seat.active)select(selected)}
     flight.set(on);stamp=-1;
   }
-  let rolling=false,escortRoute=null,courierGround=false;
+  const escort={route:null};
+  let rolling=false,courierGround=false;
   function film(on){
     rolling=on;
     if(on){if(renewal.walking){renewal.leaveWalk();renewControls()}if(flight.active)fly(false);if(seat.active)select(selected,null,0,true);reel.reset()}
@@ -345,7 +272,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     host.classList.toggle('power-mode',special(key));
     host.classList.toggle('at-instruments',['powerDesk','signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(key));
     selected=key;person=worker;room=volume;courierGround=false;
-    if(key==='escort')escortRoute=life.atlantic.active;
+    if(key==='escort')escort.route=life.atlantic.active;
     world.weather.monument=key==='tower'?tower.group:shore[key]&&!['mill','ferry','wheelhouse','mail'].includes(key)?yard.group:null;
     if(key==='tower'){
       const {at,eye}=tower.views[room];
@@ -699,7 +626,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       if(selected==='powerDesk'&&!flight.active&&!host.classList.contains('clear-frame')){
         board.low.tap(e);stamp=-1;
       }
-      if(['signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
+      if(railDesks.includes(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
         const action=network.tap(e,selected);
         if(action){
           const target=network.command(selected,action);
@@ -734,104 +661,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   surface.onlostpointercapture=e=>pointers.delete(e.pointerId);
   surface.onwheel=e=>{e.preventDefault();if(flight.active)return flight.push(-e.deltaY*.03);if(rolling)film(false);zoom=limitZoom(zoom*Math.exp(e.deltaY*.001))};
   surface.ondblclick=()=>{zoom=1;azimuth=elevation=0};
+  const follow=channelCamera({world,camera,focus,service,views,renewal,factory,seat,east,park,escort,ocean,cruiser,fleet,shore});
   function track(){
-    const incident=service.ops.watch;
-    if(selected==='pby'&&incident.stage==='scan'&&incident.age>=6&&!seat.active&&!service.open){
-      const o=service.air.pby.root.position;
-      focus.copyFrom(views.lower[0].position);focus.y+=1;
-      camera.position.copyFrom(o).addInPlaceFromFloats(1,-2.8,-3.3);
-      camera.fov=1.17;camera.setTarget(focus);return;
-    }
-    if(courierGround)return service.courier.trackStation(camera,focus,azimuth,elevation,zoom);
-    if(renewal.views[selected])return renewal.track(camera,focus,azimuth,elevation,zoom);
-    if(selected==='factory')return factory.track(camera,focus,azimuth,elevation,zoom);
-    if(seat.active)return seat.track(camera,focus,azimuth,elevation,zoom);
-    let aim,offset;
-    if(selected==='escort'){
-      // Keep following the departure after the harbour switches its
-      // attention to the next arrival. Cut before the map boundary.
-      if(escortRoute.age>=324||escortRoute.age<=6)escortRoute=life.atlantic.active;
-      views.escort[0]=atlantic.escorts[life.atlantic.groups.indexOf(escortRoute)];
-    }
-    if(selected==='packet')views.packet[0]=atlantic.packet;
-    if(selected==='survey'){
-      aim=survey.target.clone();
-      offset=new V(-200,140,165);
-    }else if(selected==='winch'||selected==='balloon'){
-      // Cut from the hangar to an overhead shot as the balloon clears
-      // the hatch. Keep the line of sight inside the well until then.
-      const lift=carriage.computeWorldMatrix(true),h=carriage.position.y;
-      const up=selected==='balloon'?Math.min(1,(balloon.position.y-1.15)/12):0;
-      const clear=Math.max(0,Math.min(1,(h-7.6)/2.6));
-      const view=selected==='winch'?carriage:balloon;
-      aim=V.TransformCoordinates(new V(.22,selected==='winch'?1.94:.87+up*.86,0),view.computeWorldMatrix(true));
-      offset=V.TransformNormal(h<5.53?new V(1.7,.45,7.86):
-        new V(.42+2.6*clear+up*2,7.62-4.34*clear+up*3,.65+5.9*clear+up*3),lift);
-    }else if(selected==='cockpit'){
-      const matrix=patrol.watch.bay.root.computeWorldMatrix(true);
-      aim=V.TransformCoordinates(new V(0,2.92,.17),matrix);
-      offset=V.TransformNormal(new V(-4.52,1.52,1.33),matrix);
-    }else if(selected==='patrol'){
-      const plane=patrol.watch.bay.root,matrix=plane.computeWorldMatrix(true);
-      aim=patrol.aircraft.clone();aim.y+=1.3;
-      offset=V.TransformNormal(new V(-12,6.6,17),matrix);
-    }else if(homes[selected]&&room===-1){
-      const home=homes[selected],matrix=home.root.computeWorldMatrix(true);
-      aim=V.TransformCoordinates(new V(0,home.marine?3.8:6.5,1.3),matrix);
-      offset=V.TransformNormal(home.marine?new V(19,7,20):new V(10,8,31),matrix);
-    }else if(person){
-      const matrix=person.root.computeWorldMatrix(true);
-      const at=person.crew.root.position.add(new V(0,person.inside?3.68:1.08,0));
-      aim=V.TransformCoordinates(at,matrix);
-      offset=V.TransformNormal(V.FromArray(person.inside?(person.alongX?[10,1,1.9]:[-1.9,1,10]):person.alongX?[2.65,2.1,-3.85]:[-3.4,1.58,2.85]),matrix);
-    }else if(selected==='rail'){
-      const m=traffic.train.vehicle.computeWorldMatrix(true);
-      aim=V.TransformCoordinates(new V(-4,2,0),m);
-      offset=V.TransformNormal(new V(16,8,24),m);
-    }else if(views[selected]||east.views[selected]){
-      const [root,at,from]=east.views[selected]||views[selected],m=(park.target||root).computeWorldMatrix(true);
-      const h=halls[pierCut]?.h;
-      const target=h?[0,h+1,0]:park.view?.[2]||at,eye=h?[3,h+20,7]:park.view?.[3]||from;
-      aim=V.TransformCoordinates(V.FromArray(target),m);
-      offset=V.TransformCoordinates(V.FromArray(eye),m).subtract(aim);
-    }else{
-      const tender=life.vessels.find(v=>v.id===selected);
-      const boat=tender?.boat||(selected==='feeder'?line.planes[1].root:line.harbourShips[0]);
-      aim=boat.position.clone();
-      if(selected==='fuel')aim.y+=3;
-      offset=selected==='coaster'?new V(64,39,73):tender?new V(18,10,20):new V(23,11,23);
-    }
-    const a=azimuth+Math.atan2(offset.z,offset.x);
-    const b=Math.max(-.55,Math.min(1.48,elevation+Math.asin(offset.y/offset.length())));
-    const aspect=world.scene.getEngine().getAspectRatio(camera);
-    // The well stands between the lower trusses. Fit its width on portrait
-    // displays without pushing the camera behind the opposite truss.
-    const wellView=selected==='tower'&&tower.views[room]===tower.well;
-    const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
-    if(['waterDesk','powerDesk','serviceBox','tiltSeat','bennieSeat','teleEye','teslaDesk','blSeat','beeCab','blancheCab','cityCab','sixSeat','goldCab','gunSeat','lampSeat','millCab','trainCab','gondola','mailDeck','stoker','generatorDesk','fwCab','heliCab','mbvCab','radar','plotRoom','vnos','liftCab','garin','stage','controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
-      camera.position.copyFrom(aim).addInPlace(offset);
-      camera.fov=Math.max(.56,Math.min(1.53,(['signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(selected)?1.0:east.inside?1.31:1.16)*zoom));
-      if(['powerDesk','serviceBox','signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(selected)&&aspect<1.38){
-        camera.fov=Math.min(1.46,zoom*(selected==='powerDesk'?1.43:aspect<.8?1.24:1.12));
-        camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
-      }
-      aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
-      focus.copyFrom(aim);camera.setTarget(aim);world.updateShadowFocus?.(aim);return;
-    }
-    const r=offset.length()*zoom*(selected==='wheelhouse'?1.1:Math.max(person?1.06:1.13,width/aspect));
-    camera.fov=selected==='wheelhouse'?1.12:.81;
-    camera.position.copyFrom(aim).addInPlaceFromFloats(r*Math.cos(b)*Math.cos(a),r*Math.sin(b),r*Math.cos(b)*Math.sin(a));
-    const diver=service.ships[selected];
-    if(diver?.top!==undefined&&!diver.overhead&&diver.run.depth>0){
-      const cover=Math.min(1,diver.run.depth/19);
-      camera.position.y+=(Math.min(camera.position.y,aim.y+6)-camera.position.y)*cover;
-    }
-    if(diver?.overhead&&!park.active)camera.position.y=diver.top+88;
-    focus.copyFrom(aim);
-    if(selected==='survey')camera.position.y=Math.max(138,camera.position.y);
-    aim.y-=r*.04;
-    camera.setTarget(aim);
-    world.updateShadowFocus?.(aim);
+    follow(selected,room,person,survey,courierGround,pierCut,zoom,azimuth,elevation);
   }
   function read(){
     const watchTime=networkViews.includes(selected)?Math.floor(life.logistics.north.now*2)/2:life.now;
@@ -928,7 +760,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       $('.focus span').textContent=fourth.dock?'У борта «Вахты» · мастерская':'Западный проход · буй III';
       $('.purse').textContent=fourth.dock?'Стекло со 147 именами оставили в старой оправе.':'Мадлен указывает путь ночной переправе. Длинный, короткий, длинный.';
     }else if(ocean[selected]){
-      const a=life.atlantic,c=selected==='escort'?escortRoute:a.active,p=c.age;
+      const a=life.atlantic,c=selected==='escort'?escort.route:a.active,p=c.age;
       const lead='«'+c.names[0]+'»';
       $('.focus h2').textContent={
         convoy:'Конвой № '+c.number,escort:'Эсминец «'+c.escort+'»',flagship:lead,wake:lead,
@@ -1086,7 +918,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(!park.active&&selected!=='factory'&&startPark!=='industry')film(initial==='live');
   if(startPark==='world')destinations.open();
   const sheet=new URLSearchParams(location.search).get('plans');
-  if(!park.active&&!host.classList.contains('reading')&&['1','industry','freight','military','ports','leclerc','defence','signals'].includes(sheet))plans(sheet);
+  if(!park.active&&!host.classList.contains('reading'))watchDesk.launch(sheet);
   if(!park.active&&new URLSearchParams(location.search).get('paper')==='1')togglePaper();
   return {
     focus,life,
@@ -1133,8 +965,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       east.frame(elapsed,flight.active);
       service.frame(elapsed,selected);
       network.update(elapsed,selected,camera.position);
-      if(elapsed)driver.step();
-      if(drawings.active)drawings.draw();
+      watchDesk.update(elapsed);
       board.update(elapsed,selected);food.update(selected);lower.update(elapsed,flight.active?'':selected);
       lab.update(elapsed,flight.active?'':selected);
       street.update(elapsed,flight.active?'':selected);

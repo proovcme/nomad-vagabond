@@ -19,6 +19,12 @@
 
 **Папка дежурного.** В мире и в кабине экспресса нажмите **Схемы**. Внутри десять действующих листов. [Вода](https://locia.work/nomad/?observe=1&view=waterworks&plans=1), [тепло](https://locia.work/nomad/?observe=1&view=heat&plans=1), [энергосеть](https://locia.work/nomad/?observe=1&view=generation&plans=1) и [поезда](https://locia.work/nomad/?observe=1&view=signalbox&plans=1) используют состояние текущего мира. Часы идут, пока вы читаете. Через **Esc** можно вернуться к прежнему виду, через подписи на листе перейти к механизму.
 
+На каждом листе есть **Журнал**. Попробуйте [вызвать водокачку](https://locia.work/nomad/?observe=1&view=waterDesk&plans=water), передать приказ и вынуть штепсель до получения квитанции. На [Северной дороге](https://locia.work/nomad/?observe=1&view=signalbox&plans=rail) нанесите прибытие по донесению станции. В [штабе ПВО](https://locia.work/nomad/?observe=1&view=sectors&plans=defence) примите фильтр перед налётом. На листах цехов и перевозок откройте **Журнал → Партии леса**, чтобы проследить судьбу одной бирки.
+
+![Подпись приказа на водокачке](workshop/goods/watch-sign.jpg)
+
+[Как устроены события, смена и учёт партий](workshop/SIMULATION.md) · [Прототипы постов и игровые упрощения](workshop/WATCH.md#достоверность-постов)
+
 На листе [«Цехи»](https://locia.work/nomad/?observe=1&view=glass&plans=industry) выберите сборочный арсенал. Если нет гильз, проверьте вытяжной пресс и [накладную](https://locia.work/nomad/?observe=1&view=ferry&plans=freight) «Курьера» № 5. Посмотрите, сколько залпов осталось у [гарнизона](https://locia.work/nomad/?observe=1&view=fort&plans=military). В [порту](https://locia.work/nomad/?observe=1&view=repair&plans=ports) можно задержать отход судна. Через [коммутатор](https://locia.work/nomad/?observe=1&view=meridian&plans=signals) вызовите станцию, а на [планшете ПВО](https://locia.work/nomad/?observe=1&view=sectors&plans=defence) узнайте, кто первым обнаружил налёт.
 
 ![Сборочный арсенал и его поставщики](workshop/goods/watch-arsenal.jpg)

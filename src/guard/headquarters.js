@@ -29,14 +29,14 @@ function board(room,owned){
   let previous='';
   return s=>{
     const f=s.life.fair,alarm=s.active&&s.alert&&!s.result;
-    const key=[s.life.now,s.life.districts?.count,s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
+    const key=[s.life.now,s.life.districts?.alerts,s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
     if(key===previous)return;
     previous=key;
     box(0,0,1280,640,'#10252b');box(16,82,808,542,'#21404a');
     for(let i=0;i<16;i++)box(24+i*53,84,1,536,'#385860');
     for(let i=0;i<11;i++)box(16,85+i*53,807,1,'#385860');
     label(26,53,'Д У В Р    /    ШТАБ ГРУППЫ',34);
-    const alarms=s.life.districts?.count;
+    const alarms=s.life.districts?.alerts;
     label(561,51,alarms?'ТРЕВОГИ    '+alarms+' / 6':'ДАНДЖЕНЕСС',24,alarms?coral:mint);
     const origin=[437,520];
     for(let i=1;i<=5;i++){
@@ -64,7 +64,7 @@ function board(room,owned){
       if(s.launch!==null)path([[158,489],[x-30,y+22],[x-54,y+23]],mint,4);
     }
     if(s.active&&s.ready)dot(423,528,7,mint);
-    label(865,51,s.result?s.damage?'ПРОРЫВ':'ОТБОЙ':alarm?'ТРЕВОГА':s.active?'ДОНЕСЕНИЕ':'ДЕЖУРСТВО',32,alarm?coral:mint);
+    label(865,51,s.result?s.damage?'ПРОРЫВ':'ОТБОЙ':alarm?'ТРЕВОГА':s.active&&s.contact?'ДОНЕСЕНИЕ':'ДЕЖУРСТВО',32,alarm?coral:mint);
     const line=(i,t,v,color=mint)=>{
       const y=114+i*62;
       box(854,y-30,399,2,'#36545a');label(859,y+8,t,22);label(1056,y+8,v,22,color);
@@ -77,7 +77,7 @@ function board(room,owned){
     line(5,'МОЛ',f.blackout?'ЗАТЕМНЁН':f.live?'ОСВЕЩЁН':'НЕТ ТОКА');
     line(6,'В УКРЫТИИ',f.sheltered+' ИЗ '+f.people.length);
     box(851,541,401,77,alarm?'#79392c':'#25554f');
-    label(871,591,s.result?'УШЛИ   '+s.repelled+' / '+s.flight.length:s.active?'ДО ЦЕЛИ    '+s.eta+' с':'КАНАЛ  •  411 кГц',29);
+    label(871,591,s.result?'УШЛИ   '+s.repelled+' / '+s.flight.length:s.active&&track?'ЗАСЕЧКА  '+Math.round(track.distance)+' м':'КАНАЛ  •  411 кГц',29);
     paper.update();
   };
 }

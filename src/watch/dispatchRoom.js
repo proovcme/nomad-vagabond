@@ -1,3 +1,4 @@
+import {printTime} from '../rail/block.js';
 import {node,kit,iron,sand,sea,ink,red,gold,rust} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
 
@@ -50,9 +51,15 @@ export function dispatchRoom(base,owned,views){
   views.powerDesk=[house,[0,1.87,-1],[0,1.65,2.77]];
   let last='';
   function draw(grid,b,h){
-    const sig=[b.serial,h.id,grid.balance.generated,grid.balance.wanted,
-      ...grid.nodes.map(n=>[n.online,n.demand,n.blocks.filter(q=>q.blown||q.homes.some(h=>h.blown)).length]),
-      ...grid.lines.map(l=>l.broken||l.open),...b.homes.map(q=>q.volts.toFixed(1)+'/'+q.kw.toFixed(2)),grid.local.log[0]?.msg].join();
+    const office=grid.office;
+    const records=grid.nodes.map(q=>office?.plates.get(q.id));
+    if(records.some(r=>!r))return;
+    const notices=office.notices,report=office.plates.get(b.n.id);
+    const block=report.value.blocks.find(e=>e.serial===b.serial);
+    const houseReading=block?.homes.find(e=>e.id===h.id);
+    if(!houseReading)return;
+    const cables=office.cables;
+    const sig=[b.serial,h.id,...records.map(q=>q.time),...cables.map(l=>l.broken||l.open),notices[0]?.time,...office.lines].join();
     if(sig===last)return;
     last=sig;
     const c=tex.getContext(),ivory='#ffedbd',teal='#73eaca',warn='#ff7046';
@@ -64,33 +71,48 @@ export function dispatchRoom(base,owned,views){
     };
     c.fillStyle='#102c31';c.fillRect(0,0,1344,640);
     label(44,63,'ЛА-МАНШ     •     ЭЛЕКТРИЧЕСКИЕ СЕТИ',31);
-    label(875,62,grid.balance.generated.toFixed(1)+' кВт    /    '+grid.balance.wanted.toFixed(1)+' кВт',34,teal);
+    const late=office.route(2,b.n.id).fault;
+    label(834,60,(late?'НЕТ СВЯЗИ  /  ':'ПРИНЯТО  /  ')+printTime(report.time),32,late?warn:ivory);
     stroke(41,88,1300,88,ivory,2);
-    for(const l of grid.lines)stroke(l.a.x,l.a.y+85,l.b.x,l.b.y+85,l.open||l.broken?warn:'#859b82');
-    for(const n of grid.nodes){
+    for(const l of cables)stroke(l.a.x,l.a.y+85,l.b.x,l.b.y+85,l.open||l.broken?warn:'#859b82');
+    for(const {value:n} of records){
       const alert=n.blocks.some(q=>q.blown||q.homes.some(h=>h.blown));
       const x=n.x,y=n.y+85;
-      c.fillStyle=n===b.n?'#76522a':'#102c31';c.fillRect(x-106,y-23,212,90);
-      c.fillStyle=n.online&&!alert?teal:warn;c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.fill();
+      c.fillStyle=n.id===b.n.id?'#76522a':'#102c31';c.fillRect(x-106,y-23,212,90);
+      c.fillStyle=office.route(2,n.id).fault?'#6a6655':n.online&&!alert?teal:warn;c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.fill();
       c.textAlign='center';label(x,y+47,n.name,24,ivory,209);c.textAlign='left';
     }
-    const hot=b.volts>0;
-    label(816,141,'ТП '+b.serial+'   /   '+b.title,32,ivory,493);
-    label(816,191,hot?b.volts.toFixed(1)+' В     '+b.amps.toFixed(1)+' А':'БЕЗ НАПРЯЖЕНИЯ',29,hot?teal:warn);
-    const step=Math.min(58,455/b.homes.length);
-    b.homes.forEach((q,i)=>{
+    label(816,137,'ТП '+b.serial+'   /   '+b.title,29,ivory,493);
+    // Duplicate the last spoken readings on ivory scales. The central
+    // desk has no independent telemetry of each consumer.
+    function meter(x,y,value,limit,unit){
+      c.save();c.translate(x,y);
+      c.fillStyle='#061c20';c.fillRect(-111,-85,222,128);
+      c.fillStyle='#eddfb8';c.fillRect(-104,-78,208,114);
+      const point=(v,r)=>[r*Math.sin((v-.5)*1.95),53-r*Math.cos((v-.5)*1.95)];
+      for(let j=0;j<=20;j++){
+        stroke(...point(j/20,112),...point(j/20,j%5?105:98),'#382b20',j%5?1.4:3);
+      }
+      stroke(0,30,...point(Math.min(1,value/limit),113),'#903322',4);
+      c.textAlign='center';label(0,20,value.toFixed(1)+' '+unit,23,'#302619',150);
+      label(-80,-48,'0',16,'#302619');label(73,-48,String(limit),16,'#302619');c.restore();
+    }
+    meter(929,236,block.volts,500,'В');meter(1183,236,block.amps,100,'А');
+    const step=Math.min(58,455/block.homes.length);
+    block.homes.forEach((q,i)=>{
       const x=838+i*step;
-      stroke(x,233,x,305,q.volts?teal:warn,7);
-      label(x-7,342,String(i+1),23,h===q?ivory:'#72b4a1');
+      stroke(x,296,x,329,q.volts?teal:warn,7);
+      label(x-7,356,String(i+1),22,h.id===q.id?ivory:'#72b4a1');
     });
-    label(816,398,h.title,30,ivory,491);
-    label(816,444,h.volts?h.volts.toFixed(1)+' В    '+h.amps.toFixed(1)+' А    '+h.kw.toFixed(2)+' кВт':'ВВОД ОТКЛЮЧЁН',27,h.volts?teal:warn);
+    label(816,401,h.title,28,ivory,491);
+    const reading=houseReading;
+    label(816,445,reading.volts?reading.volts.toFixed(1)+' В    '+reading.amps.toFixed(1)+' А    '+reading.kw.toFixed(2)+' кВт':'ВВОД ОТКЛЮЧЁН',27,reading.volts?teal:warn);
     stroke(41,480,1300,480,ivory,2);
     for(let i=0;i<3;i++){
-      const e=grid.local.log[i];
-      if(e)label(45,526+i*42,'+'+e.at+' с      '+e.msg,27,i?'#bfb89d':ivory,1240);
+      const e=notices[i];
+      if(e)label(45,526+i*42,printTime(e.time)+'      '+e.msg,27,i?'#bfb89d':ivory,1240);
     }
-    if(!grid.local.log.length)label(45,549,'Журнал вахты    /    Вызовов нет',27);
+    if(!notices.length)label(45,549,'Журнал вахты    /    Вызовов нет',27);
     tex.update();
   }
   function tap(event,grid,b){
@@ -104,12 +126,12 @@ export function dispatchRoom(base,owned,views){
       const next=fault||d.blocks[(d.blocks.indexOf(b)+1)%d.blocks.length];
       return [next,next.homes.find(h=>h.blown)];
     }
-    if(y>=215&&y<365){
+    if(y>=279&&y<365){
       const i=Math.round((x-838)/Math.min(58,455/b.homes.length));
       if(b.homes[i])return [b,b.homes[i]];
     }
     if(y>=492){
-      const item=grid.local.log[Math.floor((y-492)/42)];
+      const item=grid.office.notices[Math.floor((y-492)/42)];
       if(item)return [item.b,item.home];
     }
   }

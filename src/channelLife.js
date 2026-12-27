@@ -1,3 +1,4 @@
+import {Simulation} from './sim/core.js';
 import {AvalLine,PostRun} from './avalLine.js';
 import {Meridian} from './meridian.js';
 // The same stocks are read by PortLedger and the two tenders.
@@ -37,6 +38,7 @@ export class ChannelLife {
     this.ledger=ledger;
     this.origin=origin;
     this.now=0;
+    this.sim=new Simulation(()=>this.now);
     this.sites={dover:{food:8,ore:3},boulogne:{food:7,fuel:3},mine:{food:3,ore:7},rig:{food:3,fuel:6}};
     this.history=[];
     this.aval=new AvalLine();
@@ -59,6 +61,7 @@ export class ChannelLife {
     this.step(0);
   }
   event(message){
+    this.sim.emit({kind:'chronicle',text:message});
     this.history.unshift({time:this.now,message});
     this.history.length=Math.min(12,this.history.length);
   }

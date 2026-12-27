@@ -1,5 +1,6 @@
+import {daybook} from './daybook.js';
 import {industrySheets} from './industrySheets.js';
-import {printTime,phaseName} from '../rail/block.js';
+import {printTime} from '../rail/block.js';
 import {circuitFault} from '../rail/circuit.js';
 
 const round=Math.round,fix=(v=0)=>v.toFixed(1).replace('.',',');
@@ -21,7 +22,7 @@ function pump(x,y,on){
     path(`M${x-6} ${y-9}l15 9 -15 9Z`,on?'lit':'')+hatch(x-24,y+22,48,7);
 }
 function water({n,grid}){
-  const w=n.water,live=grid.power(n.id,'city','pump/'+n.id),a=live&&w.mode!==2?w.lift/2:0,b=live&&w.mode!==2?w.flow/2:0;
+  const w=n.water,live=n.pump??grid.power(n.id,'city','pump/'+n.id),a=live&&w.mode!==2?w.lift/2:0,b=live&&w.mode!==2?w.flow/2:0;
   let s=text(124,32,'I   ВОДОСБОР','title')+text(124,56,round(w.area)+' м²   ·   '+fix(w.rate)+' мм/ч','value');
   s+=group('waterIntake',path('M28 148l91-58 91 58H28l91-49 91 49 M45 148v79h149v-79 M57 227v-54h35v54 M129 165v39h36v-39Z M147 165v39 M129 184h36')+
     hatch(37,227,169,9)+path('M209 145v118h-39v27','pipe')+
@@ -44,7 +45,7 @@ function water({n,grid}){
 function gridSheet({grid,n}){
   const x=q=>470+(q.x-386)*1.14,y=q=>q.y<150?87:324;
   let s='';
-  for(const l of grid.lines){
+  for(const l of grid.office.cables){
     const a=l.flow<0?l.b:l.a,b=a===l.b?l.a:l.b;
     const dx=x(b)-x(a),dy=y(b)-y(a),mx=x(a)+dx/2,my=y(a)+dy/2;
     const state=l.broken?'ОБРЫВ':l.open?'ОТКЛ.':Math.abs(l.flow)+' кВт';
@@ -52,13 +53,14 @@ function gridSheet({grid,n}){
     s+=path('M'+x(a)+' '+y(a)+'L'+x(b)+' '+y(b),c)+rect(mx-44,my-15,88,30,'body')+text(mx,my+6,state,l.broken?'bad':'small');
     if(l.flow&&!l.broken&&!l.open)s+='<g transform="translate('+(mx+dx*.17)+' '+(my+dy*.17)+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')">'+path('M-6 -6L5 0 -6 6Z','lit')+'</g>';
   }
-  for(const q of grid.nodes){
-    const u=x(q),v=y(q),active=q===n;
+  for(const node of grid.nodes){
+    const q=grid.office.plates.get(node.id)?.value||node;
+    const u=x(q),v=y(q),active=q.id===n.id;
     s+=group('district-'+q.id,rect(u-104,v-59,208,118,active?'chosen':'body')+
       text(u,v-32,q.name,'title')+rule(u-97,v-19,194)+circle(u-73,v+7,12)+circle(u-73,v+20,12)+
       text(u+16,v+12,q.online?fix(q.output).replace(',0','')+' / '+fix(q.demand).replace(',0','')+' кВт':'БЕЗ ТОКА',q.online?'value':'bad')+
       rect(u-89,v+41,178,5)+rect(u-89,v+41,178*q.battery/q.limit,5,'lit')+
-      text(u,v+30,'запас '+round(q.battery/q.limit*100)+' %','small'));
+      text(u,v+30,(grid.office.route(2,q.id).fault?'нет связи':printTime(grid.office.plates.get(q.id)?.time||0))+' · '+round(q.battery/q.limit*100)+' %','small'));
   }
   return [s,n.name+' · выработка / запрос в кВт · '+n.work+' · '+(n.online?'под током':'отключено')];
 }
@@ -77,16 +79,17 @@ function rail({north}){
   }
   for(const [i,d] of all.entries()){
     const y=131+i*56;
-    let j=0;while(j<3&&d.x>stops[j+1].x)j++;
-    const u=sx(j)+158*(d.x-stops[j].x)/(stops[j+1].x-stops[j].x);
-    const speed=round(d.speed*3.6),key=d.passenger?'rapid-'+i:'ride-'+d.slot;
-    const status=d.at?(d.passenger?phaseName[d.phase]:'Станция'):speed+' км/ч';
+    const m=north.register.location(d);
+    const u=m?sx(m.i)+(m.enroute?79*m.dir:0):0;
+    const key=d.passenger?'rapid-'+i:'ride-'+d.slot;
+    const status=m?printTime(m.time)+(m.enroute?' отпр.':' на ст.'):'Ждём вызова';
+    if(!m){s+=text(33,y+6,'№'+d.number,'value','start')+text(929,y+6,status,'small','end');continue}
     s+=group(key,rule(36,y+25,868)+path('M116 '+y+'h632','ghost')+
-      text(33,y+6,'№'+d.number,'value','start')+text(929,y+6,status,'small','end')+
-      '<g transform="translate('+u+' '+y+') scale('+d.dir+' 1)">'+rect(-26,-10,51,17,'body')+path('M-22-6h23v9h-23ZM6-6h8v9H6ZM25-10l13 9-13 9Z',d.passenger?'lit':'hot')+circle(-16,10,4)+circle(13,10,4)+'</g>');
+      text(33,y+6,'№'+m.number,'value','start')+text(929,y+6,status,'small','end')+
+      '<g transform="translate('+u+' '+y+') scale('+m.dir+' 1)">'+rect(-26,-10,51,17,'body')+path('M-22-6h23v9h-23ZM6-6h8v9H6ZM25-10l13 9-13 9Z',d.passenger?'lit':'hot')+circle(-16,10,4)+circle(13,10,4)+'</g>');
   }
-  s+=text(470,410,'А — D   /   Жезл перегона у указанного поезда. Нажмите на состав для перехода.','small');
-  return [s,'Северная дорога · '+printTime(north.now)+' · '+all.filter(d=>!d.at).length+' на линии · скрещений '+north.crossings];
+  s+=text(470,410,'Знак между станциями — отправление подтверждено. Время последней записи справа.','small');
+  return [s,'Северная дорога · '+printTime(north.now)+' · '+all.filter(d=>north.register.location(d)?.enroute).length+' на линии по донесениям'];
 }
 function heat({n}){
   const h=n.heat,w=n.water;
@@ -116,9 +119,10 @@ const names=['Водоснабжение','Теплоснабжение','Объ
 export function drawingBook(host,board,network,visit){
   const grid=board.grid,north=network.north,book=document.createElement('dialog');
   book.id='drawings';book.setAttribute('aria-label','Папка дежурного');
-  book.innerHTML=`<div class="drawing-head"><strong>Папка дежурного</strong><time></time>
+  book.innerHTML=`<div class="drawing-head"><strong>Папка дежурного</strong><time></time><button data-entry="book">Журнал</button>
     <button data-fold aria-label="Закрыть чертежи" autofocus>✕</button></div>
     <div class="drawing-tabs">${sheets.map(([id,label],i)=>'<button data-plate="'+id+'"><small>'+String(i+1).padStart(2,'0')+'</small> '+label+'</button>').join('')}</div>
+    <div class="dispatch-strip"></div><div class="daybook" hidden></div>
     <div class="sheet-frame"><div class="drawing-title"><strong></strong>
     <select aria-label="Район на чертеже">${grid.nodes.map(q=>'<option value="'+q.id+'">'+q.name+'</option>').join('')}</select>
     <button data-enlarge>Увеличить</button></div>
@@ -128,23 +132,26 @@ export function drawingBook(host,board,network,visit){
     <div class="drawing-visits"></div>`;
   host.append(book);
   const el=k=>book.querySelector(k),paper=el('svg'),area=el('select');
+  const desk=daybook(book,board,network),office=desk.o;
   const trade=industrySheets(book,board,network,visit,page);
   let i=0,last='',data='';
   function draw(){
     if(!book.open)return;
-    const tag=i+'/'+area.value+'/'+Math.floor(north.now*2)+'/'+grid.life.now;
+    office.tick(i>=4);
+    const tag=office.version+'/'+north.register.updated+'/'+i+'/'+area.value+'/'+Math.floor(north.now*2)+'/'+grid.life.now;
     if(last===tag||paper.matches(':active'))return;
     last=tag;
     el('time').textContent=printTime(north.now);
+    desk.draw(i,area.value);
     if(i>=4)return trade.draw();
-    const [svg,caption]=sheets[i][2]({grid,n:grid.byId[area.value],north});
+    const [svg,caption]=sheets[i][2]({grid,n:office.plates.get(area.value)?.value||grid.byId[area.value],north});
     el('.drawing-caption span').textContent=caption;
     if(data===svg)return;
     data=svg;
     paper.innerHTML='<defs><pattern id="engraved" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 7 0" class="thin"/></pattern></defs>'+svg;
   }
   function page(index){
-    i=index;last='';
+    desk.reset();i=index;last='';
     trade.prepare(i);
     delete el('.drawing-visits').dataset.state;
     el('.bill').hidden=i<4;
@@ -181,6 +188,9 @@ export function drawingBook(host,board,network,visit){
     if(b.hasAttribute('data-enlarge')){
       const big=book.classList.toggle('magnify');b.textContent=big?'Весь лист':'Увеличить';b.setAttribute('aria-pressed',String(big));return;
     }
+    if(b.dataset.entry||b.dataset.bill==='hold'){
+      desk.action(b.dataset.entry||'hold');last='';draw();return;
+    }
     if(b.dataset.bill)return trade.action(b.dataset.bill);
     if(b.dataset.plate){trade.reset();page(sheets.findIndex(s=>s[0]===b.dataset.plate));return}
     const k=b.dataset.site;
@@ -188,9 +198,10 @@ export function drawingBook(host,board,network,visit){
     if(k.startsWith('district-')){area.value=k.slice(9);draw();return}
     book.close();visit(k,area.value,i===3);
   };
-  return {draw,get active(){return book.open},open(view,forced,sector){
+  return {draw,tick(){office.tick()},get active(){return book.open},open(view,forced,sector){
     trade.prepare(0);trade.reset();
-    const sheet=forced&&forced!=='1'?trade.open(view,forced,sector):view==='rail'?3:['heat','stoker','heatMain'].includes(view)?1:
+    const direct=sheets.findIndex(([id,,render])=>id===forced&&render);
+    const sheet=direct>=0?direct:forced&&forced!=='1'?trade.open(view,forced,sector):view==='rail'?3:['heat','stoker','heatMain'].includes(view)?1:
       ['waterworks','waterDesk','waterIntake','waterCut'].includes(view)?0:board.has(view)?2:trade.open(view,forced,sector)??i;
     area.value=['powerDesk','serviceBox','quarter','lowStation'].includes(view)?board.low.district:board.current;
     book.showModal();page(sheet);

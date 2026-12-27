@@ -1,6 +1,4 @@
 import {engraving as plate} from './engravings.js';
-import {industrialLedger} from './industrialLedger.js';
-import {portOrder} from './portRegister.js';
 import {portTime} from '../channelLife.js';
 
 const pages=['plants','routes','guard','ports','signals','defence'];
@@ -55,7 +53,7 @@ export function industrySheets(book,board,network,visit,page){
     }
     while(at){const next=at.nextElementSibling;at.remove();at=next}
   }
-  const get=()=>industrialLedger(life,north);
+  const get=()=>board.grid.office.tick(true);
   const rows=()=>ledger[pages[index]];
   const lookup=key=>pages.map(k=>ledger[k].find(r=>r.key===key)).find(Boolean);
   function open(view,forced,sector){
@@ -157,8 +155,7 @@ export function industrySheets(book,board,network,visit,page){
   function action(k){
     if(k==='letter')note=!note;
     else if(k==='consign')life.aval.consign(life);
-    else if(/^(plug[0-4]|hang)$/.test(k))network.command('signalbox',k);
-    else if(k==='hold')portOrder(life,lookup(area.value).order);
+    else if(/^(plug[0-4]|hang)$/.test(k)){network.command('signalbox',k);board.grid.office.tick(true,true)}
     else if(['@','!','/'].includes(k[0])){
       const id=k.slice(1);
       book.close();

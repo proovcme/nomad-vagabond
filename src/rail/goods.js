@@ -35,6 +35,7 @@ export function goodsFleet(line,chain){
     });
   }
   first.connectYards();
+  for(const g of line.freights)line.register?.enter(g,'стоит');
   return line.freights;
 }
 
@@ -72,10 +73,13 @@ export class Goods extends Service{
       r.collect=c=>{
         if(c.branch||c.x<69||c.lot||r.ready+r.pending>=2||!source[key])return;
         if(!c.full)c.bag=false;
-        source[key]--;r.pending++;c.lot=kind;c.full=true;
+        source[key]--;
+        if(kind==='wood')this.chain.timber.pass(source,c,1,source[key],'Moyse');
+        r.pending++;c.lot=kind;c.full=true;
       };
       r.release=c=>{
         if(!c.lot)return;
+        if(c.lot==='wood')this.chain.timber.pass(c,r,1,0,'Барфлёр · III');
         c.lot=null;r.pending--;r.ready++;
         this.chain.record(this.stops[1+2*i].name+' · Moyse подал на III · '+loads[kind]);
       };
@@ -175,6 +179,7 @@ export class Goods extends Service{
   }
   get manifest(){return this.train.map(w=>w.id+' '+cargoName(w)).join(' · ')||'Локомотив без вагонов'}
   report(text){
+    if(text.startsWith('Накл.'))this.line.register?.sim?.report('freight','rail',this.here.name,'№ '+this.number+' · '+text,'Вагон',this.index);
     const row='№ '+this.number+' · '+this.here.name+' · '+text;
     this.docket.unshift({time:this.line.now,text:row});this.docket.length=Math.min(16,this.docket.length);
     this.chain.record(row);
@@ -215,6 +220,7 @@ export class Goods extends Service{
     this.served.add(w.id);
     s[key]-=qty;
     Object.assign(w,{kind,qty,to,from:this.index,lot:++this.line.goods.sequence});
+    if(kind==='wood')this.chain.timber.pass(s,w,qty,s[key],'Накл. '+w.lot+' · вагон '+w.id,w.lot);
     this.report('Накл. '+w.lot+' · вагон '+w.id+' · '+cargoName(w)+' → '+this.stops[to].name);
   }
   unload(w){
@@ -228,6 +234,7 @@ export class Goods extends Service{
     }else{
       const [s,key]=this.store(w.kind,this.index);s[key]+=n;
     }
+    if(w.kind==='wood')this.chain.timber.pass(w,this.store(w.kind,this.index)[0],n,w.qty-n,this.here.name);
     w.qty-=n;this.delivered[w.kind]+=n;
     this.report('Накл. '+w.lot+' · принято '+loads[w.kind]+' × '+n);
     if(!w.qty){w.kind='';w.to=null}
@@ -455,9 +462,11 @@ export class Goods extends Service{
       if(this.section.priority===this)this.section.priority=null;
       this.selected=null;this.insert=null;
       this.delay=Math.max(0,n.now-this.due);this.offset=0;
+      n.register?.enter(this,'отпр.');
       this.report('Отправлен · '+this.mass+' т · задержка '+Math.round(this.delay*2)+' мин');
       ring(n,this,'2');
     }else if(!at&&this.at){
+      n.register?.enter(this,'приб.');
       this.report('Прибыл на '+this.destination+' · вагонов '+this.count);
       if(!this.count)this.side=this.dir;
       const meet=n.freights.find(t=>t!==this&&t.at&&t.index===this.index&&t.dir!==this.dir);

@@ -39,7 +39,7 @@ export function situation(l,n){
       inputs:[r.connected?'Связь есть':'Линия молчит',a?.reporter?portTime(a.received).clock+' · '+a.reporter:'Ждут донесений',
         a?.relay?'Сосед · '+a.relay.n.name:'Без поддержки'],
       output:['4 орудия',r.reloading?'Заряжание':'Залпов '+r.ammo+' / 6',r.light?'Есть луч':'Луч погашен','Трос '+Math.round(r.cable)+' м'].join('<br>'),
-      manifest:!r.alert?'':!a.sent?'Донесение ждёт связи':!r.connected?'Нет новых донесений':a.filter<.5?'Фильтровальная комната':a.filter<1?'Передано группе':'H'+a.number+' · сектор принял · отвернули '+a.turned+' из '+a.count,
+      manifest:!r.alert?'':!a.sent?'Донесение ждёт связи':!r.connected?'Нет новых донесений':r.manualFilter&&!a.verified&&a.filter<1?'Ждут сверки · откройте журнал':a.filter<.5?'Фильтровальная комната':a.filter<1?'Передано группе':'H'+a.number+' · сектор принял · отвернули '+a.turned+' из '+a.count,
       marks:a?.plots,
       cycle:r.last,reason:why?{why,link:!r.live?'@guard/'+r.n.id:'#aa'+i,action:!r.live?'К щитку':'К запасам'}:null,
       actions:[['/sectors-'+i,'За планшет'],['/flak-'+i,'Батарея'],['/gunSeat-'+i,'К прицелу']],

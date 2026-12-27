@@ -44,7 +44,7 @@ export class RotorLine{
   tell(text){this.message=text;this.report('Винтовые заводы · '+text)}
   next(){
     this.age=0;this.phase++;
-    if(this.phase===1)this.wood-=4;
+    if(this.phase===1){this.wood-=4;this.supply?.cutTimber?.(this.serial)}
     if(this.phase===2)this.hubs--;
     if(this.phase===3)this.tell('№ '+this.serial+' · проверьте баланс перед пуском');
     if(this.phase===4)this.tell('Сирена · стенд закрыт, идёт разгон');
