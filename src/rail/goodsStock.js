@@ -14,7 +14,7 @@ const bypass=x=>-4.9*smooth((32-Math.abs(x))/14);
 
 // Map longitudinal offsets by rail length, so buffers stay together even
 // on the outside road of the fan. The block clock uses main-line metres.
-const arcs=roads.map(z=>{
+export const arcs=roads.map(z=>{
   const d=[0];
   for(let i=1;i<=84;i++)d.push(d[i-1]+Math.hypot(1,curve(i,z)-curve(i-1,z)));
   return (x,offset)=>{
@@ -22,7 +22,9 @@ const arcs=roads.map(z=>{
     const l=a>=84?d[84]+a-84:mix(d[i],d[i+1],a-i);
     const target=Math.sign(x)*l+offset,t=Math.abs(target);
     if(t>=d[84])return Math.sign(target)*(84+t-d[84]);
-    let j=Math.floor(t);
+    // Rail distance along the curve can exceed the last X sample.
+    // Always interpolate in a real pair, including the final metre.
+    let j=Math.min(d.length-2,Math.floor(t));
     while(d[j]>t)j--;
     return Math.sign(target)*(j+(t-d[j])/(d[j+1]-d[j]));
   };

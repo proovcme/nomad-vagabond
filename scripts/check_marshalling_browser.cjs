@@ -18,6 +18,10 @@ const fs=require('node:fs');
   const shot=async n=>{
     await p.waitForTimeout(330);
     console.log(n,(await p.locator('.focus').innerText()).split('\n').slice(0,3));
+    assert.ok(await p.evaluate(()=>{
+      const camera=BABYLON.EngineStore.LastCreatedScene.activeCamera;
+      return camera.getTarget().asArray().every(Number.isFinite)&&camera.getViewMatrix().m.every(Number.isFinite);
+    }), 'Invalid observer camera at '+n);
     await p.screenshot({path:'artifacts/goods/'+tag+n+'.jpg',quality:90});
   };
   await p.addInitScript(()=>document.addEventListener('webglcontextlost',()=>console.error('Graphics context lost'),true));

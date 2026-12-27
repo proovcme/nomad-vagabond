@@ -4,6 +4,22 @@ import {Siding} from '../src/rail/dispatch.js';
 import {goodsFleet} from '../src/rail/goods.js';
 import {Logistics} from '../src/rail/logistics.js';
 
+import {arcs} from '../src/rail/goodsStock.js';
+
+// Sweep both throats and every vehicle reference, including the camera.
+// An invalid transform for even one frame poisons subsequent camera targets.
+for(const arc of arcs){
+  for(let i=-11000;i<=11000;i++){
+    const x=i/100;
+    assert.ok(Math.abs(arc(x,0)-x)<1e-8);
+    for(const offset of [-19,-11.4,-3.8,3.8,11.4,19]){
+      const out=arc(x,offset);
+      assert.ok(Number.isFinite(out)&&Math.sign(out-x)===Math.sign(offset));
+      assert.ok(Math.abs(arc(out,-offset)-x)<1e-8);
+    }
+  }
+}
+
 function setup(){
   const line=new NorthLine([86,570,1931,2757,3929].map((x,i)=>({x,name:String(i),mail:0})));
   const life={now:0,press:{stock:2,pit:6},victuals:{wine:{cellar:4,pier:1}},renewal:{voyage:{wood:0}}};
