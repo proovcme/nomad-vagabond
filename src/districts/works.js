@@ -30,13 +30,13 @@ function districtTable(room,net,owned){
     (industry?['РАЙОН','ПАРТИЯ','СТАНОК','НА СКЛАДЕ','В ПУТИ']:['РАЙОН','ОБСТАНОВКА','СВЯЗЬ','ЗАЛПЫ','ТРОС']).forEach((v,i)=>text(cols[i],98,v,19,amber));
     for(const [i,s] of net.rows.entries()){
       const y=114+i*64,a=s.raid;
-      rect(18,y,1116,59,s.danger?'#602d2a':s===r?'#276055':'#1c373d');
+      rect(18,y,1116,59,s.alert?'#602d2a':s===r?'#276055':'#1c373d');
       if(s===r)rect(17,y,6,59,amber);
       const trip=net.trips.find(t=>t.from===s);
-      const status=!s.live?'НЕТ ТОКА':a?a.result?(s.damage?'ПРОРЫВ':'ОТБОЙ'):(a.reported?(a.count-a.turned)+' цели · ':'Вызов · ')+Math.ceil(a.eta)+' с':'ДЕЖУРСТВО';
+      const status=!s.live?'НЕТ ТОКА':a?.result?(s.damage?'ПРОРЫВ':'ОТБОЙ'):s.alert?'Целей '+(a.count-a.turned)+' · '+Math.ceil(a.eta)+' с':'ДЕЖУРСТВО';
       const items=industry?[s.n.name,works[i][1],s.state,s.stock+' шт.',trip?Math.ceil(Math.max(0,trip.time-trip.left))+' с':'—']:
         [s.n.name,status,!s.connected?'НЕТ':a?.relay?'КП 0'+(a.relay.i+1):'ЕСТЬ',s.ammo+' / 6',Math.round(s.cable)+' м'];
-      items.forEach((v,j)=>text(cols[j],y+38,v,22,j===0||!s.live?cream:s.danger?amber:mint));
+      items.forEach((v,j)=>text(cols[j],y+38,v,22,j===0||!s.live?cream:s.alert?amber:mint));
     }
     text(31,548,industry?'ЭКСПРЕСС   /   '+net.train.station.n.name+'    •    '+net.train.load+' кВт':'КП 0'+(r.i+1)+'    /    '+r.last,24,amber);
     tex.update();
@@ -139,7 +139,7 @@ export function emplacement(base,r,owned){
   return {room,aa,plant,update(id,near){
     const open=['sectors','orders','sectorCut'].includes(id),cut=['millCut','millCab'].includes(id);
     roof.setEnabled(!open);if(open)board(r,id==='orders');
-    aa.update(r,net.now);plant.update(r,cut);
+    aa.update(r,net.now,near);plant.update(r,cut);
     if((near||open||cut)&&!crew){
       crew=[[-10.8,-3.21],[-3.16,-3.21],[11.68,-3.82]].map(([x,z],i)=>{
         const a=buildGroundCrew(base,'Смена '+i,i,'dispatch',{character:['alice','keeper','plan'][i]});

@@ -77,11 +77,17 @@
   .project-plate button{margin:0 6px 6px 0}
   .project-plate figcaption{font-size:15px;line-height:1.35;color:var(--ink)}
   .plate .project-plate{margin:9px 0}
+  .system-plate{background:#163f51;margin:10px auto;text-align:center}
+  .system-plate svg{display:block;width:75%;margin:auto;fill:none;stroke:#d9ece2;stroke-width:1.55}
+  .system-plate .ghost{stroke-dasharray:3 6;opacity:.5}
+  .system-chain{display:flex;flex-wrap:wrap;list-style:none;padding:.9em .6em;margin:.8em 0;gap:.6em;align-items:center;background:#163f51;color:#e3f3ea;border:4px double #c2d5ce;font:600 16px/1.5 'Courier New',monospace}
+  .system-chain li:not(:last-child)::after{content:' →';color:#ffdc8c}
+  .system-chain li:last-child{color:#ffdc8c}
 </style>
 <header>
   <button type="button" id="close">Закрыть</button>
   <h1>Атлас интербеллума</h1>
-  <p>История межвоенной эпохи и мир «Бродяги»</p>
+  <p>Мир «Бродяги» · 1918–1940</p>
 </header>
 <section class="controls" aria-label="Поиск и фильтры атласа">
   <div class="bar">

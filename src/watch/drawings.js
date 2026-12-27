@@ -1,3 +1,4 @@
+import {industrySheets} from './industrySheets.js';
 import {printTime,phaseName} from '../rail/block.js';
 import {circuitFault} from '../rail/circuit.js';
 
@@ -108,31 +109,35 @@ const sheets=[
   ['water','Вода',water,[['waterIntake','Водосбор'],['waterCut','Башня в разрезе'],['waterDesk','За пульт'],['pumpBox','Щиток']]],
   ['heat','Тепло',heat,[['stoker','Котельная'],['heatMain','Теплотрасса'],['waterDesk','Подпитка']]],
   ['power','Ток',gridSheet,[['generation','Генерация'],['span','ЛЭП'],['powerDesk','Диспетчерская'],['board','Щит сети']]],
-  ['rail','Поезда',rail,[['signalbox','Диспетчерская'],['driver','Вести экспресс'],['goodsbook','Товарное движение'],['skyrail','Паром']]]
+  ['rail','Поезда',rail,[['signalbox','Диспетчерская'],['driver','Вести экспресс'],['goodsbook','Товарное движение'],['skyrail','Паром']]],
+  ...[['industry','Цехи'],['freight','Грузы'],['military','Гарнизоны'],['ports','Порты'],['signals','Связь'],['defence','ПВО']].map(([key,title])=>[key,title,null,[]])
 ];
-const names=['Водоснабжение','Теплоснабжение','Объединённая сеть','Северная дорога'];
+const names=['Водоснабжение','Теплоснабжение','Объединённая сеть','Северная дорога','Производство','Перевозки','Военное снабжение','Журнал капитана порта','Телефон и радио','Планшет ПВО'];
 export function drawingBook(host,board,network,visit){
   const grid=board.grid,north=network.north,book=document.createElement('dialog');
   book.id='drawings';book.setAttribute('aria-label','Папка дежурного');
   book.innerHTML=`<div class="drawing-head"><strong>Папка дежурного</strong><time></time>
     <button data-fold aria-label="Закрыть чертежи" autofocus>✕</button></div>
-    <div class="drawing-tabs">${sheets.map(([id,label],i)=>'<button data-plate="'+id+'"><small>0'+(i+1)+'</small> '+label+'</button>').join('')}</div>
+    <div class="drawing-tabs">${sheets.map(([id,label],i)=>'<button data-plate="'+id+'"><small>'+String(i+1).padStart(2,'0')+'</small> '+label+'</button>').join('')}</div>
     <div class="sheet-frame"><div class="drawing-title"><strong></strong>
     <select aria-label="Район на чертеже">${grid.nodes.map(q=>'<option value="'+q.id+'">'+q.name+'</option>').join('')}</select>
     <button data-enlarge>Увеличить</button></div>
     <div class="sheet-pan"><svg viewBox="0 0 940 425" role="img"></svg></div>
-    <div class="drawing-caption"><span></span><b></b></div></div>
+    <div class="bill" hidden><div class="bill-index"></div><div class="bill-main"></div></div>
+    <div class="drawing-caption"><span></span><b></b><button data-guide>Атлас</button></div></div>
     <div class="drawing-visits"></div>`;
   host.append(book);
   const el=k=>book.querySelector(k),paper=el('svg'),area=el('select');
+  const trade=industrySheets(book,board,network,visit,page);
   let i=0,last='',data='';
   function draw(){
     if(!book.open)return;
     const tag=i+'/'+area.value+'/'+Math.floor(north.now*2)+'/'+grid.life.now;
     if(last===tag||paper.matches(':active'))return;
     last=tag;
-    const [svg,caption]=sheets[i][2]({grid,n:grid.byId[area.value],north});
     el('time').textContent=printTime(north.now);
+    if(i>=4)return trade.draw();
+    const [svg,caption]=sheets[i][2]({grid,n:grid.byId[area.value],north});
     el('.drawing-caption span').textContent=caption;
     if(data===svg)return;
     data=svg;
@@ -140,33 +145,53 @@ export function drawingBook(host,board,network,visit){
   }
   function page(index){
     i=index;last='';
+    trade.prepare(i);
+    delete el('.drawing-visits').dataset.state;
+    el('.bill').hidden=i<4;
+    el('.sheet-pan').hidden=el('[data-enlarge]').hidden=i>=4;
+    book.classList.toggle('ledger',i>=4);
     for(const [j,b] of book.querySelectorAll('[data-plate]').entries())b.setAttribute('aria-pressed',String(i===j));
     el('.drawing-title strong').textContent=names[i];
-    el('.drawing-caption b').textContent='Лист 0'+(i+1)+' / 04';
+    el('.drawing-caption b').textContent='Лист '+String(i+1).padStart(2,'0')+' / '+sheets.length;
     area.hidden=i===3;
     paper.setAttribute('aria-label',names[i]);
     el('.sheet-pan').scrollLeft=0;
     el('.drawing-visits').innerHTML=sheets[i][3].map(([key,title])=>'<button data-site="'+key+'">'+title+' ↗</button>').join('');
     draw();
   }
-  area.onchange=draw;
+  area.onchange=()=>{trade.reset();last='';draw()};
+  book.addEventListener('nomad:sheet',e=>{
+    if(e.detail==='leclerc'){
+      if(i<4)page(5);
+      if(!trade.note)trade.action('letter');
+      return;
+    }
+    const next=sheets.findIndex(s=>s[0]===e.detail);
+    if(next>=0){trade.reset();page(next)}
+  });
   book.onclick=e=>{
     e.stopPropagation();
     const b=e.target.closest('button,[data-site]');
     if(!b)return;
+    if(b.hasAttribute('data-guide')){
+      document.dispatchEvent(new CustomEvent('nomad:guide',{detail:trade.note?'leclerc':trade.guide||sheets[i][0]}));
+      return;
+    }
     if(b.hasAttribute('data-fold')){book.close();return}
     if(b.hasAttribute('data-enlarge')){
       const big=book.classList.toggle('magnify');b.textContent=big?'Весь лист':'Увеличить';b.setAttribute('aria-pressed',String(big));return;
     }
-    if(b.dataset.plate){page(sheets.findIndex(s=>s[0]===b.dataset.plate));return}
+    if(b.dataset.bill)return trade.action(b.dataset.bill);
+    if(b.dataset.plate){trade.reset();page(sheets.findIndex(s=>s[0]===b.dataset.plate));return}
     const k=b.dataset.site;
     if(!k)return;
     if(k.startsWith('district-')){area.value=k.slice(9);draw();return}
     book.close();visit(k,area.value,i===3);
   };
-  return {draw,get active(){return book.open},open(view){
-    const sheet=view==='rail'?3:['heat','stoker','heatMain'].includes(view)?1:
-      ['waterworks','waterDesk','waterIntake','waterCut'].includes(view)?0:board.has(view)?2:i;
+  return {draw,get active(){return book.open},open(view,forced,sector){
+    trade.prepare(0);trade.reset();
+    const sheet=forced&&forced!=='1'?trade.open(view,forced,sector):view==='rail'?3:['heat','stoker','heatMain'].includes(view)?1:
+      ['waterworks','waterDesk','waterIntake','waterCut'].includes(view)?0:board.has(view)?2:trade.open(view,forced,sector)??i;
     area.value=['powerDesk','serviceBox','quarter','lowStation'].includes(view)?board.low.district:board.current;
     book.showModal();page(sheet);
   }};

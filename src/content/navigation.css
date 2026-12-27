@@ -195,6 +195,8 @@
 #drawings svg [data-site]{cursor:pointer;pointer-events:bounding-box}
 #drawings svg [data-site]:hover{filter:drop-shadow(0 0 3px #ffd873)}
 #drawings .drawing-caption{justify-content:space-between;border-top:1px solid var(--print);padding:8px 4px 1px}
+#observer #drawings [data-guide]{color:var(--chalk);background:#12354d;padding:.45em .75em}
+#drawings .drawing-caption span{margin-right:auto}
 #drawings .drawing-caption b{white-space:nowrap;border-left:1px solid;padding-left:10px}
 #drawings .drawing-visits{padding-top:12px;flex-wrap:wrap}
 #observer #drawings .drawing-visits button:first-child{background:var(--paper);color:#163f51}
@@ -219,4 +221,64 @@
 @media(max-height:545px) and (orientation:landscape){
   #observer #drawings{width:min(96vw,825px)}
   #drawings .sheet-pan{max-height:57dvh}
+}
+/* Quay register and works return. Leave the game running under the paper. */
+#observer #drawings [hidden]{display:none}
+#observer #drawings .drawing-tabs{display:grid;grid-template-columns:repeat(10,1fr);padding:0}
+#observer #drawings .drawing-tabs button{padding:.52em .25em;white-space:nowrap}
+#drawings .bill{display:grid;grid-template-columns:26% 1fr}
+#drawings .bill-index{height:min(53dvh,505px);overflow-y:auto;scrollbar-color:#b4d2cc #143d59;position:relative;border-right:1px solid #bee1da8f}
+#observer #drawings .bill-index button{display:block;width:100%;text-align:left;color:inherit;background:none;border:0;border-bottom:1px solid #bee1da42;padding:.65em .8em;border-radius:0}
+#drawings .bill small{display:block;font:600 .85em/1.3 'Courier New',monospace;letter-spacing:.03em}
+#drawings .bill-index small{opacity:.79;font-weight:400;padding-top:.2em}
+#drawings .bill-index .alert small{color:var(--chalk)}
+#observer #drawings .bill-index button[aria-pressed=true],#observer #drawings .bill-index button:hover{background:#d7efe922;box-shadow:inset 4px 0 var(--chalk);color:var(--chalk)}
+#drawings .bill-main{align-self:center;min-width:0;text-align:center;padding:12px 3%}
+#drawings .bill-heading strong,#drawings .parcel strong{font:700 clamp(23px,2.4vw,36px)/1.24 Georgia,serif}
+#drawings .bill-heading small{letter-spacing:.18em;text-transform:uppercase}
+#drawings .bill-flow{display:grid;grid-template-columns:1fr 30% 1fr;align-items:center;margin:15px 0;gap:3%}
+#drawings .bill-cell{border:1px solid #b2d8d1b3;outline:1px solid #b2d8d14d;outline-offset:3px;padding:.68em .34em;position:relative;line-height:1.55;background:#10385459}
+#drawings .bill-cell small{color:var(--chalk);margin-bottom:5px;text-transform:uppercase;letter-spacing:.09em}
+#drawings .bill-cell:first-child:after,#drawings .bill-cell:last-child:before{content:'⟶';display:block;position:absolute;top:50%;transform:translateY(-50%);left:100%;color:var(--chalk)}
+#drawings .bill-cell:last-child:before{left:auto;right:100%}
+#drawings .bill-flow svg{min-width:0;width:100%;max-height:17dvh}
+#drawings .bill-status,#drawings .bill-fault,#drawings .manifest{padding:.46em .2em}
+#drawings .bill-fault{color:var(--chalk);border-block:1px dashed #ffdb8d9c}
+#drawings .manifest{color:var(--chalk);font-size:1.12em}
+#drawings .wagons{max-height:105px;overflow:auto;text-align:left;line-height:1.4;padding:.45em;font-size:.9em;border-block:1px solid #bbdcd980}
+#drawings .bill-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-top:.7em}
+#observer #drawings .bill-main button{color:inherit;background:#0b314996;border:1px solid #bcd8cd77;padding:.4em .65em;border-radius:0}
+#observer #drawings .bill-main button:hover,#observer #drawings .bill-main .bill-fault button{color:#133b55;background:var(--chalk)}
+#drawings .parcel{background:repeating-linear-gradient(3deg,#8c60130a 0 1px,transparent 1px 5px),linear-gradient(95deg,#dcc594,#f9ebc6 44%,#e0c999 46%,#f0dfb8 47%,#efe1be);color:#32291f;box-shadow:2px 6px 12px #021825a8;outline:1px solid #71432880;outline-offset:-8px;margin:10px auto;max-width:570px;text-align:left;padding:5%;transform:rotate(-.8deg)}
+#drawings .parcel small{letter-spacing:.08em;color:#803d29;border-bottom:3px double;padding-bottom:7px;margin-bottom:12px}
+#drawings .parcel p{font:normal clamp(17px,1.42vw,22px)/1.39 Georgia,serif;margin:10px 0}
+#drawings .parcel div{border-top:1px solid;padding:8px 0;font-size:.87em;color:#154564}
+#drawings .parcel i{font:italic 15px Georgia,serif}
+#observer #drawings.ledger .drawing-visits:empty{display:none}
+#observer #drawings.ledger .drawing-visits button:last-child{margin-left:auto;background:#e6c997;color:#532d1c}
+@media(min-width:861px){
+  #drawings.ledger select{display:none}
+}
+@media(max-width:1190px),(max-height:750px){
+  #drawings .drawing-tabs small{display:none}
+}
+@media(max-width:860px),(max-height:570px){
+  #observer #drawings .drawing-tabs{grid-template-columns:repeat(5,1fr);gap:2px}
+  #observer #drawings .drawing-tabs button{font-size:clamp(11px,3vw,14px)}
+  #drawings .bill{display:block}
+  #drawings .bill-index{display:none}
+  #drawings.ledger select{display:block}
+  #drawings .bill-main{padding:9px 2px}
+  #drawings .bill-flow{grid-template-columns:1fr 1fr;gap:7px 12px;margin:5px 0}
+  #drawings .bill-cell:first-child:after,#drawings .bill-cell:last-child:before{display:none}
+  #drawings .bill-flow svg{grid-column:span 2;grid-row:1;height:78px}
+  #drawings.ledger .drawing-visits{display:flex;gap:4px}
+  #drawings .parcel{padding:18px}
+}
+
+#observer #drawings .drawing-tabs button{font-size:.91em}
+@media(max-width:470px){
+  #observer #drawings .drawing-tabs button{font-size:clamp(10px,2.85vw,13px);padding:4px 1px}
+  #observer #drawings .drawing-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #observer #drawings .drawing-tabs [data-plate=military]{letter-spacing:-.06em}
 }

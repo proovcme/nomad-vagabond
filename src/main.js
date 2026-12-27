@@ -2021,18 +2021,26 @@ atlasDialog.style.cssText=galleryDialogStyle;
 atlasDialog.setAttribute('aria-label','Атлас интербеллума');
 document.body.append(atlasDialog);
 let atlasFrame;
-function openAtlas(){
+function openAtlas(guide){
   if(!atlasFrame){
     atlasFrame=document.createElement('iframe');atlasFrame.title='Атлас интербеллума';
-    atlasFrame.src='./src/content/atlas.html';atlasFrame.style.cssText='display:block;width:100%;height:100%;border:none';atlasDialog.append(atlasFrame);
+    atlasFrame.style.cssText='display:block;width:100%;height:100%;border:none';atlasDialog.append(atlasFrame);
   }
+  if(typeof guide==='string')atlasFrame.src='./src/content/atlas.html?duty=1&systems='+encodeURIComponent(guide);
+  else if(!atlasFrame.hasAttribute('src')||atlasFrame.src.includes('duty=1'))atlasFrame.src='./src/content/atlas.html';
   atlasDialog.showModal();atlasFrame.focus();
 }
+document.addEventListener('nomad:guide',e=>openAtlas(e.detail));
 document.getElementById('atlas-menu').onclick=openAtlas;
 document.getElementById('atlas-menu').disabled=false;
 document.getElementById('atlas-pause').onclick=openAtlas;
 window.addEventListener('message',e=>{
-  if(e.origin===location.origin && e.source===atlasFrame?.contentWindow && e.data==='nomad:close-atlas' && atlasDialog.open)atlasDialog.close();
+  if(e.origin!==location.origin||e.source!==atlasFrame?.contentWindow||!atlasDialog.open)return;
+  if(e.data==='nomad:close-atlas')atlasDialog.close();
+  if(e.data?.type==='nomad:read-sheet'){
+    atlasDialog.close();
+    document.querySelector('#drawings[open]')?.dispatchEvent(new CustomEvent('nomad:sheet',{detail:e.data.sheet}));
+  }
 });
 const sectionButton = document.getElementById('section-menu');
 const sectionDialog = document.createElement('dialog');

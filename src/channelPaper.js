@@ -92,7 +92,8 @@ export function newspaper(host,life){
     if(idx){$('.wire').textContent='АРХИВ   /   '+n.dispatches[0].message;lastWire=null}
     const [title,story,picture,label,key]=lead(n);
     $('article').innerHTML='<h2>'+title+'</h2><p>'+story+'</p><img src="assets/encyclopedia/plates/'+picture+'.webp" alt="Из архива редакции">'+
-      '<button data-view="'+key+'">'+label+' ↗</button>'+feature(n);
+      '<button data-view="'+key+'">'+label+' ↗</button>'+feature(n)+
+      (n.leclerc?'<h3>Частное объявление</h3><p>Мастерская Леклер благодарит булонский док за возвращение ключа на семнадцать. Слесарю, который положил в свёрток свой домашний ключ, сообщаем, что комната над гаражом свободна. Кровать подняли. Лестницу тоже. Стучите снизу.</p><button data-view="cinema">К воротам Леклер ↗</button>':'');
     const letter=n.column===null?null:theories[n.column%theories.length];
     const [subject,note,by]=letters[(n.day-1)%letters.length];
     $('.opinion').innerHTML=(!letter?

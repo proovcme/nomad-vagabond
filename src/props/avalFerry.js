@@ -1,3 +1,4 @@
+import {landingWays} from './landingWays.js';
 import {roofBoiler} from '../park/boiler.js';
 import {mouettePlant} from './mouettePlant.js';
 import {ferryDrive} from '../machineMotion.js';
@@ -144,6 +145,7 @@ export function avalFerry(channel,east,state){
     poseGroundCrew(p,t,1,false,{travel});
   }
   const berths=[mill,quay],at=berths.map(p=>V.TransformCoordinates(new V(0,0,6.3),p.computeWorldMatrix(true)));
+  const lines=berths.map(p=>landingWays(p,0,0,0,6.3,2.66,4.82,3.3));
   const angles=[east.rotation.y,Math.PI/2];
   const courses=at.map((v,i)=>Math.atan2(at[1-i].z-v.z,v.x-at[1-i].x));
   const turn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -167,14 +169,16 @@ export function avalFerry(channel,east,state){
     boat.rotation.z=.034*Math.sin(2*Math.PI*h);
 
 
+    const fast=!state.sailing&&(elapsed<22||state.detained||state.waiting);
+    lines[0](fast&&!a);lines[1](fast&&!!a);
     const open=state.sailing?0:smooth(Math.min(elapsed,23-elapsed)/1.8);
     ramp.rotation.x=(1-open)*1.47;
     const near=V.DistanceSquared(camera,boat.position)<95**2;
     const dt=t-(boat.lastSpinTime??t);
-    drive=ferryDrive(u,!!state.hold,!state.sailing,elapsed);
+    drive=ferryDrive(u,!!state.hold,!state.sailing,fast?0:elapsed);
     plant.update(dt,drive,smooth((open-.32)/.68),near);
     instruments.update(rudder,open,drive.lift);
-    const spin=dt*(3+11*drive.lift);
+    const spin=dt*(drive.lift*11+Math.min(3,drive.diesel*12.5));
     boat.lastSpinTime=t;
     for(const [i,p] of fans.entries())p.rotation.y+=spin*(i%2?1:-1);
     transit.setEnabled(!!state.glassHold);

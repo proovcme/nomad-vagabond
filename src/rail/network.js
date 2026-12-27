@@ -1,3 +1,4 @@
+import {fortSector} from '../districts/network.js';
 import {traction,electricViews} from './electric.js';
 import {experimental,trials} from './experimental.js';
 import {servicing} from './serviceCart.js';
@@ -144,6 +145,10 @@ export function railNetwork(world,history,views,audio){
     return byTrain(id)?.tank;
   }
   function command(id,key){
+    if(/^wire-[0-3]$/.test(key)){
+      repair=north.sections[Number(key.at(-1))];posts.repairCamera(camera,repair);
+      return 'linesman';
+    }
     if(key==='drive')return 'driver';
     if(electricViews.includes(id))return electric.command(id,key);
     const tank=getTank(id);
@@ -297,7 +302,7 @@ export function railNetwork(world,history,views,audio){
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
   let sectionStamp='';
-  return {north,current,sectors,command,display,getTank,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
+  return {north,current,get post(){return post},sectors,command,display,getTank,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
     drift.load();
     const alerts=life.districts?.rows;
@@ -314,7 +319,7 @@ export function railNetwork(world,history,views,audio){
       if(r.noPower&&!dark)r.notice='';
       r.noPower=dark;
     }
-    for(const f of forts)f.dark=life.grid?.power(['rail','rail','dover','mine','boulogne','rig'][f.i],'guard')===false;
+    for(const f of forts)f.dark=life.grid?.power(fortSector[f.i],'guard')===false;
     for(let left=dt;left>0;left-=.05){
       const h=Math.min(.05,left);
       fuel.step(h,world.simTime-left+h);electric.step(h);

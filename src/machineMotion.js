@@ -15,5 +15,5 @@ export function ferryDrive(u,loaded,moored,elapsed){
   const thrust=smooth((u-.17)/.12)*smooth((.83-u)/.12);
   const lift=airborne*(loaded?1:.86);
   const diesel=(moored?smooth((elapsed-20)/4)*.24: .24+.54*lift+.22*thrust);
-  return {lift,thrust,diesel,rpm:Math.round(270+diesel*450)};
+  return {lift,thrust,diesel,rpm:Math.round((270+diesel*450)*Math.min(1,diesel/.24))};
 }

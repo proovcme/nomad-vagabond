@@ -12,6 +12,15 @@ export class AvalLine {
     this.burn=0;this.heating=false;this.optics=false;this.fired=0;
     this.mill=true;this.yard=true;this.pressing=false;
     this.fitting=0;this.reel=false;this.premiere=null;
+    this.parcel=0;this.receipts=[];
+  }
+  // A personal parcel travels with the actual ferry, outside the stores ledger.
+  receipt(life,next,note){
+    if(next!==this.parcel+1)return;
+    this.parcel=next;this.receipts.push({t:life.now,note});life.event('Ключ на 17 · '+note);
+  }
+  consign(life){
+    this.receipt(life,1,'Сдан на пристань Порт-Авала');
   }
   toggleDeparture(life){
     this.detained=!this.detained;
@@ -43,6 +52,7 @@ export class AvalLine {
     life.event((id==='mill'?'Булонь · прокатный стан':'Порт-Авал · компрессор стапеля')+(on?' снова включён.':' остановлен механиком.'));
   }
   update(t,life){
+    if(this.parcel===3&&life.press.repaired>this.beforeJob)this.receipt(life,4,'Судно принято. Свёрток ждёт обратного рейса');
     this.heating=this.optics&&this.burn>0&&this.steam<48;
     if(this.heating){
       this.steam++;this.burn--;
@@ -60,6 +70,11 @@ export class AvalLine {
     if(this.sailing&&elapsed>=crossing){
       this.end=1-this.from;life.victuals?.land(this.end);this.since=t;this.trips++;elapsed=0;
       if(this.end)this.arrival=t;
+      if(!this.end&&this.parcel===2){
+        this.beforeJob=life.press.repaired;
+        this.receipt(life,3,'Булонь. Передан слесарю в док');
+      }
+      if(this.end&&this.parcel===5)this.receipt(life,6,'Порт-Авал. Получила мастерская Леклер');
       if(!this.end&&this.glassHold){
         this.filters+=this.glassHold;this.glassHold=0;
         life.event('Булонь · защитные стёкла доставлены. Следующий нагрев даст 18 делений пара.');
@@ -90,6 +105,8 @@ export class AvalLine {
             this.windows--;this.glassHold=1;
             life.event('Порт-Авал · «Чайка» забрала стекло для гиперболоида.');
           }
+          if(this.end&&this.parcel===1)this.receipt(life,2,'«Чайка» приняла ключ для Булони');
+          if(!this.end&&this.parcel===4)this.receipt(life,5,'«Чайка» везёт ключ обратно');
           life.victuals?.ferry(this.end);this.waiting=false;this.since=t;this.end+=2;
           if(this.hold||this.reel)life.event('Паром «Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
         }
@@ -105,7 +122,7 @@ export class AvalLine {
     const who=this.hold?'бригада с обшивкой':this.from?'смена с верфи':'пассажиры';
     const route=stops[this.from]+' → '+this.destination;
     const eta=Math.max(0,(this.sailing?crossing:stopTime)-(t-this.since))*2;
-    return route+' · '+(this.waiting?'ждём погоды':this.detained&&!this.sailing?'отход задержан':this.sailing?'в пути, ещё '+eta+' мин':t-this.since<10&&this.trips?'высадка':'отход через '+eta+' мин')+' · '+who+(this.reel?' · кинолента':'');
+    return route+' · '+(this.waiting?'ждём погоды':this.detained&&!this.sailing?'отход задержан':this.sailing?'в пути, ещё '+eta+' мин':t-this.since<10&&this.trips?'высадка':'отход через '+eta+' мин')+' · '+who+(this.reel?' · кинолента':'')+([2,5].includes(this.parcel)?' · ключ на 17':'');
   }
   // The damaged print can be shown at the garage. Its missing ending must
   // physically arrive before the premiere and subsequent evening shows.

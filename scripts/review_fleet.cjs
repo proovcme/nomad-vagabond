@@ -227,7 +227,7 @@ async function review(){
     assert.ok(await p.locator('#list button').count()>=2);
     await p.getByRole('button',{name:'Редкая техника',exact:true}).click();
     assert.equal(await p.locator('#list button').count(),169);
-    await p.getByRole('button',{name:'После 1939',exact:true}).click();
+    await p.getByRole('button',{name:'После 1940',exact:true}).click();
     assert.equal(await p.locator('#list button').count(),5);
     assert.deepEqual(errors,[]);
     await writeReport(report);

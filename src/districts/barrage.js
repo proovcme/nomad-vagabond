@@ -1,10 +1,11 @@
+import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {node,kit,hull,rail,iron,sand,sea,red,ink,gold,rust} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
 import {raider} from '../guard/sky.js';
 
 const sides=[-1,1],tau=2*Math.PI;
-function weapon(deck,x,owned){
-  const ring=node(deck,'Поворотная платформа',x,0,8),g=kit(ring,'Расчёт');
+function weapon(deck,x,z,number,owned){
+  const ring=node(deck,'Поворотная платформа',x,0,z),g=kit(ring,'Расчёт');
   g.pipe([0,.13,0],[0,.54,0],3.24,ink);
   for(let i=0;i<32;i++){
     const a=tau*i/32;
@@ -35,7 +36,20 @@ function weapon(deck,x,owned){
   f.oval(0,0,1.17,1.6,1.4,4.61,gold);
   for(let j=0;j<7;j++)f.bar([0,0,0],[Math.cos(j*2.7),Math.sin(j*2.7),4+j*.43],.12,sand);
   shine(f.finish(),'Порох',6,3,.43,owned);
-  return {ring,pitch,update(r){
+  let team;
+  return {ring,pitch,update(r,t,near){
+    if(near&&!team){
+      team=['marshal','mechanic'].map((role,i)=>{
+        const man=buildGroundCrew(ring,'Орудие '+number+' · '+role,number*2+i,role,{flags:false});
+        man.root.position.set(i?1.32:-1.35,.53,-2.16);man.root.rotation.y=i?-.56:.55;
+        return man;
+      });
+    }
+    team?.forEach((man,i)=>{
+      if(man.root.isEnabled(false)!==near)man.root.setEnabled(near);
+      if(near)poseGroundCrew(man,t+.38*number,0,!!r.danger||!!r.reloading,
+        {crouch:r.flash*.99,lean:i&&r.reloading?.28:.06,lookDown:i&&r.reloading?.46:0});
+    });
     ring.rotation.y=r.yaw;pitch.rotation.x=-r.tilt;
     tube.position.z=-.69*(r.flash/.62)**2;
     flash.setEnabled(r.flash>.39);
@@ -103,20 +117,48 @@ function balloon(deck,x){
 }
 
 export function barrage(deck,owned){
-  const guns=sides.map(s=>weapon(deck,s*14,owned)),lamp=searchlight(deck,owned);
+  // The outboard pair shares one director, magazine and salvo counter
+  // with the two guns on the command deck. Walkways clear the lift fans.
+  const stations=[[-14,8],[14,8],[-10.5,35],[10.5,35]];
+  const guns=stations.map(([x,z],i)=>weapon(deck,x,z,i+1,owned)),lamp=searchlight(deck,owned);
   const bags=sides.map(s=>balloon(deck,s*24));
   const pad=kit(deck,'Поворотные тумбы');
   for(const s of sides){
     for(const j of sides)pad.box(s*24+j*1.45,.84,-7,.42,1.68,1.33,sea);
     pad.box(s*24,.21,-7,4.19,.42,3.4,iron);
     pad.pipe([s*14,0,8],[s*14,.19,8],3.64,rust);
-    rail(pad,s*14,0,14.6,17);
+    const x=s*10.5;
+    for(const [mid,w] of [[6.5,5],[21,18]])rail(pad,s*mid,0,14.6,w);
+    pad.box(x,-.35,22.2,3,.68,14.2,iron);
+    pad.rounded(x,-.64,35,13.2,1.26,12.4,sea);
+    pad.pipe([x,-.04,35],[x,.19,35],3.64,rust);
+    pad.box(x,-1.62,35,10,.78,9,ink);
+    for(const k of sides){
+      const edge=x+k*1.41;
+      pad.pipe([edge,1,14.55],[edge,1,29.3],.063,sand);
+      pad.bar([edge,-2.64,12],[edge,-.45,31],.32,iron);
+      for(let j=0;j<=7;j++){
+        pad.box(edge,.45,15+j*2,.09,1.11,.09,j%2?red:sand);
+        pad.bar([edge,-.34,15+j*2],[edge,-2.23+j*.23,16+j*2],.14,rust);
+      }
+      pad.box(x+k*5.82,.48,35,.49,1,10.4,iron);
+      rail(pad,x+k*3.93,0,29.2,4.87);
+      for(let j=0;j<3;j++){
+        const a=x+k*4.82,b=32.4+j*1.65;
+        pad.box(a,.51,b,1.24,1,1.34,ink);
+        pad.box(a,1.05,b,1.31,.1,1.41,sea);
+        for(const v of sides)pad.box(a+v*.45,1.11,b,.084,.08,1.39,gold);
+      }
+    }
+    rail(pad,x,0,40.93,11.4);
+    for(let j=0;j<6;j++)pad.box(x,.01,16+j*2.15,.095,.019,1.11,sand);
+    pad.pipe([x,-1.91,36],[x,-3.35,14],.51,iron);
   }
   pad.finish();
   const formation=node(deck,'Налёт на завод');
   let planes=[];
-  return {gun:guns[0],bag:bags[1],lamp,formation,update(r,t){
-    guns.forEach(g=>g.update(r));bags.forEach(b=>b.update(r,t));lamp.update(r,t);
+  return {guns,bag:bags[1],lamp,formation,update(r,t,near){
+    guns.forEach(g=>g.update(r,t,near));bags.forEach(b=>b.update(r,t));lamp.update(r,t);
     formation.setEnabled(!!r.raid);
     if(!r.raid)return;
     const a=r.raid;

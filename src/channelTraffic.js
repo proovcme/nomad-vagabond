@@ -1,3 +1,4 @@
+import {landingWays} from './props/landingWays.js';
 import {skyWatch} from './props/channelSkyWatch.js';
 import {buildAtlanticWharf} from './props/atlanticWharf.js';
 import {channelFleet} from './channelFleet.js';
@@ -74,7 +75,10 @@ export function startChannelLife(world){
     ['rig',rig.group,-36,0,-13.55,25,'fuel','Нефтяник',['Эмиль','Жюль','Феликс','Леон']],
   ];
   const homes=Object.fromEntries(paths.map(([id,root])=>[id,buildHomes(root,id)]));
-  for(const [id,h] of Object.entries(homes))stops[id]=h.berth;
+  for(const [id,h] of Object.entries(homes)){
+    stops[id]=h.berth;
+    h.lines=landingWays(h.root,-8.8,-1.09,-Math.PI/2,5.4,2.49,4.23,1.96,-.09);
+  }
   const patrol=installPatrol(line,life,stops,world.air);
   const fleet=channelFleet(world,life,stops);
   const atlantic=buildAtlanticWharf(world,life,stops,materials);
@@ -156,6 +160,7 @@ export function startChannelLife(world){
       const turn=(from,to,f)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*smooth(Math.max(0,Math.min(1,f)));
       boat.rotation.y=u<.5?turn(quay.yaw,yaw,(u-.1)/.18):turn(yaw,dest.yaw,(u-.72)/.18);
       const elapsed=leg.elapsed;
+      dest.lines(false);quay.lines(elapsed<7.5||!!v.waiting);
       dest.ramp.rotation.z=-Math.PI/2;
       quay.ramp.rotation.z=-Math.PI/2*(1-smooth(Math.max(0,Math.min(1,elapsed*2,(8-elapsed)*2))));
       const walking=elapsed>.5&&elapsed<7.5&&!v.waiting&&(!camera||V.DistanceSquared(camera,a)<110**2);
@@ -175,7 +180,7 @@ export function startChannelLife(world){
         for(const hub of v.rotors)hub.rotation.y+=dt*cross*.68;
       }
       rock(boat,time,dt,.57,smooth(Math.min(1,Math.min(u,1-u)*7)));
-      boat.liftDrive.power=u===0 ? .34 : .88;
+      boat.liftDrive.power=u===0 ? 0 : .88;
       v.packages.forEach((box,k)=>{
         const enabled=k<(v.hold?.lots||0);
         if(box.isEnabled()!==enabled)box.setEnabled(enabled);

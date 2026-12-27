@@ -1,3 +1,4 @@
+import {plot} from './plot.js';
 import {Lookout} from './helicopter.js';
 import {Service,clamp,smooth} from '../rail/dispatch.js';
 
@@ -27,7 +28,7 @@ export class Raid{
   }
   start(low,manual){
     if(this.active)return;
-    this.contact=null;this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
+    this.contact=null;this.plots=[];this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
     this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];
     this.auto=!manual;this.flight=Array.from({length:low?2:3},()=>({turn:null}));
     this.post(low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
@@ -89,7 +90,9 @@ export class Raid{
       }
       if(!this.active)continue;
       this.age+=h;
-      if(this.contact&&!this.result&&((this.tracked&&this.echo)||(this.known&&this.visual)))this.contact.distance=this.distance;
+      const heard=this.contact&&!this.result&&((this.tracked&&this.echo)||(this.known&&this.visual));
+      if(heard)this.contact.distance=this.distance;
+      plot(this.plots,this.life.now,heard?this.distance:null);
       if(this.auto&&!this.result){
         if(this.age>3)this.command('plot');
         if(this.visual)this.command('phone');

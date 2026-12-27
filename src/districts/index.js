@@ -40,7 +40,7 @@ export function districts(world,life,views,host,audio,homes,board){
     return {deck,van:tug(root),shots:0};
   });
   const nav=host.querySelector('nav [data-view=sectors]');
-  let current=0,html='',previous=-1;
+  let current=0,barrel=0,html='',previous=-1;
   const report=()=>net.rows[current];
   function command(k){
     const [cmd,arg]=k.split('-'),r=report();
@@ -51,6 +51,7 @@ export function districts(world,life,views,host,audio,homes,board){
     }
     else if(cmd==='lux')life.grid.command(arg+'-'+r.n.id);
     else if(cmd==='pick')current=Number(arg);
+    else if(cmd==='barrel')barrel=(barrel+1)%4;
     else if(cmd==='cycle')current=(current+1)%6;
     else if(cmd==='wave')net.attack();
     else if(cmd==='dispatch')net.dispatch=!net.dispatch;
@@ -67,8 +68,8 @@ export function districts(world,life,views,host,audio,homes,board){
     views.orders=views.sectors;
     views.bastion=[site.deck,[0,9,0],[54,46,89]];
     views.sectorCut=[room,[0,2,0],[4,7,13]];
-    views.flak=[aa.gun.ring,[0,2,1],[-9,6.6,11]];
-    views.gunSeat=[aa.gun.pitch,[.5,.87,12],[.5,1.08,-1.47]];
+    views.flak=[aa.guns[barrel].ring,[0,2,1],[-9,6.6,11]];
+    views.gunSeat=[aa.guns[barrel].pitch,[.5,.87,12],[.5,1.08,-1.47]];
     views.lamp=[aa.lamp.lens,[0,0,0],[6,2.61,7]];
     views.lampSeat=[aa.lamp.lens,[1.54,.21,15],[1.54,.37,-1.21]];
     views.kite=[aa.bag.sail,[0,-3,0],[15,9,30]];
@@ -81,7 +82,7 @@ export function districts(world,life,views,host,audio,homes,board){
   }
   function panel(id,watch){
     const r=report(),n=r.n,a=r.raid,f=group(id),s=train;
-    const district=net.rows.map((x,j)=>b('pick-'+j,(x.danger?'⚠ ':'')+x.n.name,j===current)).join('');
+    const district=net.rows.map((x,j)=>b('pick-'+j,(x.alert?'⚠ ':'')+x.n.name,j===current)).join('');
     const links=v('sectors','Штабы')+v('orders','Заводы')+v('nightTrain','Экспресс');
     let body='',title=n.name,info='',hint='';
     const sun=life.sun,grid=life.grid,z=grid.balance;
@@ -104,16 +105,16 @@ export function districts(world,life,views,host,audio,homes,board){
       const gun=id==='flak'||id==='gunSeat',lamp=id==='lamp'||id==='lampSeat',bag=id==='kite'||id==='drum';
       const mission=(!a?b('raid','Налёт')+b('low','Низкий'):'')+b('wave','Волна',false,!!net.count)+
         b('duty','Дежурный',r.auto)+b('link','Связь',r.online)+(r.danger?b('report','Донести',a.reported,a.reported||a.t<3||!r.live)+v('attackers','Группа'):'');
-      const gunner=b('follow','Сопровождение',r.tracking)+b('left','← 3°')+b('right','3° →')+b('up','↑ 3°')+b('down','↓ 3°')+
+      const gunner=b('barrel','Орудие '+(barrel+1)+' / 4 →')+b('follow','Сопровождение',r.tracking)+b('left','← 3°')+b('right','3° →')+b('up','↑ 3°')+b('down','↓ 3°')+
         b('fire','Залп',false,!r.danger||!r.live||!!r.cool||!!r.reloading||!r.ammo)+b('reload','Зарядить',false,!!r.reloading||r.ammo>3||!r.bins[0])+v('gunSeat','К прицелу');
       const winch=b('pay','Травить',r.winch>0)+b('stop','Тормоз',r.winch===0)+b('haul','Выбрать',r.winch<0)+v('drum','Лебёдка');
       body=mission+(gun?gunner:bag?winch:lamp?b('lamp','Дуга',r.lamp)+b('follow','Сопровождение',r.tracking)+b('left','← 3°')+b('right','3° →')+b('up','↑ 3°')+b('down','↓ 3°')+v('lampSeat','К зеркалу'):v('sectorCut','Разрез')+v('hq','Штаб группы'))+
         v('bastion','Позиция')+v('flak','Батарея')+v('lamp','Прожектор')+v('kite','Аэростат');
       title='КП 0'+(current+1)+' · '+n.name;
-      info=(!r.live?'Нет тока':r.damage?'Ремонт '+Math.ceil(r.damage)+' с':r.last)+(r.danger?' · до цели '+Math.ceil(a.eta)+' с · ушли '+a.turned+'/'+a.count:'');
-      hint=gun?'Ствол '+deg(r.yaw)+' / '+deg(r.tilt)+(a?.reported?' · цель '+deg(r.bearing)+' / '+deg(r.elevation):'')+' · '+r.ammo+' залпов'+(r.cool?' · откат '+r.cool.toFixed(1)+' с':''):
+      info=(!r.live?'Нет тока':r.damage?'Ремонт '+Math.ceil(r.damage)+' с':r.last)+(r.alert?' · до цели '+Math.ceil(a.eta)+' с · ушли '+a.turned+'/'+a.count:'');
+      hint=gun?'№ '+(barrel+1)+' · ствол '+deg(r.yaw)+' / '+deg(r.tilt)+(a?.reported?' · цель '+deg(r.bearing)+' / '+deg(r.elevation):'')+' · '+r.ammo+' залпов'+(r.cool?' · откат '+r.cool.toFixed(1)+' с':''):
         bag?'Трос '+r.cable.toFixed(1)+' м · '+r.rate.toFixed(1)+' м/с · '+r.tension.toFixed(1)+' кН · ветер '+r.wind.toFixed(1)+' м/с':
-        (r.connected?'В сети':'Нет связи')+' · '+(r.light?'Луч включён':'Свет погашен')+' · '+(a?.relay?'Сосед · '+a.relay.n.name:'Тревог '+net.count+' / 6');
+        (r.connected?'В сети':'Нет связи')+' · '+(r.light?'Луч включён':'Свет погашен')+' · '+(a?.relay?'Сосед · '+a.relay.n.name:'Тревог '+net.alerts+' / 6');
     }else if(f==='orders'){
       title=works[current][0]+' · '+n.name;
       const orders=works.map((x,i)=>b('send-'+i,x[1]+' '+r.bins[i],false,!net.rows[i].stock||!net.rows[i].live||r.bins[i]>=3||net.trips.some(t=>t.from.i===i))).join('');
@@ -140,8 +141,8 @@ export function districts(world,life,views,host,audio,homes,board){
     sky(dt,id,current);
     net.dark=life.grid.night;
     net.step(dt);
-    if(net.count!==previous){
-      previous=net.count;nav.textContent=previous?'ПВО · '+previous+' ⚠':'Сектора ПВО';nav.classList.toggle('alarm',!!previous);
+    if(net.alerts!==previous){
+      previous=net.alerts;nav.textContent=previous?'ПВО · '+previous+' ⚠':'Сектора ПВО';nav.classList.toggle('alarm',!!previous);
     }
     const eye=world.scene.activeCamera.position;
     for(const [i,site] of bases.entries()){
@@ -151,7 +152,7 @@ export function districts(world,life,views,host,audio,homes,board){
       if(visible){
         site.obj??=emplacement(site.deck,r,owned);
         if(focus)bind(r,site);
-        site.obj.update(focus?id:'',d2<65**2);
+        site.obj.update(focus?id:'',d2<65**2||focus&&['flak','gunSeat'].includes(id));
         if(site.shots!==r.shots&&focus)audio?.playFlakCannon?.();
         site.shots=r.shots;
       }

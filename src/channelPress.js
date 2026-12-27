@@ -42,7 +42,7 @@ export class ChannelPress {
     this.pending.push({
       number:++this.number,kind,mail:kind==='midnight'?l.meridian.mail:null,deal:kind==='gold'?l.sun.done:null,postcard:kind==='jonah'?l.fair.tale:null,time:l.now,day:portTime(l.now).day,
       convoy:l.atlantic?.bulletin,letter:l.atlantic?.active.note,
-      episode,water:{...l.water},
+      episode,leclerc:l.aval?.parcel===6&&!this.keyPrinted,water:{...l.water},
       signal:l.meridian.latest,patrol:l.patrol?.log[0],
       column:kind==='missing'?null:this.nextColumn++,
       quotes,previous,stock:this.stock,backlog:this.backlog,repaired:this.repaired,
@@ -50,6 +50,7 @@ export class ChannelPress {
       dispatches:l.history.slice(0,5),kits:l.ledger.kits,
       storm:!!l.closed?.('rig',l.now),
     });
+    if(l.aval?.parcel===6)this.keyPrinted=true;
     if(this.pending.length>24)this.pending.shift();
     this.runPress();
     if(this.pending.length===1)l.event('Булонь · нет тока в типографии. Набор оставили на станке.');

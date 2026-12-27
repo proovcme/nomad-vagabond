@@ -102,6 +102,7 @@ export class ChannelLife {
         v.hold=null;
       }
       if(elapsed===8){
+        if(v.detained){v.delay=(v.delay||0)+1;continue}
         if(this.closed?.(a,t)){
           if(!v.waiting)this.event('«'+v.name+'» · '+settlements[a].name+' задерживает выход из-за шквала.');
           v.waiting=true;

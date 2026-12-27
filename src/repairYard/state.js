@@ -60,7 +60,7 @@ export class RepairYard{
   }
   get propSpeed(){
     if(!this.safe('ship'))return 0;
-    return this.voyage.mode==='sailing'?.48+.52*this.ship.parts[2].hp/100:this.voyage.mode==='berth'?.10:0;
+    return this.voyage.mode==='sailing'?.48+.52*this.ship.parts[2].hp/100:0;
   }
   command(key){
     if(key==='hold'){this.voyage.hold=!this.voyage.hold;return}

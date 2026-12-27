@@ -1,3 +1,5 @@
+import {engraving} from '../watch/engravings.js';
+import {systemShelf,systemGuides} from './systemGuides.js';
 import {channelProjects} from './channelReading.js';
 import {projectPlate} from './projectPlate.js';
 import {aircraft,drawings as aircraftDrawings} from './aircraftRecords.js';
@@ -17,11 +19,11 @@ const era='Об эпохе';
 const islands='Острова и порты';
 const people='Люди';
 const projects='Проекты эпохи';
-const categories=[fleet,machinery,projects,'Литература','Чертежи','Редкая техника','После 1939',era,history,'Авиация','Корабли','Техника','Архитектура','Живопись',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
-const shortcuts={projects,books:'Литература',drawings:'Чертежи',tech:'Редкая техника',era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
+const categories=[fleet,machinery,systemShelf,projects,'Литература','Чертежи','Редкая техника','После 1940',era,history,'Авиация','Корабли','Техника','Архитектура','Живопись',game,islands,people,air,navy,'Оборудование','Прототипы игры','Все'];
+const shortcuts={systems:systemShelf,projects,books:'Литература',drawings:'Чертежи',tech:'Редкая техника',era,history,game,islands,people,fleet,rooms:machinery,classes:air,equipment:'Оборудование',prototypes:'Прототипы игры',painting:'Живопись'};
 const relatedSheet={1:'N3 ·',14:'S-511-4 ·',18:'S-584-183 ·',36:'S-584-157/158/159 ·',37:'S-511-3 ·'};
 const additions=catalogue.map(([i,name,date,status,group,article,links])=>({
-  category:i>168?'После 1939':'Редкая техника',title:String(i).padStart(3,'0')+' · '+name,article,
+  category:i>168?'После 1940':'Редкая техника',title:String(i).padStart(3,'0')+' · '+name,article,
   paragraphs:[group+' · '+date+' · '+status],links,
   seeAlso:relatedSheet[i]?[references.find(r=>r.title.startsWith(relatedSheet[i]))?.title]:[]
 }));
@@ -32,13 +34,15 @@ for(const a of aircraft){
 const caproni=additions.find(a=>a.title.startsWith('120 · '));
 caproni.aircraftId='ca60';
 caproni.links=[['Музей Капрони · лётчик Федерико Семприни','https://mostre.museocaproni.it/sala/pilota/semprini-federico/'],...caproni.links];
-const records=[...aircraftDrawings,...references,...gamePrototypes,...guides,...additions,
+const records=[...systemGuides,...aircraftDrawings,...references,...gamePrototypes,...guides,...additions,
   {category:'Редкая техника',title:'Музеи и коллекции',article:'Указатель архивов и коллекций.',links:archives}];
 const get=id=>document.getElementById(id);
 const list=get('list'),article=get('article'),filters=get('filters'),query=get('query');
 const assets=new URL('../../assets/encyclopedia/',location.href);
 const defaultCard=references.find(record=>record.title==='Что такое интербеллум?');
-let active=records.find(record=>record.title===params.get('card')) || (!location.search?defaultCard:null);
+const liveSheet=parent!==window&&params.has('duty');
+if(liveSheet)get('close').textContent='К вахте';
+let active=systemGuides.find(g=>g.id===params.get('systems'))||records.find(record=>record.title===params.get('card')) || (!location.search?defaultCard:null);
 let category=channelProjects.includes(active)?projects:active?.family||active?.category||Object.entries(shortcuts).find(([key])=>params.has(key))?.[1] || (workshop?history:era);
 
 function node(tag,text){
@@ -61,7 +65,9 @@ function cardAddress(entry){
   const href=new URL(location.href);
   href.search='';
   if(workshop)href.searchParams.set('studio','');
-  href.searchParams.set('card',entry.title);
+  if(liveSheet)href.searchParams.set('duty','1');
+  if(entry.category===systemShelf)href.searchParams.set('systems',entry.id);
+  else href.searchParams.set('card',entry.title);
   return href;
 }
 function articleLink(entry){
@@ -141,6 +147,26 @@ function renderArticle(){
   const tag=node('div',project?'Альтернативная история · Ла-Манш':(active.files?'Игра · ':'История · ')+(active.family||active.category));
   tag.className='tag';
   article.append(tag,node('h2',title));
+  if(active.category===systemShelf){
+    tag.textContent='Устройство архипелага   /   '+systemShelf;
+    const flow=node('ol');flow.className='system-chain';
+    for(const step of active.steps)flow.append(node('li',step));
+    article.append(flow,node('p',body),node('h3','В архипелаге'),node('p',active.principle),
+      node('h3','Проверьте на вахте'),node('p',active.tryIt));
+    if(liveSheet){
+      const b=node('button','К действующему листу');
+      b.className='open-section';
+      b.onclick=()=>parent.postMessage({type:'nomad:read-sheet',sheet:active.sheet},location.origin);
+      article.append(b);
+    }else article.append(link('Открыть в мире ↗',active.address));
+    const sources=node('p');sources.className='links';
+    for(const [name,href] of active.links)sources.append(link(name+' ↗',href));
+    article.append(node('h3','Материалы и маршруты'),sources);
+    if(active.id==='leclerc'){
+      for(const r of references.filter(r=>r.title.startsWith('Эрих Мария Ремарк')))sources.append(articleLink(r));
+    }
+    return;
+  }
   const key=shipKey(active);
   function open(label,url){
     const button=node('button',label);
@@ -220,7 +246,7 @@ function matches(record,search){
   const inCategory=(category===projects&&channelProjects.includes(record))||(category==='Авиация'&&record.aircraftId)||(category==='Чертежи'&&record.gallery?.some(i=>['s511-04.jpg','nelson-sheet.webp'].includes(i.file)))||(category===fleet&&shipKey(record))||category==='Все'||record.category===category||record.family===category||
     (category===game&&(record.family||record.modelViews))||
     (category===history&&['Техника','Авиация','Корабли'].includes(record.category));
-  const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,
+  const searchable=[record.title,record.category,record.family,record.date,record.source,record.article,record.reading,record.principle,record.tryIt,
     ...[record.modelViews,record.models,record.plans].flatMap(items=>items?.map(item=>item.caption)||[]),
     ...(record.paragraphs||[]),record.gameConnection,workshop?record.note:null]
     .filter(Boolean).join(' ').toLocaleLowerCase('ru').replaceAll('ё','е');
@@ -232,20 +258,24 @@ function cover(){
   const shelf=get('cover');
   shelf.replaceChildren();shelf.hidden=false;
   for(const button of filters.children)button.setAttribute('aria-pressed','false');
-  const leads=[gamePrototypes.find(r=>r.section),guides.find(r=>r.moon),channelProjects[0],guides.find(r=>r.room==='turbines'),
+  const leads=[gamePrototypes.find(r=>r.section),systemGuides[0],guides.find(r=>r.moon),channelProjects[0],guides.find(r=>r.room==='turbines'),
     ...gamePrototypes.filter(r=>shipKey(r)&&!r.section),...guides.filter(r=>r.room),defaultCard];
   const sequence=[...new Set([...leads,...references,...gamePrototypes,...guides])];
   for(const [i,entry] of sequence.entries()){
     const item=articleLink(entry);item.className='plate';
     item.replaceChildren(node('small',String(i+1).padStart(2,'0')+'  /  '+(shipKey(entry)?fleet:entry.family||entry.category)));
     const source=shipKey(entry)?plate(shipKey(entry)):(entry.modelViews||entry.models||itemsFor(entry))[0]?.file;
-    if(entry.moon)moonPlate(item);
+    if(entry.category===systemShelf){
+      const cover=node('div');cover.className='system-plate';
+      cover.innerHTML=engraving('rail');item.append(cover);
+    }else if(entry.moon)moonPlate(item);
     else if(entry.diagram)projectPlate(item,entry.diagram,true);
     else if(source){
       const image=node('img');image.alt='';image.src=new URL(source,assets);if(i>4)image.loading='lazy';
       item.append(image);
     }
     item.append(node('strong',entry.section?'Крейсер «Бродяга»':entry.title));
+    if(entry.category===systemShelf)item.append(node('p','Четырнадцать статей об устройстве архипелага. От жезла и тяговой подстанции до мельницы, форта и почтовой верфи.'));
     if(!i)item.append(node('p','Девять кораблей архипелага в трёх измерениях. Сравните их в одном масштабе, загляните под палубу и запустите механизмы.'));
     shelf.append(item);
   }
@@ -287,5 +317,5 @@ for(const name of categories){
   filters.append(button);
 }
 query.addEventListener('input',render);
-document.querySelector('header p').textContent=records.length+' статей и иллюстраций · 9 кораблей в 3D';
+document.querySelector('header p').textContent=records.length+' статей и иллюстраций · Мир «Бродяги» · 1918–1940';
 if(location.search)render();else cover();

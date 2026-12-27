@@ -48,7 +48,8 @@ export function channelRadio(host,life=null){
     if(station===198)return ['moon','route','theory','cafe'][turn%4];
     if(station===261)return 'bluebird';
     if(station===332)return turn%2?(dry?'stalled':held?'rail':'dock'):(storm?'squall':'fair');
-    return 'wire-'+index;
+    const voice=log[index].voice;
+    return Number.isInteger(voice)&&voice>=0&&voice<10?'wire-'+voice:null;
   }
   function display(){
     const s=log[index];
@@ -86,7 +87,7 @@ export function channelRadio(host,life=null){
     // Finish the line even when several dispatches arrive at 16×. The
     // receiver waits in silence between dispatches on the search band.
     reading=station===411;
-    if(silent){schedule(9000);return}
+    if(silent||!track){schedule(9000);return}
     const token=revision;
     player.loop=station===261;
     player.volume=Number(volume.value)/100;
@@ -140,6 +141,9 @@ export function channelRadio(host,life=null){
     broadcast();
   };
   update();
-  return {toggle,update,get open(){return !panel.hidden},
+  return {toggle,update,tune(frequency){
+    if(panel.hidden)toggle();
+    panel.querySelector('[data-khz="'+frequency+'"]')?.click();
+  },get open(){return !panel.hidden},
     dispose(){stop();player.removeAttribute('src');player.load();panel.remove();button.remove()}};
 }

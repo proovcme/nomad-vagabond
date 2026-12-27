@@ -1,3 +1,4 @@
+import {landingWays} from '../props/landingWays.js';
 import {routes} from '../flight17/routes.js';
 import {courierTraffic} from './courierTraffic.js';
 import {cloudTop} from './cloudDeck.js';
@@ -90,6 +91,8 @@ export function channelCraft(world){
     point:B.Vector3.TransformCoordinates(new B.Vector3(x,-2.36,z),root.computeWorldMatrix(true)),
     yaw:root.rotation.y+yaw
   });
+  const lines=[landingWays(world.channel.industry.rig.group,0,16,0,13.9,5.76,19,6,1.02),
+    landingWays(line.quays[1].root,-55.9,112,-Math.PI/2,7.1,5.76,19,6,1.02)];
   const ends=[quay(world.channel.industry.rig.group,0,29.9,0),quay(line.quays[1].root,-63,112,-Math.PI/2)];
   const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*smooth(u);
@@ -101,6 +104,7 @@ export function channelCraft(world){
     B.Vector3.LerpToRef(a.point,b.point,smooth((u-.21)/.58),m.root.position);
     m.root.position.y+=(176-m.root.position.y)*rise;
     m.root.rotation.y=u<.5?turn(a.yaw,yaw,(u-.09)/.14):turn(b.yaw,yaw,(1-u-.09)/.14);
+    lines[0](!run.underway&&!i);lines[1](!run.underway&&!!i);
     m.run.volume=run.volume;
     return rise;
   }
@@ -122,10 +126,11 @@ export function channelCraft(world){
     let i=0;
     for(const [id,m] of Object.entries(ships)){
       const [r,h]=lanes[id];
+      m.run.moored=id==='tanker'&&!run.underway;
       m.run.advance(dt);
       orbit(m.root,r,h-m.run.depth,m.run.angle/r+i++*1.65);
       const rise=id==='tanker'?bunker(m):1;
-      m.root.rotation.z=m.run.pitch;
+      m.root.rotation.z=m.run.pitch*rise;
       buffet(m.root,rise*(id==='airship'?.57:.29));
       if(id==='surcouf'||id==='submarine'){
         const top=cloudTop(m.root.position,world.simTime,scene.metadata.graphicsQuality==='low');

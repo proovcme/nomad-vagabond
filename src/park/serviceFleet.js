@@ -126,7 +126,7 @@ export class Watch{
       this.level=clamp(this.level+h*this.flow*(oil?.044:.056),0,1);
       if(this.level===0&&this.flow<0||this.level===1&&this.flow>0)this.flow=0;
       this.aux+=h*this.flow*9;
-      this.spin+=h*8;
+      if(!this.moored)this.spin+=h*8;
       if(oil){
         this.rate+=h*(2.5*((this.level-.5)*.135*this.volume/80-this.pitch)-1.8*this.rate);
         this.pitch+=this.rate*h;

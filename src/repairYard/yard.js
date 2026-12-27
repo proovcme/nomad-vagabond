@@ -1,3 +1,4 @@
+import {landingWays} from '../props/landingWays.js';
 import {gangway as g} from './walkway.js';
 import {yardInspection} from './inspection.js';
 import {RepairYard,condition,ease} from './state.js';
@@ -25,6 +26,8 @@ export function repairYard(world,tanker,buildingShip){
   const house=pumpHouse(base),crane=gantry(base),ship=supplyShip(scene);
   traffic.renewalBoat={boat:ship.root,wake:ship.wake};
   const source=node(world.airLine.quays[1].root,'Причал снабжения',-110,0,110);
+  const shoreLines=[landingWays(base,0,19.5,0,g.centre-19.5,5.18,10,5.2,-.59),
+    landingWays(source,0,5,0,11.75,5.18,10,5.2,-.59)];
   const dock=kit(source,'Причал и площадка перегрузки','quay');
   dock.box(8,-.52,-6,38,1.04,22,'#97816c');
   for(const x of [-9,12,25])dock.bar([x,-.4,4],[x,-8,-14],.37,iron);
@@ -148,6 +151,8 @@ export function repairYard(world,tanker,buildingShip){
   }
   function frame(dt,camera){
     const v=state.voyage;
+    shoreLines[0](state.shipAtYard);
+    shoreLines[1](v.mode==='berth'&&v.from===1);
     enabled(gangway,state.shipAtYard&&state.ship.parts[1].hp>0&&state.ship.parts[3].hp>0);
     enabled(hose,state.shipAtYard&&state.pumpReady&&v.drums>0);
     tankerDetail?.update(traffic.life.bunker.pump);

@@ -1,7 +1,22 @@
+import {plot} from '../guard/plot.js';
 import {clamp,smooth} from '../rail/dispatch.js';
 
 // A batch is reserved on entry to a machine. Each truckload has exactly
 // one owner, including during loss of power at its destination.
+export const fortSector=['rail','rail','dover','mine','boulogne','rig'];
+
+// Reports follow the patrol itinerary and the escort's actual outer-roads
+// watch. Neither can leave its assignment to replace a fighter or a gun.
+function observer(r){
+  const l=r.net.life,watch=l.patrol,escort=l.atlantic?.active;
+  if(!r.connected)return null;
+  if(watch&&watch.destination===r.n.name&&watch.age>=40&&watch.age<78)
+    return {name:'Патруль · '+watch.pilot,naval:true};
+  if(!r.i&&escort&&!escort.waiting&&escort.age>=110&&escort.age<180)
+    return {name:'Эсминец «'+escort.escort+'»',naval:true};
+  const f=l.logistics.forts?.find((f,i)=>fortSector[i]===r.n.id&&f.reserve&&!f.dark&&(!f.flying||f.age>1));
+  return f?{name:f.root.name}:null;
+}
 export const works=[
   ['Сборочный арсенал','обоймы','гильзы + ящики',4,13],
   ['Литейная','заготовки','руда',3,17],
@@ -10,8 +25,8 @@ export const works=[
   ['Вытяжной пресс','гильзы','заготовки',3,15],
   ['Наливная станция','цистерны','мазут',3,18]
 ];
-const needs=[[2,4],[],[],[],[1],[]];
-const material=[null,'ore','wood','parts',null,'fuel'];
+export const needs=[[2,4],[],[],[],[1],[]];
+export const material=[null,'ore','wood','parts',null,'fuel'];
 const ease=(a,b,h,k)=>a+(b-a)*(1-Math.exp(-h*k));
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 const rad=Math.PI/180;
@@ -93,6 +108,7 @@ class Sector{
   get draw(){return (this.press?4:0)+(this.lamp?2:0)+(Math.abs(this.rate)>.1?2:0)+(this.raid?2:0)}
   get connected(){return this.online&&this.live&&!this.damage}
   get danger(){return !!this.raid&&!this.raid.result}
+  get alert(){return this.danger&&this.raid.reported}
   get aligned(){return Math.abs(wrap(this.bearing-this.yaw))<.055&&Math.abs(this.elevation-this.tilt)<.055}
   get source(){
     const l=this.net.life;
@@ -134,9 +150,8 @@ class Sector{
   }
   launch(low=false){
     if(this.raid)return;
-    this.raid={low,t:0,eta:low?52:68,count:low?2:3,turned:0,reported:false,relay:null,result:'',exit:0,screen:false,pending:0};
-    this.last=low?'Низкая группа под облаками':'Группа на подступах';
-    this.net.log(this,this.last);
+    this.raid={number:++this.net.serial,plots:[],low,t:0,eta:low?52:68,count:low?2:3,turned:0,reported:false,relay:null,result:'',exit:0,screen:false,pending:0};
+    this.last='На дежурстве';
   }
   command(k){
     if(k==='raid'||k==='low')this.launch(k==='low');
@@ -150,13 +165,26 @@ class Sector{
       this.tilt=clamp(this.tilt+((k==='up')-(k==='down'))*rad*3,.02,1.48);
     }
     if(['pay','stop','haul'].includes(k)){this.auto=false;this.winch=(k==='pay')-(k==='haul')}
-    if(k==='report'&&this.danger&&this.raid.t>=3&&this.live)this.raid.reported=true;
+    if(k==='report'&&this.danger&&this.raid.t>=3&&this.live&&!this.raid.reported)this.report('Местный пост');
     if(k==='fire')this.fire();
     if(k==='reload'&&this.bins[0]&&this.ammo<=3&&!this.reloading){this.reloading=4;this.bins[0]--}
     if(k==='machine'){this.autoMill=!this.autoMill;if(this.autoMill)this.oil=this.feed=this.power=true}
     if(['power','feed','oil'].includes(k)){this.autoMill=false;this[k]=!this[k]}
     if(k==='batch'){this.autoMill=false;this.start()}
     if(k==='fix')this.service();
+  }
+  report(name,naval=false){
+    const a=this.raid;
+    a.reported=true;a.reporter=name;a.received=this.net.life.now;a.filter=0;
+    this.last=a.low?'Низкая группа под облаками':'Группа на подступах';
+    if(naval)a.naval=name+' · донесение принято, КП 0'+(this.i+1);
+  }
+  transmit(a){
+    a.sent=true;
+    const name=a.reporter;
+    const note=name+' · донесение принято, КП 0'+(this.i+1);
+    this.net.log(this,note);
+    this.net.life.meridian?.post(this.net.life.now,name,'КП 0'+(this.i+1)+' · '+this.n.name+' · '+(a.low?'группа под облаками':'группа на подходе'));
   }
   fire(){
     if(!this.danger||!this.live||this.damage||this.cool||!this.ammo||this.reloading)return;
@@ -196,8 +224,19 @@ class Sector{
     const guard=this.net.life.raid;
     const radar=this.connected&&this.net.rows[0].connected&&guard?.live&&guard?.armed;
     const warning=a.low?(radar&&guard.scout.height>=45?4:10):radar?2:4;
-    if(this.auto&&this.live&&a.t>=warning)a.reported=true;
-    if(a.reported&&!a.relay&&this.connected){
+    if(this.auto&&this.live&&!this.damage&&!a.reported&&a.t>=1){
+      const witness=observer(this);
+      if(witness&&a.t>=(witness.naval?1:3))this.report(witness.name,witness.naval);
+      else if(a.t>=warning)this.report(warning===2||a.low&&warning===4?'Chain Home':'Местный пост');
+    }
+    if(a.reported){
+      if(this.connected){
+        if(!a.sent)this.transmit(a);
+        a.filter+=h;
+      }
+      plot(a.plots,this.net.life.now,this.connected&&a.filter>=1?26*a.eta+34:null);
+    }
+    if(a.filter>=1&&!a.relay&&this.connected){
       const buddy=this.net.rows.find(r=>r!==this&&r.connected&&!r.danger&&r.auto);
       if(buddy){a.relay=buddy;this.net.log(this,'Передано на КП · '+buddy.n.name)}
     }
@@ -232,12 +271,13 @@ class Sector{
 }
 export class DistrictNetwork{
   constructor(life,positions){
-    this.life=life;this.now=0;this.dark=false;this.next=240;this.wave=0;
+    this.life=life;this.now=0;this.dark=false;this.next=240;this.wave=0;this.serial=0;
     this.rows=life.grid.nodes.map((n,i)=>new Sector(this,n,i,positions[i]));
     this.train=new NightTrain(this);
     this.trips=[];this.dispatch=true;
   }
   log(r,msg){this.life.logistics.record(r.n.name+' · '+msg)}
+  get alerts(){return this.rows.reduce((sum,r)=>sum+Number(r.alert),0)}
   get count(){return this.rows.filter(r=>r.danger).length}
   send(i,target){
     const from=this.rows[i],to=this.rows[target];
@@ -279,7 +319,7 @@ export class DistrictNetwork{
       for(let i=this.trips.length-1;i>=0;i--){
         const t=this.trips[i];t.left+=h;
         if(t.left<t.time||!t.to.industrial)continue;
-        t.to.bins[t.from.i]++;this.log(t.to,'Приняли · '+works[t.from.i][1]);
+        t.to.bins[t.from.i]++;t.from.lastDelivery={to:t.to.i,time:this.life.now};this.log(t.to,'Приняли · '+works[t.from.i][1]);
         this.trips.splice(i,1);
       }
       if(this.dispatch&&Math.floor(this.now)!==Math.floor(this.now-h))this.routes();

@@ -229,6 +229,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     for(const button of host.querySelectorAll('[data-rate]'))button.setAttribute('aria-pressed',String(+button.dataset.rate===n));
   }
   const drawings=drawingBook(host,board,network,(key,district,rail)=>{
+    if(key.startsWith('tune-')){radio.tune(Number(key.slice(5)));return}
+    if(key.startsWith('magneto-')){network.command('signalbox','pick'+key.at(-1));key='magneto'}
     if(driver.active){
       if(key==='driver')return;
       driver.release();
@@ -237,14 +239,18 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(key==='powerDesk'||(selected==='serviceBox'&&key==='waterworks'))board.low.address('pump/'+district);
     if(key==='pumpBox'){board.low.address('pump/'+district);select('serviceBox');return}
     if(key==='board'){select('generation');openGrid();return}
-    if(/^(ride|rapid)-/.test(key))key=network.command('railnet',key);
+    if(/^(orders|sectors|delivery|millCab|flak|bastion|gunSeat)-[0-5]$/.test(key)){
+      region.command('pick-'+key.at(-1));key=key.split('-')[0];
+    }
+    if(/^(ride|rapid|fort|train|wire)-/.test(key))key=network.command('railnet',key);
     select(key);
   });
-  const plans=()=>{
+  const plans=forced=>{
     destinations.close();
     if(rolling)film(false);
     if(radio.open)radio.toggle();
-    drawings.open(networkViews.includes(selected)&&!selected.startsWith('fort')?'rail':selected);
+    const view=['magneto','linesman'].includes(selected)?'phone':networkViews.includes(selected)?selected.startsWith('fort')?'fort':'rail':region.has(selected)||selected;
+    drawings.open(view,forced,region.report().i);
   };
   const driver=driverPanel(host,network,{select,speed,exit,plans,horn:()=>blow(audio,selected)});
   const park=machinePark(host,traffic,select,speed,exit,world,service);
@@ -1079,7 +1085,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(initial==='free'){track();fly(true)}
   if(!park.active&&selected!=='factory'&&startPark!=='industry')film(initial==='live');
   if(startPark==='world')destinations.open();
-  if(!park.active&&!host.classList.contains('reading')&&new URLSearchParams(location.search).get('plans')==='1')plans();
+  const sheet=new URLSearchParams(location.search).get('plans');
+  if(!park.active&&!host.classList.contains('reading')&&['1','industry','freight','military','ports','leclerc','defence','signals'].includes(sheet))plans(sheet);
   if(!park.active&&new URLSearchParams(location.search).get('paper')==='1')togglePaper();
   return {
     focus,life,

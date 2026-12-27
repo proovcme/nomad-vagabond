@@ -1,3 +1,4 @@
+import {sectorClock,inks} from './plot.js';
 import {kit,node,sign,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
 import {poseGroundCrew,buildGroundCrew} from '../props/groundCrew.js';
@@ -28,7 +29,7 @@ function board(room,owned){
   let previous='';
   return s=>{
     const f=s.life.fair,alarm=s.active&&s.alert&&!s.result;
-    const key=[s.life.districts?.count,s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
+    const key=[s.life.now,s.life.districts?.count,s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
     if(key===previous)return;
     previous=key;
     box(0,0,1280,640,'#10252b');box(16,82,808,542,'#21404a');
@@ -48,12 +49,16 @@ function board(room,owned){
     path([[158,489],[296,564],origin,[626,593]],cream,3);
     dot(158,489,8,mint);label(58,524,'ДУВР',23);label(575,154,'КАЛЕ',24);
     dot(...origin,10,ochre);label(327,600,'ДАНДЖЕНЕСС',23);
-    const track=s.contact;
+    sectorClock(c,111,182,79,s.life.now);
+    const track=s.plots?.at(-1);
     if(s.active&&track){
       const x=437,y=520-Math.min(423,track.distance*.172);
-      path([[x,94],[x,y]],ochre,3);
-      for(let j=1;j<=6;j++)if(y-j*38>91)dot(x,y-j*38,4,ochre);
-      path([[x-13,y-12],[x+13,y-12],[x,y+12],[x-13,y-12]],coral,3,true);
+      for(const [i,p] of s.plots.entries()){
+        const a=x-55*(s.plots.length-1-i),b=520-Math.min(423,p.distance*.172);
+        const color=inks[p.age%3];
+        path([[a-11,b-9],[a+11,b-9],[a,b+13],[a-11,b-9]],color,2,true);
+        label(a-16,b-17,'H'+s.sequence,16,color);
+      }
       box(x+28,y-20,252,42,'#672e28');
       label(x+39,y+9,(s.known?s.flight.length+' × ':'?   ')+Math.round(track.distance)+' м',25);
       if(s.launch!==null)path([[158,489],[x-30,y+22],[x-54,y+23]],mint,4);

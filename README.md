@@ -17,9 +17,15 @@
 
 **Первый рейс.** Нажмите **Управлять техникой → Управлять поездом → Отправиться**. Посадка, жезл и семафор остаются в ведении бригады и станционных дежурных. Дождитесь сигнала. В пути используйте **↑** для тяги, **X** для выбега, **↓** для торможения и **V** для гудка. Все четыре действия доступны на экране.
 
-**Папка дежурного.** В мире и в кабине экспресса нажмите **Схемы**. Внутри четыре действующих листа. [Вода](https://locia.work/nomad/?observe=1&view=waterworks&plans=1), [тепло](https://locia.work/nomad/?observe=1&view=heat&plans=1), [энергосеть](https://locia.work/nomad/?observe=1&view=generation&plans=1) и [поезда](https://locia.work/nomad/?observe=1&view=signalbox&plans=1) используют состояние текущего мира. Часы идут, пока вы читаете. Через **Esc** можно вернуться к прежнему виду, через подписи на листе перейти к механизму.
+**Папка дежурного.** В мире и в кабине экспресса нажмите **Схемы**. Внутри десять действующих листов. [Вода](https://locia.work/nomad/?observe=1&view=waterworks&plans=1), [тепло](https://locia.work/nomad/?observe=1&view=heat&plans=1), [энергосеть](https://locia.work/nomad/?observe=1&view=generation&plans=1) и [поезда](https://locia.work/nomad/?observe=1&view=signalbox&plans=1) используют состояние текущего мира. Часы идут, пока вы читаете. Через **Esc** можно вернуться к прежнему виду, через подписи на листе перейти к механизму.
 
-![Северная дорога](workshop/goods/watch-rail.jpg)
+На листе [«Цехи»](https://locia.work/nomad/?observe=1&view=glass&plans=industry) выберите сборочный арсенал. Если нет гильз, проверьте вытяжной пресс и [накладную](https://locia.work/nomad/?observe=1&view=ferry&plans=freight) «Курьера» № 5. Посмотрите, сколько залпов осталось у [гарнизона](https://locia.work/nomad/?observe=1&view=fort&plans=military). В [порту](https://locia.work/nomad/?observe=1&view=repair&plans=ports) можно задержать отход судна. Через [коммутатор](https://locia.work/nomad/?observe=1&view=meridian&plans=signals) вызовите станцию, а на [планшете ПВО](https://locia.work/nomad/?observe=1&view=sectors&plans=defence) узнайте, кто первым обнаружил налёт.
+
+![Сборочный арсенал и его поставщики](workshop/goods/watch-arsenal.jpg)
+
+[Как это работает](https://locia.work/nomad/src/content/atlas.html?systems=rail) — 14 статей с источниками, описанием игровых допущений и опытами на месте. Для ПВО взят британский опыт 1940 года. [Что достоверно в папке и на постах](workshop/WATCH.md#достоверность-постов).
+
+[Ключ на семнадцать](https://locia.work/nomad/?observe=1&view=ferry&plans=leclerc) — история из мастерской Леклер, посвящённая Эриху Марии Ремарку. Передайте свёрток на «Чайку». Его судьба зависит от парома и смены в доке.
 
 <details><summary>Прямые ссылки, документы и мастерская</summary>
 
