@@ -1,10 +1,10 @@
 const groups=[
   ['Порты и улицы','dover boulogne town blanche rouge cabaret fair industry tower midnight'],
   ['Машины и рейсы','cruiser surcouf carrier airship akron railnet electric oiltrain substation windfleet honnef micheline kemper skyrail goods signalbox rail nightTrain ore fuel feeder coaster'],
-  ['Снабжение','orders rig mine yard power powerDesk quarter glass generation span lights heat harvest'],
+  ['Снабжение','orders rig mine yard power powerDesk quarter waterworks glass generation span lights heat harvest'],
   ['Службы и опыты','tesla goldIsland descent jonah meridian flight17 sectors hq defence fort rocket']
 ];
-const tags={powerDesk:'сеть электросеть авария диспетчерская',quarter:'дом ввод свет щиток трансформатор предохранитель',honnef:'Хоннеф ветробашня высотная 270 метров',electric:'поезд электричка контактная сеть пантограф',oiltrain:'бензин солярка топливо заправка',substation:'тяговые подстанции напряжение',windfleet:'генерация ВЭС электричество ветер',micheline:'мишлен шины почта железная дорога micheline',kemper:'магнитная дорога подвес поезд кемпера',skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
+const tags={waterworks:'вода водопровод вода дождь осадки башня насос цистерна водоснабжение',powerDesk:'сеть электросеть авария диспетчерская',quarter:'дом ввод свет щиток трансформатор предохранитель',honnef:'Хоннеф ветробашня высотная 270 метров',electric:'поезд электричка контактная сеть пантограф',oiltrain:'бензин солярка топливо заправка',substation:'тяговые подстанции напряжение',windfleet:'генерация ВЭС электричество ветер',micheline:'мишлен шины почта железная дорога micheline',kemper:'магнитная дорога подвес поезд кемпера',skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
   goldIsland:'гиперболоид',surcouf:'подлодка сюркуф',akron:'самолёт самолеты',generation:'ток электричество',railnet:'поезд железная дорога'};
 const clean=s=>s.toLowerCase().replaceAll('ё','е').trim();
 export function worldMenu(host,subjects){

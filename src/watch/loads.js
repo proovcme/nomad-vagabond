@@ -19,7 +19,11 @@ export function loads(n,life){
     const demand=!n.off&&on[key]?kw:0;
     list.push({key,name,demand,kw,site});totals[key]+=demand;sum+=demand;
   }
-  for(const [key,name,kw,site] of standing[id])add(key,name,kw,site);
+  for(const [key,name,kw,site] of standing[id]){
+    // One kW in the legacy municipal group was a fixed pump allowance.
+    add(key,name,kw-(n.water&&key==='city'?1:0),site);
+  }
+  if(n.water)add('city','Водокачка',n.water.demand,'pump/'+id);
   add('city','Теплосеть и подогрев',n.heat.draw,'boiler/'+id);
   add('works','Солнечный привод',life.sun?.draw(id),'gold');
   add('works','Пресс районного цеха',n.press,'press/'+id);

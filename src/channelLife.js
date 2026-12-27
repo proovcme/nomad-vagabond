@@ -157,7 +157,7 @@ export class ChannelLife {
         }
       }
       s.onShift=s.breakTime?0:s.fed?s.watch:Math.floor(s.watch/2);
-      if(city&&(!this.grid||this.grid.power(id,'works',id==='dover'?'bakery':'flour'))&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
+      if(city&&!this.grid?.byId?.[id]?.water?.starved&&(!this.grid||this.grid.power(id,'works',id==='dover'?'bakery':'flour'))&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
         const key=id==='dover'?'portFlour':'flour';
         // Keep a lot for the next factory shift or export.
         if(this.ledger[key]>1){this.ledger[key]--;s.food+=5;if(this.victuals)this.victuals.baked[id]+=5;this.event(settlements[id].name+' · пекарня выдала 5 партий хлеба.')}

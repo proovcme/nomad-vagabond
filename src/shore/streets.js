@@ -1,7 +1,7 @@
 // Port town collision shells are baked in 24-vertex cuboids. The first is
 // the common terrace. Roofs, parapets and open stalls are not extra houses.
 export function houseBounds(street,positions){
-  const out=[];
+  const boxes=[];
   for(let i=72;i+71<positions.length;i+=72){
     let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity,y0=Infinity,y1=-Infinity;
     for(let j=i;j<i+72;j+=3){
@@ -9,8 +9,15 @@ export function houseBounds(street,positions){
       y0=Math.min(y0,positions[j+1]);y1=Math.max(y1,positions[j+1]);
       z0=Math.min(z0,positions[j+2]);z1=Math.max(z1,positions[j+2]);
     }
+    boxes.push([x0,x1,y0,y1,z0,z1]);
+  }
+  return doors(street,boxes);
+}
+function doors(street,boxes){
+  const out=[];
+  for(const [x0,x1,y0,y1,z0,z1] of boxes){
     if(y0>.1||y1<2.4||x1-x0<3||z1-z0<3)continue;
-    out.push({x:(x0+x1)/2,z0,z1,height:y1});
+    out.push({x:(x0+x1)/2,z0,z1,height:y1,width:x1-x0});
     if(['Castle Hill','Haute Ville'].includes(street))break;
   }
   return out;
@@ -29,19 +36,15 @@ const shops={
  freight:['Склад','Взвесьте ящик до погрузки. Утром к нам вернулся один с пассажиром. Кота взяли в штат.'],
  works:['Мастерская','На ящике подшипников выбито «Кале». Упаковка свежая. Откуда пришли, накладная умалчивает.']
 };
-export function streetDoors(town,city,register){
+export function streetDoors(block,city,street,boxes,register){
   const side=Number(city==='boulogne');
-  for(const block of town.getChildMeshes()){
-    if(!block.name.endsWith(' proxy'))continue;
-    const street=block.name.slice(city.length+3,-6);
     const seed=[...street].reduce((n,c)=>n+c.charCodeAt(0),0);
-    houseBounds(street,block.getVerticesData('position')).forEach(({x,z0,z1,height},i)=>{
+    doors(street,boxes.slice(1)).forEach(({x,z0,z1,height,width},i)=>{
       const n=seed+i,kind=height>16||street==='Haute Ville'?'office':height<=3.1?'freight':
         ['cafe','home','office','shop','hotel','home','works'][n%7];
       const id=city+'/'+street+'/'+(i+1),title=street+' · '+(i+1);
       const [use,clue]=shops[kind],person=kind==='cafe'?women[side][n%5]:names[side][n%10];
       const address=[id,title,street.toUpperCase()+'   '+(i+1),kind,null,person,clue];
-      register(address,block,x,z0,z1,use,height);
+      register(address,block,x,z0,z1,use,height,width);
     });
-  }
 }

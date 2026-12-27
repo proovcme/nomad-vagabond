@@ -63,17 +63,35 @@ function plantGroves(mesh,island){
   mesh.refreshBoundingInfo();
 }
 
-function terraceLevel(island,mesh){
-  const {minimum,maximum}=mesh.getBoundingInfo().boundingBox;
-  const {x,z,y}=mesh.position;
+export function terraceLevel(island,x,y,z,x0,x1,z0,z1){
   let highest=-Infinity;
   for(let i=0;i<=6;i++)for(let j=0;j<=4;j++){
-    const u=x+minimum.x+(maximum.x-minimum.x)*i/6;
-    const v=z+minimum.z+(maximum.z-minimum.z)*j/4;
+    const u=x+x0+(x1-x0)*i/6;
+    const v=z+z0+(z1-z0)*j/4;
     highest=Math.max(highest,island.getTopHeightLocal(u,v));
   }
-  if(highest < -20)throw Error('Block outside island: '+mesh.name);
+  if(highest < -20)throw Error('Block outside island at '+x+', '+z);
   return highest+y;
+}
+
+async function townKit(name,scene){
+  const path='./assets/models/'+name+'.glb',loader=BABYLON.SceneLoader;
+  if(typeof DecompressionStream==='function'){
+    let url;
+    try{
+      const data=await fetch(path+'.gz',{priority:'high'});
+      if(!data.ok)throw Error(data.status);
+      const packed=await data.blob();
+      const model=data.headers.get('Content-Encoding')==='gzip'?packed:
+        await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      url=URL.createObjectURL(model);
+      return await loader.LoadAssetContainerAsync('',url,scene,null,'.glb');
+    }catch(error){
+      if(scene.isDisposed)throw error;
+      console.warn('Using uncompressed port',name,error);
+    }finally{if(url)URL.revokeObjectURL(url)}
+  }
+  return loader.LoadAssetContainerAsync('./assets/models/',name+'.glb',scene);
 }
 
 export async function installPortTown(island,name,shadow){
@@ -81,7 +99,7 @@ export async function installPortTown(island,name,shadow){
   if(!scene.metadata?.posterPorts || scene.getEngine() instanceof BABYLON.NullEngine)return;
   let kit;
   try {
-    kit=await BABYLON.SceneLoader.LoadAssetContainerAsync('./assets/models/',name+'.glb',scene);
+    kit=await townKit(name,scene);
     if(scene.isDisposed||island.group.isDisposed()){kit.dispose();return;}
     const root=kit.meshes.find(m=>!m.parent);
     const blocks=new Map(kit.meshes.filter(m=>m.getTotalVertices()).map(m=>[m.name,m]));
@@ -90,7 +108,11 @@ export async function installPortTown(island,name,shadow){
     fitCliffs(cliff,island.generated.geometry,portTerrain[name].coastModelRadii);
     const heights=new Map();
     for(const [key,mesh] of blocks){
-      if(key.endsWith(' proxy'))heights.set(key.slice(0,-6),terraceLevel(island,mesh));
+      if(key.endsWith(' proxy')){
+        const {minimum:a,maximum:b}=mesh.getBoundingInfo().boundingBox;
+        const {x,y,z}=mesh.position;
+        heights.set(key.slice(0,-6),terraceLevel(island,x,y,z,a.x,b.x,a.z,b.z));
+      }
     }
     for(const [key,mesh] of blocks){
       const proxy=key.endsWith(' proxy');
@@ -122,8 +144,8 @@ export async function installPortTown(island,name,shadow){
       }
     }
     root.name=name+' town';
-    root.parent=island.group;
     kit.addAllToScene();
+    root.parent=island.group;
     const terminal=blocks.get(name==='dover'?'Harbour Road':'Quai Gambetta');
     if(terminal)portTerminal(scene,terminal,name==='dover',shadow);
     for(const mesh of blocks.values())if(mesh.isVisible)shadow?.addShadowCaster(mesh,false);

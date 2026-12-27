@@ -184,7 +184,7 @@ export class PowerGrid{
     let gross=0,wanted=0;
     for(const n of this.nodes){
       const w=this.sample(n.id,t);
-      n.wind=w.speed;n.storm=w.storm;n.ambient=w.temperature??10;
+      n.weather=w;n.wind=w.speed;n.storm=w.storm;n.ambient=w.temperature??10;
       if(tick){
         this.build(n);
         if(n.lock)n.lock--;
@@ -235,7 +235,7 @@ export class PowerGrid{
       // Steam take-off shares the boiler fuel. It runs locally on the
       // night watch, before purchasing imported diesel for the common bus.
       const extraction=n.steamMode===1||(!n.steamMode&&this.night&&this.auto&&this.cogen);
-      n.steam=extraction&&this.local.connected('boiler/'+n.id)&&n.breakers.city&&n.heat.boiler&&n.heat.pump&&!n.off&&!n.lock&&n.heat.water>42?
+      n.steam=extraction&&(!n.water||n.water.boiler>=80)&&this.local.connected('boiler/'+n.id)&&n.breakers.city&&n.heat.boiler&&n.heat.pump&&!n.off&&!n.lock&&n.heat.water>42?
         Math.min(Math.ceil(n.rated*.76),n.steamMode===1?Infinity:Math.max(0,n.demand-n.output),Math.floor(n.heat.fuel/2)):0;
       if(tick)n.heat.fuel-=n.steam*2;
       n.output+=n.steam;
@@ -293,7 +293,10 @@ export class PowerGrid{
     if(tick)for(const n of this.nodes)n.lossDebt-=Math.min(n.lineLoss,n.received+Math.max(0,-n.charge));
     this.local.meter(tick);lineMeters(this,tick);meter(this,tick);
     if(!tick)return;
-    for(const n of this.nodes)n.heat.step(this,n);
+    for(const n of this.nodes){
+      n.water?.step(this,n,t);
+      n.heat.step(this,n);
+    }
     if(this.diesel)this.diesel--;
     for(const l of this.lines){
       if(l.broken||l.open)continue;

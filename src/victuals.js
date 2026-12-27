@@ -68,6 +68,10 @@ export class Victuals{
   }
   step(t){
     const l=this.life,m=l.ledger;
+    if(!this.water&&!this.returnWater&&!this.quay&&!this.byPost&&t%15===0&&
+        l.grid?.byId?.boulogne?.water?.reserve()){
+      this.water++;this.report('Пивоварня · кубометр из водонапорной башни');
+    }
     this.fish.step(t,l);this.wine.step(t,l);
     if(this.onTap)this.onTap--;
     if(!this.stop){

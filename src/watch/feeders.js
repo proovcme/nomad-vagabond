@@ -36,7 +36,7 @@ export function feeders(world,grid,sites,views,host){
       watch.innerHTML='<select data-feeder aria-label="Подстанция">'+blocks+'</select>'+
         ((individual||id==='powerDesk')&&b.homes.length>1?inputs:'')+op(key+'switch',q.closed?'Разомкнуть':'Включить')+
         (q.blown||q.fault?op(key+'repair','Ремонт и замена'):op(key+'fault',individual?'КЗ в доме':'Авария ТП'))+
-        jump('quarter','Квартал')+jump('serviceBox','Щиток')+jump('lowStation','ТП в разрезе')+jump('powerDesk','Диспетчерская')+
+        (h.id.startsWith('pump/')?jump('waterworks','Водокачка'):'')+jump('quarter','Квартал')+jump('serviceBox','Щиток')+jump('lowStation','ТП в разрезе')+jump('powerDesk','Диспетчерская')+
         (net.log.length?op('alarm','К вызову'):'')+'<button data-grid="board">Сеть</button>';
       prev=sig;
     }
@@ -61,6 +61,8 @@ export function feeders(world,grid,sites,views,host){
     install(args){map.install({...args,sites});pick(net.blocks[0]);refresh()},
     port(city,rows){map.port(city,rows);refresh()},
     command,panel,
+    address(id){const home=net.address(id);if(home)pick(home.b,home)},
+    get district(){return b.n.id},
     tap(e){
       const hit=desk.tap(e,grid,b);
       if(hit)pick(...hit);

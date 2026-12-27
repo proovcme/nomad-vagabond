@@ -4,6 +4,8 @@
 
 ![Башня со стороны Северной дороги](goods/honnef.jpg)
 
+У каждого района есть [водокачка с отдельным щитком](WATER.md). Отключение ввода останавливает оба насоса. Давление держится, пока в башне есть запас.
+
 ## Вахта на распределительном щите
 
 [Пост в Порт-Авале](https://locia.work/nomad/?observe=1&view=powerDesk&night=1) · [Улица](https://locia.work/nomad/?observe=1&view=quarter&night=1) · [Внутри ТП](https://locia.work/nomad/?observe=1&view=lowStation) · [Щиток почты](https://locia.work/nomad/?observe=1&view=serviceBox)

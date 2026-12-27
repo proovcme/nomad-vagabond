@@ -32,8 +32,11 @@ export class RailDepot {
         if(c.valley.coal<2)return;
         c.valley.coal--;
       }else if(key==='water'){
-        if(!w||w.volume<=3)return;
-        w.volume--;
+        const district=c.life.grid?.byId?.rail?.water;
+        if(!district?.reserve()){
+          if(!w||w.volume<=3)return;
+          w.volume--;
+        }
       }
       this.pending[key]={left:key==='water'?9:22};
     }

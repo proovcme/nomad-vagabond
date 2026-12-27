@@ -1,3 +1,4 @@
+import {waterModes} from './water.js';
 import {feeders,feederViews} from './feeders.js';
 import {circuits} from './loads.js';
 import {connectWind,sourceNames,shoreLights} from './energy.js';
@@ -26,7 +27,7 @@ function diagram(grid,current){
       (l.broken?'× '+l.broken:l.open?'—':(l.flow?(dy===0?u>0?'→':'←':u>0?'↓':'↑'):'·')+' '+Math.abs(l.flow))+'</text></g></g>';
   }).join('');
   const z=grid.balance;
-  return '<div class="watt-head"><b>Объединённая сеть</b>'+button('readings','Генерация и расход')+button('consumers','Потребители')+view('powerDesk','Диспетчерская')+view('quarter','Кварталы')+' <span>Выработка '+z.generated+' кВт　 Запрос '+z.wanted+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
+  return '<div class="watt-head"><b>Объединённая сеть</b>'+button('readings','Генерация и расход')+button('consumers','Потребители')+view('powerDesk','Диспетчерская')+view('quarter','Кварталы')+view('waterworks','Вода')+' <span>Выработка '+z.generated+' кВт　 Запрос '+z.wanted+' кВт　 Без тока '+grid.nodes.filter(n=>!n.online).length+'</span></div>'+
     '<div class="dispatch-totals">ВЭС '+z.wind+' · ТЭЦ '+z.steam+' · дизель '+z.diesel+' · экспресс '+z.mobile+' · Тесла '+z.wireless+' · гроза '+z.pulse+' · разряд (+) / заряд (−) '+z.battery+' · отдано '+z.served+' · резерв '+z.reserve+' · дефицит '+z.deficit+' кВт · ЛЭП 6,3 кВ · потери '+z.lossW.toFixed(1)+' Вт</div>'+
     '<div class="watt-layout"><div><div class="bus"><svg viewBox="0 0 772 384" aria-hidden="true">'+legend+'</svg>'+
     grid.nodes.map(q=>'<button class="bus-node '+(q.online?'':'broken')+'" style="left:'+100*q.x/772+'%;top:'+100*q.y/384+'%" data-grid="pick-'+q.id+'" aria-pressed="'+(q===n)+'">'+
@@ -67,7 +68,12 @@ export function switchboard(world,life,views,host,audio){
     if(on){book.scrollTop=0;box.innerHTML=diagram(grid,current)}
   }
   function command(k){
-    if(k.startsWith('local-'))low.command(k);
+    if(k.startsWith('water-')){
+      const n=grid.byId[current];
+      n.water.command(k.slice(6),grid,n);
+      grid.solve(life.now,false);
+    }
+    else if(k.startsWith('local-'))low.command(k);
     else if(k==='readings'||k==='consumers'||k==='scheme'){
       grid.readings=k==='readings';grid.consumers=k==='consumers';book.scrollTop=0;
     }
@@ -94,6 +100,24 @@ export function switchboard(world,life,views,host,audio){
   function panel(id,watch){
     if(feederViews.includes(id))return low.panel(id,watch);
     const n=grid.byId[current],j=n.job,s=life.renewal.store,type=selectedSlot,d=designs[type];
+    if(['waterworks','waterCut','waterIntake','waterDesk'].includes(id)){
+      const w=n.water,live=grid.power(n.id,'city','pump/'+n.id);
+      const controls=button('district','Район')+button('water-mode','Насос · '+waterModes[w.mode],!!w.mode)+
+        button('water-valve',w.main?'Перекрыть':'Открыть воду',!w.main)+
+        button('water-burst',w.burst?'Заменить трубу':'Прорыв',w.burst,w.main&&w.burst)+
+        button('storm','Дождь')+button('pumpBox','Щиток')+
+        view('waterworks','Водокачка')+view('waterCut','Разрез')+view('waterIntake','Водосбор')+view('waterDesk','За пульт')+
+        view('heat','Котельная')+view('powerDesk','Диспетчерская');
+      if(prev!==controls||!watch.querySelector('[data-grid]'))watch.innerHTML=prev=controls;
+      const state=w.burst?(w.main?'прорыв · перекройте воду':'замените трубу'):!w.main?'задвижка закрыта':
+        !live?'насос без тока':w.starved?'нет напора':w.mode===2?'насос остановлен':w.demand?'насос в работе':!w.raw?'отстойник пуст':'самотёк';
+      const supply=id==='waterIntake'?'Кровли '+Math.round(w.area)+' м² · внизу '+Math.round(w.sump)+' л · подъём '+(live&&w.mode!==2?w.lift/2:0).toFixed(1)+' л/мин':'Бак '+Math.round(w.tower)+' / 8000 л · '+w.bar.toFixed(2)+' бар · насос '+(live&&w.mode!==2?w.flow/2:0).toFixed(1)+' л/мин';
+      const source='Осадки '+w.rate.toFixed(1)+' мм/ч · отстойник '+(w.raw/1000).toFixed(1)+' / 24 м³';
+      const note=w.leak?'утечка '+w.leak/2+' л/мин':w.spill?'перелив '+Math.ceil(w.spill/2)+' л/мин':
+        w.flush&&w.rate?'первый смыв':id==='waterDesk'?'подпитка котла '+Math.round(w.boiler)+' л':
+        'сбор '+((w.rain+w.fog)/2).toFixed(1)+' л/мин';
+      return [n.name+' · '+state,supply,source+' · '+note];
+    }
     if(['heat','heatCut','stoker','heatMain'].includes(id)){
       const h=n.heat,k=n.id;
       const controls=button('board','Сеть')+button('district','Другой район')+view('heat','Котельная')+view('heatCut','Разрез')+
@@ -101,9 +125,10 @@ export function switchboard(world,life,views,host,audio){
         button('pump-'+k,h.pump?'Стоп насос':'Пуск насоса',h.pump)+button('boiler-'+k,h.boiler?'Погасить':'Растопить',h.boiler)+
         button('electric-'+k,'ТЭН 12 кВт',h.electric)+button('heatmode-'+k,modes[h.mode],h.mode!==0)+
         button('oil-'+k,h.eta?'В пути '+h.eta+' с':'Мазут −1',false,!!h.eta||h.fuel>drum||life.sites.rig.fuel<=1)+
-        button('autoheat-'+k,'Автозавоз',h.auto)+button('frost',grid.frost?'Снять мороз':'Мороз',grid.frost);
+        button('autoheat-'+k,'Автозавоз',h.auto)+button('frost',grid.frost?'Снять мороз':'Мороз',grid.frost)+
+        button('water-feed',n.water.feed?'Закрыть подпитку':'Подпитать',!n.water.feed)+view('waterworks','Водокачка');
       if(prev!==controls||!watch.querySelector('[data-grid]'))watch.innerHTML=prev=controls;
-      const action=!grid.power(n.id,'city','boiler/'+n.id)?'Без тока':!h.pump?'Нет циркуляции':h.cold?'Цех ждёт 14 °C':h.shelter?'Пункт обогрева':h.running?'Циркуляция':'Пуск';
+      const action=n.water.boiler<80?'Котёл без воды':!grid.power(n.id,'city','boiler/'+n.id)?'Без тока':!h.pump?'Нет циркуляции':h.cold?'Цех ждёт 14 °C':h.shelter?'Пункт обогрева':h.running?'Циркуляция':'Пуск';
       const fuel=' · мазут '+(h.fuel/drum).toFixed(2)+' б.';
       return [n.name+' · '+action,'За бортом '+Math.round(h.outside)+'° · жильё '+h.home.toFixed(1)+'° · цех '+h.shop.toFixed(1)+'°'+fuel,
         'Подача '+Math.round(h.supply)+'° · обратка '+Math.round(h.back)+'° · тепло '+h.delivered.toFixed(1)+' кВт'+(h.salvage?' · от дизеля '+Math.round(h.salvage)+' кВт':'')];

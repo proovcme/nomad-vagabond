@@ -1,3 +1,4 @@
+import {waterStations} from './waterStation.js';
 import {boilerHouse} from './boilerHouse.js';
 import {powerhouse} from './generation.js';
 import {feeders} from './transmission.js';
@@ -176,13 +177,15 @@ export function substations(world,grid,points,views,audio){
     });
     return {craft,crate,sling};
   }
+  const hydro=waterStations(grid,rows,views);
   const wires=feeders(root,rows,grid,views);
   let chart,span=0;
   function pickLine(i){span=i;wires.look(i)}
-  const keys=['heat','heatCut','stoker','heatMain','generation','generatorDesk','generatorCut','pylon','span','cradle','power','currents','controlRoom','plantCut','worksFlight'];
+  const keys=['waterworks','waterCut','waterIntake','waterDesk','heat','heatCut','stoker','heatMain','generation','generatorDesk','generatorCut','pylon','span','cradle','power','currents','controlRoom','plantCut','worksFlight'];
   function pointTo(id){
     const {base,building,transport,plant,pylon}=rows[id];
     pickLine(grid.byId[id].links[0].i);
+    hydro.pointTo(id);
     const room=rows[id].boiler.room;
     views.heat=[room,[0,6,0],[-21,12,29]];
     views.heatCut=[room,[0,2.52,0],[4.92,5.63,10.34]];
@@ -208,6 +211,7 @@ export function substations(world,grid,points,views,audio){
       const near=focus||V.DistanceSquared(scene.activeCamera.position,base.position)<1100**2;
       if(base.isEnabled(false)!==near)base.setEnabled(near);
       if(near){
+        hydro.update(row,n.water,dt,t,focus?selected:'');
         row.plant.update(dt,grid,focus?selected:'');
         row.boiler.update(dt,t,focus?selected:'');
         lit.material.emissiveColor.set(...(n.online?[.24,1.45,1.2]:[1,.07,.02]));
@@ -265,7 +269,7 @@ export function substations(world,grid,points,views,audio){
   },dispose(){
     for(const m of Object.values(rows)){
       m.lit.material.dispose();
-      for(const mesh of [...m.building.cabin.getChildMeshes(),...m.plant.rack.getChildMeshes(),...m.boiler.post.getChildMeshes()]){
+      for(const mesh of [...m.building.cabin.getChildMeshes(),...m.plant.rack.getChildMeshes(),...m.boiler.post.getChildMeshes(),...(hydro.post.parent===m.hydro?hydro.post.getChildMeshes():[])]){
         if(mesh.parent?.metadata?.independentVisibility||mesh.parent?.parent?.metadata?.independentVisibility)mesh.material.dispose(false,true);
       }
     }

@@ -10,7 +10,7 @@ export class Distribution {
   }
   block(node,title,serial){
     const n=this.grid.byId[node];
-    const b={...protection(),n,title,serial,homes:[],kw:0,energy:0,amps:0,volts:0};
+    const b={...protection(),n,title,serial,homes:[],limit:63,kw:0,energy:0,amps:0,volts:0};
     this.blocks.push(b);n.blocks.push(b);
     return b;
   }

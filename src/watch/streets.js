@@ -96,6 +96,15 @@ function serviceLine(b,owned,model){
     h.drop=Math.min(2.4,h.w*.32);
     const f=kit(h.root,'Ввод и запираемый щит');
     const k=h.drop;
+    const depth=({avenue:13,cottage:4.1,port:h.depth,workers:8})[h.style];
+    if(depth){
+      b.n.water.addRoof(h.w,depth);
+      const u=-h.w/2+.24,v=h.style==='cottage'?2.63:h.height-.14;
+      f.bar([-h.w/2,v,.17],[h.w/2,v,.17],.073,iron);
+      f.pipe([u,v,.17],[u,-.28,.17],.083,'#936244');
+      for(let j=.57;j<v;j+=3)f.pipe([u,j,.17],[u,j+.092,.17],.112,iron);
+      f.box(u,.085,.23,.49,.17,.48,ink);
+    }
     f.box(k,1.46,.142,.64,.88,.25,sea);
     f.box(k,1.96,.14,.75,.084,.36,ink);
     f.box(k,1.53,.28,.54,.67,.037,iron);
@@ -172,7 +181,7 @@ export function connections(world,grid,views,owned){
     if(reverse)b.root.rotation.y=Math.PI;
     const s=reverse?-1:1;
     for(const [id,x,y,z,w=5,height=5,style,key='home',label,angle=0,depth=0] of sites){
-      const h=local.service(b,id,label||byId[id]?.[1]||title,key,key==='works'?'shop':'home',key==='works'||key==='rail'||key==='guard');
+      const h=local.service(b,id,label||byId[id]?.[1]||title,key,key==='works'?'shop':'home',key==='works'||key==='rail'||key==='guard'||id.startsWith('pump/'));
       Object.assign(h,{x:s*x,y,z:s*z,w,height,style,angle,depth});
     }
     serviceLine(b,owned,model);return b;
@@ -253,6 +262,7 @@ export function connections(world,grid,views,owned){
     chain.stations.forEach((s,i)=>one('rail','nord/'+i,s.root,0,-3.19,'rail','NORD · '+s.name,.46,'station'));
     chain.traction.houses.forEach(({root},i)=>one(i?'boulogne':'rail','traction/'+(i?'boulogne':'rail'),root,4,4.6,'rail','Тяговая · '+(i?'Булонь':'Дьеп')));
     one('rail','honnef',chain.traction.high.root,6,-21,'city','ВЭС Хоннефа');
+    for(const n of grid.nodes)one(n.id,'pump/'+n.id,sites.rows[n.id].hydro,-9.41,2.1,'city','Водокачка · '+n.name);
   }
   return {install,port,dispose(){for(const r of roots)r.dispose()}};
 }
