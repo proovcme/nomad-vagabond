@@ -1,8 +1,9 @@
+import {throat} from './marshalling.js';
 import {loopZ,passingLoop} from './loops.js';
 import {kit,node,sign,rail,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
 import {clamp,smooth} from './dispatch.js';
 
-// A dedicated high line with level 172 m throats above the existing stations.
+// A dedicated high line with level yards above the existing stations.
 // The rails and the wheelbase use the same arc-length table. Local +X is eastbound.
 export function alignment(routes){
   const chain=['cotentinRail','seineRail','normandyRail','picardyRail'].map(k=>routes.find(r=>r.name===k));
@@ -12,6 +13,10 @@ export function alignment(routes){
     const a=chain[Math.max(0,i-1)].stations[i?1:0],b=i===4?a:chain[i].stations[0];
     return {name,label:labels[i],px:(a.x+b.x)/2+38,py:Math.max(a.y,b.y)+32,pz:(a.z+b.z)/2,closed:false,mail:0};
   });
+  // The short western link is a single tangent. Do not squeeze a reverse
+  // curve and a change of level between the two adjacent station fans.
+  const west=stations[0],east=stations[1];
+  west.py=east.py=Math.max(west.py,east.py);
   const samples=[];
   const point=(s,x)=>[s.px+x*Math.cos(s.yaw),s.py,s.pz-x*Math.sin(s.yaw)];
   function add(p){
@@ -20,18 +25,18 @@ export function alignment(routes){
   }
   for(const [i,s] of stations.entries()){
     const a=stations[i-1]||s,b=stations[i+1]||s;
-    s.yaw=-Math.atan2(b.pz-a.pz,b.px-a.px);
+    s.yaw=i===1?west.yaw:-Math.atan2(b.pz-a.pz,b.px-a.px);
     if(i){
-      const p=point(a,86),q=point(s,-86);
+      const p=point(a,throat),q=point(s,-throat);
       const handle=.31*Math.hypot(p[0]-q[0],p[2]-q[2]);
-      const c=point(a,86+handle),e=point(s,-86-handle);
+      const c=point(a,throat+handle),e=point(s,-throat-handle);
       const N=Math.ceil(handle/3.2);
       for(let j=1;j<N;j++){
         const u=j/N,v=1-u;
         add(p.map((n,k)=>n*v**3+3*c[k]*v*v*u+3*e[k]*v*u*u+q[k]*u**3));
       }
     }
-    add(point(s,-86));s.x=add(point(s,0));add(point(s,86));
+    add(point(s,-throat));s.x=add(point(s,0));add(point(s,throat));
   }
   function at(x){
     let lo=0,hi=samples.length-1;

@@ -86,9 +86,12 @@ export class Service {
     }
     const v=this.speed,left=this.remaining,a=this.decel;
     const limit=Math.min(this.limit,Math.sqrt(2*a*left));
-    if(this.auto)this.mode=v>limit?'brake':v<limit-.12?'power':'coast';
-    const accel=this.mode==='brake'?-a:(this.mode==='power'?(this.traction??1.09):-.095)-this.grade*this.dir*9.81;
-    this.speed=clamp(v+accel*h,0,Math.max(v-a*h,limit));
+    if(this.integrate)this.speed=this.integrate(h,limit);
+    else{
+      if(this.auto)this.mode=v>limit?'brake':v<limit-.12?'power':'coast';
+      const accel=this.mode==='brake'?-a:(this.mode==='power'?(this.traction??1.09):-.095)-this.grade*this.dir*9.81;
+      this.speed=clamp(v+accel*h,0,Math.max(v-a*h,limit));
+    }
     const dx=(v+this.speed)*h*.5;
     if(dx>=left||left-dx<.3&&this.speed<.8){
       this.index+=this.dir;this.x=this.here.x;this.speed=0;this.at=true;

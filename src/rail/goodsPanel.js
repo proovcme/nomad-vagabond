@@ -1,17 +1,28 @@
+import {roadName,yardPose} from './marshalling.js';
 import {printTime} from './block.js';
 import {cargoName,dateOfRun} from './goods.js';
 
-export const goodsViews=['goods','goodscab','goodscut','goodsdeck','goodsbook'];
+export const goodsViews=['goods','goodspilot','goodscab','goodscut','goodsdeck','goodsbook'];
 export function goodsPanel(g,id,leaf,b,v){
   const title='Товарный № '+g.number+' · '+(g.at?g.here.name:g.here.name+' → '+g.target.name);
   const hold=b('hold',g.hold?'Снять задержку':'Задержать');
   const crew=b('crew',g.crew?'Взять сборку':'Автосборка');
   const run=b('auto',g.auto?'Взять тягу':'Сдать тягу')+b('power','↑ Тяга')+b('coast','X Выбег')+b('brake','↓ Тормоз');
-  const nav=v('goods','Состав')+v('goodsdeck','Составитель')+v('goodscab','Кабина')+v('goodscut','Разрез')+
+  const nav=v('goods','Состав')+(g.at?v('goodspilot','Маневровый'):'')+v('goodsdeck','Составитель')+v('goodscab','Кабина')+v('goodscut','Разрез')+
     v('goodsbook','Накладные')+v('signalbox','Диспетчер')+v('railnet','Все поезда');
   const pick=g.line.freights.map(t=>b('freight-'+t.slot,(g===t?'● ':'')+'№ '+t.number)).join('');
   let prep=crew;
   const sort=g.at&&!g.crew&&!g.section;
+  const orders=b('orders',g.orders?'Без остановок':'По командам');
+  if(g.yard&&id!=='goodsbook'){
+    const p=g.yard,stage=p.steps[p.index],loco=yardPose(p,p.loco);
+    const set=p.waiting&&stage.route&&p.points!==stage.i;
+    const movement=stage.travel&&stage.group.includes(p.loco);
+    const op=set?b('points','Перевести на '+roadName(stage.i)):p.waiting||p.paused?b('execute','Выполнить'):b('halt','Стоп');
+    const driver=movement?b('power','↑ Тяга')+b('coast','Выбег')+b('brake','↓ Тормоз'):'';
+    const note='Стрелки '+roadName(p.points)+' · '+Math.round(Math.abs(loco.speed)*3.6)+' км/ч · № '+g.task.w.id+' · '+(g.slow?'1×':'20×');
+    return [title+' · вытяжка',g.status,note,op+driver+orders+b('pace',g.slow?'Ускорить':'Натурный ход')+hold+nav];
+  }
   if(sort&&g.turning)prep+=b('turn','Обгон локомотива');
   else if(sort){
     const w=g.chosen,on=g.train.includes(w);
@@ -21,18 +32,20 @@ export function goodsPanel(g,id,leaf,b,v){
     if(!on)prep+=b('join','Сцепить');
     if(on&&g.count>1)prep+=b('move','Переставить');
     if(!w||on)prep+=b('drop','Отцепить')+b('load','Загрузить')+b('empty','Выгрузить');
-    prep+=b('test','Проба тормозов');
+    if(on)prep+=b('hose',w.shut?'Открыть кран':'Перекрыть кран');
+    prep+=b('test','Проба тормозов')+orders;
   }
   if(id==='goodsbook')return [title,g.status,g.manifest,
-    pick+b('traffic','Движение')+(leaf==='traffic'&&g.at?b('priority',g.block.priority===g?'Снять приоритет':'Пропустить первым'):'')+
+    pick+b('traffic','Движение')+(leaf==='traffic'&&g.at&&!g.section?b('receive','Приём · '+g.destination)+b('priority',g.block.priority===g?'Снять приоритет':'Пропустить первым'):'')+
     b('sheet','Вагонный лист')+b('times','Расписание')+b('connections','Ветки')+b('events','Журнал')+
     (leaf==='times'?b('earlier','−10 мин')+b('later','+10 мин'):'')+hold+v('goods','К поезду')+v('goodsdeck','Составитель')+v('signalbox','Диспетчер')];
   const cab=id==='goodscab'||id==='goodscut';
   const info=(cab?'Тормозной путь '+Math.ceil(g.stopping)+' м · ':g.at?'Отпр. '+dateOfRun(g.due)+' · ':'Жезл '+g.block.code+' · ')+
     g.mass+' т · '+(g.count?'вагонов '+g.count:'без вагонов')+(g.checked?' · тормоза проверены':'');
   const w=g.chosen;
-  const detail=sort&&w?' · № '+w.id+' '+cargoName(w)+(w.qty?' → '+g.stops[w.to].name:''):'';
-  return [title+' · '+g.track,g.status,info+detail,(cab?run:prep)+hold+(sort?'':pick)+nav];
+  const valve=id==='goodsdeck'&&sort&&g.train.includes(w)?' · № '+w.id+' ТМ '+w.pipe.toFixed(1)+' · ТЦ '+w.cylinder.toFixed(1)+' бар':'';
+  const detail=sort&&w?' · № '+w.id+' '+w.type+' · '+cargoName(w)+(w.qty?' → '+g.stops[w.to].name:''):'';
+  return [title+' · '+g.track,g.status,info+(valve||detail)+(cab||id==='goodsdeck'?' · '+g.gauge:''),(cab?run:prep)+hold+(sort?'':pick)+nav];
 }
 
 // Paper on the dispatcher's desk. Its leaves read the same wagons
@@ -55,7 +68,7 @@ export function goodsPaper(g,page,{box,write,keycap,hits}){
       const y=178+t.slot*91;
       box(36,y-6,1366,1,rule);
       keycap('freight-'+t.slot,'№ '+t.number+' · '+t.track,45,y,190,69,g===t?green:ink);
-      write(t.here.name+' → '+t.target.name,260,y+18,26,ink,370,'left');
+      write(t.here.name+' → '+t.target.name+' · '+t.destination,260,y+18,26,ink,370,'left');
       write(t.status,260,y+55,24,green,690,'left');
       write(t.block.code+'   '+dateOfRun(t.due),799,y+18,24,red,262);
       if(t.at&&!t.section)keycap('priority-'+t.slot,t.block.priority===t?'Отменить':'Первым',958,y,200,69,t.block.priority===t?red:ink);

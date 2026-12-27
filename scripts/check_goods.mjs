@@ -42,26 +42,26 @@ function setup(full=false,compare=false){
 {
   const {line,g,step,yards,life}=setup(false,true);
   step(54);assert.ok(g.at&&g.checked);assert.equal(g.mass,65);
-  step(64);assert.equal(g.count,2);assert.equal(g.wagons[1].qty,2);
+  step(76);assert.equal(g.count,2);assert.equal(g.wagons[1].qty,2);
   assert.ok(yards[0].r.shipped>=2);
   step(500);assert.equal(g.count,4);assert.equal(g.mass,120);
   assert.ok(g.wagons.every(w=>w.lot&&w.to===4&&w.qty===2));
   assert.equal(life.press.stock,2);assert.ok(line.crossings);
   step(220);assert.deepEqual(g.delivered,{wood:4,wine:2,ore:2,parts:0,food:0});
   assert.equal(g.number,72);assert.equal(life.press.stock,4);
-  step(380);assert.equal(g.count,2);
-  step(440);assert.equal(g.count,1);assert.equal(g.delivered.parts,2);assert.equal(g.delivered.food,5);
+  step(420);assert.equal(g.count,2);
+  step(448);assert.equal(g.count,1);assert.equal(g.delivered.parts,2);assert.equal(g.delivered.food,5);
   step(5600);assert.ok(g.visits>=32&&line.trains.every(t=>t.visits>35));
 }
 {
   const {line,g,step,c,yards}=setup();
   g.command('crew');g.command('load');assert.ok(g.notice);
   g.command('join');step(1);g.noPower=true;step(5);assert.equal(g.count,0);
-  g.noPower=false;step(6);assert.equal(g.count,1);g.command('load');step(3);
-  assert.equal(c.line[0].wood,2);g.command('drop');step(7);assert.equal(g.count,0);assert.equal(g.parked[0].qty,2);
-  g.command('join');step(7);assert.equal(g.train[0].qty,2);
+  g.noPower=false;step(16);assert.equal(g.count,1);g.command('load');step(4);
+  assert.equal(c.line[0].wood,2);g.command('drop');step(17);assert.equal(g.count,0);assert.equal(g.parked[0].qty,2);
+  g.command('join');step(17);assert.equal(g.train[0].qty,2);
   step(60);assert.ok(g.at&&!g.checked);
-  line.sections[0].cut=true;g.command('test');step(4);assert.ok(g.at&&g.checked);
+  line.sections[0].cut=true;g.command('test');step(8);assert.ok(g.at&&g.checked);
   line.sections[0].cut=false;g.command('hold');step(5);assert.ok(g.at);
   g.command('hold');step(3);assert.ok(!g.at);
   const jobs=g.docket.length;g.command('drop');step(1);assert.equal(g.docket.length,jobs);

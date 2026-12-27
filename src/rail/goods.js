@@ -1,3 +1,5 @@
+import {advanceYard,controlYard,marshal,roadName,throat,limit} from './marshalling.js';
+import {air,trial,trials,advanceFreight,gross} from './brakes.js';
 import {Service} from './dispatch.js';
 import {printTime} from './block.js';
 import {circuitFault,ring} from './circuit.js';
@@ -5,19 +7,20 @@ import {circuitFault,ring} from './circuit.js';
 // The five stations share a wagon register. A wagon is either in one
 // ordered consist (engine first) or on one numbered stand in a yard.
 export const loads={wood:'лес',parts:'запчасти',wine:'вино',ore:'руда',food:'пайки'};
-const tare=[9,10,11,12],tonnes={wood:4,parts:3,wine:2,ore:5,food:1};
+const tare=[9,10,11,12];
 const times=[
-  [[55,238,518,684,984],[1855,1560,1438,1118,984]],
+  [[55,238,518,684,984],[1855,1598,1438,1140,984]],
   [[1050,1138,1418,1584,1883],[1050,960,838,220,83]],
   [[55,538,668,777,1284],[1995,1855,1738,1495,1284]]
 ];
 const ops={join:'Подать и сцепить',drop:'Отцепить и убрать',move:'Переставить',turn:'Обгон локомотива',
   load:'Загрузить',empty:'Выгрузить',test:'Проба тормозов'};
-const duration={join:6,drop:6,move:5,turn:25,load:2.5,empty:2.5,test:2};
+const duration={turn:49,load:3.5,empty:3.5,test:8};
 const expressConflict=(line,b)=>line.trains.find(t=>t.at&&line.block(t)===b&&
   !t.hold&&['calling','offered'].includes(t.phase));
 function wagon(id,home,station,stand,service){
-  return {home,id,station,stand,service,tare:tare[home],qty:0,kind:'',to:null,lot:0};
+  const type=({701:'платформа',702:'полувагон',703:'крытый',704:'рудный',705:'платформа',706:'крытый',707:'полувагон',708:'рудный',709:'платформа',710:'цистерна'})[id];
+  return {...air(),type,home,id,station,stand,service,tare:tare[home],qty:0,kind:'',to:null,lot:0};
 }
 export function goodsFleet(line,chain){
   const first=new Goods(line,chain);
@@ -42,7 +45,8 @@ export class Goods extends Service{
   constructor(line,chain,slot=0){
     super(line.stops,{limit:18});
     this.line=line;this.chain=chain;
-    this.slot=slot;this.track=['III','IV','V'][slot];this.side=1;
+    this.slot=slot;this.lane=slot;this.arrival=slot;this.side=1;
+    this.orders=false;this.slow=false;Object.assign(this,air());
     this.train=[];this.selected=null;this.insert=null;
     if(!slot){
       line.freights=[];line.goods=chain.goods=this;
@@ -76,6 +80,10 @@ export class Goods extends Service{
       };
     });
   }
+  get track(){return roadName(this.lane)}
+  get destination(){return roadName(this.arrival)}
+  get yard(){return this.task?.yard}
+  get gauge(){return 'ТМ '+this.pipe.toFixed(1)+' → '+(this.train.at(-1)||this).pipe.toFixed(1)+' бар'}
   get count(){return this.train.length}
   get parked(){return this.wagons.filter(w=>w.station===this.index)}
   get chosen(){return this.wagons.find(w=>w.id===this.selected&&(w.station===this.index||this.train.includes(w)))}
@@ -93,12 +101,32 @@ export class Goods extends Service{
   get mass(){
     let t=48;
     for(let i=0;i<this.count;i++){
-      const w=this.train[i];t+=w.tare+(w.qty?tonnes[w.kind]*w.qty:0);
+      t+=gross(this.train[i]);
     }
     return t;
   }
   get decel(){return 1.64-.005*this.mass+this.grade*this.dir*9.81}
-  get traction(){return 56/this.mass}
+  integrate(h,limit){return advanceFreight(this,h,limit)}
+  get stopping(){return super.stopping+this.speed*(.35+.14*this.count)}
+  // Both ends reserve the receiving road. A shunt uses the western
+  // ladder, independently of through trains passing on I and II.
+  get westBusy(){
+    return this.line.freights.find(o=>o!==this&&(
+      (o.index===this.index&&o.dir<0&&o.section&&Math.abs(o.x-this.x)<throat+25)||
+      (o.index+o.dir===this.index&&o.dir>0&&o.section&&!o.at)||
+      (o.index+o.dir===this.index&&o.dir>0&&o.authority)));
+  }
+  get routeFault(){
+    const dest=this.index+this.dir;
+    for(const o of this.line.freights){
+      if(o===this)continue;
+      if(o.index===dest&&o.lane===this.arrival&&(o.at||Math.abs(o.x-o.here.x)<throat+25)||
+        o.section&&(!o.at||o.authority)&&o.index+o.dir===dest&&o.arrival===this.arrival)
+        return 'Приём на '+this.destination+' занят № '+o.number;
+      if(o.yard&&o.index===(this.dir<0?this.index:dest))return 'Манёвры № '+o.number+' · горловина занята';
+    }
+    return '';
+  }
   slotTime(i){return this.epoch+this.plan[i]+(this.slot===2&&this.round&&this.dir>0&&i===0?140:0)}
   get due(){return this.slotTime(this.index)+this.offset}
   schedule(){
@@ -116,9 +144,10 @@ export class Goods extends Service{
     if(circuitFault(b))return circuitFault(b);
     if(b.jam||b.relay)return b.jam?'Крыло заклинило':'Отказ замка';
     if(b.owner&&b.owner!==this)return 'Ждём № '+b.owner.number+' · '+b.code;
+    if(!this.section&&this.routeFault)return this.routeFault;
     const first=b.priority;
     if(!this.section&&first&&first!==this&&first.at&&first.checked&&!first.hold&&
-      first.block===b&&this.line.now>=first.due-2)return 'Сначала № '+first.number;
+      !first.routeFault&&first.block===b&&this.line.now>=first.due-2)return 'Сначала № '+first.number;
     if(!this.section&&expressConflict(this.line,b))return 'Приоритет пассажирского';
     return '';
   }
@@ -128,11 +157,16 @@ export class Goods extends Service{
     if(!this.at)return super.status;
     if(this.section&&!this.authority)return 'Вернуть жезл '+this.section.code+' · '+(circuitFault(this.section)||'ждём подтверждения');
     if(this.noPower)return 'Нет питания';
+    if(this.yard){
+      const p=this.yard;
+      return (p.paused?'Стоп · ':p.waiting?'Приказ · ':'')+p.steps[p.index].label+' · '+(p.index+1)+'/'+p.steps.length;
+    }
+    if(this.task?.key==='test')return trials[this.task.phase]+' · '+this.gauge;
     if(this.task?.key==='turn')return 'Обгон · '+this.turnStage+' · '+Math.ceil(this.task.left)+' с';
     if(this.task)return ops[this.task.key]+(this.task.w?' № '+this.task.w.id:'')+' · '+Math.ceil(this.task.left)+' с';
-    if(this.pending)return 'Очередь к крану · '+ops[this.pending];
+    if(this.pending)return 'Ждём освобождения пути · '+ops[this.pending];
     if(this.turning)return 'Нужен обгон локомотива';
-    if(!this.checked&&this.crew&&this.crane&&this.nextJob()!=='test')return 'Кран занят № '+this.crane.number;
+    if(!this.checked&&this.crew&&this.crane&&this.nextJob()!=='test')return 'Двор занят № '+this.crane.number;
     if(!this.checked)return this.crew?'Осмотр состава':'Бригада ждёт · '+ops[this.nextJob()];
     if(this.fault)return this.fault;
     if(this.line.now<this.due)return 'Путь '+this.track+' · отправление '+dateOfRun(this.due);
@@ -158,6 +192,7 @@ export class Goods extends Service{
   }
   consignment(w){
     if(w.qty||this.served.has(w.id))return;
+    if(this.dir<0&&this.index===4&&w.type==='цистерна')return;
     if(this.dir<0&&this.index===4)return w.home?['food',w.home,this.slot?1:2]:['parts',0,2];
     if(this.dir===1&&this.index===w.home)return [['wood',4,2],['wood',4,2],['wine',4,2],['ore',4,2]][w.home];
   }
@@ -197,7 +232,7 @@ export class Goods extends Service{
     if(!w.qty){w.kind='';w.to=null}
   }
   pickup(){
-    if(this.count>=4)return;
+    if(this.count>=limit)return;
     return this.parked.find(w=>w.service===this.slot&&!this.served.has(w.id)&&
       (w.qty?(w.to-this.index)*this.dir>=0:this.dir===1&&this.index===w.home));
   }
@@ -225,7 +260,7 @@ export class Goods extends Service{
     }
     let w,stand,after;
     if(key==='join'){
-      if(this.count>=4)return 'Предел пути · четыре вагона';
+      if(this.count>=limit)return 'Предел пути · четыре вагона';
       w=chosen||this.pickup()||this.parked[0];
       if(!w||w.station!==this.index)return 'Выберите вагон на станции';
       after=this.train.slice();after.splice(this.insert??this.count,0,w);
@@ -247,19 +282,33 @@ export class Goods extends Service{
       w=this.train.find(w=>(!chosen||chosen===w)&&w.to===this.index&&this.capacity(w)>0);
       if(!w)return 'Нет груза к сдаче или склад полон';
     }else if(key!=='test'&&key!=='turn')return 'Неизвестная операция';
+    if(after&&this.westBusy){
+      if(!this.crew){this.pending=key;this.checked=false;this.request=0}
+      return 'Западная горловина · № '+this.westBusy.number;
+    }
     if(w&&this.crane){
       if(!this.crew){this.pending=key;this.checked=false;this.request=0}
-      return 'Кран занят № '+this.crane.number;
+      return 'Двор занят № '+this.crane.number;
     }
     this.checked=false;this.request=0;
     const seconds=duration[key]*(this.index===2&&this.chain.mess.hungry?2:1);
-    this.task={key,w,stand,after,left:seconds,duration:seconds};
+    this.task={key,w,stand,after,left:seconds,duration:seconds,phase:0};
+    if(after){
+      const plan=this.task.yard=marshal(this,this.task);
+      this.task.left=this.task.duration=plan.duration;
+      plan.waiting=this.orders;
+    }
+    if(after||key==='turn'){
+      this.pipe=0;this.cylinder=0;
+      for(const v of this.train){v.slack=v.relative=v.pipe=v.cylinder=0}
+    }
     return '';
   }
   finish(){
     const {key,w,stand,after}=this.task;this.task=null;
     if(after){
       this.train=after;
+      w.pipe=w.cylinder=w.slack=w.relative=0;
       w.station=key==='drop'?this.index:null;w.stand=stand;
       if(key==='join')this.report('Прицеплен № '+w.id);
       if(key==='drop')this.report('Отцеплен № '+w.id+' · '+cargoName(w));
@@ -275,7 +324,43 @@ export class Goods extends Service{
   }
   command(k){
     this.notice='';this.warning='';
+    if(k==='receive'&&this.at&&!this.section){
+      this.arrival=(this.arrival+1)%3;this.request=0;
+      this.line.record(this,'Приём · '+this.target.name+' · '+this.destination);return;
+    }
+    if(this.yard){
+      const p=this.yard,step=p.steps[p.index];
+      if(k==='points'){
+        if(!p.waiting||!step.route){this.notice='Маршрут заперт';this.expiry=this.line.now+2;return}
+        p.points=step.i;return;
+      }
+      if(k==='execute'&&p.waiting&&step.route&&p.points!==step.i){
+        this.notice='Сначала переведите стрелки на '+roadName(step.i);this.expiry=this.line.now+2;return;
+      }
+      if(['power','brake','coast'].includes(k)){
+        if(step.travel)controlYard(p,k);
+        return;
+      }
+    }
+    if(k==='orders'){
+      this.orders=!this.orders;
+      if(this.yard&&!this.orders)this.yard.waiting=false;
+      return;
+    }
+    if(k==='pace'){this.slow=!this.slow;return}
+    if(this.yard&&k==='execute'){this.yard.waiting=false;this.yard.paused=false;return}
+    if(this.yard&&k==='halt'){this.yard.paused=true;return}
+    if(k==='hose'&&this.at&&!this.task&&!this.section&&this.train.includes(this.chosen)){
+      const w=this.chosen;w.shut=!w.shut;this.checked=false;this.request=0;
+      this.report('№ '+w.id+(w.shut?' · кран закрыт':' · кран открыт'));return;
+    }
     if(k==='crew'){
+      this.orders=false;
+      if(this.yard){
+        this.yard.waiting=this.yard.paused=false;
+        if(this.yard.drive)this.yard.drive.mode='power';
+      }
+      for(const w of this.train)w.shut=false;
       this.pending=null;this.crew=!this.crew;this.selected=null;this.insert=null;
       if(this.crew&&this.at&&!this.section&&this.nextJob()!=='test')this.checked=false;
       return;
@@ -321,7 +406,17 @@ export class Goods extends Service{
         this.section.owner=null;this.section=null;this.authority=false;this.request=0;
       }
       if(this.task){
-        if(!this.noPower&&(this.task.left-=h)<=0)this.finish();
+        if(!this.noPower){
+          if(this.yard){
+            const plan=this.yard,dt=h*(this.slow?1:20);
+            const step=plan.steps[plan.index];
+            if(step.route&&!plan.waiting)plan.points=step.i;
+            if(!plan.waiting&&!plan.paused)this.task.left-=dt;
+            if(advanceYard(plan,dt,this.orders))this.finish();
+          }else if(this.task.key==='test'){
+            if(trial(this,h))this.finish();
+          }else if((this.task.left-=h)<=0)this.finish();
+        }
       }else if(this.pending&&!this.noPower&&!this.crane){
         const key=this.pending;this.pending=null;
         this.notice=this.work(key);this.expiry=n.now+2;
@@ -335,8 +430,8 @@ export class Goods extends Service{
         }
       }else if(!this.authority)this.request=0;
     }
-    const end=Math.abs(this.x-this.here.x)<112;
-    this.limit=end?10:Math.min(19,Math.sqrt(100+2*this.decel*Math.max(0,this.remaining-115)));
+    const end=Math.abs(this.x-this.here.x)<throat;
+    this.limit=end?12:Math.min(19,Math.sqrt(144+2*this.decel*Math.max(0,this.remaining-throat)));
     super.step(h);
     if(at&&!this.at){
       if(this.section.priority===this)this.section.priority=null;
@@ -345,11 +440,12 @@ export class Goods extends Service{
       this.report('Отправлен · '+this.mass+' т · задержка '+Math.round(this.delay*2)+' мин');
       ring(n,this,'2');
     }else if(!at&&this.at){
-      this.report('Прибыл на '+this.track+' · вагонов '+this.count);
+      this.report('Прибыл на '+this.destination+' · вагонов '+this.count);
       if(!this.count)this.side=this.dir;
       const meet=n.freights.find(t=>t!==this&&t.at&&t.index===this.index&&t.dir!==this.dir);
       if(meet)n.record(this,'Скрещение с № '+meet.number+' · '+this.track+' / '+meet.track);
       this.authority=false;this.checked=false;this.request=0;this.served.clear();
+      this.lane=this.arrival;this.arrival=this.slot;
       if(this.index===0)this.round++;
       this.number=71+this.slot*2+Number(this.dir<0);
     }
