@@ -32,7 +32,11 @@ const assert=require('node:assert/strict');
  await cmd('motor');await speed(4);await wait('вверх 600 Н');
  for(let i=0;i<3;i++)await cmd('noseDown');
  await wait('Нос 45° → 45°');await speed(0);await view('tiltCut');await shot('tiltCut');await view('tiltSeat');await shot('tiltSeat');
- await view('tesla');await view('teleboat');await shot('teleboat');await view('teleCut');await shot('teleCut');await view('teleEye');await shot('teleEye');
+ await view('tesla');
+ // The launch is a local tower view. Wait for the tower controls to replace
+ // the pilot's controls before the helper chooses between local and world menus.
+ await p.locator('#observer .watch [data-view="teleboat"]').first().waitFor({state:'attached',timeout:10000});
+ await view('teleboat');await shot('teleboat');await view('teleCut');await shot('teleCut');await view('teleEye');await shot('teleEye');
  await cmd('pilot');await view('pool');await speed(4);await wait('Три ретранслятора','.purse');await speed(1);await shot('pool');
  await view('rouge');await click('[data-blanche=band]');await view('soloist');await p.keyboard.press('h');await shot('soloist');await p.keyboard.press('h');
  await view('tesla');await p.setViewportSize({width:430,height:932});await shot('teslaMobile');
