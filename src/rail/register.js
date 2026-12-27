@@ -3,7 +3,7 @@
  * @typedef {import('../sim/core.js').Movement['action']} Action
  * @typedef {{number:number,index:number,dir:number,lane:number} & ({passenger:true}|{passenger:false,slot:number,track:string})} Train
  * @typedef {{now:number,sections: Array<import('./telephoneLine.js').Pair & {code:string,phone:unknown}>}} Line
- * @typedef {{id:number,time:number,number:number,station:number,dir:number,kind:Action,path:string,lane:number|string,received?:number,drawn?:boolean}} Mark
+ * @typedef {{id:number,time:number,number:number,station:number,dir:number,kind:Action,path:string,lane:number|string,received?:number,by?:string,drawn?:boolean}} Mark
  */
 const clerkStation=2,callDelay=.48,bookCapacity=180;
 import {circuitFault} from './telephoneLine.js';
@@ -26,7 +26,7 @@ export class TrainRegister{
     /** @type {Mark[]} */ this.entries=[];
     /** @type {Mark[]} */ this.pending=[];
     /** @type {Map<string,Mark>} */
-    this.last=new Map();this.line=line;this.seq=0;this.hand=false;this.updated=0;
+    this.last=new Map();this.line=line;this.seq=0;this.hand=false;this.updated=0;this.clerk='';
   }
   /** @param {Train} d @param {Action} kind */
   enter(d,kind){
@@ -46,7 +46,7 @@ export class TrainRegister{
       this.pending.splice(i,1);
       const old=this.last.get(m.path);
       if(!old||old.id<m.id)this.last.set(m.path,m);
-      m.received=t;m.drawn=!this.hand;
+      m.received=t;m.by=this.clerk;m.drawn=!this.hand;
       this.entries.push(m);
       if(this.entries.length>bookCapacity)this.entries.shift();
       this.updated++;

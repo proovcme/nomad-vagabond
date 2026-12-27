@@ -1,4 +1,4 @@
-import {Office,day,desks} from './office.js';
+import {Office,day,desks,penFor} from './office.js';
 import {printTime} from '../rail/block.js';
 
 const pad=x=>String(x).padStart(3,'0');
@@ -65,6 +65,7 @@ export function daybook(book,board,network){
   const el=k=>book.querySelector(k);
   const page=el('.daybook'),strip=el('.dispatch-strip'),reg=o.north.register;
   let open=false,last='',train=0,index=0,key='',p,archive=0,lots=false;
+  page.classList.add('ink-book');
   const tab=el('[data-entry=book]');
   const draw=(i=index,k=key)=>{
     index=i;key=k;
@@ -101,17 +102,23 @@ export function daybook(book,board,network){
     const pen=reg.entries.filter(m=>!m.drawn).length;
     const table=inventory?'<tr><th>Приёмщик</th><th>Бирка · путь леса</th></tr>':rail?'<tr><th>Станция</th><th>Событие</th><th>Принято</th><th>Поезд</th><th>График</th></tr>':
       '<tr><th>№</th><th>Время</th><th>Откуда</th><th>Запись</th><th>Принял</th></tr>';
-    const rows=record.slice(archive,archive+6).map(m=>inventory?'<tr><td>'+m[0]+'</td><td class="route-record">'+m[1]+'</td></tr>':rail?
-      '<tr><td>'+o.north.stops[m.station].name+'</td><td>'+time(m.time)+' '+m.kind+'</td><td>'+time(m.received)+'</td><td>№ '+m.number+'</td><td>'+(m.drawn?'✓':button('point-'+m.id,'Нанести'))+'</td></tr>':
-      '<tr><td>'+pad(m.n)+'</td><td>Д'+day(m.at)+' '+time(m.at)+(m.time+1<m.at?'<br>от '+time(m.time):'')+'</td><td>'+m.from+'</td><td><b>'+m.type+'</b> · '+m.body+'</td><td><i>'+m.by+'</i></td></tr>').join('');
+    const lines=record.slice(archive,archive+6);
+    if(!inventory)lines.reverse(); // Oldest at the top, like a ruled register.
+    const rows=lines.map(m=>{
+      const row='<tr data-pen="'+penFor(m.by)+'"'+(m.type==='Подпись'?' class="handover"':'')+'>';
+      return row+(inventory?'<td>'+m[0]+'</td><td class="route-record">'+m[1]+'</td></tr>':rail?
+      '<td>'+o.north.stops[m.station].name+'</td><td>'+time(m.time)+' '+m.kind+'</td><td>'+time(m.received)+'</td><td>№ '+m.number+'</td><td>'+(m.drawn?'✓':button('point-'+m.id,'Нанести'))+'</td></tr>':
+      '<td>'+pad(m.n)+'</td><td>Д'+day(m.at)+' '+time(m.at)+(m.time+1<m.at?'<br>от '+time(m.time):'')+'</td><td>'+m.from+'</td><td><b>'+m.type+'</b> · '+m.body+'</td><td><i>'+m.by+'</i></td></tr>');
+    }).join('');
     const title=['Водомерная ведомость','Журнал котельной','Ведомость нагрузки','График исполненного движения','Рапорт мастера','Ведомость отправок','Книга довольствия','Журнал капитана порта','Журнал соединений','Журнал воздушной обстановки'][i];
-    const html='<div class="ledger-heading"><span>ЛА-МАНШ &nbsp; / &nbsp; '+desks[i]+'<strong>'+title+'</strong></span><i>День '+day(o.now)+'<br>'+o.operator+'</i></div>'+
+    const html='<div class="ledger-heading"><span>ЛА-МАНШ &nbsp; / &nbsp; '+desks[i]+'<strong>'+title+'</strong></span><i>День '+day(o.now)+'<br><em data-pen="'+penFor(o.operator)+'">'+o.operator+'</em></i></div>'+
       '<div class="carbon"><div><b>'+p.source+'</b> &nbsp; '+status+'</div>'+
       (p.body?'<div>'+p.body+'</div>':'')+'<div class="clerk-actions">'+calls+side+'</div>'+filter+'</div>'+
       (i<3?curves(o,p):rail?chart(o.north)+'<small>Пунктир — расписание экспрессов. Сплошная — по станциям. Ждут нанесения '+pen+'.</small>':'')+
       '<div class="entries"><table>'+table+rows+'</table></div>'+
       '<div class="clerk-actions">'+button('older','Раньше',archive+6>=record.length)+button('newer','Позже',!archive)+
-      button('plug',(o.lines.has(p.id)?'Подключить':'Вынуть штепсель')+' · '+p.name)+button('relief','Сдать смену',!!a)+'</div>';
+      button('plug',(o.lines.has(p.id)?'Подключить':'Вынуть штепсель')+' · '+p.name)+button('relief','Сдать смену',!!a)+
+      button('copy',page.classList.contains('ink-book')?'Машинописная копия':'Подлинник')+'</div>';
     // Preserve live controls and the scroll position while new slips arrive.
     const frag=document.createElement('template');frag.innerHTML=html;
     const fields=[...frag.content.children];
@@ -119,8 +126,8 @@ export function daybook(book,board,network){
       const prior=page.children[j];
       if(!prior)page.append(f);
       else if(!prior.isEqualNode(f)){
-        const left=prior.scrollLeft;
-        prior.replaceWith(f);f.scrollLeft=left;
+        const left=prior.scrollLeft,top=prior.scrollTop;
+        prior.replaceWith(f);f.scrollLeft=left;f.scrollTop=top;
       }
     });
     while(page.children.length>fields.length)page.lastChild.remove();
@@ -134,6 +141,7 @@ export function daybook(book,board,network){
     if(cmd==='book')return show(!open);
     if(cmd==='hold'){show(true);cmd='order'}
     if(cmd==='lots')lots=!lots;
+    if(cmd==='copy')page.classList.toggle('ink-book');
     if(cmd==='ask'||cmd==='order')o.send(p,cmd==='order');
     if(cmd==='sign')o.confirm();
     if(cmd==='cancel')o.cancel();
@@ -153,7 +161,7 @@ export function daybook(book,board,network){
       const m=reg.sign(+cmd.slice(6));
       if(m)o.log(o.north.stops[m.station].name,'№ '+m.number+' · '+m.kind+' '+time(m.time),'График');
     }
-    if(!['older','newer'].includes(cmd))archive=0;
+    if(!['older','newer','copy'].includes(cmd))archive=0;
     last='';draw();
   }
   return {o,action,draw,reset(){show(false)},get active(){return open}};

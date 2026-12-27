@@ -323,3 +323,94 @@
  #drawings .drawing-head{gap:4px}
 }
 #drawings .daybook .entries td.route-record{white-space:normal;overflow-wrap:anywhere}
+
+/* Locally bundled OFL faces. Only the ledger requests them. */
+@font-face {
+  font-family: 'Marck Script';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../../assets/ledger/marck-script-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0, U+D, U+20-7E, U+A1-A3, U+A5-A9, U+AB, U+AE-B1, U+B4-B5, U+B7-B8, U+BB, U+BF-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC;
+}
+@font-face {
+  font-family: 'Marck Script';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../../assets/ledger/marck-script-cyrillic-400-normal.woff2) format('woff2');
+  unicode-range: U+0, U+D, U+20, U+401-40C, U+40E-44F, U+451-45C, U+45E-45F, U+490-491, U+2116;
+}
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(../../assets/ledger/caveat-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+30A, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(../../assets/ledger/caveat-cyrillic-500-normal.woff2) format('woff2');
+  unicode-range: U+0, U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+@font-face {
+  font-family: 'Bad Script';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../../assets/ledger/bad-script-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Bad Script';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../../assets/ledger/bad-script-cyrillic-400-normal.woff2) format('woff2');
+  unicode-range: U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+
+#drawings .ink-book {
+  --nib:'Marck Script',Georgia,serif;
+  --ink:#163967;
+  --hand:400 20px/1.26 var(--nib);
+}
+#drawings .ink-book [data-pen="1"] {
+  --nib:'Caveat',Georgia,serif;
+  --ink:#193f49;
+  --hand:500 21px/1.2 var(--nib);
+}
+#drawings .ink-book [data-pen="2"] {
+  --nib:'Bad Script',Georgia,serif;
+  --ink:#3b325e;
+  --hand:400 17px/1.63 var(--nib);
+}
+#drawings .ink-book .entries table {background:#fffaf037}
+#drawings .ink-book .entries td {
+  font:var(--hand);color:var(--ink);padding:4px 9px;
+  border-color:#505b774d #84473977;
+}
+#drawings .ink-book .entries td b {font-weight:inherit;color:#7a3422}
+#drawings .ink-book .entries td i,#drawings .ink-book .ledger-heading em {
+  display:inline-block;white-space:nowrap;transform:rotate(-3deg);
+  font:var(--hand);color:var(--ink);border-bottom:1px solid currentColor;
+}
+#drawings .ink-book .ledger-heading i {
+  font:600 13px/1.3 Georgia;align-self:start;white-space:nowrap;
+  border:3px double #973f2ac4;padding:3px 11px;
+}
+#drawings .ink-book .entries tr.handover td {border-top:3px double #9e4d3d}
+#drawings .ink-book .entries th {border-bottom:3px double #84473999}
+#drawings .ink-book .entries td:first-child {border-right:3px double #84473977}
+#drawings .daybook .entries {max-height:40dvh}
+#drawings .daybook .entries td {vertical-align:baseline}
+#drawings .daybook .ledger-heading em {font-style:inherit}
+#observer #drawings .daybook button[data-entry=copy] {margin-left:auto;background:#fffcf138}
+@media(max-width:740px) {
+  #drawings .ink-book .entries td {padding:4px 6px}
+  #drawings .ink-book .ledger-heading i {padding:2px 6px}
+}

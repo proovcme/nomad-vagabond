@@ -12,7 +12,7 @@ const strip=s=>String(s||'').replace(/<br>/g,' · ').replace(/<[^>]*>/g,'');
 const digit=s=>Number(s.at(-1));
 export const day=t=>1+Math.floor((480+2*t)/1440);
 const names=['А. Леруа','М. Обри','Ж. Мартен'];
-const signing=t=>names[Math.floor(t/240)%3];
+export const penFor=name=>Math.max(0,names.indexOf(name));
 function place(l,r){
   const k=r.key;
   if(/^post\d/.test(k))return fortSector[digit(k)];
@@ -47,7 +47,7 @@ export class Office{
     this.inbox=[];this.north.register.sim=life.sim;
     life.sim.subscribe(e=>{
       if(e.kind==='report')this.file(sheets.indexOf(e.desk),e.district,e.from,e.body,e.type,e.station,e.time);
-    });this.raw=null;this.notice='';this.operator=signing(0);
+    });this.raw=null;this.notice='';this.operator=names[0];this.north.register.clerk=this.operator;
     this.log('Вахта','Принят журнал. Сверены часы.');
   }
   get now(){return this.north.now}
@@ -253,7 +253,7 @@ export class Office{
   relieve(){
     if(this.pending)return;
     const old=this.operator;
-    this.shift++;this.operator=names[this.shift%names.length];
+    this.shift++;this.operator=names[this.shift%names.length];this.north.register.clerk=this.operator;
     const faults=[...this.lines].map(k=>this.grid.byId[k].name);
     this.log('Смена',old+' сдал · '+this.operator+' принял · '+(faults.length?'без связи '+faults.join(', '):'проверить линии')+' · жезлов вне аппарата '+this.north.sections.filter(b=>b.owner).length,'Подпись');
   }
