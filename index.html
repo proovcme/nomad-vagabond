@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Бродяга</title>
+  <link rel="preload" as="script" href="./vendor/babylon.js?v=8.56.2">
+  <link rel="preload" as="script" href="./vendor/babylonjs.loaders.min.js?v=8.56.2-ports">
+  <link rel="modulepreload" href="./src/main.js?v=mission1">
+  <link rel="modulepreload" href="./src/channelBook.js">
+  <link rel="modulepreload" href="./src/park/channelCraft.js">
+  <link rel="modulepreload" href="./src/park/eastKit.js">
   <link rel="preload" as="image" href="./assets/textures/nomad/shattered-world-sky.webp" crossorigin="anonymous">
   <link rel="preload" as="fetch" href="./assets/environments/environmentSpecular.env" crossorigin="anonymous">
   <style>
@@ -1082,7 +1088,7 @@
   </div>
 
   <script src="./vendor/babylon.js?v=8.56.2"></script>
-  <script src="./vendor/babylonjs.loaders.min.js?v=8.56.2"></script>
+  <script src="./vendor/babylonjs.loaders.min.js?v=8.56.2-ports"></script>
   <script type="module" src="./src/content/cover.js"></script>
   <script type="module" src="./src/main.js?v=mission1"></script>
 </body>

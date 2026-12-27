@@ -31,6 +31,7 @@ checks.push(['District defence, lighting, industry and vehicles','scripts/check_
 checks.push(['Midnight mail','scripts/check_midnight.mjs']);
 checks.push(['Boulevard and rescue tug','scripts/check_blanche.mjs']);
 checks.push(['Wardenclyffe and Bennie','scripts/check_tesla.mjs']);
+checks.push(['Observer loader and vendor integrity','scripts/check_world_loader.mjs']);
 const results=[];
 checks.push(['archipelago collisions and transport connections','scripts/validate_collisions.mjs','--hangar']);
 for(const [name,...args] of checks){const r=spawnSync(args[0].endsWith('.py')?'python3':process.execPath,args,{encoding:'utf8'});results.push({name,passed:r.status===0});if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');console.error('FAIL',name);process.exit(r.status||1);}console.log('PASS',name);}

@@ -17,7 +17,7 @@ export function kit(root,name,kind='plate'){
     });
     loft(f,rings.reverse(),color);
   };
-  f.finish=()=>finishBatch(finish(),kind);
+  f.finish=()=>finishBatch(finish,root.getScene(),kind);
   return f;
 }
 // Rings in local space, with shared normals along the fairing.

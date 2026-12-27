@@ -15,6 +15,7 @@
     "source": "https://registry.npmjs.org/babylonjs-loaders/-/babylonjs-loaders-8.56.2.tgz",
     "npmIntegrity": "sha512-etSDzgChx6of2U9V1WydK2KUBp3NdSbXIH3GC+iCjfguOemrsh50nlyC9guw1XkElr3IwHrN30lc+wgXQySq4A==",
     "file": "babylonjs.loaders.min.js",
-    "sha256": "fb6e975962c8ed333e6ccefc4fe46eac9c5f989419e3347198e795b96e86c5b3"
+    "sha256": "b11e863444a505b93ba51a771fe25ea22368a22754bf5165b55fdd34f23607c0",
+    "upstreamSha256": "fb6e975962c8ed333e6ccefc4fe46eac9c5f989419e3347198e795b96e86c5b3"
   }
 ]

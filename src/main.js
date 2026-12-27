@@ -236,6 +236,8 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMissi
   const printShapes = paintedIllustration && urlParams.get('print') !== '0';
   scene.metadata = {
     paintedIllustration,
+    observerMode: observing,
+    authoredLightLimits: observing,
     printShapes,
     brushLighting: printShapes && urlParams.get('brush') === '1',
     authoredLight: printShapes && urlParams.get('light') !== '0',
@@ -268,6 +270,7 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMissi
       menuPreview, levelId, deferBuild:true, deferDistant:fogMission,
     });
     yield* world.build();
+    if(observing)Prologue.showLoading('Готовим «Бродягу» и воздушные линии…');
     asteroidBase = new AsteroidBase(scene, 742);
     yield;
     yield* world.buildVagabondBase(asteroidBase);
@@ -307,6 +310,7 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMissi
   if (worldMode==='sky' && !menuPreview) {
     world.islandConstruction=construction;
     world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship,{deferCarrier:fogMission});
+    if(observing)Prologue.showLoading('Открываем ангары и подключаем освещение…');
     if (!fogMission) yield* buildWorldServices();
     ship.onProjectileImpact=event=>{
       const target = event.mesh?.metadata?.convoyTarget;
@@ -316,7 +320,17 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMissi
       if(!targetHit&&event.position&&['bomb','rocket'].includes(event.kind))spawnDemoExplosion(event.position,event.kind==='bomb'?1.5:.7);
     };
   }
-  scene.blockMaterialDirtyMechanism = false;
+  // The observer constructs another few thousand meshes on its first update.
+  // Keep the new scene in construction mode until that update has finished.
+  if(observing){
+    const fresh=scene;
+    fresh.onBeforeRenderObservable.addOnce(()=>{
+      // Babylon 8.56's public setter dirties every material by scanning the
+      // entire mesh list once per material. No draw cache exists on frame 1.
+      if(fresh._forceBlockMaterialDirtyMechanism)fresh._forceBlockMaterialDirtyMechanism(false);
+      else fresh.blockMaterialDirtyMechanism=false;
+    });
+  }else scene.blockMaterialDirtyMechanism=false;
 
   if (world.shadowGenerator) {
     registerCarrierShadows(world,asteroidBase);
@@ -1399,6 +1413,10 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
         await nextLoadingFrame();
         sliceStart = performance.now();
       }
+    }
+    if(observing){
+      Prologue.showLoading('Запускаем движение, заводы и энергосеть…');
+      await nextLoadingFrame();
     }
   } catch (error) {
     runGeneration++;

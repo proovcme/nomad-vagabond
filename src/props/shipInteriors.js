@@ -65,11 +65,11 @@ export function fittings(scene,root,name) {
     const q=axis==='x'?B.Quaternion.RotationAxis(B.Axis.Z,Math.PI/2):axis==='z'?B.Quaternion.RotationAxis(B.Axis.X,Math.PI/2):null;
     add(B.VertexData.CreateTorus({diameter,thickness,tessellation:24}),x,y,z,c,q);
   }
-  function finish(){
+  function finish(sharedMaterial=null){
     const mesh=new B.Mesh(name,scene);
     Object.assign(new B.VertexData(),data).applyToMesh(mesh);
-    const m=new B.PBRMaterial(name+' enamel',scene);
-    m.metallic=.13;m.roughness=.74;m.environmentIntensity=.83;
+    const m=sharedMaterial||new B.PBRMaterial(name+' enamel',scene);
+    if(!sharedMaterial){m.metallic=.13;m.roughness=.74;m.environmentIntensity=.83}
     mesh.material=m;mesh.parent=root;mesh.isPickable=false;
     mesh.receiveShadows=true;mesh.metadata={visualOnly:true};
     return mesh;

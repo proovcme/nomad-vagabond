@@ -1,0 +1,63 @@
+// Cold page and empty browser cache. No game QA flag or developer scene.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs');
+const out=path.resolve('artifacts','world-start');
+fs.mkdirSync(out,{recursive:true});
+const view=process.argv[2]||'tesla',tag=process.argv[3]||'local';
+if(!/^[a-zA-Z0-9_-]+$/.test(view+tag))throw Error('Use plain view and run names');
+const url=new URL(view==='menu'?'?quality=medium':'?observe=1&quality=medium&view='+view,process.env.NOMAD_URL||'http://127.0.0.1:5188/');
+(async()=>{
+  const browser=await chromium.launch({args:process.platform==='darwin'?['--use-gl=angle','--use-angle=metal']:[]});
+  try{
+    const p=await browser.newPage({viewport:{width:1440,height:900}});
+    p.setDefaultTimeout(220000);
+    const errors=[];
+    p.on('pageerror',err=>errors.push(err.message));
+    p.on('response',res=>{if(res.status()>=400)errors.push(res.status()+' '+new URL(res.url()).pathname)});
+    await p.addInitScript(()=>{
+      performance.setResourceTimingBufferSize(3000);
+      window.worldRun={};
+      const ready=()=>{
+        const s=window.BABYLON?.EngineStore?.LastCreatedScene;
+        if(!document.querySelector('#observer .focus span')?.innerText||!s?.getFrameId()||!s.getActiveIndices()){
+          requestAnimationFrame(ready);return;
+        }
+        window.worldRun.firstFrameMs=Math.round(performance.now());
+        window.worldRun.meshes=s.meshes.length;
+        window.worldRun.activeIndices=s.getActiveIndices();
+      };
+      requestAnimationFrame(ready);
+      document.addEventListener('click',e=>{
+        if(e.target.closest('[data-rate="0"]'))window.worldRun.pauseMs=Math.round(performance.now());
+      },true);
+    });
+    await p.goto(url.href,{waitUntil:'domcontentloaded'});
+    if(view==='menu')await p.click('#observe-btn');
+    await p.waitForFunction(()=>window.worldRun?.firstFrameMs);
+    await p.locator('#observer [data-rate="0"]').click();
+    await p.waitForSelector('#observer [data-rate="0"][aria-pressed=true]');
+    const result=await p.evaluate(()=>{
+      const s=BABYLON.EngineStore.LastCreatedScene,nav=performance.getEntriesByType('navigation')[0];
+      return {...window.worldRun,domMs:Math.round(nav.domContentLoadedEventEnd),
+        blocked:s.blockMaterialDirtyMechanism,materials:s.materials.length,
+        resources:performance.getEntriesByType('resource').length,clock:document.querySelector('#obsTime').textContent};
+    });
+    console.log(JSON.stringify({version:browser.version(),view,tag,...result}));
+    await p.screenshot({path:path.join(out,tag+'-'+view+'.jpg'),quality:90});
+    assert.equal(result.blocked,false);
+    assert(result.pauseMs>=result.firstFrameMs&&result.activeIndices>0);
+    if(await p.locator('#observer.rolling').count())await p.click('#obsFilm');
+    await p.click('#places');
+    await p.fill('#destinations input','канкан');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('[data-blanche=band]');
+    await p.waitForFunction(()=>document.querySelector('.focus h2')?.innerText.toLowerCase().includes('канкан'));
+    assert.equal(await p.locator('#obsTime').textContent(),result.clock);
+    await p.screenshot({path:path.join(out,tag+'-stage.jpg'),quality:90});
+    await p.click('[data-rate="1"]');
+    await p.waitForFunction(old=>document.querySelector('#obsTime').textContent!==old,result.clock);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exit(1)});

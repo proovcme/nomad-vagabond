@@ -58,11 +58,14 @@ function texture(scene,kind){
   c.putImageData(image,0,0);map.update();map.anisotropicFilteringLevel=4;
   return map;
 }
-export function finishBatch(mesh,kind='plate'){
-  const scene=mesh.getScene(),B=BABYLON;
-  if(scene.getEngine() instanceof B.NullEngine)return mesh;
+export function finishBatch(finish,scene,kind='plate'){
+  const B=BABYLON;
+  if(scene.getEngine() instanceof B.NullEngine)return finish();
   if(!palettes.has(scene))palettes.set(scene,new Map());
   const palette=palettes.get(scene);
+  // Assign an existing enamel directly. Creating, configuring and immediately
+  // disposing a temporary PBR material triggered scene-wide scans per batch.
+  const mesh=finish(palette.get(kind));
   if(!palette.has(kind)){
     const material=mesh.material;
     material.name='Эмаль · '+kind;
@@ -75,8 +78,6 @@ export function finishBatch(mesh,kind='plate'){
       material.albedoTexture=new B.Texture('./assets/textures/nomad/port-machine-glass.webp',scene);
     }else material.albedoTexture=texture(scene,kind);
     palette.set(kind,material);
-  }else{
-    mesh.material.dispose();mesh.material=palette.get(kind);
   }
   const pos=mesh.getVerticesData('position'),normal=mesh.getVerticesData('normal'),color=mesh.getVerticesData('color');
   const uv=new Float32Array(pos.length/3*2);

@@ -3259,7 +3259,8 @@ export class SkyArchipelagoWorld {
     // Pre-warm materials asynchronously so sharp camera turns never stall on synchronous WebGL shader compilation
     if (!(this.scene.getEngine() instanceof BABYLON.NullEngine)) {
       this.scene.autoClear = false;
-      this.scene.executeWhenReady(() => {
+      const warmMaterials = () => {
+        if(this.scene.isDisposed)return;
         const seen = new Set();
         const queue = [];
         for (const m of this.scene.meshes) {
@@ -3278,7 +3279,13 @@ export class SkyArchipelagoWorld {
           }
         };
         setTimeout(warmNext, 120);
-      });
+      };
+      // executeWhenReady asks every mesh (even outside the first camera) to
+      // compile its effects. In observer mode let the first view render, then
+      // warm one material at a time without the synchronous readiness sweep.
+      if(this.scene.metadata?.observerMode){
+        this.scene.onAfterRenderObservable.addOnce(()=>setTimeout(warmMaterials,750));
+      }else this.scene.executeWhenReady(warmMaterials);
     }
   }
 
