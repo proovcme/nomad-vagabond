@@ -21,6 +21,7 @@ export class Logistics{
     this.dock={kits:2};this.airfield={fuel:1};this.aux={cargo:{kits:0},shipCargo:{kits:0}};this.cabin={};this.canned=0;
     this.coast=[{fish:3,parts:1},{fish:1,parts:1}];
     this.valley={coal:3};this.rations={food:5};this.guard={food:0};
+    this.mess={food:2,served:0,hungry:false};
     this.relay=0;this.bags=0;this.localBags=0;this.jobs=0;
     this.truck=null;this.received=0;this.truckHold=false;this.airMail=0;this.postBag=0;this.registry=0;this.manifest=[];
     this.rotorWaiting='';this.raw=null;this.policy='balanced';this.maintenance=true;
@@ -94,7 +95,11 @@ export class Logistics{
       this.registry+=g.letters||0;this.bags+=g.letters||0;g.letters=0;
       const city=this.life.sites.boulogne;
       while(city.food>4&&this.rations.food<12){city.food--;this.rations.food+=6}
-      move(this.rations,g,'food',12,12);
+      move(this.rations,g,'food',12,12,this.goods?3:0);
+    }
+    if(i===2&&this.goods&&this.mess.food<2&&move(g,this.mess,'food',1,2)){
+      this.mess.hungry=false;
+      this.record('Этрета · проводник сдал резервный паёк в столовую');
     }
     const post=this.forts.find(f=>f.station===s);
     if(post)this.supply(post,g,'food');
@@ -198,6 +203,12 @@ export class Logistics{
       f.reserve+=f.waiting;f.waiting=0;this.record(f.root.name+' · запас с причала принят на борт');
     }
     if(t%180===0){
+      if(this.goods){
+        const m=this.mess;
+        m.hungry=!m.food;
+        if(m.food){m.food--;m.served++}
+        else this.record('Этрета · нет пайков, погрузка в две смены');
+      }
       if(q.props>=2&&life.grid?.power('yard')!==false&&life.aval.yard&&!life.renewal.closed){
         q.props-=2;this.fitted+=2;this.record('Стапель · пара винтов установлена на судно');
       }
@@ -229,7 +240,9 @@ export class Logistics{
       this.truckHold?'Выезд задержан':this.quay.glass?'Ждём места у мола':'У стекольного цеха';
   }
   get timberTotal(){
-    return this.line.reduce((n,a)=>n+a.wood,0)+Object.values(this.holds).reduce((n,a)=>n+a.wood,0)+
+    const freight=this.goods?.wagons.reduce((t,w)=>t+(w.kind==='wood'?w.qty:0),0)||0;
+    const yard=this.yards?.[0].r;
+    return freight+(yard?.ready||0)+(yard?.pending||0)+this.line.reduce((n,a)=>n+a.wood,0)+Object.values(this.holds).reduce((n,a)=>n+a.wood,0)+
       (this.life.renewal.voyage.wood||0)+this.quay.wood+(this.raw?.wood||0)+this.woodUsed;
   }
 }

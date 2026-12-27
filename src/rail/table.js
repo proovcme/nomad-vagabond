@@ -1,3 +1,4 @@
+import {goodsPaper} from './goodsPanel.js';
 import {printTime,phaseName} from './block.js';
 
 const next={idle:'call',calling:'wait',offered:'accept',accepted:'issue',issued:'signal',clear:'signal',running:'ride',arrived:'return'};
@@ -34,6 +35,7 @@ export function printBoard(ctx,line,d,page,notice){
       ctx.fillStyle=c;ctx.beginPath();ctx.arc(x-(a<r?r*.35:0),y-(a<r?r*.38:0),a,0,Math.PI*2);ctx.fill();
     }
   }
+  if(['sheet','events','times','connections'].includes(page))return goodsPaper(line.goods,page,{box,write,keycap,hits});
   box(0,0,1440,640,ink);
   write('NORD   •   1935',36,44,30,brass,237,'left');
   for(const [i,t] of line.trains.entries())keycap('pick'+i,'№ '+t.number,300+i*142,13,129,56,t===d?red:ink);
@@ -69,7 +71,12 @@ export function printBoard(ctx,line,d,page,notice){
       box(x-36,y-17,72,34,t===d?red:ink);
       write(t.number+(t.dir>0?' ›':' ‹'),x,y+1,26,paper);
     }
-    box(42,265,1356,3,ink);
+    if(line.goods){
+      const g=line.goods,x=station(g.index)+g.dir*308*(1-g.remaining/Math.abs(g.target.x-g.here.x));
+      box(x-32,242,64,28,green);write(g.number,x,256,22,paper);
+      hits.push({x:x-36,y:231,w:72,h:44,k:'goodsbook'});
+    }
+    box(42,273,1356,3,ink);
     const route=d.phase==='arrived'?d.here.name+' · прибытие':d.here.name+'   →   '+d.target.name;
     write('№ '+d.number+'     '+route,43,313,39,ink,735,'left');
     write((d.pilot?'Приказ ':'Жезл ')+b.code+'   •   '+phaseName[d.phase],1394,312,30,red,575,'right');
@@ -101,6 +108,12 @@ export function printBoard(ctx,line,d,page,notice){
       for(const row of line.trace)if(row.time>=start)ctx.lineTo(px(row.time),py(row.x[i]));
       ctx.lineTo(px(line.now),py(t.x));ctx.stroke();
       lamp(px(line.now),py(t.x),8,i?green:red);
+    }
+    if(line.goods){
+      ctx.beginPath();ctx.strokeStyle='#bd7915';ctx.lineWidth=5;
+      for(const row of line.trace)if(row.time>=start&&row.goods!=null)ctx.lineTo(px(row.time),py(row.goods));
+      ctx.stroke();lamp(px(line.now),py(line.goods.x),8,'#bd7915');
+      write('№ '+line.goods.number+' · товарный',692,118,23,'#8e530e',267);
     }
     keycap('earlier','−5 мин',42,440,290,72);
     keycap('later','+5 мин',348,440,290,72);

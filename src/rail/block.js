@@ -211,9 +211,10 @@ export class NorthLine {
     this.now+=h;
     for(const b of this.sections)advanceCircuit(this,b,h);
     for(const d of this.trains)this.tick(d,h);
+    this.goods?.advance(h);
     exchange(this);
     if(!this.trace.length||this.now-this.trace.at(-1).time>=1){
-      this.trace.push({time:this.now,x:this.trains.map(d=>d.x)});
+      this.trace.push({time:this.now,x:this.trains.map(d=>d.x),goods:this.goods?.x});
       if(this.trace.length>330)this.trace.shift();
     }
   }

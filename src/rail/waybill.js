@@ -1,3 +1,4 @@
+import {localNotice} from './goods.js';
 import {cargo} from './logistics.js';
 import {portTime} from '../channelLife.js';
 
@@ -18,9 +19,10 @@ export function waybill(life){
     '<button data-maintenance aria-pressed="'+c.maintenance+'">Ремонт «Репера» · '+(c.maintenance?'авто':'вручную')+'</button>'+
     '<span>'+({balanced:'Две партии узлов остаются в резерве',timber:'На втулки можно выдать предпоследнюю партию',repairs:'Лес по одной партии за рейс, шасси только при запасе от шести листов'})[c.policy]+'</span></div>'+
     '<h4>Лес и металл · остатки по станциям</h4><div class="rail-stock">'+timber+'</div>'+
+    (c.goods?row(link('goods','Сборный № '+c.goods.number)+link('goodsbook','Накладные'),c.goods.status+' · '+c.goods.mass+' т',c.goods.manifest,c.goods.hold||!!c.goods.fault):'')+
     ['cotentinRail','seineRail','normandyRail'].map((key,i)=>{
       const train=c.routes.find(item=>item.key===key);
-      return row(source(key,train.label),train.d.status,cargo(train.hold),train.d.blocked);
+      return row(source(key,train.label),localNotice(train.d),cargo(train.hold),train.d.blocked);
     }).join('')+
     row(link('rail','Дьеп — Булонь'),dock,'Руда '+p.wagon+(c.holds.picardyRail.wood||c.holds.picardyRail.parts?' · '+cargo(c.holds.picardyRail):''),p.stopped||p.drive?.hold)+
     row(link('mill','Прокат Булони'), 'Док · руда '+p.stock+' · комплекты '+c.dock.kits+' · пар '+a.steam,'Для «Репера» '+c.plate+' · для «Чайки» '+a.stock,!c.plate)+
@@ -49,9 +51,10 @@ export function waybill(life){
     (c.north?c.north.trains.map((d,i)=>row(jump('rapid-'+i,'Экспресс № '+d.number),d.status,
       'В салоне '+d.riders+' · пайки '+d.guard.food+(d.section?(d.pilot?' · приказ ':' · жезл ')+d.section.code:''),d.blocked)).join('')+link('signalbox','Пост Этрета'):
       row(link('express','Экспресс'),c.express.status,'В салоне '+c.express.riders+' · пайки '+c.guard.food,c.express.blocked))+
+    (c.goods?row(link('goodsbook','Смены Этрета'),c.mess.hungry?'Нет пайков · двойное время обработки':'Столовая · пайков '+c.mess.food+'/4','Накормлено смен '+c.mess.served,c.mess.hungry):'')+
     row('Местная почта','На остановках принято '+c.localBags,'Доставлено нарядов связи '+c.relay)+
     row('Гарнизоны',c.forts.map(f=>jump('fort-'+f.i,f.root.name+' · '+f.reserve+(f.waiting?' (на причале '+f.waiting+')':''))).join(' '),'Запас на четыре смены',c.forts.some(f=>!f.reserve))+
-    c.yards.map(({r},i)=>row(jump('yard-'+i,c.stations[1+2*i].name),r.status,'К поезду '+c.stations[1+2*i].mail+' · сдано '+r.shipped,r.stop)).join('')+
+    c.yards.map(({r},i)=>row(jump('yard-'+i,c.stations[1+2*i].name),r.status,(r.industry?r.industry+' на III '+r.ready+' · ':'')+'К поезду '+c.stations[1+2*i].mail+' · сдано '+r.shipped,r.stop)).join('')+
     row(link('rapide','Dragon Rapide'),'Почта Дьепа · в Булони '+c.registry+' · в полёте '+c.postBag,'Принято в Дувре '+c.airMail)+
     row(link('reliant','Stinson'),c.courier.mail.status,'Доставлено '+c.courier.mail.delivered)+
     '<h4>Последние передачи груза</h4>'+c.manifest.map(m=>'<div class="dispatch"><time>'+portTime(m.t).clock+'</time>'+m.text+'</div>').join('');

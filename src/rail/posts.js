@@ -38,9 +38,9 @@ function house(s){
     way.box(50*side,-.17,3.29,60,.19,1.65,iron);
     for(let i=21;i<=80;i+=4){
       way.bar([side*i,-.19,4],[side*i,-2.2,1.9],.084,sea);
-      way.box(i*side,.42,4,.07,1,.07,iron);
+      if(i<47||i>65)way.box(i*side,.42,4,.07,1,.07,iron);
     }
-    way.bar([side*20,.94,4],[side*80,.94,4],.044,sand);
+    for(const [a,b] of [[20,46],[66,80]])way.bar([side*a,.94,4],[side*b,.94,4],.044,sand);
     way.box(75*side,.28,3,.75,.75,.4,ink);
     way.box(75*side,.68,3,.82,.075,.46,gold);
   }
@@ -291,7 +291,7 @@ export function fieldPosts(root,n,path,cabin,stocks){
         const u=train?clamp(train.phase==='calling'?train.age*.5:train.phase==='offered'?.5+train.age*.5:1):0;
         actor(s,'marshal',side*(70+4*u),-.05,3.3,side*Math.PI/2,near(eye,s,115)&&!(id==='pointsman'&&i===d.index+d.dir),u>0&&u<1?1:0);
       }
-      actor(cabin,'dispatch',.16,.06,-1.04,0,near(eye,cabin,38)&&id!=='signalbox');
+      actor(cabin,'dispatch',.16,.06,-1.04,0,near(eye,cabin,38)&&id!=='signalbox'&&id!=='goodsbook');
       for(const [i,{hut,link}] of circuits.entries()){
         const b=n.sections[i];
         link.rotation.x=b.cut?-1.31:b.isolated?-.66:0;

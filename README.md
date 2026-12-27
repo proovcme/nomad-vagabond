@@ -10,6 +10,12 @@
 
 [Парк машин · локальный запуск](http://127.0.0.1:5188/?observe=1&view=machines) · [Миссии и прототипы](workshop/MACHINES.md) · [Четыре рейса](workshop/TRIALS.md) · [Бэклог и критерии приёмки техники](BACKLOG.md)
 
+## Сборный товарный № 71/72
+
+[Наблюдать за рейсом](https://locia.work/nomad/?observe=1&view=goods) · [Собрать поезд вручную](https://locia.work/nomad/?observe=1&view=goods&marshal=1) · [Расписание и движение партий](workshop/GOODS.md)
+
+В Ла-Аг к локомотиву подают первый вагон. Барфлёр добавляет лес, Этрета грузит вино, Дьеп передаёт руду. После разгрузки в Булони поезд возвращается с запчастями и пайками. Участки делят со встречными пассажирскими поездами. В накладных видны масса, маршрут, номер вагона и принятый груз.
+
 ## Северная дорога · диспетчерская и пять постов
 
 [Занять пост в Ла-Аг](https://locia.work/nomad/?observe=1&view=stationdesk&duty=1) · [Диспетчер в Этрета](https://locia.work/nomad/?observe=1&view=signalbox&duty=1) · [Разъезд](https://locia.work/nomad/?observe=1&view=crossing) · [Встречный поезд](https://locia.work/nomad/?observe=1&view=expresscab&rapid=39) · [Инструкция первой смены, расписание и источники](workshop/NORD.md)

@@ -3,8 +3,8 @@ import {Siding,trackZ,blade,clearance,spacing} from './dispatch.js';
 import {semaphore} from './line.js';
 import {instruments,axleSet} from './stock.js';
 
-function rolling(parent,engineCar,n){
-  const root=node(parent,engineCar?'Moyse · 24 TDE':'Почтовый вагон '+n),k=kit(root,'Рама и буфера');
+export function rolling(parent,engineCar,n){
+  const root=node(parent,engineCar?(n==='goods'?'NORD · 48':'Moyse · 24 TDE'):'Почтовый вагон '+n),k=kit(root,'Рама и буфера');
   const wheels=axleSet(root,[-1.88,1.88],.51);
   k.box(0,.84,0,6.52,.46,2.52,ink);
   for(const d of [-1,1]){
@@ -53,7 +53,7 @@ function rolling(parent,engineCar,n){
     shell.box(0,4.08,0,2.62,.171,2.81,ink);
     shell.box(0,4.22,0,1.84,.182,2.62,sea);
     f.pipe([-1.66,2.31,-.57],[-1.66,4.43,-.57],.101,ink);
-    sign(cover,'M O Y S E',0,2.16,1.27,1.27,.43);
+    sign(cover,n==='goods'?'NORD  48':'M O Y S E',0,2.16,1.27,1.27,.43);
     read=instruments(root,.62,1.56,0);
   }else{
     f.box(0,1.19,0,6.46,.21,2.71,rust);
@@ -79,7 +79,7 @@ function rolling(parent,engineCar,n){
 }
 
 export function buildYard(station){
-  const root=node(station.root,'Двор · '+station.name,-37,0,11),r=new Siding();
+  const root=node(station.root,'Двор · '+station.name,-37,0,29),r=new Siding();
   r.onMail=n=>station.mail+=n;
   const f=kit(root,'Почтовый пакгауз и тупики');
   f.box(42,-.87,3.11,89,1.15,19,'#917057');
@@ -121,7 +121,17 @@ export function buildYard(station){
   handle.pipe([0,0,0],[0,1.22,0],.048,iron);
   handle.pipe([0,.91,-.139],[0,.91,.139],.221,red);handle.finish();
   const signal=semaphore(root,blade-1,-.18,3.06);
-  const loco=rolling(root,true),wagons=r.cars.map((c,i)=>({c,model:rolling(root,false,i)}));
+  const loco=rolling(root,true),wagons=r.cars.map((c,i)=>{
+    const model=rolling(root,false,i),pile=node(model.root,'Подача к сборному'),load=kit(pile,'Партия');
+    if(station.name==='Барфлёр'){
+      for(let j=0;j<4;j++)load.box(0,2.81+j*.128,0,5.87,.121,1.65,j%2?sand:rust);
+      for(const x of [-2,0,2])load.box(x,3.01,0,.1,.54,1.67,ink);
+    }else{
+      load.box(0,2.84,0,5.71,.26,1.85,rust);
+      for(let j=0;j<11;j++)load.oval(j*.453-2.27,3,.32*Math.sin(j),.98,.61,1.1,'#67433c');
+    }
+    load.finish();return {c,model,pile};
+  });
   loco.link.setEnabled(false);
   const hook=node(root,'Буфера');
   return {r,root,hook,loco:loco.root,update(id,h){
@@ -133,7 +143,8 @@ export function buildYard(station){
     const joint=r.nose+(r.count&&!r.contact?-1:1)*spacing/2;
     hook.position.set(joint,0,trackZ(joint,r.branch));
     hook.rotation.y=-Math.atan2(trackZ(joint+2,r.branch)-trackZ(joint-2,r.branch),4);
-    for(const {model,c} of wagons){
+    for(const {model,c,pile} of wagons){
+      pile.setEnabled(!!c.lot);
       model.link.setEnabled(c.coupled);model.cover.setEnabled(c.full);model.place(c.x,c.branch);
     }
   }};

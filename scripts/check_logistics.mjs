@@ -1,3 +1,5 @@
+import {NorthLine} from '../src/rail/block.js';
+import {Goods,feederOrder} from '../src/rail/goods.js';
 import {Victuals} from '../src/victuals.js';
 import {PowerGrid} from '../src/power.js';
 import assert from 'node:assert/strict';
@@ -11,7 +13,7 @@ import {EastLine} from '../src/park/eastLine.js';
 import {Logistics} from '../src/rail/logistics.js';
 import {Service,Siding} from '../src/rail/dispatch.js';
 
-function setup(){
+function setup(scheduled=false){
   const l=new PortLedger(),life=l.life=new ChannelLife(l,0);
   life.press=new ChannelPress(life,{run:192,phase:80});
   life.renewal=new RepairYard();
@@ -20,11 +22,18 @@ function setup(){
   life.rotor=new RotorLine();life.rotor.supply=c;
   life.east=new EastLine();life.east.supply=c;
   const stations=[0,480,1840,2670,3843].map((x,i)=>({x,name:'Station '+i,mail:0}));
-  const express=new Service(stations,{passenger:true,limit:28});
+  const n=scheduled?new NorthLine(stations):null;
+  const express=n?n.trains[0]:new Service(stations,{passenger:true,limit:28});
   const routes=['cotentinRail','seineRail','normandyRail','chalkCoastRail','valleyGoodsLine','signalInspectionLine'].map((key,i)=>({
     key,d:new Service([{x:0},{x:[430,1200,650,500,105,105][i]}],{passenger:i===3,limit:11})}));
   const forts=[stations[1],stations[3],routes[3].d.stops[1],stations[0],stations[4],routes[4].d.stops[0]].map(station=>({root:{name:'fort'},station}));
   c.attach(stations,forts,express,routes,[{r:new Siding()},{r:new Siding()}]);
+  if(n){
+    c.north=n;n.trains[0].guard=c.guard;
+    const west=n.trains[1];west.guard={food:0};west.onBoard=i=>c.call(i,west);
+    const g=new Goods(n,c);g.connectYards();
+    routes.forEach(feederOrder);
+  }
   return c;
 }
 {
@@ -89,8 +98,7 @@ function setup(){
   provisions.land(1);wine.serve();wine.serve();assert.equal(wine.served,1);
   console.log('PASS cold store failure, manual catch, full cellar and two transfers');
 }
-const c=setup(),life=c.life,l=life.ledger,opening=c.timberTotal;
-c.yards[1].r.command('auto');
+const c=setup(true),life=c.life,l=life.ledger,opening=c.timberTotal;
 const grid=life.grid=new PowerGrid(life,(id,t)=>({speed:5.2+1.25*Math.sin(t*.033+id.length),storm:0}));
 const f=life.victuals=new Victuals(life);life.cloudAtWell=t=>t%100<53?1:0;
 
@@ -100,7 +108,7 @@ for(let t=1;t<=7200;t++){
   l.update(t);
   assert.equal(f.casks,6);assert.equal(4+6+f.crop,f.farm+f.trailer+l.grain+f.wheat+f.batch+Number(!!f.brew));
   const w=f.wine,fish=f.fish;
-  assert.equal(w.total,w.cellar+w.freight+w.dieppe+w.picardy+w.pier+w.boat+w.cafe+w.served);
+  assert.equal(w.total,w.cellar+w.freight+w.dieppe+w.picardy+w.pier+w.boat+w.cafe+w.served+c.goods.wagons.filter(q=>q.kind==='wine').reduce((n,q)=>n+q.qty,0));
   assert.ok([w.cellar,w.dieppe,w.pier,w.cafe].every(n=>n>=0&&n<=6));
   assert.equal(3+fish.catch,fish.hold+fish.stock+fish.spoiled+fish.tins/3);
   for(const [hold,leg] of [['cargo',68],['shipCargo',113]]){
@@ -116,7 +124,7 @@ for(let t=1;t<=7200;t++){
   if(t===200)life.renewal.command('hold');
   if(t===560)life.renewal.command('hold');
   for(let i=0;i<20;i++){
-    c.express.step(.05);
+    c.north.step(.05);
     for(const r of c.routes)r.d.step(.05);
     for(const y of c.yards)y.r.step(.05);
   }
@@ -130,6 +138,9 @@ for(let t=1;t<=7200;t++){
   for(const a of [...c.line,...Object.values(c.holds),life.renewal.store,c.quay,c.dock,...c.coast])
     assert.ok(Object.values(a).every(v=>Number.isInteger(v)&&v>=0),'inventory at '+t);
 }
+console.log('Main line',c.goods.delivered,'Yards',c.yards.map(y=>y.r.shipped),'Canteen',c.mess);
+assert.ok(c.goods.visits===32&&Object.values(c.goods.delivered).every(n=>n>0));
+assert.ok(c.yards.every(y=>y.r.shipped>2)&&c.mess.served>2);
 assert.ok(f.wine.served>0&&f.poured>0&&f.fish.landed>0&&f.fish.tins>9);
 console.log({wine:f.wine.served,beer:f.poured,tins:f.fish.tins,meals:f.meals});
 console.log({sawn:c.sawn,loaded,kit,held,woodUsed:c.woodUsed,mail:c.registry,repairs:life.press.repaired,rotors:life.rotor.sent,cars:life.east.cars,stock:life.renewal.store,quay:c.quay,forts:c.forts.map(f=>f.reserve)});

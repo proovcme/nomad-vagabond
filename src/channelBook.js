@@ -41,7 +41,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 function route(v,t){
@@ -305,7 +305,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(key==='jonah'&&!automatic)fair.command('call');
     if(channels.includes(key))episode.enter();
     host.classList.toggle('power-mode',special(key));
-    host.classList.toggle('at-instruments',['signalbox','stationdesk','magneto','receivebox'].includes(key));
+    host.classList.toggle('at-instruments',['signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(key));
     selected=key;person=worker;room=volume;courierGround=false;
     if(key==='escort')escortRoute=life.atlantic.active;
     world.weather.monument=key==='tower'?tower.group:shore[key]&&!['mill','ferry','wheelhouse','mail'].includes(key)?yard.group:null;
@@ -639,7 +639,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   let tap;
   surface.onpointerup=e=>{
     if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)<4){
-      if(['signalbox','stationdesk','magneto','receivebox'].includes(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
+      if(['signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
         const action=network.tap(e,selected);
         if(action){
           const target=network.command(selected,action);
@@ -750,8 +750,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
     if(['tiltSeat','bennieSeat','teleEye','teslaDesk','blSeat','beeCab','blancheCab','cityCab','sixSeat','goldCab','gunSeat','lampSeat','millCab','trainCab','gondola','mailDeck','stoker','generatorDesk','fwCab','heliCab','mbvCab','radar','plotRoom','vnos','liftCab','garin','stage','controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
-      camera.fov=Math.max(.56,Math.min(1.53,(['signalbox','stationdesk','magneto','receivebox'].includes(selected)?1.0:east.inside?1.31:1.16)*zoom));
-      if(['signalbox','stationdesk','magneto','receivebox'].includes(selected)&&aspect<1.38){
+      camera.fov=Math.max(.56,Math.min(1.53,(['signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(selected)?1.0:east.inside?1.31:1.16)*zoom));
+      if(['signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(selected)&&aspect<1.38){
         camera.fov=Math.min(1.46,zoom*(aspect<.8?1.24:1.12));
         camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
       }

@@ -55,10 +55,15 @@ export class Service {
     this.mode=k;
   }
   step(h){
+    const order=this.order;
+    if(order){
+      order.now+=h;
+      if(this.at)this.authority=order.now>=order.next&&this.serviced;
+    }
     if(this.alert>0&&(this.alert-=h)<=0)this.warning='';
     if(this.at){
       this.wait+=h;
-      if(!this.serviced&&this.wait>=.7){this.serviced=true;this.onCall?.(this.index)}
+      if(!this.serviced&&this.wait>=.7&&!this.noPower){this.serviced=true;this.onCall?.(this.index)}
       if(this.auto&&this.passenger)this.open=!this.boarded||this.wait<6;
       this.doors=clamp(this.doors+(this.open?1:-1)*h*1.6);
       if(this.passenger&&!this.boarded&&this.doors===1){
@@ -73,12 +78,16 @@ export class Service {
       if(this.blocked||this.open||this.doors||this.passenger&&!this.boarded)return;
       if(this.auto&&this.wait>=(this.passenger?8:5))this.mode='power';
       if(this.mode!=='power'||this.wait<(this.turntable?5:.8))return;
+      if(order){
+        order.delay=Math.max(0,order.now-order.next);
+        order.next+=order.period;
+      }
       this.at=false;this.warning='';
     }
     const v=this.speed,left=this.remaining,a=this.decel;
     const limit=Math.min(this.limit,Math.sqrt(2*a*left));
     if(this.auto)this.mode=v>limit?'brake':v<limit-.12?'power':'coast';
-    const accel=this.mode==='brake'?-a:(this.mode==='power'?1.09:-.095)-this.grade*this.dir*9.81;
+    const accel=this.mode==='brake'?-a:(this.mode==='power'?(this.traction??1.09):-.095)-this.grade*this.dir*9.81;
     this.speed=clamp(v+accel*h,0,Math.max(v-a*h,limit));
     const dx=(v+this.speed)*h*.5;
     if(dx>=left||left-dx<.3&&this.speed<.8){
@@ -114,6 +123,7 @@ export class Siding {
     return this.branch?'Путь II · почта':'Путь I · склад';
   }
   command(k,crew=false){
+    if(!crew)this.booked=null;
     if(k==='auto'){this.auto=!this.auto;this.pause=0;this.notice='';return}
     if(!crew&&k!=='hold')this.auto=false;
     this.notice='';
@@ -134,7 +144,7 @@ export class Siding {
     }
     if(k==='join'){
       if(!this.contact){this.notice='Подведите буфера вплотную';return}
-      const c=this.next;c.coupled=true;this.cars.sort((a,b)=>a.x-b.x);this.mode='brake';this.notice='Сцепка замкнута · вагонов '+this.count;
+      const c=this.next;c.coupled=true;this.collect?.(c);this.cars.sort((a,b)=>a.x-b.x);this.mode='brake';this.notice='Сцепка замкнута · вагонов '+this.count;
     }
     if(k==='split'||k==='splitAll'){
       if(!this.count){this.notice='Сцепка уже свободна';return}
@@ -146,8 +156,13 @@ export class Siding {
       for(const c of group){
         c.coupled=false;c.branch=this.branch;
         if(c.x>=berth-.4&&c.full===!!this.branch){
-          c.full=this.branch?false:(this.refill?.()??true);
-          if(this.branch)transfer++;
+          if(this.branch){
+            if(c.bag!==false)transfer++;
+            this.release?.(c);c.full=false;
+          }else{
+            c.bag=this.refill?.()??true;c.full=c.bag;
+            this.collect?.(c);
+          }
         }
       }
       this.shipped+=transfer;this.mode='brake';
@@ -156,6 +171,7 @@ export class Siding {
     }
   }
   step(h){
+    if(this.booked!=null&&(this.booked-=h)<=0){this.auto=true;this.booked=null;this.notice=''}
     if(this.noPower){this.mode='brake';this.notice='Нет питания стрелки';}
     if(this.auto&&!this.noPower&&!this.stop&&!this.v&&this.mode!=='power'&&(this.pause-=h)<=0){
       this.pause=1.5;

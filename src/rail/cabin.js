@@ -111,7 +111,7 @@ export function instruments(root){
       return hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)?.k;
     },
     draw(line,d,page,notice){
-      const time=480+2*line.now,tag=[Math.floor(line.now*2),line.serial,d.number,d.phase,page,notice,line.extension?.reply,d.hold,d.noPower,d.here.closed,d.boarded,d.doors>0].join('|');
+      const time=480+2*line.now,tag=[Math.floor(line.now*2),line.serial,d.number,d.phase,page,line.goods?.docket[0]?.time,line.goods?.crew,line.goods?.hold,line.goods?.task?.key,line.goods?.due,notice,line.extension?.reply,d.hold,d.noPower,d.here.closed,d.boarded,d.doors>0].join('|');
       if(tag===stamp)return;
       stamp=tag;
       hits=printBoard(map.getContext(),line,d,page,notice);map.update();
