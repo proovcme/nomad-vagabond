@@ -69,7 +69,7 @@ export class AvalLine {
     let elapsed=t-this.since;
     if(this.sailing&&elapsed>=crossing){
       this.end=1-this.from;life.victuals?.land(this.end);this.since=t;this.trips++;elapsed=0;
-      life.sim?.report('ports',this.end?'yard':'boulogne',this.end?'Порт-Авал':'Булонь','«Чайка» · рейс '+this.trips,'Приход');
+      life.sim?.report('ports',this.end?'yard':'boulogne',this.end?'Порт-Авал':'Булонь','«Чайка» · рейс '+this.trips,'Приход',undefined,'ferry');
       if(this.end)this.arrival=t;
       if(!this.end&&this.parcel===2){
         this.beforeJob=life.press.repaired;
@@ -108,7 +108,7 @@ export class AvalLine {
           }
           if(this.end&&this.parcel===1)this.receipt(life,2,'«Чайка» приняла ключ для Булони');
           if(!this.end&&this.parcel===4)this.receipt(life,5,'«Чайка» везёт ключ обратно');
-          life.sim?.report('ports',this.end?'yard':'boulogne',this.end?'Порт-Авал':'Булонь','«Чайка» · рейс '+(this.trips+1),'Отход');
+          life.sim?.report('ports',this.end?'yard':'boulogne',this.end?'Порт-Авал':'Булонь','«Чайка» · рейс '+(this.trips+1),'Отход',undefined,'ferry');
           life.victuals?.ferry(this.end);this.waiting=false;this.since=t;this.end+=2;
           if(this.hold||this.reel)life.event('Паром «Чайка» · в Порт-Авал вышли '+(this.hold?'бригада и металл':'киномеханик с лентой')+'.');
         }

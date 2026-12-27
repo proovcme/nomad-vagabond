@@ -361,7 +361,7 @@ function surcouf(root,side,inside,animate){
   for(const s of sides){
     d.pipe([-10,7.36,s*.94],[-14,7.63,s*.94],.397,dark);
     d.pipe([-14,7.63,s*.94],[-21,8.12,s*.94],.229,steel);
-    d.pipe([-21,8.12,s*.94],[-21.45,8.15,s*.94],.251,black);
+    d.bore([-21,8.12,s*.94],[-21.45,8.15,s*.94],.251,steel,.108);
   }
   // An axial, removable half-cylinder. Door leaves slide clear of both floats.
   for(let i=0;i<24;i++){

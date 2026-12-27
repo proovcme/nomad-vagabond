@@ -44,7 +44,7 @@ function wagon(parent){
     p.pipe([x,3.34,0],[x,4.39,0],1.09,olive);
     p.hoop(x,4.38,0,2.18,.081,iron,'y');p.oval(x,4.41,0,1.18,.24,1.23,slate);
     const dir=Math.sign(x);
-    p.pipe([x,3.86,0],[x+dir*3.1,4,0],.105,slate);
+    p.bore([x,3.86,0],[x+dir*3.1,4,0],.105,slate);
     p.pipe([x,3.86,0],[x+dir*1.54,3.93,0],.22,iron);
   }
   p.box(-1.06,3.87,0,2.49,1.4,2.07,olive);
@@ -56,8 +56,8 @@ function wagon(parent){
   for(const s of [-1,1]){
     m.box(s*.66,.74,0,.16,.9,.51,olive);
     for(const y of [-.11,.11]){
-      c.pipe([s*.28,y,0],[s*.28,y,2.31],.058,ink);
-      c.pipe([s*.28,y,2.17],[s*.28,y,2.4],.098,iron);
+      c.pipe([s*.28,y,0],[s*.28,y,2.18],.058,ink);
+      c.bore([s*.28,y,2.17],[s*.28,y,2.4],.098,iron);
     }
   }
   c.box(0,0,.11,1.06,.53,1.24,olive);c.finish();m.finish();
@@ -100,6 +100,28 @@ export function battery(parent,views,owned){
     for(let j=0;j<5;j++)g.bar([x-7+j*3.5,34,0],[x-7+j*3.5,87,0],.067,sand);
     g.box(x,109,0,7,.61,7,red);
   }
+  // The receiving aerials are separate from the steel transmitting pair.
+  for(const x of [-10,13]){
+    const z=-17,h=73;
+    for(const a of [-1,1])for(const b of [-1,1]){
+      g.bar([x+2.55*a,0,z+2.55*b],[x+1.12*a,h,z+1.12*b],.23,rust);
+    }
+    for(let i=0;i<13;i++){
+      const y=i*h/13,w=2.55-i*.11,v=w-.11;
+      for(const a of [-1,1]){
+        g.bar([x-w,y,z+a*w],[x+v,y+h/13,z+a*v],.117,rust);
+        g.bar([x+w*a,y,z-w],[x+v*a,y+h/13,z+v],.117,rust);
+        g.bar([x-w,y,z+a*w],[x+w,y,z+a*w],.133,iron);
+      }
+    }
+    for(const y of [29,65]){
+      g.box(x,y,z,8,.27,.25,iron);g.box(x,y,z,.25,.27,8,iron);
+      for(const a of [-3.6,3.6]){
+        g.bar([x+a,y-2,z],[x+a,y+2,z],.086,sand);
+        g.bar([x,y-2,z+a],[x,y+2,z+a],.086,sand);
+      }
+    }
+  }
   const stand=node(tower,'ВНОС',-18,24,17);
   girder(g,-18,0,17,24,1.85);
   g.box(-18,23.9,17,6,.22,6,olive);
@@ -116,7 +138,7 @@ export function battery(parent,views,owned){
   views.mbv=[train.root,[0,2,0],[13,7,21]];
   views.mbvCut=[train.root,[0,1.74,0],[4,7,14]];
   views.mbvCab=[train.root,[-3,2.1,0],[.44,2.64,.07]];
-  views.chainHome=[tower,[0,46,0],[-100,78,-118]];
+  views.chainHome=[tower,[0,46,0],[-164,107,-195]];
   views.vnos=[stand,[-1.3,3.8,17],[0,1.83,-.66]];
   return {root,train,tower};
 }

@@ -132,6 +132,7 @@ export function channelCraft(world){
       const rise=id==='tanker'?bunker(m):1;
       m.root.rotation.z=m.run.pitch*rise;
       buffet(m.root,rise*(id==='airship'?.57:.29));
+      if(id==='airship')world.railAirspace?.guide(m.root.position,m.root.rotation.y,id);
       if(id==='surcouf'||id==='submarine'){
         const top=cloudTop(m.root.position,world.simTime,scene.metadata.graphicsQuality==='low');
         m.root.position.y=top+5.5-m.run.depth;
@@ -146,6 +147,7 @@ export function channelCraft(world){
         a.root.rotation.z=0;
         orbit(a.root,a.r,255+a.i*39,time*a.speed/a.r+a.i*1.38,id==='akron'?0:Math.atan(a.speed*a.speed/(9.81*a.r)));
         buffet(a.root,id==='akron'?.38:.93);
+        if(id==='akron')world.railAirspace?.guide(a.root.position,a.root.rotation.y,id);
       }
       const eye=scene.activeCamera?.position;
       const nearby=!eye||V.DistanceSquared(eye,a.root.position)<650**2;

@@ -108,7 +108,8 @@ function service(parent,chain,mag){
 export function experimental(parent,chain){
   const cars=[service(parent,chain,false),service(parent,chain,true)];
   const select=id=>cars.find(c=>c.ids.includes(id));
-  chain.trials=cars.map(c=>c.d);chain.petrol=1;
+  chain.trials=cars.map(c=>c.d);
+  chain.trials.forEach((d,i)=>{d.bridge=cars[i].car.root.parent});chain.petrol=1;
   return {select,sectors:cars.map(c=>[c.car.root,17,1450]),cameras(camera){for(const car of cars)car.cameras(camera)},
     step(h,dark,w){
       for(const {d,car} of cars){

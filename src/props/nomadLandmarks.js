@@ -1,3 +1,4 @@
+import {matchPaint,barrel} from './bore.js';
 import { mountServiceEnsign } from './serviceEnsign.js';
 /**
  * Project Nomads × Interbellum World-Building Landmarks & Living Carrier Details.
@@ -569,7 +570,7 @@ export function buildInterbellumCarrierHull(asteroidBase, scene, shadowGen = nul
     // Compact twin light-cruiser side casemate guns (2 per side)
     for (const gx of [-26, -12]) {
       put(ironParts, B.MeshBuilder.CreateCylinder(`wsCasemate_${side}_${gx}`, { diameter: 2.2, height: 2.0, tessellation: 8 }, scene), gx, 0.8, side * 10.6);
-      put(ironParts, B.MeshBuilder.CreateCylinder(`wsBroadsideBarrel_${side}_${gx}`, { diameterTop: 0.24, diameterBottom: 0.36, height: 4.8, tessellation: 8 }, scene), gx, 0.9, side * 13.0, side * Math.PI * 0.5);
+      put(ironParts, barrel(scene,`wsBroadsideBarrel_${side}_${gx}`,4.8,.12,.18), gx, 0.9, side * 13.0, side * Math.PI * 0.5);
     }
   }
 
@@ -615,14 +616,14 @@ export function buildInterbellumCarrierHull(asteroidBase, scene, shadowGen = nul
     put(hullParts, B.MeshBuilder.CreateBox(`wsCruiserTurret_${tx}_${tz}`, { width: 5.4, height: 2.1, depth: 4.4 }, scene), tx, ty + 1.6, tz, 0, ry);
     put(brassParts, B.MeshBuilder.CreateTorus(`wsCruiserTurretRing_${tx}_${tz}`, { diameter: 4.9, thickness: 0.22, tessellation: 14 }, scene), tx, ty + 0.7, tz);
     for (const bz of [-1.05, 0.0, 1.05]) {
-      put(ironParts, B.MeshBuilder.CreateCylinder(`wsCruiserBarrel_${tx}_${tz}_${bz}`, { diameterTop: 0.24, diameterBottom: 0.36, height: 7.8, tessellation: 8 }, scene), tx + dir * 5.6, ty + 2.0, tz + bz, 0, 0, dir * (Math.PI * 0.5 - 0.12));
+      put(ironParts, barrel(scene,`wsCruiserBarrel_${tx}_${tz}_${bz}`,7.8,.12,.18), tx + dir * 5.6, ty + 2.0, tz + bz, 0, 0, -dir * (Math.PI * 0.5 - 0.12));
     }
   }
 
   mergeGroup(hullParts, 'vagWarshipHullSteel', asteroidBase.group, navalHullMat, shadowGen);
   mergeGroup(crimsonParts, 'vagWarshipArmorCrimson', asteroidBase.group, crimsonBeltMat, null);
   mergeGroup(brassParts, 'vagWarshipBrassTrim', asteroidBase.group, pal.brass, null);
-  mergeGroup(ironParts, 'vagWarshipDarkIron', asteroidBase.group, darkIronMat, null);
+  mergeGroup(matchPaint(ironParts), 'vagWarshipDarkIron', asteroidBase.group, darkIronMat, null);
   mergeGroup(glowParts, 'vagWarshipThrusterGlow', asteroidBase.group, pal.warmGlow, null);
 
   return { navalHullMat };

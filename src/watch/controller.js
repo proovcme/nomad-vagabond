@@ -6,7 +6,7 @@ import {sheets} from '../sim/core.js';
 // Adapter between paper destinations and the observer camera. No rendering
 // or transport simulation belongs in this translation.
 export function watchController({host,board,network,region,radio,current,select,speed,exit,prepare,openGrid,horn}){
-  const drawings=drawingBook(host,board,network,(key,district,rail)=>{
+  const drawings=drawingBook(host,board,network,(key,district,rail,journal)=>{
     if(key.startsWith('tune-')){radio.tune(Number(key.slice(5)));return}
     if(key.startsWith('magneto-')){network.command('signalbox','pick'+key.at(-1));key='magneto'}
     if(driver.active){
@@ -20,7 +20,10 @@ export function watchController({host,board,network,region,radio,current,select,
     if(/^(orders|sectors|delivery|millCab|flak|bastion|gunSeat)-[0-5]$/.test(key)){
       region.command('pick-'+key.at(-1));key=key.split('-')[0];
     }
-    if(/^(ride|rapid|fort|train|wire)-/.test(key))key=network.command('railnet',key);
+    if(/^(ride|rapid|fort|train|wire|balance)-/.test(key)){
+      key=network.command('railnet',key);
+      if(journal&&['goods','express'].includes(key))key+='cab';
+    }
     select(key);
   });
   const plans=forced=>{

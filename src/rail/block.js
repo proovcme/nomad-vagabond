@@ -56,6 +56,7 @@ export class NorthLine {
       other.section&&other.phase!=='arrived'&&other.index+other.dir===dest&&other.nextLane===lane;
   }
   unavailable(d){
+    if(d.pathFault)return d.pathFault;
     if(d.tank?.blocked)return 'Экипировка';
     const b=this.block(d);
     if(d.noPower)return 'Нет тока';
@@ -227,7 +228,7 @@ export class NorthLine {
     }
   }
   green(index,lane,dir){
-    return this.trains.some(d=>!d.pilot&&d.index===index&&d.lane===lane&&d.dir===dir&&
+    return this.trains.some(d=>!d.pathFault&&!d.pilot&&d.index===index&&d.lane===lane&&d.dir===dir&&
       (d.at?d.authority&&!this.reason(d)&&!this.unavailable(d):Math.abs(d.x-d.here.x)<34));
   }
 }

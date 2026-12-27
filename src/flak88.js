@@ -1,3 +1,4 @@
+import {matchPaint,turnedMesh} from './props/bore.js';
 import {dressChannel} from './props/channel1938.js';
 import {makeSolid} from './collisions.js?v=mission1';
 
@@ -25,7 +26,7 @@ function batchDeckMount(parts, shadowGen) {
     if (meshes.length > 1) {
       // Each rigid part stays on its original yaw, pitch, or recoil pivot.
       const toLocal = BABYLON.Matrix.Invert(parent.computeWorldMatrix(true));
-      const merged = BABYLON.Mesh.MergeMeshes(meshes, true, true);
+      const merged = BABYLON.Mesh.MergeMeshes(matchPaint(meshes), true, true);
       if (merged) {
         merged.name = `${parent.name}_${material.name}_${castShadow ? 'cast' : 'detail'}`;
         merged.bakeTransformIntoVertices(toLocal);
@@ -287,16 +288,9 @@ export function buildFlak88Turret(scene, name, parent, pos = new BABYLON.Vector3
   const collar = reg(B.MeshBuilder.CreateTorus(`${name}_collar`, { diameter: 0.34, thickness: 0.08, tessellation: 14 }, scene), deckMount?armorMat:brassMat, false);
   collar.parent = recoilNode; collar.rotation.x = Math.PI * 0.5; collar.position.set(0, 0.02, -2.42);
 
-  const muzzleBrake = reg(B.MeshBuilder.CreateLathe(`${name}_muzzleBrake`, {
-    shape: [
-      new B.Vector3(0.11, 0.0, 0),
-      new B.Vector3(0.18, 0.12, 0),
-      new B.Vector3(0.14, 0.24, 0),
-      new B.Vector3(0.21, 0.38, 0),
-      new B.Vector3(0.17, 0.48, 0),
-    ],
-    tessellation: 14,
-  }, scene), deckMount?barrelMat:brassMat, false);
+  const muzzleBrake = reg(turnedMesh(scene,`${name}_muzzleBrake`,[
+    [0,0],[.11,0],[.18,.12],[.14,.24],[.21,.38],[.17,.47],[.16,.48,1.25],
+    [.067,.48,1.25],[.055,.46,.25],[.055,.095,.025],[0,.095,.012]],18), deckMount?barrelMat:brassMat, false);
   muzzleBrake.parent = recoilNode; muzzleBrake.rotation.x = -Math.PI * 0.5; muzzleBrake.position.set(0, 0.02, -5.65);
 
   const muzzleNode = new B.TransformNode(`${name}_muzzle`, scene);

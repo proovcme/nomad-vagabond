@@ -326,7 +326,7 @@ export class SkyLife {
     scene.onDisposeObservable.addOnce(() => { this._airshipMarker?.remove(); });
   }
 
-  update(dt, { airLine = null, sampleWind = null, playerPos = null, camera = null, isPlaying = false, ship = null, construction = null, ui = null, audio = null } = {}) {
+  update(dt, { airLine = null, sampleWind = null, playerPos = null, camera = null, isPlaying = false, ship = null, construction = null, ui = null, audio = null } = {}, railAirspace) {
     this.time += dt;
     if (this._supplyCooldown > 0) this._supplyCooldown = Math.max(0, this._supplyCooldown - dt);
     if (this._horizonBarge && !this._horizonBarge.isDisposed()) {
@@ -336,9 +336,11 @@ export class SkyLife {
         const cycle=Math.floor(this.time/148),phase=this.time%148;
         underWay=Math.min(1,Math.max(0,(phase-8)/8),(148-phase)/8);
         const a=Math.max(0,phase-8)*Math.PI*2/140;
-        this._horizonBarge.position.set(port.x+28+260*(1-Math.cos(a)),
+        // Turn west of the Boulogne throat, leaving the low mooring leg clear.
+        const reach=railAirspace?177:260;
+        this._horizonBarge.position.set(port.x+28+reach*(1-Math.cos(a)),
           port.y+23+32*(1-Math.cos(a)),port.z+38+190*Math.sin(a));
-        this._horizonBarge.rotation.y=Math.atan2(-260*Math.sin(a),-190*Math.cos(a));
+        this._horizonBarge.rotation.y=Math.atan2(-reach*Math.sin(a),-190*Math.cos(a));
         if(phase<8 && cycle!==this._loadedCycle){
           airLine.ledger.loadAirship();this._loadedCycle=cycle;
         }
@@ -354,6 +356,7 @@ export class SkyLife {
         barge.rotation.x=wind.y*.032;
         barge.rotation.z=wind.x*.011;
       }
+      railAirspace?.guide(this._horizonBarge.position,this._horizonBarge.rotation.y,'supply');
       if (isPlaying && playerPos) {
         const dist = BABYLON.Vector3.Distance(playerPos, this._horizonBarge.position);
         if (dist < 78 && this._supplyCooldown <= 0 && (!airLine || airLine.ledger.issueKit())) {

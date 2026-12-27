@@ -1,3 +1,4 @@
+import {matchPaint,barrel} from './bore.js';
 import { FLIGHT_DECK_Y } from '../deckLanding.js';
 import { addFlightGallery } from './shipInteriors.js';
 import { installLiftPropellers } from './liftPropellers.js';
@@ -901,9 +902,9 @@ function buildMainBatteryTurrets(scene, parent, mats, shadowGen) {
     const barrelParts = [];
     for (const bz of [-2.4, 0.0, 2.4]) {
       putLocal(barrelParts, B.MeshBuilder.CreateCylinder(`cfSleeve_${t.id}_${bz}`, { diameter: 1.05, height: 4.8, tessellation: 10 }, scene), -2.2, 0, bz, 0, 0, Math.PI * 0.5);
-      putLocal(barrelParts, B.MeshBuilder.CreateCylinder(`cfBarrel_${t.id}_${bz}`, { diameterTop: 0.42, diameterBottom: 0.68, height: 18.8, tessellation: 10 }, scene), -9.8, 0, bz, 0, 0, Math.PI * 0.5);
+      putLocal(barrelParts, barrel(scene,`cfBarrel_${t.id}_${bz}`,18.8,.21,.34,.094), -9.8, 0, bz, 0, 0, Math.PI * 0.5);
     }
-    mergeKit(barrelParts, `cfTurretBarrels_${t.id}`, pitchPivot, mats.darkSteel, shadowGen);
+    mergeKit(matchPaint(barrelParts), `cfTurretBarrels_${t.id}`, pitchPivot, mats.darkSteel, shadowGen);
     turretHandles.push({ id: t.id, yawPivot, pitchPivot, baseElev: t.elev });
   }
 

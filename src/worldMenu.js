@@ -1,18 +1,18 @@
 const groups=[
-  ['Поезда','driver railnet signalbox shunt express goods rail electric oiltrain micheline kemper skyrail nightTrain emucab oilcab michcab kempcab skyhelm'],
+  ['Поезда','driver railnet balance signalbox shunt express goods rail electric oiltrain micheline kemper skyrail nightTrain emucab oilcab michcab kempcab skyhelm'],
   ['Флот и авиация','cruiser carrier surcouf airship akron convoy ferry wheelhouse ore fuel feeder coaster birds'],
   ['Города','town dover boulogne blanche rouge cabaret fair tower midnight harvest'],
   ['Промышленность','industry orders yard factory repair glass rig mine power waterworks well waterIntake waterDesk waterCut'],
-  ['Энергетика','powerDesk generation quarter lowStation serviceBox windfleet honnef span lights heat substation subdesk highlift highdesk'],
+  ['Энергетика','trimDesk powerDesk generation quarter lowStation serviceBox windfleet honnef span lights heat substation subdesk highlift highdesk'],
   ['Службы и опыты','tesla goldIsland descent jonah meridian flight17 sectors hq defence fort rocket'],
-  ['Разрезы и узлы','emucut oilcut michcut kempcut skycut subcut rockbase ringcut pantograph pour pneurail kempmagnet skylock']
+  ['Разрезы и узлы','trimCut trimScope emucut oilcut michcut kempcut skycut subcut rockbase ringcut pantograph pour pneurail kempmagnet skylock']
 ];
 const first=[
   ['driver','Вести поезд','Из Ла-Ага в Барфлёр'],['fly','Облететь острова','Свободная камера'],
   ['cruiser','На «Бродягу»','Палуба и ангар'],['town','В порт','Площадь Порт-Авала'],
   ['waterworks','На водокачку','Вода и электричество'],['film','Кинохроника','Наблюдать за миром']
 ];
-const tags={shunt:'маневры манёвры вагоны сортировка',well:'вода туман',factory:'завод винты',convoy:'корабли суда эскорт',driver:'поезд машинист кабина вести экспресс железная дорога',waterworks:'вода водопровод вода дождь осадки башня насос цистерна водоснабжение',powerDesk:'сеть электросеть авария диспетчерская',quarter:'дом ввод свет щиток трансформатор предохранитель',honnef:'Хоннеф ветробашня высотная 270 метров',electric:'поезд электричка контактная сеть пантограф',oiltrain:'бензин солярка топливо заправка',substation:'тяговые подстанции напряжение',windfleet:'генерация ВЭС электричество ветер',micheline:'мишлен шины почта железная дорога micheline',kemper:'магнитная дорога подвес поезд кемпера',skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
+const tags={balance:'вес мост домкраты лебёдки компенсатор дрейф островов',shunt:'маневры манёвры вагоны сортировка',well:'вода туман',factory:'завод винты',convoy:'корабли суда эскорт',driver:'поезд машинист кабина вести экспресс железная дорога',waterworks:'вода водопровод вода дождь осадки башня насос цистерна водоснабжение',powerDesk:'сеть электросеть авария диспетчерская',quarter:'дом ввод свет щиток трансформатор предохранитель',honnef:'Хоннеф ветробашня высотная 270 метров',electric:'поезд электричка контактная сеть пантограф',oiltrain:'бензин солярка топливо заправка',substation:'тяговые подстанции напряжение',windfleet:'генерация ВЭС электричество ветер',micheline:'мишлен шины почта железная дорога micheline',kemper:'магнитная дорога подвес поезд кемпера',skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
   goldIsland:'гиперболоид',surcouf:'подлодка сюркуф',akron:'самолёт самолеты',generation:'ток электричество',railnet:'поезд железная дорога'};
 const clean=s=>s.toLowerCase().replaceAll('ё','е').trim();
 export function worldMenu(host,subjects){
@@ -21,7 +21,8 @@ export function worldMenu(host,subjects){
   const rest=new Set(Object.keys(subjects));
   const sections=groups.map(([label,ids])=>[label,ids.split(' ').filter(id=>rest.delete(id))]);
   if(rest.size)sections.push(['Другие места',[...rest]]);
-  nav.innerHTML='<button id="places" aria-controls="destinations" aria-expanded="false" title="Поиск по миру · /">Мир ☰</button>'+
+  nav.innerHTML='<button id="places" aria-controls="destinations" aria-expanded="false" title="Поиск по миру · /">Мир</button>'+
+    '<button id="inHand" aria-expanded="false">Управление</button>'+
     '<button id="angles" aria-expanded="false">Виды</button>'+
     '<div id="destinations" hidden><div class="finder"><strong>Ла-Манш</strong><input type="search" aria-label="Поиск по миру" placeholder="Найти место или занятие">'+
     '<button id="closeMap" aria-label="Закрыть список">✕</button></div>'+
@@ -49,6 +50,20 @@ export function worldMenu(host,subjects){
   for(const b of list.querySelectorAll('[data-topic]'))b.onclick=()=>{
     topic=+b.dataset.topic;field.value='';filter();
   };
+  const hand=nav.querySelector('#inHand'),watch=host.querySelector('#unfoldWatch');
+  function instruments(on){
+    foot.classList.toggle('using-tools',on);
+    hand.setAttribute('aria-expanded',String(on));
+    hand.textContent=on?'Убрать':'Управление';
+  }
+  function unfold(on){
+    host.classList.toggle('full-watch',on);
+    watch.setAttribute('aria-expanded',String(on));
+    watch.textContent=on?'Свернуть':'Вахта';
+    if(!on)toolbox(false);
+  }
+  watch.onclick=()=>unfold(!host.classList.contains('full-watch'));
+  hand.onclick=()=>{open(false);showAngles(false);instruments(!foot.classList.contains('using-tools'))};
   function toolbox(on){
     tools.hidden=!on;more.setAttribute('aria-expanded',String(on));
     if(on)open(false);
@@ -57,6 +72,7 @@ export function worldMenu(host,subjects){
   tools.addEventListener('click',e=>{if(e.target.closest('button'))toolbox(false)});
   function showAngles(on){
     foot.classList.toggle('show-angles',on);
+    if(on)instruments(false);
     angles.setAttribute('aria-expanded',String(on));angles.textContent=on?'Назад':'Виды';
     foot.querySelector('.watch').scrollTop=0;
   }
@@ -78,8 +94,16 @@ export function worldMenu(host,subjects){
   },true);
   return {
     open(){open(true)},
+    change(key,title){
+      instruments(false);unfold(false);
+      host.querySelector('#watchTitle').textContent=title||subjects[key]||'Ла-Манш';
+    },
     close(){toolbox(false);if(!list.hidden)open(false);if(foot.classList.contains('show-angles'))showAngles(false)},
     key(e){
+      if(e.code==='Escape'&&tools.hidden&&list.hidden){
+        if(foot.classList.contains('using-tools')){instruments(false);return true}
+        if(host.classList.contains('full-watch')){unfold(false);return true}
+      }
       if(!tools.hidden){if(e.code==='Escape'){e.preventDefault();toolbox(false);more.focus()}return true}
       if(!list.hidden){
         if(e.code==='Escape'){e.preventDefault();open(false);places.focus()}

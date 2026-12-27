@@ -4033,7 +4033,7 @@ engine.runRenderLoop(() => {
           demoState._enemyTracerMat.emissiveColor = BABYLON.Color3.FromHexString('#ff3b30');
           demoState._enemyTracerMat.disableLighting = true;
         }
-        dr.update(dt, ship.group.position, ship.velocity, playerInAirCombat, demoState.enemyShots, demoState._enemyTracerMat, spawnDemoExplosion, audio);
+        dr.update(dt, ship.group.position, ship.velocity, playerInAirCombat, demoState.enemyShots, demoState._enemyTracerMat, spawnDemoExplosion, audio, world.railAirspace);
         if (dr._requestInterceptorLaunch) {
           dr._requestInterceptorLaunch = false;
           spawnEnemySquadron(dr.root.position.add(new BABYLON.Vector3(0, -16, 0)), true, { includeAce: true });

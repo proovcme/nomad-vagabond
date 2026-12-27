@@ -1,3 +1,4 @@
+import {matchPaint,turnedMesh} from './bore.js';
 import {trimShip} from '../content/fleetTrim.js';
 import {fleetDeckMaterial} from './fleetFittings.js';
 import {mountShipFlak} from './navalFittings.js';
@@ -369,10 +370,9 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
       apron.position.set(-8.15,3.12,bz);apron.rotation.z=-.28;faces.push(apron);
       const sleeve = B.MeshBuilder.CreateCylinder('colBarrelSleeve',{diameterTop:1.52,diameterBottom:2.2,height:4.43,tessellation:12},scene);
       sleeve.position.set(-1.68,0,bz);sleeve.rotation.z=Math.PI*.5;bParts.push(sleeve);
-      const barrel = B.MeshBuilder.CreateLathe('colRecessedBarrel',{
-        shape:[[0,0],[.66,0],[.52,5.3],[.41,21.85],[.47,22.34],[.47,22.78],[.25,22.79],
-          [.24,22.12],[0,22.12]].map(([r,y])=>new B.Vector3(r,y,0)),tessellation:14
-      },scene);
+      const barrel = turnedMesh(scene,'colRecessedBarrel',[
+        [0,0],[.66,0],[.52,5.3],[.41,21.85],[.47,22.34],[.47,22.75],[.43,22.79,1.3],
+        [.26,22.79,1.3],[.24,22.74,.22],[.24,20.54,.018],[0,20.54,.01]],24);
       barrel.position.z=bz;barrel.rotation.z=Math.PI*.5;bParts.push(barrel);
     }
     const hatch=B.MeshBuilder.CreateCylinder('colRoofHatch',{diameter:1.23,height:.23,tessellation:10},scene);
@@ -383,7 +383,7 @@ export function buildHeavyBattleship(scene,shadowGenerator=null) {
     const mantlets=B.Mesh.MergeMeshes(faces,true,true);
     mantlets.name='colTurretMantlets_'+t.id;mantlets.parent=yawPivot;
     mantlets.material=scene.metadata?.fleetExhibit?mat('HullDark').clone('colTurretMantletMat_'+t.id):mat('HullDark');mantlets.isPickable=false;
-    const barMerged = B.Mesh.MergeMeshes(bParts, true, true);
+    const barMerged = B.Mesh.MergeMeshes(matchPaint(bParts), true, true);
     if (barMerged) {
       barMerged.name = `colTurretBarrels_${t.id}`;
       barMerged.parent = pitchPivot;

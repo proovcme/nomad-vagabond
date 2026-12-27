@@ -1,6 +1,7 @@
+import {cabViews} from './rail/equipment.js';
 import {firstPerson} from './rail/network.js';
 
-export const railDesks=Object.freeze(['signalbox','goodsbook','stationdesk','magneto','receivebox']);
+export const railDesks=Object.freeze(['trimDesk','signalbox','goodsbook','stationdesk','magneto','receivebox']);
 
 // Bind scene objects once. Orbit and selection are the only inputs needed per frame.
 export function channelCamera({world,camera,focus,service,views,renewal,factory,seat,east,park,escort,ocean,cruiser,fleet,shore}){
@@ -82,8 +83,16 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
     if(['waterDesk','powerDesk','serviceBox','tiltSeat','bennieSeat','teleEye','teslaDesk','blSeat','beeCab','blancheCab','cityCab','sixSeat','goldCab','gunSeat','lampSeat','millCab','trainCab','gondola','mailDeck','stoker','generatorDesk','fwCab','heliCab','mbvCab','radar','plotRoom','vnos','liftCab','garin','stage','controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
-      camera.fov=Math.max(.56,Math.min(1.53,(railDesks.includes(selected)?1.0:east.inside?1.31:1.16)*zoom));
-      if((selected==='powerDesk'||selected==='serviceBox'||railDesks.includes(selected))&&aspect<1.38){
+      camera.fov=Math.max(.56,Math.min(1.53,(selected==='trimDesk'?1.26:railDesks.includes(selected)?1.0:east.inside?1.31:1.16)*zoom));
+      if(cabViews.includes(selected)){
+        const halfWidth=.80/Math.min(1.34,aspect);
+        camera.fov=Math.max(.56,Math.min(2.27,2*Math.atan(halfWidth)*zoom));
+      }
+      if(selected==='radar')camera.fov=Math.max(.56,Math.min(2.2,2*Math.atan(Math.max(.525,.78/aspect))*zoom));
+      if(selected==='trimScope')camera.fov=Math.max(.086,.23*zoom);
+      if(selected==='trimDesk'&&aspect<1.38){
+        camera.fov=Math.max(.73,Math.min(2.24,2*Math.atan(1.01/aspect)*zoom));
+      }else if((selected==='powerDesk'||selected==='serviceBox'||railDesks.includes(selected))&&aspect<1.38){
         camera.fov=Math.min(1.46,zoom*(selected==='powerDesk'?1.43:aspect<.8?1.24:1.12));
         camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
       }

@@ -9,6 +9,7 @@ import { addDriftingCrags } from './props/driftingCrags.js';
 import { animateLiftPropellers } from './props/liftPropellers.js';
 import { dressMillFields, millCultivated, portCottages } from './props/millFields.js';
 import { cascadeMesh, riverX, riverLevel } from './props/cascade.js';
+import { RailAirspace } from './rail/airspace.js';
 import { AirLine } from './props/airLine.js';
 import { ArchipelagoFlightRoutes } from './flightRoutes.js';
 import { buildVagabondAirWing } from './props/fleetFittings.js';
@@ -2865,6 +2866,8 @@ export class SkyArchipelagoWorld {
     yield;
     const ports=[...this.channel.headlands,this.industrialIsland,this.forestIsland];
     this.channel.railways=buildChannelRailways(this.scene,ports);
+    this.railAirspace=new RailAirspace(this.channel.railways);
+    if(this.horizonRail)this.railAirspace.horizon(this.horizonRail);
     this.channel.cableFerry=buildChannelCableService(this.scene,ports);
     yield;
     if(this.scene.metadata?.paintedIllustration && !(this.scene.getEngine() instanceof BABYLON.NullEngine)){
@@ -2990,6 +2993,7 @@ export class SkyArchipelagoWorld {
   _buildHorizonSilhouetteIslands() {
     // Replaces dark geometric spikes with sunlit distant low-LOD Fragments of Interbellum Europe (Dover chalk cliffs, Parisian spire cities, Alpine castles & stone viaducts)!
     this.horizonRail = buildEuropeHorizonArchipelago(this.scene, sculptCraggyRock);
+    this.railAirspace?.horizon(this.horizonRail);
   }
 
   *_buildShatteredWorldField(seedValue = 101) {
@@ -3445,7 +3449,7 @@ export class SkyArchipelagoWorld {
     this.groundPatrols?.forEach((tank,i)=>{
       tank.turret.rotation.y=.24*Math.sin(this.simTime*.38+i);
     });
-    this.skyLife?.update(dt, this._skyLifeCtx || {});
+    this.skyLife?.update(dt, this._skyLifeCtx || {}, this.railAirspace);
     this.landmarks?.update(dt);
     this.practicalLights?.update(dt);
     if (this.skyMat) {

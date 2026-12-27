@@ -28,8 +28,9 @@ function tower(base){
     f.oval(s*.58,.084,-1.7,.35,.32,.32,gold);
   }
   const gun=node(base,'Линемёт',0,0,-1.7),g=kit(gun,'Ствол');
-  g.pipe([0,0,.47],[0,0,-2.74],.25,iron);
-  for(const z of [.33,-.46,-2.68])g.pipe([0,0,z],[0,0,z-.11],.3,gold);
+  g.pipe([0,0,.47],[0,0,-2.685],.25,iron);
+  g.bore([0,0,-2.68],[0,0,-2.79],.3,gold,.17);
+  for(const z of [.33,-.46])g.pipe([0,0,z],[0,0,z-.11],.3,gold);
   g.finish();reel.finish();f.finish();
   return {drum,gun};
 }

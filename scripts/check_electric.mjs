@@ -78,6 +78,9 @@ const rings=[0,1,2].map(i=>Object.assign(new WindSet('H'+i,'rail',24,null,0,true
 grid.machines.push(...rings);
 for(let i=0;i<5;i++)grid.solve(++life.now);
 assert.equal(grid.byId.rail.crown,48);
+grid.byId.rail.crownOpen=true;grid.solve(++life.now);assert.equal(grid.byId.rail.crown,0);
+close(rings.reduce((a,m)=>a+m.kw,0),0);
+grid.byId.rail.crownOpen=false;grid.solve(++life.now);assert.equal(grid.byId.rail.crown,48);
 close(rings.reduce((a,m)=>a+m.kw,0),48);
 rings[0].brake=rings[1].brake=true;
 grid.solve(++life.now);assert.equal(grid.byId.rail.crown,24);

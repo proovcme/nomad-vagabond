@@ -46,7 +46,7 @@ export class Office{
     this.files=new Map();this.plates=new Map();this.history=new Map();this.feeds=[];this.cables=[];this.notices=[];this.shift=0;this.last=-1;
     this.inbox=[];this.north.register.sim=life.sim;
     life.sim.subscribe(e=>{
-      if(e.kind==='report')this.file(sheets.indexOf(e.desk),e.district,e.from,e.body,e.type,e.station,e.time);
+      if(e.kind==='report')this.file(sheets.indexOf(e.desk),e.district,e.from,e.body,e.type,e.station,e.time,e.view);
     });this.raw=null;this.notice='';this.operator=names[0];this.north.register.clerk=this.operator;
     this.log('Вахта','Принят журнал. Сверены часы.');
   }
@@ -59,8 +59,8 @@ export class Office{
     this.journal.unshift(row);if(this.journal.length>96)this.journal.pop();this.version++;
     return row;
   }
-  file(i,id,from,body,type,station,time=this.now){
-    this.inbox.push({i,id,from,body,type,time,station});
+  file(i,id,from,body,type,station,time=this.now,view){
+    this.inbox.push({i,id,from,body,type,time,station,view});
     if(this.inbox.length>128)this.inbox.shift();
   }
   receive(){
@@ -68,7 +68,7 @@ export class Office{
       const f=this.inbox[i];
       if(this.now-f.time<.6||this.route(0,f.id).fault||
         (f.station!=null&&via(this.north,f.station))){i++;continue}
-      const e=this.log(f.from,f.body,f.type,f.time);e.desk=f.i;
+      const e=this.log(f.from,f.body,f.type,f.time);e.desk=f.i;e.area=f.id;e.view=f.view;
       this.inbox.splice(i,1);
     }
   }
@@ -99,7 +99,7 @@ export class Office{
         const changed=latest&&latest.b.n===node&&old?.lastFault!==latest;
         if(!wire.fault&&changed){
           this.notices.unshift({...latest,time:this.now});this.notices.length=Math.min(8,this.notices.length);
-          this.log('ТП '+latest.b.serial,latest.msg,'Телефон');
+          this.log('ТП '+latest.b.serial,latest.msg,'Телефон').area=id;
         }
         if(!wire.fault&&(!old||force||changed||old.alarm!==alarm||this.now-old.time>=5)){
           const value=localCopy(node,this.grid);
@@ -114,7 +114,7 @@ export class Office{
             const q=old.value;
             const update=[q.water.burst!==value.water.burst||q.water.main!==value.water.main,
               q.heat.running!==value.heat.running,q.online!==value.online||q.brake!==value.brake];
-            update.forEach((v,i)=>{if(v)this.log(desks[i]+' · '+node.name,summary(i,value),'Сводка')});
+            update.forEach((v,i)=>{if(v)this.log(desks[i]+' · '+node.name,summary(i,value),'Сводка').area=id});
           }
         }
       }
@@ -169,7 +169,10 @@ export class Office{
     const post=i<3?this.plates.get(key):i===3?{time:this.north.register.location(this.north.trains[digit(key)])?.time}:this.files.get(key);
     const m=i===3?this.north.register.location(this.north.trains[digit(key)]):null;
     const source=i<3?desks[i]+' · '+route.name:i===3?'Экспресс № '+this.north.trains[digit(key)].number:r?.title||route.name;
-    return {i,key,source,...route,time:post?.time,body:i<3&&post?summary(i,post.value):i===3?(m?this.north.stops[m.i].name+(m.enroute?' · отправлен':' · на станции'):'Ждём донесения'):reportText(r||{})};
+    return {i,key,source,view:i===3?'rapid-'+digit(key):r?.view,...route,time:post?.time,body:i<3&&post?summary(i,post.value):i===3?(m?this.north.stops[m.i].name+(m.enroute?' · отправлен':' · на станции'):'Ждём донесения'):reportText(r||{})};
+  }
+  stamp(row,p){
+    row.desk=p.i;row.area=p.id;row.view=p.view;
   }
   pull(id){
     if(this.lines.has(id))this.lines.delete(id);else this.lines.add(id);
@@ -215,19 +218,19 @@ export class Office{
     if(order&&!cmd)return false;
     const text=cmd?.title||'Дать сводку';
     const note=this.log(p.source,text,order?'Приказ':'Запрос');
-    note.desk=p.i;this.pending={p,cmd,text,no:note.n,since:this.now,stage:'Вызов',due:this.now+1};this.notice='';this.event('sent');
+    this.stamp(note,p);this.pending={p,cmd,text,no:note.n,since:this.now,stage:'Вызов',due:this.now+1};this.notice='';this.event('sent');
     return true;
   }
   cancel(reason='Отменено дежурным'){
     const a=this.pending;if(!a)return;
-    this.event('cancelled');this.notice='№ '+a.no+' · '+reason;this.log(a.p.source,this.notice,'Снят').desk=a.p.i;
+    this.event('cancelled');this.notice='№ '+a.no+' · '+reason;this.stamp(this.log(a.p.source,this.notice,'Снят'),a.p);
     this.pending=null;
   }
   confirm(){
     const a=this.pending;if(a?.stage!=='Повтор')return;
     if(this.select(a.p.i,a.p.key).fault)return this.cancel('Обрыв при повторе');
     this.event('confirmed');a.stage='Передан';a.due=this.now+.75;
-    this.log(a.p.source,'№ '+a.no+' · повтор верен','Подписан').desk=a.p.i;
+    this.stamp(this.log(a.p.source,'№ '+a.no+' · повтор верен','Подписан'),a.p);
   }
   advance(){
     const a=this.pending;if(!a)return;
@@ -239,16 +242,16 @@ export class Office{
     if(!a.cmd){
       this.pending=null;this.tick(true,true);
       const q=this.select(p.i,p.key);
-      this.notice=label+q.body;this.log(q.source,this.notice,'Принято',q.time??this.now).desk=p.i;return;
+      this.notice=label+q.body;this.stamp(this.log(q.source,this.notice,'Принято',q.time??this.now),p);return;
     }
     if(a.cmd.read()!==a.cmd.value)return this.cancel('Обстановка изменилась');
     if(a.stage==='Вызов'){
-      a.stage='Повтор';this.log(p.source,label+a.text,'Повтор').desk=p.i;return;
+      a.stage='Повтор';this.stamp(this.log(p.source,label+a.text,'Повтор'),p);return;
     }
     a.cmd.run();
     if(a.cmd.read()===a.cmd.value)return this.cancel('Не исполнено');
     this.event('executed');this.pending=null;this.notice=label+a.text+' · исполнено';
-    this.log(p.source,this.notice,'Квитанция').desk=p.i;this.tick(true,true);
+    this.stamp(this.log(p.source,this.notice,'Квитанция'),p);this.tick(true,true);
   }
   relieve(){
     if(this.pending)return;

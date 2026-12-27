@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
    await p.screenshot({path:'artifacts/flight17/'+tag+name+'.jpg',quality:90});
  };
  const wait=(pattern,selector='.focus span')=>p.waitForFunction(([pat,key])=>new RegExp(pat).test(document.querySelector(key)?.innerText),[pattern,selector]);
- await p.goto(url+'?observe=1&quality=medium&view=fort&post=4&yard=manual',{waitUntil:'domcontentloaded',timeout:85000});
+ await p.goto(url+'?observe=1&panels=1&quality=medium&view=fort&post=4&yard=manual',{waitUntil:'domcontentloaded',timeout:85000});
  await p.waitForSelector('[data-ops=rr-signal]',{timeout:155000});
  await speed(0);
  const order=k=>ops('rr-'+k);

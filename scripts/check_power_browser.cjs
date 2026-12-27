@@ -17,7 +17,7 @@ const assert=require('node:assert/strict');
  const wait=(pattern,selector='.focus span')=>p.waitForFunction(([pat,key])=>new RegExp(pat).test(document.querySelector(key)?.innerText),[pattern,selector]);
  const grid=k=>click('[data-grid="'+k+'"]:visible'),signal=k=>click('[data-watch="'+k+'"]');
  const food=k=>click('[data-food="'+k+'"]');
- await p.goto(url+'?observe=1&quality=medium&view=power',{waitUntil:'domcontentloaded',timeout:85000});
+ await p.goto(url+'?observe=1&panels=1&quality=medium&view=power',{waitUntil:'domcontentloaded',timeout:85000});
  await p.waitForSelector('footer [data-grid=mast-yard]',{timeout:130000});
  await speed(0);await grid('mast-yard');await speed(16);
  await p.waitForSelector('[data-grid=arm-yard]');await speed(1);

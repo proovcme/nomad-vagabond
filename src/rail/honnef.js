@@ -195,11 +195,11 @@ export function honnef(line,x,owned){
     if(key==='elevate')dest=dest?0:240;
   },display(b,v,grid){
     const w=sets[picked],bus=grid.byId.rail;
-    const state=w.storm?'Защита':w.brake?'Тормоз':bus.brake?'ВЭС отключена':w.kw?'Работа':'Штиль';
+    const state=bus.crownOpen?'Выключатель разомкнут':w.storm?'Защита':w.brake?'Тормоз':bus.brake?'ВЭС отключена':w.kw?'Работа':'Штиль';
     return ['Хоннеф · мачта 270 м',state+' · '+names[picked]+' · '+w.speed.toFixed(1)+' м/с · '+w.rpm.toFixed(1)+' об/мин',
       'Съём '+w.kw.toFixed(1)+' кВт · в сеть '+bus.crown+' / 48 кВт · клеть '+Math.round(lift.position.y)+' м'+(!grid.power('rail','city','honnef')?' · нет тока':''),
-      b('wheel','Сменить колесо')+b('park',w.brake?'Отпустить':'Тормоз')+b('elevate',dest?'Вниз':'Подъём')+
-      v('rockbase','Основание')+v('highlift','В клеть')+v('highdesk','За пульт')+v('ringcut','Разрез')+v('honnef','Башня')+v('windfleet','Ветряки')+v('electric','Электричка')];
+      b('gridtie',bus.crownOpen?'Включить в сеть':'Отключить от сети')+b('wheel','Сменить колесо')+b('park',w.brake?'Отпустить':'Тормоз')+b('elevate',dest?'Вниз':'Подъём')+
+      v('trimDesk','Устойчивость')+v('rockbase','Основание')+v('highlift','В клеть')+v('highdesk','За пульт')+v('ringcut','Разрез')+v('honnef','Башня')+v('windfleet','Ветряки')+v('electric','Электричка')];
   },update(h,id,grid){
     if(!grid)return;
     const bus=grid.byId.rail;

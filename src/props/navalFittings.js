@@ -1,3 +1,4 @@
+import {matchPaint,turnedMesh} from './bore.js';
 // Small, readable deck fittings for the game's fictional ships. The bow is local -X.
 function finishes(scene){
   const paint=(name,hex,metallic)=>{
@@ -60,8 +61,8 @@ export function mountShipFlak(ship,[x,y,z],{scale=1, twin=true, gallery=false}={
     const receiver=block(1.08,.40,.34);
     receiver.position.set(.22,-.035,z);
     receivers.push(receiver);
-    const barrel=casting(scene,[[0,-.57],[.19,-.57],[.19,-.24],[.155,-.24],[.13,.63],[.098,2.19],
-      [.135,2.19],[.135,2.35],[.06,2.35],[.06,2.23],[0,2.23]],12);
+    const barrel=turnedMesh(scene,'navalBore',[[0,-.57],[.19,-.57],[.19,-.24],[.155,-.24],[.13,.63],[.098,2.19],
+      [.135,2.19],[.135,2.34],[.12,2.35],[.06,2.35,1.2],[.055,2.34,.27],[.055,1.94,.014],[0,1.94,.01]],14);
     barrel.rotation.z=Math.PI/2;
     barrel.position.set(-.45,0,z);
     metal.push(barrel);
@@ -78,7 +79,7 @@ export function mountShipFlak(ship,[x,y,z],{scale=1, twin=true, gallery=false}={
   }
   finish(pitch,name+'Shield',cheeks,materials.paint);
   finish(pitch,name+'Receivers',receivers,materials.iron);
-  finish(pitch,name+'Barrels',metal,materials.iron);
+  finish(pitch,name+'Barrels',matchPaint(metal),materials.iron);
   const muzzle=new B.Vector3(-2.80,0,positions.at(-1));
   mounts.push({side,stand,swivel,pivot:pitch,muzzle});
 }

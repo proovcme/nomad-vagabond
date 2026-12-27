@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {barrel} from '../src/props/bore.js';
+import {fittings} from '../src/props/shipInteriors.js';
+const B=globalThis.BABYLON=createRequire(import.meta.url)('../vendor/babylon.js');
+const engine=new B.NullEngine(),scene=new B.Scene(engine);
+const test=(mesh,y,r,depth)=>{
+  mesh.computeWorldMatrix(true);
+  const hit=x=>new B.Ray(new B.Vector3(x,y+1,0),new B.Vector3(0,-1,0)).intersectsMesh(mesh);
+  const middle=hit(.001),rim=hit(r*.82);
+  assert.ok(middle.hit&&rim.hit);
+  assert.ok(Math.abs(rim.distance-1)<.001);
+  assert.ok(middle.distance-rim.distance>depth);
+  const normal=rim.getNormal(true,false);
+  assert.ok(normal.y>.95);
+};
+test(barrel(scene,'cruiser',18.8,.21,.34,.094),9.4,.21,1);
+const part=fittings(scene,new B.TransformNode('mount',scene),'battery');
+part.bore([0,0,0],[0,.56,0],.224,'#888888');
+test(part.finish(),.56,.224,.4);
+engine.dispose();
+console.log('PASS recessed bore, solid rim, winding and merged fitting');

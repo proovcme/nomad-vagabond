@@ -2,7 +2,7 @@
 /**
  * @typedef {'rail'|'yard'|'mine'|'dover'|'boulogne'|'rig'} District
  * @typedef {'water'|'heat'|'power'|'rail'|'industry'|'freight'|'military'|'ports'|'signals'|'defence'} Desk
- * @typedef {{kind:'report',desk:Desk,district:District,from:string,body:string,type:string,station?:number}} Message
+ * @typedef {{kind:'report',desk:Desk,district:District,from:string,body:string,type:string,station?:number,view?:string}} Message
  * @typedef {{kind:'movement',number:number,station:number,action:'стоит'|'приб.'|'отпр.',observed:number}} Movement
  * @typedef {{kind:'transfer',lot:string,qty:number,to:string,waybill:number|null}} Transfer
  * @typedef {{kind:'order',stage:'sent'|'confirmed'|'cancelled'|'executed',number:number,source:string,text:string}} Order
@@ -45,7 +45,7 @@ export class Simulation{
     // advancing the sequence number or delivering to a clerk.
     switch(data.kind){
       case 'report':
-        if(!Object.hasOwn(desks,data.desk)||!districts.has(data.district)||!data.from||!data.body||!data.type)throw TypeError('invalid report');
+        if(!Object.hasOwn(desks,data.desk)||!districts.has(data.district)||!data.from||!data.body||!data.type||(data.view!=null&&!/^[a-zA-Z]+(-[0-9]+)?$/.test(data.view)))throw TypeError('invalid report');
         break;
       case 'transfer':
         if(!data.lot||!data.to||!Number.isSafeInteger(data.qty)||data.qty<=0)throw TypeError('invalid transfer');
@@ -79,8 +79,8 @@ export class Simulation{
     for(let i=Math.max(0,this.sequence-this.capacity,after);i<this.sequence;i++)rows.push(this.events[i%this.capacity]);
     return rows;
   }
-  /** @param {Desk} desk @param {District} district @param {string} from @param {string} body @param {string} type @param {number} [station] */
-  report(desk,district,from,body,type,station){
-    this.emit({kind:'report',desk,district,from,body,type,station});
+  /** @param {Desk} desk @param {District} district @param {string} from @param {string} body @param {string} type @param {number} [station] @param {string} [view] */
+  report(desk,district,from,body,type,station,view){
+    this.emit({kind:'report',desk,district,from,body,type,station,view});
   }
 }

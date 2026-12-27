@@ -24,6 +24,7 @@ export class CabShift {
   }
   get hint(){
     const d=this.d,n=this.line;
+    if(d.pathFault)return d.pathFault+' · служба устойчивости';
     if(!d.at){
       if(d.ferry?.train===d&&d.ferry.protect(d)<.5)return d.status;
       if(d.tank?.blocked)return 'Нет тяги · откройте «Все команды» для экипировки';

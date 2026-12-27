@@ -206,7 +206,7 @@ export function crossingGeometry(path,f){
   const frame={};
   function update(){
     for(const r of ramps){
-      if(r.dir===1){r.p=path.at(r.x);r.q=path.at(r.x+apron)}
+      r.p=path.at(r.x);r.q=path.at(r.x+r.dir*apron);
       const {p,q,dir,bearing}=r;
       const dx=(q[0]-p[0])*dir-f.sway*Math.sin(bearing);
       const dz=(q[2]-p[2])*dir+f.sway*Math.cos(bearing);

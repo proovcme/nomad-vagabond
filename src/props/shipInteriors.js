@@ -1,3 +1,4 @@
+import {profile,turnedSection} from './bore.js';
 // Fixed fittings are drawn in the cruiser's local frame. Batch by room so
 // the hangar can use its own practical lights without relighting the bridge.
 const ink='#152e3c', iron='#285265', rail='#507986',cream='#f5dfb1',gold='#efa341',
@@ -19,7 +20,10 @@ export function fittings(scene,root,name) {
       V.FromArrayToRef(shape.normals,i,point);
       if(m)V.TransformNormalToRef(point,m,point);
       data.normals.push(point.x,point.y,point.z);
-      data.colors.push(...rgb,1);
+      if(shape.tint){
+        const shade=shape.tint[i/3*4];
+        data.colors.push(rgb[0]*shade,rgb[1]*shade,rgb[2]*shade,1);
+      }else data.colors.push(...rgb,1);
     }
     for(const i of shape.indices)data.indices.push(i+offset);
   }
@@ -60,6 +64,12 @@ export function fittings(scene,root,name) {
     const shape=round?B.VertexData.CreateCylinder({diameter:2*r,height,tessellation:12}):B.VertexData.CreateBox({width:r*2,depth:r*2,height});
     add(shape,mid.x,mid.y,mid.z,c,q);
   }
+  function bore(a,b,r,c,inner){
+    const from=V.FromArray(a),to=V.FromArray(b),mid=from.add(to).scale(.5),axis=to.subtract(from);
+    const shape=turnedSection(profile(axis.length(),r,r,inner),14);
+    shape.tint=shape.colors;
+    add(shape,mid.x,mid.y,mid.z,c,B.Quaternion.FromUnitVectorsToRef(B.Axis.Y,axis.normalize(),B.Quaternion.Identity()));
+  }
   const pipe=(a,b,r,c)=>bar(a,b,r,c,true);
   function hoop(x,y,z,diameter,thickness,c,axis='x'){
     const q=axis==='x'?B.Quaternion.RotationAxis(B.Axis.Z,Math.PI/2):axis==='z'?B.Quaternion.RotationAxis(B.Axis.X,Math.PI/2):null;
@@ -82,7 +92,7 @@ export function fittings(scene,root,name) {
     add(B.VertexData.CreateCylinder({diameterBottom:r,diameterTop:.006,height:h,tessellation:5}),x,y,z,color,
       B.Quaternion.RotationAxis(B.Axis.Z,angle));
   }
-  return {box,rounded,bar,pipe,hoop,cloth,finish,oval,cone,shape:add};
+  return {box,rounded,bar,pipe,bore,hoop,cloth,finish,oval,cone,shape:add};
 }
 
 function print(scene,root,name,pos,rotation,width,height,draw,px=1024,py=256){

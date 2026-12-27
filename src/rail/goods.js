@@ -140,6 +140,7 @@ export class Goods extends Service{
   }
   get block(){return this.section||this.line.block(this)}
   get fault(){
+    if(this.pathFault)return this.pathFault;
     const b=this.block;
     if(this.noPower)return 'Нет питания';
     if(this.frozen)return 'Холодное депо';
@@ -179,7 +180,7 @@ export class Goods extends Service{
   }
   get manifest(){return this.train.map(w=>w.id+' '+cargoName(w)).join(' · ')||'Локомотив без вагонов'}
   report(text){
-    if(text.startsWith('Накл.'))this.line.register?.sim?.report('freight','rail',this.here.name,'№ '+this.number+' · '+text,'Вагон',this.index);
+    if(text.startsWith('Накл.'))this.line.register?.sim?.report('freight','rail',this.here.name,'№ '+this.number+' · '+text,'Вагон',this.index,'ride-'+this.slot);
     const row='№ '+this.number+' · '+this.here.name+' · '+text;
     this.docket.unshift({time:this.line.now,text:row});this.docket.length=Math.min(16,this.docket.length);
     this.chain.record(row);

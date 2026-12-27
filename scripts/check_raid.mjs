@@ -56,3 +56,19 @@ const exposure=Array.from({length:7200},(_,t)=>air.sample(p,t));
 const rain=exposure.filter(w=>w.rain>.55).length/exposure.length;
 assert.ok(rain>.02&&rain<.05);air.bringFront(p,15);assert.ok(air.sample(p,15).rain>.8);
 console.log('PASS height, low raid, VNOS, automatic interception, branch closure, governor, blackout, clock, freight. Heavy rain',rain);
+
+{
+  const log=[],life=setup();
+  life.sim={report:(...args)=>log.push(args)};
+  const station=new Raid(life);
+  station.command('practice');station.step(2,.05,2);
+  assert.ok(station.echo&&station.rdf&&!station.tracked);
+  station.command('sense');station.command('plot');assert.ok(!station.tracked);
+  const initial=station.amplitude;
+  for(let i=0;i<13;i++)station.command('cw');
+  assert.ok(station.amplitude<initial*.1&&station.balanced);
+  life.grid.power=()=>false;station.command('plot');assert.ok(!station.tracked);
+  life.grid.power=()=>true;station.command('plot');assert.ok(station.tracked);
+  assert.ok(log.some(e=>e.at(-1)==='hqBoard'));
+  console.log('PASS RDF manual azimuth null, power interlock and signed bearing report');
+}

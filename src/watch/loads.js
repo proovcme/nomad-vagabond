@@ -34,6 +34,7 @@ export function loads(n,life){
   const powered=on.rail&&!n.off&&life.grid?.local?.connected('traction/'+id)!==false;
   n.traction=powered?conversion:0;n.pumping=powered?pump:0;
   if(id==='rail'){
+    add('rail','Домкраты и лебёдки',life.logistics?.trim?.draw,'stability');
     add('city','Подъёмник Хоннефа',n.lift?3:0,'honnef');
     add('rail','Кемпер',life.logistics?.trials?.[1].load);
     add('rail','Грузовая лебёдка',life.haul?6:0);

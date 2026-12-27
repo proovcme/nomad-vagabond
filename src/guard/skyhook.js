@@ -1,3 +1,4 @@
+import {instruments} from '../props/engraved.js';
 import {range} from './probe.js';
 import {helicopter} from './helicopter.js';
 import {kit,node,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
@@ -52,16 +53,38 @@ export function skyhook(parent,views,owned){
   }
   p.box(0,1.42,-1.87,1.61,1.09,.51,ink);
   for(const d of [-1,1])for(let i=0;i<3;i++)p.pipe([d*.68,1.15+.245*i,-1.61],[d*.68,1.15+.245*i,-1.44],.072,i===0?red:gold);
+  p.box(0,.874,-1.328,1.66,.193,.49,rust);
+  const controls=scene.getEngine() instanceof B.NullEngine?null:instruments(hall);
+  const keys=[];
+  const face=controls?.plate('Пульт RDF',0,.874,-1.075,1.61,.178,keys);
+  if(controls)owned.push(controls);
+  const dial=node(hall,'Гониометр',.69,1.41,-1.427),metal=kit(dial,'Лимб');
+  metal.pipe([0,0,0],[0,0,.068],.088,ink);
+  metal.bar([0,0,.069],[0,.078,.069],.008,sand);
+  metal.finish();
   p.finish();
   const screen=B.MeshBuilder.CreatePlane('Отметка дальности',{width:1.16,height:.79},scene);
   screen.parent=hall;screen.rotation.y=Math.PI;screen.position.set(0,1.42,-1.59);
   const m=shine(screen,'Послесвечение',0,0,0,owned);
   const tex=m.emissiveTexture=new B.DynamicTexture('Развёртка',{width:512,height:352},scene,false);
   owned.push(tex);
-  const ctx=tex.getContext();ctx.setTransform(-1,0,0,1,512,0);let last=-1;
+  const ctx=tex.getContext();ctx.setTransform(-1,0,0,1,512,0);let last;
   function trace(s,t){
-    if(Math.floor(t*10)===last)return;
-    last=Math.floor(t*10);
+    const code=[Math.floor(t*10),s.dial,s.sense,s.rdf,s.tracked,s.active,s.live].join('/');
+    if(code===last)return;
+    const hand=s.rdf&&s.active&&!s.result&&!s.tracked;
+    dial.rotation.z=-s.dial*Math.PI/180;
+    if(hand){
+      keys.splice(0,keys.length,'sense','ccw','cw','plot');
+      face?.([s.sense?'ДАЛЬНОСТЬ':'ПЕЛЕНГ','− 5°',s.dial+'°  + 5°','ПЕРЕДАТЬ']);
+    }else if(!s.active){
+      keys.splice(0,keys.length,'practice','low','chainHome');
+      face?.(['УЧЕБНЫЙ НАЛЁТ','НИЗКИЙ РЕЙД','К МАЧТАМ']);
+    }else{
+      keys.splice(0,keys.length,s.tracked?'hqBoard':'plot','phone','alarm','scramble');
+      face?.([s.tracked?'К ПЛАНШЕТУ':'ЗАСЕЧКА','ВНОС','ТРЕВОГА','ПЕРЕХВАТ']);
+    }
+    last=code;
     ctx.fillStyle='#061d1c';ctx.fillRect(0,0,512,352);
     ctx.strokeStyle='#1f5643';ctx.lineWidth=1;
     for(let i=0;i<13;i++){
@@ -69,13 +92,15 @@ export function skyhook(parent,views,owned){
       if(i<8){ctx.beginPath();ctx.moveTo(16,i*40+36);ctx.lineTo(496,i*40+36);ctx.stroke()}
     }
     if(s.live){
-      ctx.font='20px monospace';ctx.fillStyle='#b8f29d';
-      for(let j=0;j<6;j++)ctx.fillText(String(j*500),17+j*90,319);
-      ctx.fillText('ДАЛЬНОСТЬ  ·  М',20,39);
+      ctx.font='18px monospace';ctx.fillStyle='#b8f29d';
+      for(let j=0;j<6;j++)ctx.fillText(String(j*500),17+j*90,304);
+      ctx.font='17px monospace';
+      ctx.fillText(hand&&s.sense?'ПЕЛЕНГ   '+s.dial+'°':'ДАЛЬНОСТЬ  ·  М',60,39);
+      if(hand)ctx.fillText(!s.echo?'ПОИСК':!s.sense?'ЗАМЕТЬТЕ ВТОРОЙ ПИК':s.balanced?'МИНИМУМ · ПЕРЕДАЙТЕ':'ИЩИТЕ МИНИМУМ',232,39);
       ctx.strokeStyle='#96ffb7';ctx.lineWidth=3;ctx.beginPath();
       for(let j=0;j<473;j++){
         const d=(j-9)*5.55;
-        const echo=s.echo?180*Math.exp(-(((d-s.distance)/29)**2)):0;
+        const echo=s.echo?180*s.amplitude*Math.exp(-(((d-s.distance)/29)**2)):0;
         const y=269-Math.sin(j*.73+t*38)*(4+17*s.storm)-214*Math.exp(-(((j-8)/4)**2))-echo;
         ctx.lineTo(j+16,y);
       }
@@ -86,12 +111,14 @@ export function skyhook(parent,views,owned){
   const op=buildGroundCrew(hall,'Оператор ВНОС',0,'dispatch',{character:'alice'});
   op.root.position.set(1.7,0,-.71);op.root.rotation.y=Math.PI;
   views.skyhook=[base,[-6,40,0],[107,83,151]];
-  views.radar=[hall,[0,1.44,-1.6],[0,1.48,-.41]];
+  views.radar=[hall,[0,1.29,-1.6],[0,1.43,.17]];
   views.plotRoom=[hall,[1,1.3,-1.4],[-2.8,1.33,1.43]];
-  return (s,t,id)=>{
+  const update=(s,t,id)=>{
     rotor(s.scout,id);probe(s.probe,t,id);
     const inside=id==='radar'||id==='plotRoom';
     cover.setEnabled(!inside);op.root.setEnabled(inside);
     if(inside){trace(s,t);poseGroundCrew(op,t,0,false,{attention:1,beat:t%6})}
   };
+  update.tap=controls?.tap;
+  return update;
 }

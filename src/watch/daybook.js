@@ -92,6 +92,15 @@ export function daybook(book,board,network){
       (a.stage==='Повтор'?button('sign','Повтор верен · подписать'):'')+button('cancel','Отбой'):
       button('ask','Вызвать пост',p.fault)+(proposed?button('order',proposed.title,p.fault):'');
     const rail=i===3;
+    const jump=(m,label)=>{
+      const dest=m.view||['waterDesk','stoker','powerDesk'][m.desk];
+      if(!dest||!m.view&&!m.area)return label;
+      const cab=/^(rapid|ride)-/.test(dest);
+      return '<button class="journal-visit" data-jump="'+dest+'" data-area="'+(m.area||'')+'">'+
+        (label||(cab?'В кабину':m.desk<3?'За пульт':'На место'))+' ↗</button>';
+    };
+    const station=jump({view:p.view,area:p.id,desk:i});
+    const alert=rail&&o.journal.find(m=>m.desk===3&&m.type==='Устойчивость');
     const side=i===4||i===5?button('lots',lots?'К записям':'Партии леса',!!p.fault):rail?button('train','К № '+o.north.trains[1-train].number)+button('manual',reg.hand?'Дать график писарю':'Вести график самому'):'';
     const filter=sector?'<div class="filter-desk">'+button('filter',sector.manualFilter?'Сдать фильтр':'Принять фильтр')+
       (sector.manualFilter?button('verify','Свести в одну отметку',slips.length<2||raid?.verified||raid?.filter>=1):'')+
@@ -105,15 +114,16 @@ export function daybook(book,board,network){
     const lines=record.slice(archive,archive+6);
     if(!inventory)lines.reverse(); // Oldest at the top, like a ruled register.
     const rows=lines.map(m=>{
+      const consist=rail&&(m.path.startsWith('Э')?'rapid-'+o.north.trains.findIndex(t=>t.number===m.number):'ride-'+m.path.slice(1));
       const row='<tr data-pen="'+penFor(m.by)+'"'+(m.type==='Подпись'?' class="handover"':'')+'>';
       return row+(inventory?'<td>'+m[0]+'</td><td class="route-record">'+m[1]+'</td></tr>':rail?
-      '<td>'+o.north.stops[m.station].name+'</td><td>'+time(m.time)+' '+m.kind+'</td><td>'+time(m.received)+'</td><td>№ '+m.number+'</td><td>'+(m.drawn?'✓':button('point-'+m.id,'Нанести'))+'</td></tr>':
-      '<td>'+pad(m.n)+'</td><td>Д'+day(m.at)+' '+time(m.at)+(m.time+1<m.at?'<br>от '+time(m.time):'')+'</td><td>'+m.from+'</td><td><b>'+m.type+'</b> · '+m.body+'</td><td><i>'+m.by+'</i></td></tr>');
+      '<td>'+o.north.stops[m.station].name+'</td><td>'+time(m.time)+' '+m.kind+'</td><td>'+time(m.received)+'</td><td>'+jump({view:consist},'№ '+m.number+' · в кабину')+'</td><td>'+(m.drawn?'✓':button('point-'+m.id,'Нанести'))+'</td></tr>':
+      '<td>'+pad(m.n)+'</td><td>Д'+day(m.at)+' '+time(m.at)+(m.time+1<m.at?'<br>от '+time(m.time):'')+'</td><td>'+jump(m,m.from)+'</td><td><b>'+m.type+'</b> · '+m.body+'</td><td><i>'+m.by+'</i></td></tr>');
     }).join('');
     const title=['Водомерная ведомость','Журнал котельной','Ведомость нагрузки','График исполненного движения','Рапорт мастера','Ведомость отправок','Книга довольствия','Журнал капитана порта','Журнал соединений','Журнал воздушной обстановки'][i];
     const html='<div class="ledger-heading"><span>ЛА-МАНШ &nbsp; / &nbsp; '+desks[i]+'<strong>'+title+'</strong></span><i>День '+day(o.now)+'<br><em data-pen="'+penFor(o.operator)+'">'+o.operator+'</em></i></div>'+
       '<div class="carbon"><div><b>'+p.source+'</b> &nbsp; '+status+'</div>'+
-      (p.body?'<div>'+p.body+'</div>':'')+'<div class="clerk-actions">'+calls+side+'</div>'+filter+'</div>'+
+      (p.body?'<div>'+p.body+'</div>':'')+'<div class="clerk-actions">'+(station||'')+calls+side+'</div>'+(alert?jump(alert,alert.from+' · '+alert.body):'')+filter+'</div>'+
       (i<3?curves(o,p):rail?chart(o.north)+'<small>Пунктир — расписание экспрессов. Сплошная — по станциям. Ждут нанесения '+pen+'.</small>':'')+
       '<div class="entries"><table>'+table+rows+'</table></div>'+
       '<div class="clerk-actions">'+button('older','Раньше',archive+6>=record.length)+button('newer','Позже',!archive)+

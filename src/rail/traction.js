@@ -80,8 +80,8 @@ export class Suburban {
     if(!this.manual)this.mode=this.at&&this.dwell<7?'brake':this.speed<19?'power':'coast';
     const west=this.stations[0],east=this.stations[1];
     const brake=this.remaining<=this.speed**2/2.1+.13*this.speed;
-    const enable=this.main&&this.panto>=.999&&!this.open&&!this.doors&&!brake;
-    const pull=enable&&this.mode==='power';
+    const enable=!this.pathFault&&this.main&&this.panto>=.999&&!this.open&&!this.doors&&!brake;
+    const pull=enable&&this.speed<(this.pathLimit??Infinity)&&this.mode==='power';
     const request=enable?(pull?Math.min(32*this.notch+5,9+7*this.notch*Math.max(1,this.speed)):3):0;
     for(const s of this.stations)s.bus=grid?.power(s.id,'rail','traction/'+s.id)!==false;
     let active=this.stations[this.section];
@@ -92,7 +92,7 @@ export class Suburban {
     }
     this.source=active===west?0:1;
     this.volts=this.panto>=.999?active.volts:0;this.amps=active.amps;
-    this.braking=brake||this.mode==='brake'||this.doors>0||this.open||this.speed>20;
+    this.braking=!!this.pathFault||this.speed>(this.pathLimit??Infinity)||brake||this.mode==='brake'||this.doors>0||this.open||this.speed>20;
     const mass=25+.076*this.riders;
     const drive=pull&&this.tractive?Math.min(.85,Math.max(0,active.motor-4)*.84/(mass*Math.max(3,this.speed))):0;
     if(!this.speed&&!drive)this.braking=true;
@@ -107,6 +107,7 @@ export class Suburban {
     if(this.volts&&this.raise)this.warning='';
   }
   get status(){
+    if(this.pathFault)return this.pathFault;
     if(this.warning)return this.warning;
     if(!this.raise||this.panto<1)return this.raise?'Подъём токоприёмника':'Пантограф опущен';
     if(!this.volts)return 'Нет напряжения · проверьте фидер';
@@ -139,7 +140,7 @@ export class OilTrain {
     this.power=grid?.power(this.node,'rail','traction/'+this.node)!==false;
     this.pumping=false;
     if(this.phase==='run'){
-      const stop=this.braked||!this.fuel||this.speed**2/1.76+.08*this.speed>=this.distance;
+      const stop=this.pathFault||this.speed>(this.pathLimit??Infinity)||this.braked||!this.fuel||this.speed**2/1.76+.08*this.speed>=this.distance;
       const v=Math.max(0,Math.min(14,this.speed+h*(stop?-.88:.74-.00025*this.total)));
       const dx=(v+this.speed)*.5*h;
       const use=Math.min(this.fuel,dx*.0023);
@@ -179,6 +180,6 @@ export class OilTrain {
       this.dir=1;this.trips++;
       c.record('Дьеп · цистерны слиты · рейс '+this.trips);
     }
-    this.phase='run';
+    if(!this.pathFault)this.phase='run';
   }
 }

@@ -1,3 +1,4 @@
+import {barrel} from './bore.js';
 import {addGroundContact} from './groundCrew.js';
 
 // Scenic interwar armor with a separate animated turret.
@@ -10,7 +11,11 @@ export function buildDisplayTank(parent,name,light){
   armor.roughness=.87;armor.metallic=.14;
   function put(mesh,color,x=0,y=0,z=0){
     const rgb=B.Color3.FromHexString(color).toLinearSpace(),values=new Float32Array(mesh.getTotalVertices()*4);
-    for(let i=0;i<values.length;i+=4){values[i]=rgb.r;values[i+1]=rgb.g;values[i+2]=rgb.b;values[i+3]=1;}
+    const tint=mesh.getVerticesData('color');
+    for(let i=0;i<values.length;i+=4){
+      const shade=tint?.[i]??1;
+      values[i]=rgb.r*shade;values[i+1]=rgb.g*shade;values[i+2]=rgb.b*shade;values[i+3]=1;
+    }
     mesh.setVerticesData('color',values);mesh.position.set(x,y,z);parts.push(mesh);return mesh;
   }
   const box=(color,x,y,z,width,height,depth)=>put(B.MeshBuilder.CreateBox('armorFitting',{width,height,depth},scene),color,x,y,z);
@@ -84,7 +89,7 @@ export function buildDisplayTank(parent,name,light){
   box(edge,.14,.747,-.14,.14,.040,.095);
   box('#242d2d',-.32,.51,.48,.19,.061,.053);
   disc(dark,0,.29,.57,.27,.24).rotation.x=Math.PI/2;
-  disc(iron,0,.29,.91,.132,.57).rotation.x=Math.PI/2;
+  put(barrel(scene,'tankBore',.57,.066),iron,0,.29,.91).rotation.x=Math.PI/2;
   batch(turret,'TurretGeometry');
   addGroundContact(root,name,light?2.05:2.45,light?4.13:4.72);
   return {root,turret};

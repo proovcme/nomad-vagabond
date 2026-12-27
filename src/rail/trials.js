@@ -13,6 +13,7 @@ export class Trial {
   }
   get remaining(){return this.dir===1?this.length-this.x:this.x}
   get lock(){
+    if(this.pathFault)return this.pathFault;
     if(this.mag){
       if(this.dark)return 'Нет напряжения';
       if(!this.field)return 'На роликах · включите поле';
@@ -86,12 +87,12 @@ export class Trial {
     }
     this.doors=clamp(this.doors+h*(this.open?1:-1)*1.5);
     const grip=this.mag?1:clamp(this.pressure/6,.56,1);
-    const limit=this.mag?26:18*grip,brake=1.24*grip;
+    const limit=Math.min(this.mag?26:18*grip,this.pathLimit??Infinity),brake=1.24*grip;
     const stop=this.speed*this.speed/(2*brake)+.09*this.speed;
     const protect=this.remaining<=stop;
     if(this.auto)this.mode=this.at&&this.wait<6?'brake':this.speed<limit?'power':'coast';
     const blocked=this.lock;
-    this.braking=!!blocked||protect||this.mode==='brake'||this.speed>limit+.5;
+    this.braking=!!blocked||protect||this.mode==='brake'||this.speed>limit+.5||limit===0;
     const pull=!this.braking&&this.mode==='power';
     this.load=this.mag&&this.field&&!dark?Math.round(1+(this.current/36)**2+(pull?4:0)):0;
     if(!this.mag){

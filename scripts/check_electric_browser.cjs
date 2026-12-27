@@ -19,7 +19,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await p.screenshot({path:'artifacts/electric/'+tag+n+'.jpg',quality:92});
  };
  try{
-  await p.goto(url+'?observe=1&quality=medium&view=electric',{waitUntil:'domcontentloaded'});
+  await p.goto(url+'?observe=1&panels=1&quality=medium&view=electric',{waitUntil:'domcontentloaded'});
   await knob('wire').waitFor();await speed(0);await shot('start');
   await view('emucab');await shot('cab');await view('emucut');await shot('cut');
   await view('pantograph');await op('wire');await speed(1);await state(/опущен/);

@@ -40,7 +40,7 @@ export class PortLedger {
     this.lastDelivery=east?'Мельница получила запчасти, партий — '+lots+'.':'Мука для рабочих доставлена, партий — '+lots+'.';
     this.life?.event((hold==='cargo'?'«Ласточка»':'Сухогруз')+' → '+(east?'Булонь · запчасти':'Дувр · мука')+' +'+lots);
     this.life?.sim?.report('freight',east?'boulogne':'dover',east?'Булонь':'Дувр',
-      (hold==='cargo'?'Борт 36 · «Ласточка»':'Сухогруз')+' · '+this.describeHold(this[hold]),'Приёмка');
+      (hold==='cargo'?'Борт 36 · «Ласточка»':'Сухогруз')+' · '+this.describeHold(this[hold]),'Приёмка',undefined,hold==='cargo'?'feeder':'coaster');
     this[hold]={kind:null,lots:0};
   }
   load(east,hold='cargo'){
@@ -51,7 +51,7 @@ export class PortLedger {
     const lots=Math.max(0,Math.min(this[kind],hold==='cargo'?4:6,room));
     this[kind]-=lots;this[hold]={kind,lots};
     this.life?.sim?.report('freight',east?'boulogne':'dover',east?'Булонь':'Дувр',
-      (hold==='cargo'?'Борт 36 · «Ласточка»':'Сухогруз')+' · '+this.describeHold(this[hold]),'Погрузка');
+      (hold==='cargo'?'Борт 36 · «Ласточка»':'Сухогруз')+' · '+this.describeHold(this[hold]),'Погрузка',undefined,hold==='cargo'?'feeder':'coaster');
   }
   loadAirship(){const lots=Math.min(2-this.airshipKits,this.kits);this.kits-=lots;this.airshipKits+=lots;}
   issueKit(){if(!this.airshipKits)return false;this.airshipKits--;return true;}

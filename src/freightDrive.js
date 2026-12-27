@@ -17,6 +17,7 @@ export class FreightDrive{
   get stopping(){return this.speed*this.speed/(2*this.brake)}
   get destination(){return this.sign>0?'Булонь':'Дьеп'}
   get status(){
+    if(this.press.pathFault)return this.press.pathFault;
     if(this.press.stopped)return 'Сигналы погасли · ждём бригаду замены';
     if(this.press.life?.grid?.power('rail')===false&&this.wait)return 'Нет питания семафоров · Северная дорога';
     if(this.hold&&this.wait)return 'Семафор закрыт · отправление задержано';
@@ -35,14 +36,14 @@ export class FreightDrive{
       const p=this.press;
       if(p.stopped||p.tank?.blocked&&!this.speed)continue;
       if(this.wait){
-        this.wait=Math.max(this.hold||p.life?.grid?.power('rail')===false?Math.min(.05,this.wait):0,this.wait-h);
+        this.wait=Math.max(this.hold||p.pathFault||p.life?.grid?.power('rail')===false?Math.min(.05,this.wait):0,this.wait-h);
         if(this.sign===1&&this.wait<=3&&!this.loaded){p.loadOre();this.loaded=true}
         continue;
       }
       const v=this.speed,left=this.remaining;
       if(this.auto)this.mode=left<=this.stopping+.15?'brake':v<10?'power':'coast';
       this.safety=v>0&&this.stopping>=left-.05&&this.mode!=='brake';
-      const braking=p.tank?.blocked||this.mode==='brake'||this.safety;
+      const braking=p.pathFault||v>(p.pathLimit??Infinity)||p.tank?.blocked||this.mode==='brake'||this.safety;
       const a=braking?-this.brake:(this.mode==='power'?1.13-.061*p.wagon:-.079)-this.slope;
       this.speed=Math.min(13,Math.max(0,v+a*h));
       const ds=(this.speed+v)*.5*(this.speed===0&&a<0?v/-a:h);

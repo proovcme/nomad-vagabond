@@ -10,6 +10,7 @@ export class Raid{
     this.car=new Service([{name:'Депо',x:0},{name:'Батарея',x:154}],{limit:14});
     this.car.auto=false;this.age=-1;this.sequence=0;this.next=424;
     this.contact=null;this.darken=false;this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
+    this.rdf=false;this.dial=-65;this.sense=false;this.leader={};
     this.bursts=[];this.flight=[];this.note='Дежурная смена. Выберите сценарий или дождитесь налёта.';
   }
   get active(){return this.age>=0}
@@ -20,6 +21,16 @@ export class Raid{
   get visual(){return this.active&&this.age>=this.gate+4+(this.life.soundingUntil>this.life.now?0:this.storm*6)}
   get echo(){return this.active&&this.live&&this.age>=(this.low?24:1)}
   get distance(){return Math.abs(this.strike-this.age)*34}
+  // Two crossed receiving pairs feed the goniometer. The indicated
+  // bearing is local to the array. Only the approaching sector is used.
+  get bearing(){
+    if(!this.active)return 0;
+    const p=this.position(0,this.leader);
+    return Math.atan2(p.x+141,p.z-27)*180/Math.PI;
+  }
+  get residual(){return Math.abs(Math.sin((this.bearing-this.dial)*Math.PI/180))}
+  get amplitude(){return this.rdf&&this.sense?this.residual:1}
+  get balanced(){return this.sense&&this.echo&&this.residual<.055}
   get ready(){return this.car.x>116&&this.car.speed<.5}
   get repelled(){return this.flight.filter(f=>f.turn!=null).length}
   get load(){return this.active?5:0}
@@ -28,6 +39,7 @@ export class Raid{
   }
   start(low,manual){
     if(this.active)return;
+    this.rdf=this.sense=false;this.dial=-65;
     this.contact=null;this.plots=[];this.age=0;this.low=low;this.sequence++;this.strike=low?51:72;
     this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];
     this.auto=!manual;this.flight=Array.from({length:low?2:3},()=>({turn:null}));
@@ -39,16 +51,30 @@ export class Raid{
     d.auto=true;d.hold=false;d.wait=6;
   }
   command(k){
+    if(k==='practice'){
+      if(!this.active)this.start(false,true);
+      if(!this.result&&!this.tracked){this.rdf=true;this.auto=false;this.sense=false;this.note='Запомните дальность второго пика. Переведите на пеленг.'}
+      return;
+    }
+    if(this.rdf&&!this.tracked&&this.active&&!this.result){
+      if(k==='sense'){this.sense=!this.sense;return}
+      if(k==='cw'||k==='ccw'){this.sense=true;this.dial=clamp(this.dial+(k==='cw'?5:-5),-90,90);return}
+    }
     if(k==='raid'||k==='low'){this.start(k==='low',true);return}
     if(['engine','rise','hover','land'].includes(k)){this.scout.command(k,this.life.logistics.airfield);return}
-    if(k==='auto'){this.auto=!this.auto;return}
+    if(k==='auto'){this.auto=!this.auto;if(this.auto)this.rdf=this.sense=false;return}
     if(k==='advance'){this.dispatch();return}
     if(['power','brake','coast'].includes(k)){this.car.command(k);return}
     if(k==='home'&&this.car.at&&this.car.index===1){this.car.auto=true;this.car.wait=6;return}
     if(!this.active||this.result)return;
     if(k==='darken'){this.darken=!this.darken;return}
     if(k==='plot'&&this.echo&&!this.tracked){
+      if(this.rdf&&!this.balanced){this.note='Сначала найдите минимум второго пика.';return}
       this.tracked=true;this.contact={distance:this.distance};this.note='Отметка на планшете. Цель подтвердит пост ВНОС.';
+    }
+    if(k==='plot'&&this.rdf&&this.tracked&&this.sense){
+      this.sense=false;
+      this.life.sim?.report('defence','dover','Дандженесс · RDF','Пеленг '+this.dial+'° от оси · '+Math.round(this.distance)+' м','Засечка',undefined,'hqBoard');
     }
     if(k==='phone'&&this.visual&&!this.known){
       this.known=true;this.contact={distance:this.distance};this.note=this.low?'Два двухмоторных, ниже мачт. Идут на мост.':'Три двухмоторных без опознавательных знаков. Курс на передатчик.';
@@ -121,7 +147,7 @@ export class Raid{
       }
       if(this.result&&this.age-this.result>=27){
         if(this.auto)this.command('home');
-        this.next=this.life.now+645;this.age=-1;this.result=0;this.first=this.second=false;
+        this.rdf=this.sense=false;this.next=this.life.now+645;this.age=-1;this.result=0;this.first=this.second=false;
       }
     }
   }

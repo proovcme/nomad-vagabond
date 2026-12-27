@@ -372,6 +372,7 @@ const objects = [
     ],
     "files": [
       "src/props/flightDeckCruiser.js",
+      "src/props/bore.js",
       "src/content/cruiserHull.js",
       "src/content/cruiserBridge.js",
       "src/props/cruiserExterior.js",
@@ -379,6 +380,7 @@ const objects = [
       "src/content/cruiserActions.js",
       "src/content/cruiserSection.js",
       "src/props/shipInteriors.js",
+      "src/props/engraved.js",
       "src/content/cruiser.js",
       "src/content/cruiserPlant.js",
       "src/content/steamCycle.js",

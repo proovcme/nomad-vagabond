@@ -57,7 +57,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    }
    await p.keyboard.press('Escape');
    await p.setViewportSize({width:1440,height:900});
-   await click('#moreTools');await click('#obsBook');
+   if(await p.isVisible('#unfoldWatch'))await click('#unfoldWatch');await click('#moreTools');await click('#obsBook');
    await p.waitForSelector('#obsLedger .stocks [data-view=factory]');
    assert.match(await p.locator('#obsLedger aside').innerText(),/Хроника/i);
    await click('#obsLedger .stocks [data-view=factory]');

@@ -1,3 +1,4 @@
+import {turnedMesh,profile} from './props/bore.js';
 import { flyApproach, FLIGHT_DECK_Y } from './deckLanding.js';
 import { AircraftStores } from './weapons/aircraftStores.js';
 import { applyIllustrativeLighting } from './props/illustrativeLighting.js';
@@ -958,6 +959,7 @@ export class ExplorerAircraft {
    */
   _setupGlbWeaponAndTrailSockets(glbRoot, variant, glbProps = []) {
     this.gunMuzzleNodes = [];
+    this.boreCaps=[];
     this.muzzleFlashes = [];
     this.glbExhaustFlames = [];
     this.dorsalTurretYaw = null;
@@ -968,6 +970,12 @@ export class ExplorerAircraft {
       muzzle.parent = glbRoot;
       muzzle.position.set(x, y, z);
       this.gunMuzzleNodes.push(muzzle);
+      const ferrule=turnedMesh(this.scene,name+'Sleeve',profile(.25,.054,.064,.025),12);
+      ferrule.parent=muzzle;ferrule.position.z=-.064;ferrule.rotation.x=-Math.PI*.5;
+      const steel=this.scene.getMaterialByName('acMuzzleSteel')||new BABYLON.StandardMaterial('acMuzzleSteel',this.scene);
+      steel.diffuseColor=c3('#414542');ferrule.material=steel;
+      ferrule.isPickable=false;
+      this.boreCaps.push(ferrule);
     };
 
     if (variant === 'cargo') {
@@ -1983,6 +1991,7 @@ export class ExplorerAircraft {
       this._upgradeVisualRoot = null;
     }
     const { armor, engine, guns } = this._upgrades;
+    for(const cap of this.boreCaps||[])cap.setEnabled(!guns);
     if (!armor && !engine && !guns) return;
     const host = this.glbRoot || this.group;
     if (!host) return;
@@ -2064,17 +2073,17 @@ export class ExplorerAircraft {
     if (guns >= 1 && this.gunMuzzleNodes?.length) {
       this.gunMuzzleNodes.forEach((mNode, idx) => {
         const extLen = guns >= 2 ? 0.95 : 0.62;
-        const barrel = BABYLON.MeshBuilder.CreateCylinder(`upgGunBarrel_${idx}`, { diameterTop: 0.09, diameterBottom: 0.13, height: extLen, tessellation: 8 }, this.scene);
+        const barrel = BABYLON.MeshBuilder.CreateCylinder(`upgGunBarrel_${idx}`, { diameterTop: 0.09, diameterBottom: 0.13, height: extLen * .78, tessellation: 8 }, this.scene);
         barrel.parent = mNode;
         barrel.rotation.x = Math.PI * 0.5;
-        barrel.position.set(0, 0, -extLen * 0.35);
+        barrel.position.set(0, 0, -extLen * 0.28);
         barrel.material = steelMat;
         barrel.isPickable = false;
         barrel.alwaysSelectAsActiveMesh = true;
 
-        const muzzleBrake = BABYLON.MeshBuilder.CreateCylinder(`upgGunBrake_${idx}`, { diameter: guns >= 2 ? 0.16 : 0.13, height: 0.18, tessellation: 8 }, this.scene);
+        const muzzleBrake = turnedMesh(this.scene,`upgGunBrake_${idx}`,profile(.18,guns>=2?.08:.065,undefined,.031),12);
         muzzleBrake.parent = mNode;
-        muzzleBrake.rotation.x = Math.PI * 0.5;
+        muzzleBrake.rotation.x = -Math.PI * 0.5;
         muzzleBrake.position.set(0, 0, -extLen * 0.78);
         muzzleBrake.material = brassMat;
         muzzleBrake.isPickable = false;
@@ -2082,7 +2091,7 @@ export class ExplorerAircraft {
 
         // Track for cleanup on next upgrade rebuild
         barrel.parent = root;
-        barrel.position.copyFrom(mNode.position).addInPlace(new BABYLON.Vector3(0, 0, -extLen * 0.35));
+        barrel.position.copyFrom(mNode.position).addInPlace(new BABYLON.Vector3(0, 0, -extLen * 0.28));
         muzzleBrake.parent = root;
         muzzleBrake.position.copyFrom(mNode.position).addInPlace(new BABYLON.Vector3(0, 0, -extLen * 0.78));
       });

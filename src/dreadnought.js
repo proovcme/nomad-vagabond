@@ -265,7 +265,7 @@ export class EnemyDreadnought {
     return hitRes;
   }
 
-  update(dt, playerPos, playerVel, playerInAir, enemyShots, tracerMat, spawnExplosionFn, audio) {
+  update(dt, playerPos, playerVel, playerInAir, enemyShots, tracerMat, spawnExplosionFn, audio, railAirspace) {
     if (this.disposed) return;
 
     // Spin all 4 outrigger propellers
@@ -321,6 +321,7 @@ export class EnemyDreadnought {
     const nz = this.centerPos.z + Math.sin(this.phase) * this.orbitRadius;
     const prev = this.root.position.clone();
     this.root.position.set(nx, ny, nz);
+    railAirspace?.guide(this.root.position,this.root.rotation.y,'dreadnought');
     const moveDir = this.root.position.subtract(prev);
     if (moveDir.lengthSquared() > 0.0001) {
       this.velocity.copyFrom(moveDir.scale(1 / Math.max(0.001, dt)));

@@ -21,11 +21,12 @@ export class Service {
   }
   get here(){return this.stops[this.index]}
   get target(){return this.stops[this.index+this.dir]}
-  get blocked(){return !!this.tank?.blocked||(this.at&&this.authority===false)||!!this.frozen||!!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
+  get blocked(){return !!this.pathFault|| !!this.tank?.blocked||(this.at&&this.authority===false)||!!this.frozen||!!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
   get remaining(){return Math.abs(this.target.x-this.x)}
   get decel(){return 1.53+this.grade*this.dir*9.81}
   get stopping(){return this.speed**2/(2*this.decel)}
   get status(){
+    if(this.pathFault)return this.pathFault;
     if(this.warning)return this.warning;
     if(this.at&&this.frozen)return 'Состав на обогреве · прогрейте депо до 14 °C';
     if(this.at&&(this.alarm||this.damaged))return this.damaged?'Мост · ждём путейцев':'Воздушная тревога · укрытие';
@@ -88,7 +89,7 @@ export class Service {
     const ferryStop=this.ferry?.protect(this)??Infinity;
     if(!ferryStop){this.ferry.stop(this);return}
     const v=this.speed,left=Math.min(this.remaining,ferryStop),a=this.decel;
-    const limit=this.tank?.blocked?0:Math.min(this.limit,Math.sqrt(2*a*left));
+    const limit=this.tank?.blocked?0:Math.min(this.limit,this.pathLimit??Infinity,Math.sqrt(2*a*left));
     if(this.integrate)this.speed=this.integrate(h,limit);
     else{
       if(this.tank?.blocked)this.mode='brake';

@@ -19,7 +19,8 @@ export class Helm{
     if(k==='up'||k==='down')this.trim=clamp(this.trim+(k==='up'?.16:-.16),-1,1);
     if(k==='level')this.trim=this.stick=0;
   }
-  advance(dt,wind){
+  advance(dt,wind,space,id){
+    this.guarding=false;
     const l=this.length,flying=this.plane;
     for(let rem=dt;rem>1e-8;rem-=step){
       const h=Math.min(step,rem);
@@ -49,11 +50,14 @@ export class Helm{
       this.x+=h*(-Math.cos(this.heading)*horizontal+wind.x*.24);
       this.z+=h*(Math.sin(this.heading)*horizontal+wind.z*.24);
       this.y+=h*(this.vy+wind.y*.28);
+      if(space?.guide(this,this.heading,id)){
+        this.guarding=true;this.vy=Math.max(0,this.vy);
+      }
     }
   }
   get status(){
     const alarm=this.hot?'Перегрев':this.stall?'Срыв':!this.motor?'Мотор выключен':this.plane?'Полёт':'Ход';
-    return alarm+' · '+Math.round(this.speed*3.6)+' км/ч · курс '+Math.round(((this.heading*degrees-90)%360+360)%360)+'° · высота '+Math.round(this.y)+' м · '+this.vy.toFixed(1)+' м/с';
+    return (this.guarding?'Набор высоты · железная дорога':alarm)+' · '+Math.round(this.speed*3.6)+' км/ч · курс '+Math.round(((this.heading*degrees-90)%360+360)%360)+'° · высота '+Math.round(this.y)+' м · '+this.vy.toFixed(1)+' м/с';
   }
   get instruments(){
     return 'Газ '+Math.round(this.throttle*100)+' % · '+Math.round(this.rpm*(this.plane?2400:840))+' об/мин · '+Math.round(this.temp)+' °C · '+(this.plane?'крен '+Math.round(this.bank*degrees):'руль '+Math.round(this.rudder*35))+'° · '+(this.plane?'тангаж ':'дифферент ')+Math.round(this.pitch*degrees)+'°';
@@ -90,7 +94,7 @@ export function helmTrials(world,service,renewal){
     parent=unit.parent;quaternion=unit.rotationQuaternion;
     pos.copyFrom(unit.position);rot.copyFrom(unit.rotation);saved=true;
     coords.set(helm.x,helm.y,helm.z);
-    world.air.sample(coords,world.simTime,wind);helm.advance(dt,wind);
+    world.air.sample(coords,world.simTime,wind);helm.advance(dt,wind,active==='akron'||active==='airship'?world.railAirspace:null,active);
     unit.parent=null;unit.rotationQuaternion=null;
     unit.position.set(helm.x,helm.y,helm.z);
     unit.rotation.set(-helm.bank,helm.heading,-helm.pitch);

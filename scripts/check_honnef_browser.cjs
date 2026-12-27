@@ -19,7 +19,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await p.screenshot({path:'artifacts/electric/'+tag+n+'.jpg',quality:92});
  };
  try{
-  await p.goto(url+'?observe=1&quality=medium&view=honnef',{waitUntil:'domcontentloaded'});
+  await p.goto(url+'?observe=1&panels=1&quality=medium&view=honnef',{waitUntil:'domcontentloaded'});
   await knob('wheel').waitFor();await speed(0);await shot('honnef');
   await op('wheel');await op('park');await speed(1);await state(/Тормоз/);await op('park');
   await view('ringcut');await shot('ring');await view('highdesk');await shot('high');

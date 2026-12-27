@@ -27,9 +27,8 @@ function weapon(deck,x,z,number,owned){
   const pitch=node(ring,'Люлька',0,2.32,0),tube=node(pitch,'Откат'),b=kit(tube,'Ствол и затвор');
   b.box(0,0,-.96,.79,.78,2.14,ink);
   for(const [a,z,r,col] of [[-.36,2.9,.34,sea],[2.9,4.4,.251,iron],[4.4,8.35,.17,ink],[8.35,8.91,.224,iron]]){
-    b.pipe([0,0,a],[0,0,z],r,col);b.hoop(0,0,z,r*2,.05,gold,'z');
+    (z===8.91?b.bore:b.pipe)([0,0,a],[0,0,z],r,col);b.hoop(0,0,z,r*2,.05,gold,'z');
   }
-  b.pipe([0,0,8.91],[0,0,8.94],.151,ink);
   for(const s of sides)b.pipe([s*.33,-.36,-1.52],[s*.33,-.36,2.41],.14,iron);
   b.finish();
   const flash=node(tube,'Вспышка',0,0,9),f=kit(flash,'Пламя');

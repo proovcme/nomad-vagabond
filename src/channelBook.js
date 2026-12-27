@@ -13,6 +13,7 @@ import {nightWatch,channels} from './watch/episode.js';
 import {drawBook,route,report} from './watch/economyBook.js';
 import {hornType,blow} from './rail/horn.js';
 import {watchController} from './watch/controller.js';
+import {cabViews} from './rail/equipment.js';
 import {channelCamera,railDesks} from './channelCamera.js';
 import {railNetwork,networkViews} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
@@ -44,7 +45,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={chainHome:'Chain Home · Дандженесс',radar:'Приёмная RDF',balance:'Служба устойчивости',trimDesk:'Пульт устойчивости',trimCut:'Компенсатор в разрезе',trimScope:'Оптический пост',waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=false){
@@ -116,9 +117,10 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(history)views.calais=history.view;
   const host=document.createElement('section');
   host.id='observer';
-  host.innerHTML='<header><div class="masthead"><b>ЛА-МАНШ</b><span id="obsTime"></span></div>'+
+  host.classList.toggle('pinned',new URLSearchParams(location.search).get('panels')==='1');
+  host.innerHTML='<header><div class="masthead"><b id="watchTitle">Ла-Манш</b><span id="obsTime"></span></div>'+
     '<div class="rates">'+[0,1,4,16].map(n=>'<button data-rate="'+n+'">'+(n?n+'×':'Пауза')+'</button>').join('')+'</div>'+
-    '<div class="quickTools"><button id="obsFly"></button><button id="obsPlans">Схемы</button><button id="obsPark">Машины</button>'+
+    '<div class="quickTools"><button id="unfoldWatch" aria-expanded="false">Вахта</button><button id="obsFly"></button><button id="obsPlans" title="Папка дежурного и журнал">Папка</button><button id="obsPark">Машины</button>'+
     '<button id="moreTools" aria-controls="worldTools" aria-expanded="false">Ещё ▾</button><button id="closeSheet">Закрыть</button><button id="obsExit">Меню</button></div></header>'+
     '<div class="cameraModes" id="worldTools" hidden><div class="tools"><button id="obsNight" data-grid="moon">Ночь</button>'+
     '<button id="obsPower" data-grid="board">Энергосеть</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button></div>'+
@@ -270,7 +272,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(key==='jonah'&&!automatic)fair.command('call');
     if(channels.includes(key))episode.enter();
     host.classList.toggle('power-mode',special(key));
-    host.classList.toggle('at-instruments',['powerDesk','signalbox','goodsbook','stationdesk','magneto','receivebox'].includes(key));
+    host.classList.toggle('at-instruments',key==='radar'||key==='powerDesk'||railDesks.includes(key)||cabViews.includes(key));
+    destinations.change(key,worker?.name||({goodscab:'Товарный поезд',expresscab:'Островной экспресс',moysecab:'Маневровый тепловоз',localcab:'Местный поезд'})[key]);
     selected=key;person=worker;room=volume;courierGround=false;
     if(key==='escort')escort.route=life.atlantic.active;
     world.weather.monument=key==='tower'?tower.group:shore[key]&&!['mill','ferry','wheelhouse','mail'].includes(key)?yard.group:null;
@@ -623,12 +626,19 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   let tap;
   surface.onpointerup=e=>{
     if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)<4){
+      if(selected==='radar'&&!flight.active&&!host.classList.contains('clear-frame')){
+        const action=guard.tap?.(e);
+        if(action==='hqBoard'||action==='chainHome')select(action);
+        else if(action){guard.command(action);stamp=-1}
+      }
       if(selected==='powerDesk'&&!flight.active&&!host.classList.contains('clear-frame')){
         board.low.tap(e);stamp=-1;
       }
-      if(railDesks.includes(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
+      if((railDesks.includes(selected)||cabViews.includes(selected))&&!flight.active&&!host.classList.contains('clear-frame')){
         const action=network.tap(e,selected);
         if(action){
+          if(action==='horn'){blow(audio,selected);tap=null;return}
+          if(action==='journal'){plans('rail');drawings.journal();tap=null;return}
           const target=network.command(selected,action);
           if(target)select(target);
           stamp=-1;
@@ -994,6 +1004,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       }
       for(const port of ports)port.update();
       const door=renewal.walking?null:nearest(),hint=door?(flight.active?'G':'E')+' · '+addresses[door][1]:'Войти в здание';
+      doors.classList.toggle('nearby',!!door);
       if(doors.options[0].text!==hint)doors.options[0].text=hint;
       read();park.update(rate,world.simTime);
       if(special(selected)&&!flight.active&&!park.active){

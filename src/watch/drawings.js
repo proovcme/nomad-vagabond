@@ -112,7 +112,7 @@ const sheets=[
   ['water','Вода',water,[['waterIntake','Водосбор'],['waterCut','Башня в разрезе'],['waterDesk','За пульт'],['pumpBox','Щиток']]],
   ['heat','Тепло',heat,[['stoker','Котельная'],['heatMain','Теплотрасса'],['waterDesk','Подпитка']]],
   ['power','Ток',gridSheet,[['generation','Генерация'],['span','ЛЭП'],['powerDesk','Диспетчерская'],['board','Щит сети']]],
-  ['rail','Поезда',rail,[['signalbox','Диспетчерская'],['driver','Вести экспресс'],['goodsbook','Товарное движение'],['skyrail','Паром']]],
+  ['rail','Поезда',rail,[['signalbox','Диспетчерская'],['trimDesk','Устойчивость'],['driver','Вести экспресс'],['goodsbook','Товарное движение'],['skyrail','Паром']]],
   ...[['industry','Цехи'],['freight','Грузы'],['military','Гарнизоны'],['ports','Порты'],['signals','Связь'],['defence','ПВО']].map(([key,title])=>[key,title,null,[]])
 ];
 const names=['Водоснабжение','Теплоснабжение','Объединённая сеть','Северная дорога','Производство','Перевозки','Военное снабжение','Журнал капитана порта','Телефон и радио','Планшет ПВО'];
@@ -188,6 +188,11 @@ export function drawingBook(host,board,network,visit){
     if(b.hasAttribute('data-enlarge')){
       const big=book.classList.toggle('magnify');b.textContent=big?'Весь лист':'Увеличить';b.setAttribute('aria-pressed',String(big));return;
     }
+    if(b.dataset.jump){
+      book.close();
+      visit(b.dataset.jump,b.dataset.area||area.value,i>=3,true);
+      return;
+    }
     if(b.dataset.entry||b.dataset.bill==='hold'){
       desk.action(b.dataset.entry||'hold');last='';draw();return;
     }
@@ -198,7 +203,7 @@ export function drawingBook(host,board,network,visit){
     if(k.startsWith('district-')){area.value=k.slice(9);draw();return}
     book.close();visit(k,area.value,i===3);
   };
-  return {draw,tick(){office.tick()},get active(){return book.open},open(view,forced,sector){
+  return {draw,journal(){desk.action('book')},tick(){office.tick()},get active(){return book.open},open(view,forced,sector){
     trade.prepare(0);trade.reset();
     const direct=sheets.findIndex(([id,,render])=>id===forced&&render);
     const sheet=direct>=0?direct:forced&&forced!=='1'?trade.open(view,forced,sector):view==='rail'?3:['heat','stoker','heatMain'].includes(view)?1:

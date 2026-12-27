@@ -61,7 +61,7 @@ export function communications(n,d,k,at){
     if(!b.telegraph)return 'Лента пуста';
     const to=at===a?z:a;
     b.last=b.telegraph;b.telegraph='';
-    n.register?.sim?.report('signals','rail',n.stops[at].name,'На '+n.stops[to].name+' · '+b.last,'Телеграф',to);
+    n.register?.sim?.report('signals','rail',n.stops[at].name,'На '+n.stops[to].name+' · '+b.last,'Телеграф',to,'wire-'+b.id);
     n.record(d,'Морзе · '+b.last,at,to);
     if(b.last==='СТОП'&&!d.hold)n.action(d,'hold');
     if(b.last==='ХОД'&&d.hold)n.action(d,'hold');
@@ -136,6 +136,6 @@ export function exchange(n){
   const words=s.closed?'Запрет форта':trains.length?'У платформы № '+trains.map(t=>t.number).join(' и '):'Платформа свободна';
   e.due=0;e.reply=s.name+' · '+words;
   n.record(e.d,words,e.to,2);
-  n.register?.sim?.report('signals','rail',s.name,words,'Телефон',e.to);
+  n.register?.sim?.report('signals','rail',s.name,words,'Телефон',e.to,'magneto-'+e.to);
   n.sounds.push({train:e.d.number,code:'1',voice:s.name+' слушает. '+words});
 }

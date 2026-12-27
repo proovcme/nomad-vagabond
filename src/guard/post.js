@@ -52,7 +52,10 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     const staff=commandViews.includes(id);
     const link=staff?v('hqBoard','Планшет')+v('hqCut','Разрез')+v('hqOutside','Снаружи')+v('fair','На мол')+
       (s.active&&!s.result?b('darken',s.darken?'Снять затемнение':'Укрыть мол',life.fair.blackout,s.alert):''):'';
-    const html=orders+link+v('sectors','Все сектора')+v('hq','Штаб Дувра')+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
+    const set=id==='radar'||id==='chainHome';
+    const rdf=!set||s.tracked?'':s.rdf?b('sense',s.sense?'Дальность':'Пеленг')+b('ccw','−5°')+b('cw','+5°'):
+      b('practice','Учебный налёт · ручной пеленг');
+    const html=rdf+orders+link+v('sectors','Все сектора')+v('hq','Штаб Дувра')+(pilot?b('engine',s.scout.motor?'Заглушить':'Пуск',s.scout.motor)+b('rise','Набор')+b('hover','Висеть')+b('land','Сесть')+v('heliCab','Пилот'):'')+(battery?b('advance','К батарее')+b('power','Тяга')+b('coast','Выбег')+b('brake','Тормоз')+b('home','В депо')+v('mbvCut','Разрез')+v('mbvCab','В рубку'):'')+
       v('defence','ПВО')+v('chainHome','Chain Home')+v('radar','Экран')+v('vnos','ВНОС')+v('mbv','МБВ')+v('heli','ЦАГИ')+v('rocket','Ракеты')+v('skyhook','Лисицкий')+v('plotRoom','КП сектора')+v('wing','Звено')+
       (s.active?v('bombers','Группа'):'')+(s.active&&s.launch!==null?v('interceptor','И-Z'):'');
     if(old!==html||!watch.querySelector('[data-view=mbv]'))watch.innerHTML=old=html;
@@ -66,7 +69,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     return [title,fuel?'Аэродром Дувра пуст. Горючее идёт из Булони.':s.note,target+' · '+note+(s.repair?' · ремонт '+Math.ceil(s.repair)+' с':'')];
   }
   const aloft={},pos=new BABYLON.Vector3();
-  return {has,range:id=>ranges.includes(id),command,panel,update(dt,id){
+  return {has,tap:scope.tap,range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
     s.step(dt,wind.storm,wind.x);
     if(!q.ready||q.flying){

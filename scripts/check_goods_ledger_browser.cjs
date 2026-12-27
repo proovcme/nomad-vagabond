@@ -20,7 +20,7 @@ const fs=require('node:fs');
     console.log(n,(await p.locator('.focus').innerText()).split('\n').slice(0,3));
     await p.screenshot({path:'artifacts/goods/'+tag+n+'.jpg',quality:90});
   };
-  await p.goto(url+'?observe=1&quality=medium&view=goods&logistics=1',{waitUntil:'domcontentloaded'});
+  await p.goto(url+'?observe=1&panels=1&quality=medium&view=goods&logistics=1',{waitUntil:'domcontentloaded'});
   const book=p.locator('#obsLedger [data-view="goodsbook"]').filter({hasText:'Накладные'});
   await book.waitFor();
   await p.waitForFunction(()=>document.querySelector('#obsLedger').innerText.match(/701 лес/i));

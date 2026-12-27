@@ -20,7 +20,7 @@ const fs=require('node:fs');
     console.log(n,(await p.locator('.focus').innerText()).split('\n').slice(0,3));
     await p.screenshot({path:'artifacts/goods/'+tag+n+'.jpg',quality:90});
   };
-  await p.goto(url+'?observe=1&quality=medium&view=goods&marshal=1',{waitUntil:'domcontentloaded'});
+  await p.goto(url+'?observe=1&panels=1&quality=medium&view=goods&marshal=1',{waitUntil:'domcontentloaded'});
   await knob('join').waitFor();await speed(0);await shot('start');
   await view('goodsdeck');await op('join');await speed(4);await expectText('вагонов 1');await speed(0);await shot('couple');
   await op('load');await speed(4);await expectText('65 т');await speed(0);await op('test');await speed(4);

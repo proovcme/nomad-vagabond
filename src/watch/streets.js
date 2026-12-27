@@ -261,6 +261,7 @@ export function connections(world,grid,views,owned){
     }
     chain.stations.forEach((s,i)=>one('rail','nord/'+i,s.root,0,-3.19,'rail','NORD · '+s.name,.46,'station'));
     chain.traction.houses.forEach(({root},i)=>one(i?'boulogne':'rail','traction/'+(i?'boulogne':'rail'),root,4,4.6,'rail','Тяговая · '+(i?'Булонь':'Дьеп')));
+    if(chain.trim?.cabin)one('rail','stability',chain.trim.cabin,2,1,'rail','Служба устойчивости');
     one('rail','honnef',chain.traction.high.root,6,-21,'city','ВЭС Хоннефа');
     for(const n of grid.nodes)one(n.id,'pump/'+n.id,sites.rows[n.id].hydro,-9.41,2.1,'city','Водокачка · '+n.name);
   }

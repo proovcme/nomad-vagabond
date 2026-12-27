@@ -20,7 +20,7 @@ const view=require('./observer_view.cjs');
       log(n,(await p.locator('.focus').innerText()).split('\n').slice(0,3));
       await p.screenshot({path:dir+(process.env.NOMAD_URL?'public-':'')+n+'.jpg',quality:92});
     };
-    await p.goto(url+'?observe=1&view=waterworks&quality=medium',{waitUntil:'domcontentloaded'});
+    await p.goto(url+'?observe=1&panels=1&view=waterworks&quality=medium',{waitUntil:'domcontentloaded'});
     await p.waitForSelector('.watch [data-grid=water-mode]');
     log('controls',await p.locator('#doorList option').count()-1);
     assert.equal(await p.locator('#doorList option').count(),114);

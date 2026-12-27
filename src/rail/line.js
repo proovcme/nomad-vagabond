@@ -142,6 +142,7 @@ export function viaduct(root,path){
     return (y,z)=>[p[0]+nx*z/l,p[1]+y,p[2]+nz*z/l];
   }
   path.westRoot=node(root,'Западная связка');
+  path.beams=[];
   const runs=path.gap?[[0,path.gap[0]],[path.gap[1],length]]:[[0,length]];
   for(const [start,end] of runs){
     const spans=Math.ceil((end-start)/93);
@@ -169,7 +170,9 @@ export function viaduct(root,path){
       for(const s of [-1,1])k.bar(a(-4.51,1.98*s),a(-10,0),.33,iron);
       k.hoop(x,y,z,8.96,.17,ink,'y');
     }
-    k.finish();
+    const mesh=k.finish();
+    const x=start+i*step*12;
+    path.beams.push({mesh,x,end:x+step*12,a:at(x),b:at(x+step*12),matrix:BABYLON.Matrix.Identity()});
     }
   }
   return (d,t,h)=>{for(const update of stops)update(d,t,h)};

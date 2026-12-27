@@ -147,7 +147,7 @@ class Sector{
       if(this.job>=works[this.i][4]){
         const count=works[this.i][3];this.job=0;this.stock+=count;this.made+=count;this.wear++;
         this.net.log(this,works[this.i][1]+' на склад × '+count);
-        this.net.life.sim?.report('industry',this.n.id,works[this.i][0],works[this.i][1]+' × '+count,'Выработка');
+        this.net.life.sim?.report('industry',this.n.id,works[this.i][0],works[this.i][1]+' × '+count,'Выработка',undefined,'millCab-'+this.i);
       }
     }
     if(this.damage){this.damage=Math.max(0,this.damage-h);if(this.damage&&this.autoMill&&this.speed<.1&&this.damage<48)this.service()}
@@ -164,7 +164,7 @@ class Sector{
     if(k==='filter')this.manualFilter=!this.manualFilter;
     if(k==='verify'&&this.alert&&this.wired&&this.raid.slips.length>1&&!this.raid.verified){
       this.raid.verified=true;
-      this.net.life.sim?.report('defence',this.n.id,this.n.name,'H'+this.raid.number+' · сведения сопоставлены','Фильтр');
+      this.net.life.sim?.report('defence',this.n.id,this.n.name,'H'+this.raid.number+' · сведения сопоставлены','Фильтр',undefined,'sectors-'+this.i);
     }
     if(k==='lamp'){this.auto=false;this.lamp=!this.lamp}
     if(k==='follow'){this.auto=false;this.tracking=!this.tracking}
@@ -192,7 +192,7 @@ class Sector{
     if(a.slips.some(q=>q.name===name))return;
     const time=this.net.life.now;
     a.slips.push({name,time,range:Math.round((26*a.eta+34)/50)*50});
-    this.net.life.sim?.report('defence',this.n.id,name,'КП 0'+(this.i+1)+' · H'+a.number+' · '+a.slips.at(-1).range+' м','Донесение');
+    this.net.life.sim?.report('defence',this.n.id,name,'КП 0'+(this.i+1)+' · H'+a.number+' · '+a.slips.at(-1).range+' м','Донесение',undefined,'sectors-'+this.i);
   }
   transmit(a){
     a.sent=true;
@@ -254,7 +254,7 @@ class Sector{
         if(!this.manualFilter||a.verified)a.filter+=h;
         if(a.filter>=1&&!a.announced){
           a.announced=true;
-          this.net.life.sim?.report('defence',this.n.id,this.n.name,'H'+a.number+' · принято сектором','Группа');
+          this.net.life.sim?.report('defence',this.n.id,this.n.name,'H'+a.number+' · принято сектором','Группа',undefined,'sectors-'+this.i);
         }
       }
       plot(a.plots,this.net.life.now,this.relayed?26*a.eta+34:null);
@@ -307,7 +307,7 @@ export class DistrictNetwork{
     if(!from.stock||!from.industrial||from.damage||to.bins[i]>=3||this.trips.some(t=>t.from===from))return;
     from.stock--;this.trips.push({from,to,left:0,time:5+dist(from.p,to.p)/96});
     this.log(from,works[i][1]+' → '+to.n.name);
-    this.life.sim?.report('freight',from.n.id,from.n.name,'Курьер № '+(i+1)+' · '+works[i][1]+' → '+to.n.name,'Отправка');
+    this.life.sim?.report('freight',from.n.id,from.n.name,'Курьер № '+(i+1)+' · '+works[i][1]+' → '+to.n.name,'Отправка',undefined,'delivery-'+i);
   }
   routes(){
     for(const r of this.rows){

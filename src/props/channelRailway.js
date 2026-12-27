@@ -137,7 +137,7 @@ export function buildChannelRailways(scene, headlands) {
     const spans=Math.ceil((gapEnd-gapStart)/60);
     for(let i=1;i<=spans;i++)divisions.push(gapStart+(gapEnd-gapStart)*i/spans);
     divisions.push(length);
-    const rotors=[];
+    const rotors=[],spansData=[];
     for(let i=1;i<divisions.length;i++){
       const start=divisions[i-1], end=divisions[i], span=end-start, mid=(start+end)/2;
       const bridge=i>1&&i<divisions.length-1;
@@ -166,10 +166,11 @@ export function buildChannelRailways(scene, headlands) {
           if(height>.45)beam(limestone,x,-.29-height*.5,0,2.6,height,3.8,0);
         }
       }
+      const pieces=[];spansData.push({start,end,pieces});
       // Batch each span independently so culling works down the length of the line.
       for(const [mat,parts] of batches){
         const mesh=B.Mesh.MergeMeshes(parts,true,true);
-        mesh.name=name+'Span'+i+'_'+mat.name;mesh.material=mat;mesh.parent=line;
+        pieces.push(mesh);mesh.name=name+'Span'+i+'_'+mat.name;mesh.material=mat;mesh.parent=line;
         mesh.isPickable=false;mesh.receiveShadows=true;mesh.freezeWorldMatrix();
         if(mat===bed || mat===iron || mat===limestone)makeSolid(mesh);
       }
@@ -222,7 +223,7 @@ export function buildChannelRailways(scene, headlands) {
     installLiftPropellers(line,rotors,{mount:iron,blade:timber},{cowled:true});
     installRailBufferStops(line,length,grade);
     const stops = [from,to].map(x=>{const point=at(x,0);point.y+=x*grade;return point;});
-    return [{name,line,vehicle,update:move,signals,stationNames:stations,stations:stops,length,grade,from,to,phase,run}];
+    return [{name,spansData,line,vehicle,update:move,signals,stationNames:stations,stations:stops,length,grade,from,to,phase,run}];
   });
 }
 

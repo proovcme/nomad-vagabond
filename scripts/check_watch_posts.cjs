@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     await p.waitForTimeout(500);log(n,await p.locator('.focus h2').innerText());
     await p.screenshot({path:dir+(process.env.NOMAD_URL?'public-':'')+n+'.jpg',quality:92});
   };
-  await p.goto(base+'?observe=1&view=sectors&plans=defence&quality=medium',{waitUntil:'domcontentloaded'});
+  await p.goto(base+'?observe=1&panels=1&view=sectors&plans=defence&quality=medium',{waitUntil:'domcontentloaded'});
   await p.waitForSelector('#drawings[open]');await shot('sectors');
   await click('[data-guide]');
   const frame=p.frameLocator('iframe[title="Атлас интербеллума"]');

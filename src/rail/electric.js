@@ -16,10 +16,10 @@ export function traction(parent,chain){
   const length=Math.hypot(b.px-a.px,b.pz-a.pz);
   const x0=64*(b.pz-a.pz)/length,z0=-64*(b.px-a.px)/length;
   const height=Math.max(a.py,b.py)+16;
-  const west=a.py;
+  const west=a.py,east=b.py;
   function align(){
-    const dx=b.px-a.px,dz=b.pz-a.pz,dy=west-a.py;
-    line.position.set(a.px+x0,height-dy,a.pz+z0);
+    const dx=b.px-a.px,dz=b.pz-a.pz,dy=(b.py-east)-(a.py-west);
+    line.position.set(a.px+x0,height+(a.py-west),a.pz+z0);
     line.rotation.y=-Math.atan2(dz,dx);
     line.rotation.z=Math.atan2(dy,Math.hypot(dx,dz));
     line.scaling.x=Math.hypot(dx,dy,dz)/length;
@@ -32,18 +32,18 @@ export function traction(parent,chain){
   const towers=stops.map((s,i)=>windStation(line,i?length-93:93,train.stations[i].id,'ВЭС-100 · '+s.name));
   const owned=[],high=honnef(line,length*.48,owned);
   const lighting=nightService(line,length,emu,train,owned);
-  chain.traction={train,oil,houses,high,towers:[...high.sets,...towers]};
+  chain.traction={line,length,train,oil,houses,high,towers:[...high.sets,...towers]};
   let post=0,selected=0,register;
   const machines=()=>chain.life.grid?.machines||towers;
   function cameras(camera){
     register=camera;high.cameras(camera);
     camera('electric',emu.root,[0,1.88,0],[32,12,-32]);
-    camera('emucab',emu.cab,[27.3,1.96,.29],[19.71,2.88,.49]);
+    camera('emucab',emu.cab,[27.3,.06,0],[19.71,2.88,0]);
     camera('emucut',emu.root,[10.1,1.96,0],[10,3.8,5.06]);
     camera('pantograph',emu.root,[9,5.04,0],[10.78,6.8,4.57]);
     camera('oiltrain',supply.root,[3,1.74,0],[21,5,5.65]);
     camera('oilcut',supply.loco,[0,1.68,0],[2.5,4.11,7.3]);
-    camera('oilcab',supply.loco,[6,-.15,.53],[-.77,3.32,.4]);
+    camera('oilcab',supply.loco,[6,-.15,0],[-.77,3.32,0]);
     camera('pour',supply.root,[0,3,-1],[3,8.35,10.94]);
     const q=houses[post];
     camera('substation',q.root,[0,3,0],[17,9,21]);
@@ -54,6 +54,8 @@ export function traction(parent,chain){
   }
   function command(id,key){
     if(highViews.includes(id)){
+      const bus=chain.life.grid.byId.rail;
+      if(key==='gridtie')bus.crownOpen=!bus.crownOpen;
       high.command(key);cameras(register);chain.life.grid.solve(chain.life.now,false);return;
     }
     if(key==='nextplant'){post=1-post;cameras(register);return}
@@ -88,8 +90,8 @@ export function traction(parent,chain){
         b('nextplant','Другая ТП')+feeders+v('subdesk','К щиту')+v('subcut','Разрез')+sub+wind+main+tank];
     }
     if(freight.includes(id)){
-      const status=oil.braked?'Задержан':oil.phase==='run'?(oil.dir>0?'В Булонь':'В Дьеп')+' · '+Math.ceil(oil.distance)+' м':
-        !oil.power?'Нет тока':!oil.pump?'Насос отключён':oil.phase==='unload'?'Слив в Дьепе':oil.pumping?'Налив в Булони':'Ожидание заявки или бочки';
+      const status=oil.pathFault||(oil.braked?'Задержан':oil.phase==='run'?(oil.dir>0?'В Булонь':'В Дьеп')+' · '+Math.ceil(oil.distance)+' м':
+        !oil.power?'Нет тока':!oil.pump?'Насос отключён':oil.phase==='unload'?'Слив в Дьепе':oil.pumping?'Налив в Булони':'Ожидание заявки или бочки');
       const stock=chain.depot.store;
       return ['Наливной № 82 · '+Math.round(oil.speed*3.6)+' км/ч',status+' · № 811 '+Math.round(oil.cargo.diesel)+' л · № 812 '+Math.round(oil.cargo.petrol)+' л',
         'Склад · солярка '+Math.floor(stock.diesel)+' л · бензин '+Math.floor(stock.petrol)+' л · выдано '+Math.round(oil.shipped)+' л',
