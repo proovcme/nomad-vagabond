@@ -103,7 +103,7 @@ const assert=require('node:assert/strict');
  assert.match(await p.locator('#observer .focus h2').innerText(),/переправа/i);
  await shot('world-ferry');
  await require('./observer_view.cjs')(p,'cruiser',true);
- await p.locator('#obsBook').click();
+ await require('./world_tool.cjs')(p,'#obsBook');
  await p.locator('#obsLedger [data-view="calais"]').click();
  await shot('world-return');
  assert.deepEqual(errors,[]);

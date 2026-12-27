@@ -24,9 +24,9 @@ const assert=require('node:assert/strict');
  await view('mirror');await shot('mirror');await view('goldIsland');await cmd2('sun-contract');await cmd2('sun-gold');await cmd2('sun-motor');
  await speed(4);await wait('Шельга');await speed(0);await shot('gold');
  await view('goldCut');await shot('goldCut');await view('goldCab');await shot('goldCab');
- await speed(4);await wait('Роллинг даёт');await speed(0);await cmd2('sun-zoe');await click('#obsPaper');
- assert.match(await p.locator('#newsPanel article').innerText(),/Аризона/);await shot('goldPaper');await click('#obsPaper');
- await click('#obsPower');await shot('gridNight');
+ await speed(4);await wait('Роллинг даёт');await speed(0);await cmd2('sun-zoe');await require('./world_tool.cjs')(p,'#obsPaper');
+ assert.match(await p.locator('#newsPanel article').innerText(),/Аризона/);await shot('goldPaper');await require('./world_tool.cjs')(p,'#obsPaper');
+ await require('./world_tool.cjs')(p,'#obsPower');await shot('gridNight');
  assert.deepEqual(errors,[]);console.log('PASS night, mirror, gold, newspaper');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

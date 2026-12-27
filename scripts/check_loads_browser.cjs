@@ -21,10 +21,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  try{
   await p.goto(url+'?observe=1&quality=medium&view=glasscut',{waitUntil:'domcontentloaded'});
   const flip=async()=>{
-    await p.click('#obsPower');
+    await require('./world_tool.cjs')(p,'#obsPower');
     const key=k=>p.locator('.switchboard [data-grid="'+k+'"]');
     if(!await key('feed-yard-works').isVisible())await key('consumers').click();
-    await key('pick-yard').click();await key('feed-yard-works').click();await p.click('#obsPower');
+    await key('pick-yard').click();await key('feed-yard-works').click();await require('./world_tool.cjs')(p,'#obsPower');
   };
   await p.click('[data-ops=glass-charge]');await speed(1);await state(/Варка/);
   await speed(0);await flip();await speed(4);await state(/Нет тока/);

@@ -102,7 +102,7 @@ async function review(){
     assert(await p.locator('main').evaluate(el=>el.clientHeight>200));
     await p.setViewportSize({width:1366,height:768});
     await p.goto(base.href,{waitUntil:'domcontentloaded'});
-    await p.click('#aircraft-menu',{timeout:90000});
+    await p.click('#library-btn');await p.click('#aircraft-menu',{timeout:90000});
     const gallery=p.frameLocator('dialog[open] iframe');
     await gallery.locator('[data-mode=cut]').click();await snap('in-game');
     await gallery.locator('#exit').click();

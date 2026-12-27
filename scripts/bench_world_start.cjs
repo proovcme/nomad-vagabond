@@ -62,7 +62,7 @@ const url=new URL(fromMenu?'?quality=medium':'?observe=1&quality=medium&view='+v
     await p.screenshot({path:path.join(out,tag+'-'+view+'.jpg'),quality:90});
     assert.equal(result.blocked,false);
     assert(result.pauseMs>=result.firstFrameMs&&result.activeIndices>0);
-    if(await p.locator('#observer.rolling').count())await p.click('#obsFilm');
+    if(await p.locator('#observer.rolling').count())await require('./world_tool.cjs')(p,'#obsFilm');
     await p.click('#places');
     await p.fill('#destinations input','канкан');
     await p.keyboard.press('Enter');

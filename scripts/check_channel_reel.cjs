@@ -46,7 +46,7 @@ async function main(){
     await page.keyboard.press('k');
     assert.ok(await page.locator('#observer nav').isVisible());
     await page.setViewportSize({width:390,height:844});
-    await page.click('.radioKey');
+    await require('./world_tool.cjs')(page,'.radioKey');
     await page.click('[data-khz="261"]');
     await page.waitForFunction(()=>window.transmissions.includes('playing bluebird.mp3'));
     assert.ok(await page.locator('#observer header').evaluate(e=>e.scrollWidth<=e.clientWidth));

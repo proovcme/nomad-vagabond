@@ -33,7 +33,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await view('oilcab');await shot('oilcab');await view('substation');await view('windfleet');await shot('wind');
   await op('windbrake');await speed(1);await state(/Тормоз/);await op('windbrake');
   await op('backwind');await shot('tower');
-  await p.click('#obsPower');await p.click('[data-grid="readings"]');await p.click('[data-grid="pick-rail"]');await shot('grid');
+  await require('./world_tool.cjs')(p,'#obsPower');await p.click('[data-grid="readings"]');await p.click('[data-grid="pick-rail"]');await shot('grid');
   const key=k=>p.locator('.switchboard [data-grid="'+k+'"]');
   await key('consumers').click();await key('pick-yard').click();
   await key('night').click();await key('feed-yard-works').click();

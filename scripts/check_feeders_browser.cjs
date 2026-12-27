@@ -53,7 +53,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await view('powerDesk');await p.setViewportSize({width:390,height:844});await shot('mobile');
   await p.setViewportSize({width:1440,height:900});
   await view('honnef');await view('rockbase');await shot('rock');
-  await p.click('#obsNight');await shot('rockday');
+  await require('./world_tool.cjs')(p,'#obsNight');await shot('rockday');
   assert.deepEqual(errors,[]);
  }catch(e){await shot('failed').catch(()=>{});throw e}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -1,0 +1,63 @@
+/* Only the route, driving controls and handover stay on the glass. */
+#observer.driving-train > :is(header,footer,.cameraModes,#doorList,.radioKey){display:none}
+#observer .train-driver[hidden]{display:none}
+#observer .train-driver{
+  position:absolute;z-index:3;inset:max(var(--edge),env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(var(--edge),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));
+  pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:600 clamp(15px,1.15vw,19px)/1.25 Arial,sans-serif;
+}
+#observer :is(.cab-top,.cab-console){
+  pointer-events:auto;background:var(--paper);border:2px solid var(--ink);box-shadow:0 3px 0 #10374465;
+  display:flex;align-items:center;max-width:100%;
+}
+#observer .train-driver button{
+  font:700 .94em/1.1 Arial,sans-serif;text-transform:none;letter-spacing:0;min-height:44px;padding:.62em .85em;
+  touch-action:manipulation;white-space:nowrap;
+}
+#observer .train-driver button:focus-visible{outline:2px solid #eeae4d;outline-offset:-4px}
+#observer .cab-top{background:var(--ink);color:var(--paper)}
+#observer .cab-top strong{padding:0 1.3em;font-size:.94em}
+#observer .cab-top>*+*{border-left:1px solid #ffefcd66}
+#observer .cab-top button:hover{background:#275464}
+#observer .cab-console{width:min(100%,1170px);padding:6px;gap:12px}
+#observer .cab-readout{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
+#observer .cab-speed{font-size:.77em;text-align:center;border-right:1px solid var(--rule);min-width:6.4em;font-variant-numeric:tabular-nums}
+#observer .cab-speed b{display:block;font:900 2.85em/1 Arial,sans-serif;letter-spacing:-.05em}
+#observer .cab-info{display:grid;gap:4px}
+#observer .cab-info strong{font-size:1.04em}
+#observer .cab-info span{font-size:.91em;font-weight:600;color:#82401d}
+#observer .cab-handles{display:flex;align-items:stretch;gap:4px}
+#observer .cab-handles button{background:var(--ink);color:var(--paper);min-height:60px;display:grid;place-items:center;gap:4px;min-width:5.5em}
+#observer .cab-handles [data-drive=power]{min-width:8.6em;background:#136357}
+#observer .cab-handles [data-drive=brake]{background:#983620}
+#observer .cab-handles button[aria-pressed=true]{box-shadow:inset 0 -5px #f4bb51}
+#observer .cab-handles button:hover{filter:brightness(1.22)}
+#observer .cab-handles kbd{font:bold 1em/1 monospace;color:#f8cb76}
+#observer .cab-links{display:grid}
+#observer .cab-links button{min-height:36px;font-size:.87em;text-align:left;padding:.4em .6em}
+#observer .cab-links button+button{border-top:1px solid var(--rule)}
+@media(max-width:1080px){
+  #observer .cab-console{display:grid;grid-template-columns:1fr auto;width:min(100%,690px);gap:6px}
+  #observer .cab-handles{grid-column:span 2;grid-row:2;display:grid;grid-template-columns:1.52fr 1fr 1fr 1fr}
+  #observer .cab-handles button,#observer .cab-handles [data-drive=power]{min-width:0;min-height:46px;display:flex;justify-content:center;padding:.5em .25em}
+}
+@media(max-width:610px){
+  #observer .cab-console{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+  #observer .cab-readout{gap:9px;min-height:64px}
+  #observer .cab-speed{min-width:5em}
+  #observer .cab-info{gap:2px;font-size:14px}
+  #observer .cab-links{grid-template-columns:1fr 1fr}
+  #observer .cab-links button{text-align:center;min-height:40px}
+  #observer .cab-links button+button{border:0;border-left:1px solid var(--rule)}
+  #observer .cab-top{width:100%;justify-content:space-around;font-size:14px}
+  #observer .cab-top button,#observer .cab-top strong{padding-inline:.4em}
+  #observer .cab-handles{gap:3px;font-size:clamp(12px,3.55vw,15px)}
+  #observer .cab-handles kbd{display:none}
+}
+@media(max-width:380px){#observer .cab-top strong{display:none}}
+@media(max-height:500px) and (orientation:landscape){
+  #observer .train-driver{font-size:13px}
+  #observer .cab-links{display:flex}
+  #observer .cab-links button+button{border:0}
+  #observer .cab-console{gap:3px;padding:3px}
+  #observer .cab-top button{min-height:36px}
+}

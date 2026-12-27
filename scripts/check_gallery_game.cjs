@@ -14,7 +14,7 @@ const fs=require('node:fs');
  const hit=async(k,v)=>p.locator('[data-'+k+'="'+v+'"]:visible').first().click({timeout:10000});
  try{
   await p.goto(process.argv[2]||'http://127.0.0.1:5188/',{waitUntil:'domcontentloaded'});
-  await p.waitForSelector('#airships-menu:enabled',{timeout:84000});await shot('menu');
+  await p.click('#library-btn');await p.waitForSelector('#airships-menu:enabled',{timeout:84000});await shot('menu');
   await p.click('#airships-menu');await click('#tour button:first-child');await shot('airships');
   await click('nav button:last-child');await click('#tour button:first-child');await shot('mailship');
   await click('#exit');await p.click('#section-menu');await click('#ship-surcouf');await click('#cut');await shot('surcouf');

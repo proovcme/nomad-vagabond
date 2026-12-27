@@ -32,6 +32,7 @@ checks.push(['Building services and local protection','scripts/check_distributio
 checks.push(['NORD marshalling geometry and clearances','scripts/check_yard_physics.mjs']);
 checks.push(['NORD shared yard, priority and runarounds','scripts/check_marshalling.mjs']);
 checks.push(['NORD freight timetable and wagon custody','scripts/check_goods.mjs']);
+checks.push(['Guided cab and real departure interlocks','scripts/check_driver.mjs']);
 checks.push(['Passenger interlocks, shunting and flying forts','scripts/check_rail_network.mjs']);
 checks.push(['Intermodal cargo balance and recovery','scripts/check_logistics.mjs']);
 checks.push(['Grid, storm charge, building and pilot line','scripts/check_power.mjs']);

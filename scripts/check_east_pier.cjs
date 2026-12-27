@@ -16,7 +16,7 @@ const fs=require('node:fs');
   try{
     p.setDefaultTimeout(9000);
     await p.goto(base,{waitUntil:'domcontentloaded'});
-    await p.locator('#industry-menu:enabled').waitFor({timeout:90000});await p.click('#industry-menu');
+    await p.click('#vehicles-btn');await p.locator('#industry-menu:enabled').waitFor({timeout:90000});await p.click('#industry-menu');
     await p.locator('[data-heat]').waitFor({timeout:90000});await shot('start');
     for(const id of ['lingotto','nieder','cable','pickup','westfalen','denge','terminal','turbine','gas','aerostat']){
       await hit('view',id);await shot(id);
@@ -32,7 +32,7 @@ const fs=require('node:fs');
     }
     await hit('view','lingotto');await hit('rate','16');await p.waitForTimeout(4000);await hit('rate','0');await shot('production');
     assert.match(await p.locator('.focus span').first().textContent(),/испытано [1-9]/);
-    await p.click('#obsBook');await shot('economy');await p.click('#obsBook');
+    await require('./world_tool.cjs')(p,'#obsBook');await shot('economy');await require('./world_tool.cjs')(p,'#obsBook');
     await p.setViewportSize({width:390,height:844});await shot('phone');await hit('view','denge');await hit('east','first');await shot('phone-inside');
     await hit('view','industry');await hit('view','mill');await shot('return');
     assert.deepEqual(errors,[]);

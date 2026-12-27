@@ -14,7 +14,7 @@ async function main(){
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))errors.push(r.url())});
     await page.goto(url);
-    await page.click('#section-menu');
+    await page.click('#library-btn');await page.click('#section-menu');
     const gallery=page.frameLocator('iframe[src*="fleet.html"]');
     await gallery.locator('#status[hidden]').waitFor({state:'attached'});
     const frame=page.frames().find(f=>f.url().includes('fleet.html'));

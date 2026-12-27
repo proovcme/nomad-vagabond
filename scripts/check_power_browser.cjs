@@ -24,8 +24,8 @@ const assert=require('node:assert/strict');
  await grid('storm');await grid('arm-yard');
  await p.waitForSelector('[data-grid=release-yard]:enabled');
  await grid('release-yard');await speed(0);await wait('В сеть до');await shot('strike');
- await click('#obsPower');await grid('pick-rail');await grid('isolate-rail');
- await shot('switched');await grid('reset');await click('#obsPower');
+ await require('./world_tool.cjs')(p,'#obsPower');await grid('pick-rail');await grid('isolate-rail');
+ await shot('switched');await grid('reset');await require('./world_tool.cjs')(p,'#obsPower');
  await view('harvest');await food('stop');await wait('остановлена');await food('stop');
  await view('brewery');await food('bread');await food('normal');await view('maltCut');await shot('ale');
  await view('fish');await speed(4);await wait('Косяк под килем');await speed(0);
@@ -43,11 +43,11 @@ const assert=require('node:assert/strict');
  }
  await signal('slow');await speed(4);await p.waitForSelector('[data-watch=press]');
  await speed(0);await signal('press');await signal('paper');console.log('Newspaper opened');
- await wait('Газета, которую уже прочли','#newsPanel');await click('#obsPaper');
+ await wait('Газета, которую уже прочли','#newsPanel');await require('./world_tool.cjs')(p,'#obsPaper');
  await view('harvest');await view('vines');await speed(16);
  await p.waitForFunction(()=>/кафе [1-9]/.test(document.querySelector('.purse')?.innerText),null,{timeout:150000});
  await speed(0);await shot('shipment');await view('pressCut');await shot('stock');await view('canteen');await food('bottle');await food('tap');await shot('dinner');
- await p.setViewportSize({width:430,height:932});await click('#obsPower');await shot('board-mobile');
+ await p.setViewportSize({width:430,height:932});await require('./world_tool.cjs')(p,'#obsPower');await shot('board-mobile');
  assert.ok(await p.locator('[data-grid=pick-yard]').isVisible());
  assert.deepEqual(errors,[]);console.log('PASS grid, building, storm, provision, fishing, vineyard, radio and letter');
  }finally{await browser.close()}

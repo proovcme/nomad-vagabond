@@ -13,8 +13,8 @@ async function main() {
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(()=>localStorage.setItem('nomad_rec_prologue',JSON.stringify({time:183,kills:1})));
     await page.goto(url.href, {waitUntil:'domcontentloaded', timeout:150000});
-    await page.locator('#atlas-menu:enabled').waitFor({timeout:90000});
-    await page.click('#journal-btn');
+    await page.locator('#atlas-menu:enabled').waitFor({state:'attached',timeout:90000});
+    await page.click('#story-btn');await page.click('#journal-btn');
     await page.locator('#mission-dover-btn').click();
     const waitForBattle = () => page.waitForFunction(() => window.__perfStats?.stage === 'dover_convoy');
     await waitForBattle();

@@ -5,9 +5,9 @@ const fs = require('node:fs/promises');
 
 async function checkOpening(page, url, screenshot) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  await page.locator('#atlas-menu:enabled').waitFor({ timeout: 120000 });
+  await page.locator('#atlas-menu:enabled').waitFor({state:'attached', timeout: 120000 });
   const start = Date.now();
-  await page.locator('#start-btn').click();
+  await page.click('#story-btn');await page.locator('#start-btn').click();
   await page.locator('#prologue-subtitle').filter({hasText:'резервный транспорт'}).waitFor({ timeout: 30000 });
   await page.locator('#prologue-title').filter({hasText:'ПЕРЕХВАТ · ЭСМИНЕЦ'}).waitFor({ timeout: 30000 });
   await page.locator('#prologue-subtitle').filter({hasText:'вас нет в ведомости'}).waitFor({ timeout: 6000 });

@@ -1583,7 +1583,7 @@ function refreshStory(){
     desc:done?epilogue(journey.ending):id==='post'?delivery(journey.light):desc,
     role:journey.volatile?'Запись недоступна · до закрытия страницы':'Обратный адрес　/　'+(done?'Эпилог':(journey.step+1)+' из 5 · '+where)
   };
-  setMenuFocus(0);
+  showMenuPage('');
 }
 function startChapter(id){
   journal.close();
@@ -1687,15 +1687,16 @@ async function startObserver(calais=false,rescue=false,park=false){
     if(rescue)url.searchParams.delete('rescue');
     if(calais)url.searchParams.delete('calais');
     url.searchParams.delete('shop');url.searchParams.delete('section');
-    url.searchParams.delete('paper');
+    url.searchParams.delete('paper');url.searchParams.delete('plans');
     url.searchParams.delete('view');url.searchParams.delete('seat');
     if(url.href!==location.href)history.replaceState(null,'',url);
     refreshStory();
     if(next==='post')startChapter('post');
   },audio,enterBuilding,park);
 }
+document.getElementById('train-btn').onclick=()=>startObserver(false,false,'driver');
 document.getElementById('machines-btn').addEventListener('click',()=>startObserver(false,false,true));
-document.getElementById('observe-btn').addEventListener('click',()=>startObserver());
+document.getElementById('observe-btn').addEventListener('click',()=>startObserver(false,false,'world'));
 
 async function startFreeFlight(seed,{atHelm=false}={}){
   hideCombatOverlays();
@@ -1869,14 +1870,22 @@ MENU_PREVIEW_INFO['journal-btn']={
   desc:'Откройте записи о рейсе 36 и письмах из пропавшего вагона. Здесь можно вернуться к любому эпизоду.',
   role:'Пять глав'
 };
+MENU_PREVIEW_INFO['train-btn']={
+  theme:'sunset',tag:'Северная дорога',title:'Управлять поездом',
+  desc:'Садитесь в кабину островного экспресса. Нажмите «Отправиться». Бригада закроет двери и дождётся сигнала. Дальше вы ведёте поезд сами.',role:'↑ Тяга · X Выбег · ↓ Тормоз · V Гудок',
+};
 MENU_PREVIEW_INFO['machines-btn']={
   theme:'sunset',tag:'Действующие модели',title:'Парк машин',
   desc:'Загляните в ангар «Сюркуфа» и спустите гидросамолёт за борт. В разделе «Флот» также ждут танкер, дирижабль и облачная подлодка.',role:'Семь экспонатов · четыре рейса',
 };
 MENU_PREVIEW_INFO['observe-btn']={
-  theme:'sunset',tag:'Наблюдатель',title:'Жизнь Ла-Манша',
-  desc:'Проведите смену с механиком драги, следуйте за грузовым судном или откройте ведомость и узнайте, почему встала мельница.',role:'4 поселения · 16 героев',
+  title:'Исследовать мир',desc:'Выберите место на архипелаге. Можно облететь острова, выйти на улицу или заступить на смену.',role:'Ла-Манш · Свободный режим',
 };
+MENU_PREVIEW_INFO['vehicles-btn']={title:'Управлять техникой',desc:'Отправьте экспресс из Ла-Ага, поднимите самолёт в воздух или встаньте за штурвал крейсера.',role:'Своими руками'};
+MENU_PREVIEW_INFO['story-btn']={title:'Обратный адрес',desc:'Начните историю с первого рейса или откройте журнал, чтобы вернуться к пройденным главам.',role:'Кампания · Пять глав'};
+MENU_PREVIEW_INFO['library-btn']={title:'Атлас и галереи',desc:'Рассмотрите машины со всех сторон, загляните под обшивку и найдите исторические прототипы.',role:'Справочник интербеллума'};
+MENU_PREVIEW_INFO['cutaway-btn']={title:'«Бродяга» в разрезе',desc:'Палубы, подъёмники и машинные отделения крейсера.'};
+MENU_PREVIEW_INFO['menu-back']={title:'Главное меню',desc:'Вернуться к выбору режима.',role:'Esc · Назад'};
 MENU_PREVIEW_INFO['helm-start-btn']={
   theme:'sunset',tag:'Свободный полёт',title:'Штурвал «Бродяги»',
   desc:'Ведите крейсер между островами. Из ангара можно вылететь на самолёте.',role:'Крейсер',
@@ -1919,7 +1928,7 @@ function updateMenuPreview(btnId) {
   if (!card) return;
   if (!info) { card.style.opacity = '0.45'; return; }
   card.style.opacity = '1';
-  document.getElementById('mp-tag').textContent = info.tag;
+  document.getElementById('mp-tag').textContent = info.tag||'';
   document.getElementById('mp-title').textContent = info.title;
   document.getElementById('mp-desc').textContent = info.desc;
   document.getElementById('mp-role').textContent = info.role || '';
@@ -1992,7 +2001,20 @@ document.getElementById('pause-menu-btn').addEventListener('click', () => {
 
 // Keyboard navigation for Main Menu
 let menuFocusIdx = 0;
-const menuBtns = Array.from(document.querySelectorAll('#menu-nav .menu-item'));
+const allMenuButtons = Array.from(document.querySelectorAll('#menu-nav .menu-item'));
+let menuBtns=[],menuPage='';
+function showMenuPage(page,focus=false){
+  const returnId=menuPage+'-btn';
+  menuPage=page;
+  for(const b of allMenuButtons)b.hidden=b.id==='menu-back'?!page:(b.dataset.page||'')!==page;
+  menuBtns=allMenuButtons.filter(b=>!b.hidden);
+  const target=page?menuBtns[1]:menuBtns.find(b=>focus&&b.id===returnId)||menuBtns[0];
+  setMenuFocus(menuBtns.indexOf(target));
+  if(focus)target.focus({preventScroll:true});
+  document.getElementById('menu-overlay').scrollTop=0;
+}
+document.getElementById('cutaway-btn').onclick=()=>location.assign('./src/content/cruiser.html');
+document.getElementById('menu-back').onclick=()=>showMenuPage('',true);
 const atlasDialog=document.createElement('dialog');
 const galleryDialogStyle='inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#f3e5c4';
 atlasDialog.style.cssText=galleryDialogStyle;
@@ -2063,21 +2085,24 @@ window.addEventListener('message', e => {
       ['nomad:close-section','nomad:close-atlas'].includes(e.data)) sectionDialog.close();
 });
 function setMenuFocus(idx) {
+  if(idx<0)return;
   menuFocusIdx = idx;
   menuBtns.forEach((b, i) => b.classList.toggle('selected', i === menuFocusIdx));
   updateMenuPreview(menuBtns[menuFocusIdx].id);
 }
-menuBtns.forEach((button, index) => {
+allMenuButtons.forEach(button => {
+  if(button.dataset.open)button.onclick=()=>showMenuPage(button.dataset.open,true);
   button.addEventListener('mouseenter', () => {
     if (menuBtns[menuFocusIdx] !== button) menuBtns[menuFocusIdx].blur();
-    setMenuFocus(index);
+    setMenuFocus(menuBtns.indexOf(button));
   });
-  button.addEventListener('focus', () => setMenuFocus(index));
+  button.addEventListener('focus', () => setMenuFocus(menuBtns.indexOf(button)));
 });
 refreshStory();
 window.addEventListener('keydown', (e) => {
   if(journal.open || atlasDialog.open || sectionDialog.open)return;
   if (gameState === 'menu' && document.activeElement !== seedInput) {
+    if(e.code==='Escape'&&menuPage){e.preventDefault();showMenuPage('',true);return}
     if (e.code === 'ArrowDown' || e.code === 'KeyS') {
       e.preventDefault();
       menuBtns[(menuFocusIdx + 1) % menuBtns.length].focus();

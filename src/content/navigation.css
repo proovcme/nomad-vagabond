@@ -1,0 +1,222 @@
+/* Opening spread. Keep the four destinations and their captions together. */
+#menu-nav .menu-item[hidden]{display:none}
+#menu-nav .menu-item{font-size:clamp(14px,4.4cqw,25px);min-height:clamp(43px,7dvh,88px)}
+#menu-nav .menu-item[data-note]{
+  display:grid;grid-template-columns:12% 1fr;grid-template-rows:auto auto;
+  align-content:center;text-align:left;gap:4px 5%;min-height:clamp(68px,10dvh,132px);letter-spacing:.01em;
+}
+#menu-nav .menu-item[data-note]::before{grid-row:span 2;align-self:stretch;display:flex;align-items:center;font-size:.92em}
+#menu-nav .menu-item[data-note]::after{
+  content:attr(data-note);margin:0;width:auto;height:auto;clip-path:none;background:none;grid-column:2;
+  font:500 clamp(13px,3.8cqw,20px)/1.2 Arial,sans-serif;letter-spacing:0;text-transform:none;
+}
+#menu-nav #menu-back{font-size:clamp(13px,3.6cqw,19px);min-height:42px}
+#menu-nav #menu-back::before{content:none}
+#menu-nav #menu-back{counter-increment:none}
+#menu-nav .menu-item:nth-last-child(-n+2){font-size:clamp(12px,3.6cqw,19px);min-height:44px}
+#menu-nav .menu-item:focus-visible{outline:2px solid #d6a959;outline-offset:-4px}
+@media(orientation:portrait),(max-width:685px){
+  #menu-overlay .menu-art{height:23dvh;min-height:110px}
+  #menu-nav .menu-item[data-note]{min-height:clamp(58px,8.5dvh,92px)}
+  #menu-nav .menu-item{min-height:46px}
+  #menu-overlay .menu-col{gap:10px}
+  #menu-overlay .mp-desc{min-height:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #menu-nav .menu-item[data-note]{min-height:47px;gap:1px 5%}
+  #menu-nav .menu-item{font-size:13px;min-height:36px}
+  #menu-nav .menu-item[data-note]::after{font-size:12px}
+}
+
+/* The observer shares one toolbar across districts. */
+#observer .quickTools{display:flex;align-items:center}
+#observer .quickTools button,#observer .rates button{font-size:clamp(13px,1vw,18px);text-transform:none;min-height:38px;letter-spacing:0;padding:7px 12px}
+#observer .quickTools button+button{border-left:1px solid var(--rule)}
+#observer #worldTools[hidden],#observer.reading #worldTools{display:none}
+#observer #worldTools:not([hidden]){
+  position:absolute;display:grid;grid-template-columns:1fr 1fr;left:auto;right:var(--edge);top:calc(var(--edge) + 56px);
+  z-index:12;box-shadow:0 6px 26px #0e253844;overflow:visible;max-width:calc(100% - var(--edge)*2);
+}
+#observer #worldTools :is(.cameraTools,.tools){width:auto;display:flex;flex-direction:column;align-items:stretch}
+#observer #worldTools button{color:var(--ink);background:var(--paper);min-height:42px;text-align:left;font-size:14px;letter-spacing:0;text-transform:none;border:0;border-bottom:1px solid var(--rule);padding:10px 16px}
+#observer #worldTools button:hover,#observer #worldTools button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+#observer #worldTools .tools{border-right:1px solid var(--ink)}
+#observer:not(.reading) #closeSheet,#observer.reading .quickTools :is(#obsFly,#obsPark,#moreTools){display:none}
+#observer:not(.park):not(.driving-train):not(.reading) #doorList{max-width:min(43vw,275px);top:calc(var(--edge) + 62px)}
+#observer.rolling:not(.clear-frame) footer nav{display:flex}
+#observer.rolling #angles{display:none}
+#observer:not(.park):not(.factory) footer #places{font-size:1em;padding:.7em 1em;text-transform:none}
+#observer .watch button{letter-spacing:0;text-transform:none}
+#observer .watch button[data-ops=rr-drive]{background:#126052;color:white}
+#observer footer:not(.show-angles) .ops:has(>button:nth-child(4 of [data-view]))>button[data-view]{display:none}
+#observer:not(.flying):not(.in-seat):not(.rolling) footer:has(.ops>button:nth-child(4 of [data-view])) #angles{display:block}
+#observer footer.show-angles .watch>.ops{display:flex}
+#observer footer.show-angles .ops>button:not([data-view]){display:none}
+#observer footer.show-angles #angles{background:var(--brick)}
+#observer:not(.flying) footer .focus:has(.ops) .watch{max-height:min(28dvh,196px)}
+#observer footer .watch .ops button{padding:.52em .72em;font-size:clamp(13px,.97vw,17px)}
+#observer #destinations:not([hidden]){
+  position:fixed;z-index:16;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(830px,96vw);
+  max-height:none;overflow:hidden;box-shadow:0 0 0 110vmax #061f295c,0 8px 55px #041e2bcc;
+  font:500 clamp(15px,1vw,18px)/1.24 Arial,sans-serif;letter-spacing:0;text-transform:none;text-align:left;
+}
+#observer footer:has(#destinations:not([hidden])){z-index:15}
+#observer #destinations .finder{position:static;align-items:center;padding:12px}
+#observer #destinations .finder strong{font-size:1.45em;padding-inline:10px;text-transform:uppercase;letter-spacing:-.03em}
+#observer #destinations .finder input{font-size:16px;padding:10px 12px}
+#observer #destinations .finder button{font-size:19px;color:var(--paper)}
+#observer #destinations .finder button:hover{background:var(--brick)}
+#observer #destinations .directory{display:grid;grid-template-columns:28% 1fr;height:min(430px,68dvh)}
+#observer #destinations :is(.topics,.entries){overflow:auto;overscroll-behavior:contain}
+#observer #destinations .topics{background:#e8d6ae;border-right:1px solid var(--rule);padding:8px}
+#observer #destinations button{font-size:1em;text-transform:none;white-space:normal;letter-spacing:0;border:0;min-height:44px}
+#observer #destinations .topics button{width:100%;padding:12px}
+#observer #destinations .topics button[aria-pressed=true]{background:var(--ink)}
+#observer #destinations .journeys:not([hidden]){display:grid;height:100%;box-sizing:border-box;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:0 18px;padding:5px 20px}
+#observer #destinations .journeys button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;border-bottom:1px solid var(--rule);padding:12px}
+#observer #destinations .journeys b{font-size:1.23em;color:var(--brick)}
+#observer #destinations .journeys span{font-size:.93em;font-weight:500}
+#observer #destinations .stops{display:block;padding:0}
+#observer #destinations .stops section:not([hidden]){display:grid;grid-template-columns:1fr 1fr;padding:12px 18px}
+#observer #destinations .stops h3{grid-column:span 2;font-size:1.18em;border-bottom:2px solid var(--rule)}
+#observer #destinations .stops button{border-bottom:1px solid var(--rule);padding:10px}
+#observer #destinations button:focus-visible{outline:2px solid #d88c2e;outline-offset:-3px}
+#machinePark .parkHead{flex-wrap:wrap}
+@media(max-width:1050px){
+  #observer:not(.park):not(.driving-train):not(.clear-frame) header{display:flex;flex-wrap:nowrap;padding:4px;gap:4px}
+  #observer header .masthead{width:auto}
+  #observer .masthead b{display:none}
+  #observer .masthead #obsTime{padding:0 5px;margin:0;border:0;font-size:13px}
+  #observer .quickTools button,#observer .rates button{font-size:13px;min-width:36px;padding:6px 8px}
+}
+@media(max-width:760px){
+  #observer:not(.park):not(.driving-train):not(.clear-frame) header{display:grid;grid-template-columns:auto 1fr}
+  #observer header .rates{justify-self:end}
+  #observer .quickTools{grid-column:span 2;justify-content:space-between;border-top:1px solid var(--rule)}
+  #observer .quickTools button{flex:auto;font-size:clamp(12px,3.3vw,15px);padding:6px 2px}
+  #observer #worldTools:not([hidden]){top:calc(var(--edge) + 92px)}
+  #observer:not(.park):not(.driving-train):not(.reading) #doorList{top:calc(var(--edge) + 97px);max-width:55vw}
+  #observer #destinations .directory{display:flex;flex-direction:column;height:min(640px,76dvh)}
+  #observer #destinations .finder strong{display:none}
+  #observer #destinations .topics{flex:none;padding:4px;display:grid;grid-template-columns:1fr 1fr;border:0}
+  #observer #destinations .topics button{font-size:13px;padding:5px 8px;min-height:37px}
+  #observer #destinations .entries{flex:1}
+  #observer #destinations .journeys:not([hidden]){gap:0 6px;padding:4px 8px}
+  #observer #destinations .journeys button{padding:10px 6px;min-height:80px}
+  #observer #destinations .journeys b{font-size:1.04em}
+  #observer #destinations .stops section:not([hidden]){padding:6px}
+  #observer #destinations .stops button{font-size:14px;padding:8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #observer:not(.park):not(.driving-train):not(.clear-frame) header{display:flex;flex-wrap:nowrap}
+  #observer:not(.park):not(.driving-train):not(.reading) #doorList,#observer #worldTools:not([hidden]){top:calc(var(--edge) + 50px)}
+  #observer #worldTools:not([hidden]){max-height:70dvh;overflow:auto}
+  #observer #destinations .directory{display:grid;grid-template-columns:30% 1fr;height:71dvh}
+  #observer #destinations .topics{display:block}
+  #observer #destinations .finder{padding:4px}
+  #observer #destinations .journeys button{min-height:75px}
+}
+#menu-nav .menu-item[data-note][hidden]{display:none}
+#observer #destinations .finder input{width:100%;flex:1 1 0%}
+#observer #destinations .finder{display:flex;flex-direction:row;align-items:center}
+#observer #destinations .finder button{flex:none}
+#observer.rolling footer nav #angles{display:none}
+#observer .watch .ops .branch-list{padding:0 6px}
+#observer .watch .branch-list summary{padding:9px 5px;cursor:pointer;font-weight:bold}
+#observer .watch .branch-list button[data-ops]{color:var(--ink);background:transparent}
+#observer .watch .branch-list button:hover{background:#e8c991}
+#observer footer.show-angles .watch .branch-list{display:none}
+@media(max-width:760px){
+  #observer header .masthead{grid-column:1;grid-row:1}
+  #observer header .rates{grid-column:2;grid-row:1}
+  #observer #destinations .finder input{min-width:0;box-sizing:border-box}
+  #observer #destinations .finder button{width:44px}
+  #observer:not(.park):not(.driving-train):not(.reading) #doorList{top:calc(var(--edge) + 92px)}
+  #observer .quickTools button{min-height:40px}
+  #observer footer .watch button{min-height:36px;font-size:12px}
+  #observer:not(.park):not(.factory) footer #places{padding:.75em}
+}
+
+/* Works office, cyanotype sheets on a cloth-bound board. */
+#observer.reading #obsPlans{display:none}
+#observer #obsPlans{font-weight:800;color:#164e70}
+#observer #drawings {
+  --blue:#103e5a;--print:#d4ede8;--chalk:#ffdb8d;
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;
+  width:min(94vw,1150px,144dvh);max-width:96vw;max-height:95dvh;padding:14px;
+  overflow:auto;overscroll-behavior:contain;
+  border:1px solid #977144;outline:1px solid #bc996660;outline-offset:-6px;
+  background:repeating-linear-gradient(3deg,#10070013 0 1px,transparent 1px 3px),linear-gradient(112deg,#553831,#2a2420 52%,#483328);
+  color:#f5e8be;box-shadow:0 12px 50px #08161fe3;
+  font:600 clamp(14px,1.1vw,18px)/1.25 'Courier New',monospace;text-shadow:none;
+}
+#observer #drawings::backdrop{background:#03132178}
+#drawings :is(.drawing-head,.drawing-tabs,.drawing-title,.drawing-caption,.drawing-visits){display:flex;align-items:center;gap:8px}
+#observer #drawings button{min-height:40px;padding:.6em 1em;text-transform:none;font:inherit;letter-spacing:0;border:1px solid #eed39b75;touch-action:manipulation}
+#observer #drawings button:hover{background:#f9eabb;color:#143841}
+#observer #drawings button:focus-visible{outline:2px solid #fcb853}
+#drawings .drawing-head{padding:0 6px 9px;justify-content:space-between}
+#drawings .drawing-head strong{font:700 1.24em Georgia,serif;letter-spacing:.07em;text-transform:uppercase}
+#drawings .drawing-head time{font-size:1.15em;margin-left:auto}
+#observer #drawings [data-fold]{font:20px/1 Arial;padding:8px 12px;border:0}
+#observer #drawings .drawing-tabs{gap:4px;padding-left:9px}
+#observer #drawings .drawing-tabs button{border:0;background:#cdb98d;color:#423224;box-shadow:inset 0 -4px 8px #362a1a46;border-radius:4px 4px 0 0}
+#observer #drawings .drawing-tabs button[aria-pressed=true]{background:#ffefc6;box-shadow:inset 0 4px #b95026;color:#812a18}
+#drawings .sheet-frame{
+  background-color:var(--blue);
+  background-image:linear-gradient(91deg,transparent 49.4%,#000f1c30 49.95%,#a7dadd19 50.1%,transparent 51%),
+    linear-gradient(#91dfea0d 1px,transparent 1px),linear-gradient(90deg,#91dfea0d 1px,transparent 1px),
+    radial-gradient(ellipse at 42% 52%,#1d5770,#0f3551);
+  background-size:auto,16px 16px,16px 16px,auto;
+  color:var(--print);border:1px solid #b5caba;outline:1px solid #c5f3ed75;outline-offset:-7px;
+  padding:13px 15px;box-shadow:2px 6px 15px #110f0d99;
+}
+#drawings .drawing-title{padding:1px 5px 7px;border-bottom:1px solid #c2e8e4a6}
+#drawings .drawing-title strong{margin-right:auto;letter-spacing:.06em;text-transform:uppercase;font-size:1.14em}
+#drawings .drawing-title select{background:#133c54;color:#fee4aa;font:inherit;border:1px solid #c5f3ed75;border-radius:0;padding:7px;min-height:40px;max-width:100%}
+#drawings .sheet-pan{overflow:auto;overscroll-behavior:contain}
+#drawings svg{display:block;width:100%;height:auto;fill:none;stroke:var(--print);stroke-width:1.7;stroke-linejoin:round}
+#drawings.magnify svg{width:140%;min-width:880px}
+#drawings svg text{stroke:none;fill:var(--print);font:600 16px 'Courier New',monospace;letter-spacing:0}
+#drawings svg .small{font-size:14px}
+#drawings svg .title{font-weight:bold;font-size:18px}
+#drawings svg .value{font-size:18px;fill:var(--chalk)}
+#drawings svg .thin{stroke-width:1;opacity:.72}
+#drawings svg .ghost{stroke-dasharray:6 6;opacity:.46}
+#drawings svg .hatch{fill:url(#engraved)}
+#drawings svg .liquid{fill:#4ed8f045;stroke:none}
+#drawings svg .pipe{stroke-width:4}
+#drawings svg .hot{stroke:var(--chalk);stroke-width:2.6}
+#drawings svg .lit{fill:var(--chalk);stroke:none}
+#drawings svg .body{fill:var(--blue)}
+#drawings svg .chosen{fill:#123746;stroke:var(--chalk);stroke-width:3}
+#drawings svg .fault{stroke:#ff8766;stroke-dasharray:7 4;stroke-width:3}
+#drawings svg .bad{fill:#ffb092}
+#drawings svg [data-site]{cursor:pointer;pointer-events:bounding-box}
+#drawings svg [data-site]:hover{filter:drop-shadow(0 0 3px #ffd873)}
+#drawings .drawing-caption{justify-content:space-between;border-top:1px solid var(--print);padding:8px 4px 1px}
+#drawings .drawing-caption b{white-space:nowrap;border-left:1px solid;padding-left:10px}
+#drawings .drawing-visits{padding-top:12px;flex-wrap:wrap}
+#observer #drawings .drawing-visits button:first-child{background:var(--paper);color:#163f51}
+@media(max-width:740px){
+  #observer .cab-top strong{display:none}
+  #observer #drawings{width:96vw;padding:9px;font-size:13px}
+  #drawings .drawing-head strong{font-size:1.08em}
+  #observer #drawings button{padding:7px 8px}
+  #observer #drawings .drawing-tabs{padding:0}
+  #observer #drawings .drawing-tabs button{flex:auto}
+  #drawings .drawing-tabs small,#drawings .drawing-caption b{display:none}
+  #drawings .sheet-frame{padding:13px}
+  #drawings .drawing-title{flex-wrap:wrap;gap:5px}
+  #drawings .drawing-title strong{width:100%}
+  #drawings .drawing-title select{flex:auto;min-width:0;width:45%}
+  #drawings .drawing-title button{margin-left:auto}
+  #drawings .sheet-pan{margin-block:8px}
+  #drawings.magnify svg{min-width:768px}
+  #drawings .drawing-visits{display:grid;grid-template-columns:1fr 1fr}
+  #observer .quickTools button{font-size:clamp(11px,3vw,14px)}
+}
+@media(max-height:545px) and (orientation:landscape){
+  #observer #drawings{width:min(96vw,825px)}
+  #drawings .sheet-pan{max-height:57dvh}
+}

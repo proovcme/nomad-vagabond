@@ -82,7 +82,7 @@ export function machinePark(host,traffic,select,speed,exit,world,service){
   const ui=document.createElement('section');
   ui.id='machinePark';
   ui.innerHTML=`<div class="parkHead"><strong>Парк машин</strong><button data-park="routes">Рейсы →</button><button data-park="service">Флот</button>
-    <button data-park="railnet">Поезда</button><button data-park="fort">Форты</button>
+    <button data-park="driver">Управлять поездом</button><button data-park="railnet">Поезда</button><button data-park="fort">Форты</button>
     <div class="parkList">${Object.entries(exhibits).map(([id,e])=>'<button data-exhibit="'+id+'" class="'+(e.service?'serviceTab':e.actions?'routeTab':'museumTab')+'"><i>'+e.plate+'</i> '+e.title+'</button>').join('')}</div>
     <button data-park="world">В мир</button><button data-park="exit" aria-label="В меню">×</button></div>
     <details><summary>Как устроено</summary><article></article></details>
@@ -146,7 +146,7 @@ export function machinePark(host,traffic,select,speed,exit,world,service){
     const b=e.target.closest('button');
     if(!b)return;
     const {exhibit,station:key,pace,park}=b.dataset;
-    if(park==='railnet'||park==='fort')return close(park);
+    if(park==='driver'||park==='railnet'||park==='fort')return close(park);
     if(park==='service')show(exhibits[id].service?'ferry':'surcouf');
     if(park==='routes')show(trip.run?'ferry':'tow');
     if(exhibit)show(exhibit);

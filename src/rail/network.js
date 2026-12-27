@@ -144,6 +144,7 @@ export function railNetwork(world,history,views,audio){
     return byTrain(id)?.tank;
   }
   function command(id,key){
+    if(key==='drive')return 'driver';
     if(electricViews.includes(id))return electric.command(id,key);
     const tank=getTank(id);
     if(tank){
@@ -262,7 +263,7 @@ export function railNetwork(world,history,views,audio){
     const network=view('electric','Электричка')+view('oiltrain','Цистерны')+view('substation','Тяговая сеть')+view('micheline','Мишелина')+view('kemper','Кемпер')+view('skyrail','Летучий паром')+view('goods','Товарный № '+goods.number)+b('board-'+goods.slot,'Движение грузовых')+postView+view('stationdesk','Дежурный')+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
     if(id==='railnet')return ['Северная дорога',stations.map(s=>s.name).join(' → '),
       (stations.at(-1).x-stations[0].x).toFixed(0)+' м · '+(express.total+reverseRail.total)+' пассажиров доставлено · почта '+chain.bags,
-      network+view('rail','Дьеп — Булонь')+routes.map((r,i)=>b('train-'+i,r.label)).join('')+view('decauville','Узкоколейка')+view('fort','Форты')];
+      b('drive','Управлять поездом')+network+view('rail','Дьеп — Булонь')+'<details class="branch-list"><summary>Местные поезда</summary>'+routes.map((r,i)=>b('train-'+i,r.label)).join('')+'</details>'+view('decauville','Узкоколейка')+view('fort','Форты')];
     if(defence.includes(id)){
       const f=forts[post],s=f.station;
       const route=post===2?chalk:post===5?valley:null;
@@ -289,14 +290,14 @@ export function railNetwork(world,history,views,audio){
     return [isRapid?'Островной экспресс № '+d.number:routes[branch].label,isRapid?d.status:localNotice(d),
       'Тормозной путь '+Math.ceil(d.stopping)+' м'+(d.passenger?' · в салоне '+d.riders+' · вышли '+d.total:'')+
       (isRapid?' · почта '+((d.guard.papers||0)+(d.guard.letters||0))+' · '+(d.at?'отпр. '+printTime(north.due(d)):(d.pilot?'приказ ':'жезл ')+north.block(d).code):' · '+cargo(routes[branch].hold))+signal,
-      b('auto',d.auto?'Взять управление':'Сдать смену')+b('power','↑ Тяга')+b('coast','X Выбег')+b('brake','↓ Тормоз')+
+      (isRapid?b('drive','Управлять поездом'):'')+b('auto',d.auto?'Взять управление':'Сдать смену')+b('power','↑ Тяга')+b('coast','X Выбег')+b('brake','↓ Тормоз')+
       (d.passenger?b('doors',d.open?'Закрыть двери':'Открыть двери'):'')+b('hold',d.hold?'Открыть сигнал':'Закрыть сигнал')+
       view(isRapid?'expresscab':'localcab','Кабина')+view(isRapid?'expresscut':'localcut','Разрез')+view(isRapid?'express':'localtrain','Снаружи')+
       (isRapid?(d.section?.id===3?view('skyrail','Паром D'):'')+postView+view('stationdesk',d.pilot?'К приказу':'К жезлу')+switchTrain+view('salon','Салон')+view('platform','Перрон'):'')+menu+
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
   let sectionStamp='';
-  return {sectors,command,display,getTank,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
+  return {north,current,sectors,command,display,getTank,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
     drift.load();
     const alerts=life.districts?.rows;

@@ -22,7 +22,7 @@ const port=process.argv[3]||'dock';
   const campaign=process.argv.includes('--campaign');
   if(campaign)await p.addInitScript(()=>localStorage.setItem('nomad_rec_dover_convoy',JSON.stringify({time:184,kills:2})));
   await p.goto(url,{waitUntil:'domcontentloaded'});
-  await p.click('#journal-btn');
+  await p.click('#story-btn');await p.click('#journal-btn');
   await p.hover('#rescue-btn');await shot('menu');
   await p.click('#rescue-btn');await button('aim1').waitFor();
   await p.waitForFunction(()=>document.querySelector('#rescue nav strong')?.textContent==='•');

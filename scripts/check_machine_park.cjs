@@ -22,7 +22,7 @@ const fs=require('node:fs');
     await page.screenshot({path:dir+n+'.jpg',quality:92});
     console.log(n,await park.locator('output').textContent(),await park.locator('.parkOrder span').textContent());
   };
-  await page.waitForSelector('#machines-btn');await page.screenshot({path:dir+'menu.jpg'});
+  await page.click('#vehicles-btn');await page.waitForSelector('#machines-btn');await page.screenshot({path:dir+'menu.jpg'});
   await page.click('#machines-btn');
   await park.locator('output:not(:empty)').waitFor();
   await act('job');await act('toggle');await pace(4);
@@ -64,7 +64,7 @@ const fs=require('node:fs');
     return {size:[engine.getRenderWidth(),engine.getRenderHeight()],frames:dt.length,median:dt[60],p95:dt[114],active:scene.getActiveMeshes().length};
   });
   fs.writeFileSync(dir+'timings.json',JSON.stringify(perf,null,2));console.log(perf);
-  await act('exit');await page.waitForSelector('#machines-btn');
+  await act('exit');await page.waitForSelector('#vehicles-btn');
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })();

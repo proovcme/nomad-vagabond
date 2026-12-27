@@ -12,6 +12,8 @@ import {switchboard} from './watch/switchboard.js';
 import {nightWatch,channels} from './watch/episode.js';
 import {waybill} from './rail/waybill.js';
 import {hornType,blow} from './rail/horn.js';
+import {drawingBook} from './watch/drawings.js';
+import {driverPanel} from './rail/drivePanel.js';
 import {railNetwork,networkViews,firstPerson} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
@@ -168,8 +170,12 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   host.id='observer';
   host.innerHTML='<header><div class="masthead"><b>ЛА-МАНШ</b><span id="obsTime"></span></div>'+
     '<div class="rates">'+[0,1,4,16].map(n=>'<button data-rate="'+n+'">'+(n?n+'×':'Пауза')+'</button>').join('')+'</div>'+
-    '<div class="tools"><button id="obsNight" data-grid="moon" title="Ночная вахта · повторно для возврата к часам">Ночь</button><button id="obsPower" data-grid="board">Сеть</button><button id="obsPark">Машины</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button><button id="obsExit">В меню ×</button></div></header>'+
-    '<div class="cameraModes"><button id="obsFly"></button><button id="obsFilm" title="Автоматическая смена камер · K">Кинохроника</button><button data-view="convoy" id="obsConvoy">Конвои</button><button data-view="birds" id="obsBirds">Птицы</button><button id="obsStorm" title="Перенести грозовой фронт сюда">Гроза</button><button id="obsHide" title="Вернуть панели можно щелчком по сцене">Без панелей · H</button></div>'+
+    '<div class="quickTools"><button id="obsFly"></button><button id="obsPlans">Схемы</button><button id="obsPark">Машины</button>'+
+    '<button id="moreTools" aria-controls="worldTools" aria-expanded="false">Ещё ▾</button><button id="closeSheet">Закрыть</button><button id="obsExit">Меню</button></div></header>'+
+    '<div class="cameraModes" id="worldTools" hidden><div class="tools"><button id="obsNight" data-grid="moon">Ночь</button>'+
+    '<button id="obsPower" data-grid="board">Энергосеть</button><button id="obsPaper">Газета</button><button id="obsWeather">Погода</button><button id="obsBook">Экономика</button></div>'+
+    '<div class="cameraTools"><button id="obsFilm">Кинохроника</button><button data-view="convoy" id="obsConvoy">Конвои</button><button data-view="birds" id="obsBirds">Птицы</button>'+
+    '<button id="obsStorm" title="Перенести грозовой фронт сюда">Гроза</button><button id="obsHide" title="Вернуть панели можно щелчком по сцене">Без панелей · H</button></div></div>'+
     '<div id="newsPanel" hidden></div><div id="weatherPanel" hidden></div><div class="orbital" aria-label="Обзор в 3D"></div>'+
     '<div id="obsLedger" hidden><div><div class="switchboard" hidden></div><h2>Портовая ведомость</h2><button data-grid="ledgerBoard">Энергосеть и стройка ↗</button><button data-sheet aria-expanded="false">Логистика · показать поставки ↓</button><section class="waybill" hidden></section><div class="ports">'+
     Object.entries(settlements).map(([id,meta])=>'<button data-card="'+id+'"><img src="assets/encyclopedia/plates/'+pictures[id]+'.webp" alt=""><h3>'+meta.name+' ↗</h3><section></section></button>').join('')+
@@ -185,7 +191,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     '<p>Мельнице нужны зерно, топливо и запчасти из Дувра. Хлеб из местной муки везут на промыслы. Перед обедом касса выдаёт до двух жетонов и ещё один за выпуск продукции. Чем меньше еды, тем дороже обед. Если обед пропущен, на работу выходит половина смены.</p><div class="guide">Выберите поселение, затем имя. Точка отмечает дежурного. Вращайте вид мышью, приближайте колесом. Пробел — пауза, M — ведомость.</div></div><aside></aside></div>'+
     '<footer><div class="focus"><div><h2></h2><span></span><div class="purse"></div></div><button id="windReport"></button><div class="watch"></div></div>'+
     '<nav aria-label="Обзор мира"></nav></footer>';
-  const destinations=worldMenu(host,subjects);
+  const destinations=worldMenu(host,{...subjects,driver:'Управлять поездом',factory:'Винтовые заводы',well:'Туманный колодец',shunt:'Маневровый локомотив',convoy:'Конвои',birds:'Птицы',ferry:'Паром «Чайка»',wheelhouse:'Рубка «Чайки»',express:'Островной экспресс',repair:'Ремонтный мол'});
   host.append(edition);
   document.body.append(host);
   const $=selector=>host.querySelector(selector);
@@ -222,6 +228,25 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     world.weather.accelerated=n>1;
     for(const button of host.querySelectorAll('[data-rate]'))button.setAttribute('aria-pressed',String(+button.dataset.rate===n));
   }
+  const drawings=drawingBook(host,board,network,(key,district,rail)=>{
+    if(driver.active){
+      if(key==='driver')return;
+      driver.release();
+    }
+    if(!rail)board.command('pick-'+district);
+    if(key==='powerDesk'||(selected==='serviceBox'&&key==='waterworks'))board.low.address('pump/'+district);
+    if(key==='pumpBox'){board.low.address('pump/'+district);select('serviceBox');return}
+    if(key==='board'){select('generation');openGrid();return}
+    if(/^(ride|rapid)-/.test(key))key=network.command('railnet',key);
+    select(key);
+  });
+  const plans=()=>{
+    destinations.close();
+    if(rolling)film(false);
+    if(radio.open)radio.toggle();
+    drawings.open(networkViews.includes(selected)&&!selected.startsWith('fort')?'rail':selected);
+  };
+  const driver=driverPanel(host,network,{select,speed,exit,plans,horn:()=>blow(audio,selected)});
   const park=machinePark(host,traffic,select,speed,exit,world,service);
   const focus=new V();
   const panel=$('#weatherPanel');
@@ -287,6 +312,11 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     $('#obsFilm').textContent=on?'Ⅱ  Ручной обзор':'▶  Кинохроника';
   }
   function select(key,worker=null,volume=0,automatic=false){
+    if(key==='well')return select('tower',null,tower.views.indexOf(tower.well));
+    if(key==='driver'){
+      if(radio.open)radio.toggle();
+      select('expresscab');driver.enter();return;
+    }
     if(!automatic)destinations.close();
     helm.stop();
     if(flight.active)fly(false);
@@ -414,6 +444,15 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   host.onclick=e=>{
     if(park.active)return park.action(e);
     const button=e.target.closest('button');
+    if(button?.id==='obsPlans')return plans();
+    if(button?.dataset.jump){
+      const k=button.dataset.jump;
+      if(k==='fly'){destinations.close();fly(true)}
+      else if(k==='film'){destinations.close();film(true)}
+      else select(k);
+      return;
+    }
+    if(button?.dataset.drive)return driver.act(button.dataset.drive);
     if(button?.dataset.helm){
       if(rolling)film(false);
       helm.command(selected,button.dataset.helm);stamp=-1;
@@ -576,10 +615,15 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(button.id==='obsFly')fly(!flight.active);
     if(button.id==='obsHide')host.classList.add('clear-frame');
     if(button.id==='obsFilm')film(!rolling);
+    if(button.id==='closeSheet'){
+      if(!news.hidden)togglePaper();else if(!panel.hidden)toggleWeather();else if(!book.hidden)toggleBook();
+    }
     if(button.id==='obsExit')exit();
   };
   window.addEventListener('keydown',e=>{
     if(edition.open)return;
+    if(drawings.active){e.stopImmediatePropagation();if(e.code==='Escape')host.querySelector('#drawings').close();return}
+    if(driver.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return driver.key(e);
     if(destinations.key(e)){e.stopImmediatePropagation();return}
     if(e.ctrlKey||e.altKey||e.metaKey||!host.offsetWidth||e.target===doors&&e.code!=='KeyH')return;
     if(e.target.matches?.('[data-az]')&&e.code.startsWith('Arrow'))return;
@@ -787,6 +831,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     const watchTime=networkViews.includes(selected)?Math.floor(life.logistics.north.now*2)/2:life.now;
     if(stamp===watchTime)return;
     stamp=watchTime;
+    if(driver.active){driver.read();return}
     radio.update();
     const wind=world.air.sample(focus,world.simTime);
     $('#obsStorm').setAttribute('aria-pressed',String(wind.storm>.63));
@@ -978,9 +1023,11 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const dayFog=world.scene.fogColor.clone(),darkFog=B.Color3.FromHexString('#15293e');
   const daylightIBL=world.scene.environmentIntensity;
   const moonlight=B.Color3.FromHexString('#86acfa'),sunlight=B.Color3.FromHexString('#ffeacc');
-  const initial=new URLSearchParams(location.search).get('view');
+  const initial=startPark==='driver'?'driver':new URLSearchParams(location.search).get('view');
   speed(1);flight.set(false);
-  if(startPark==='factory'||initial==='factory')select('factory');
+  if(startPark==='world')select('yard');
+  else if(initial==='driver')select('driver');
+  else if(startPark==='factory'||initial==='factory')select('factory');
   else if(startPark==='industry')select('industry');
   else if(Object.hasOwn(renewal.views,initial))select(initial);
   else if(Object.hasOwn(craft,initial)&&initial==='tanker'&&new URLSearchParams(location.search).has('route'))select(initial);
@@ -1030,7 +1077,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(renewal.views[selected]&&new URLSearchParams(location.search).get('walk')==='1')$('[data-renewal=walk]').click();
   if(new URLSearchParams(location.search).has('grid'))openGrid();
   if(initial==='free'){track();fly(true)}
-  if(!park.active&&selected!=='factory'&&startPark!=='industry')film(initial==='live'||(!initial&&!matchMedia('(prefers-reduced-motion: reduce)').matches));
+  if(!park.active&&selected!=='factory'&&startPark!=='industry')film(initial==='live');
+  if(startPark==='world')destinations.open();
+  if(!park.active&&!host.classList.contains('reading')&&new URLSearchParams(location.search).get('plans')==='1')plans();
   if(!park.active&&new URLSearchParams(location.search).get('paper')==='1')togglePaper();
   return {
     focus,life,
@@ -1077,6 +1126,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       east.frame(elapsed,flight.active);
       service.frame(elapsed,selected);
       network.update(elapsed,selected,camera.position);
+      if(elapsed)driver.step();
+      if(drawings.active)drawings.draw();
       board.update(elapsed,selected);food.update(selected);lower.update(elapsed,flight.active?'':selected);
       lab.update(elapsed,flight.active?'':selected);
       street.update(elapsed,flight.active?'':selected);

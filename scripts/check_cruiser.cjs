@@ -14,7 +14,7 @@ async function main(){
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
     await page.goto(url);
-    await page.click('#section-menu');
+    await page.click('#library-btn');await page.click('#section-menu');
     const f=page.frameLocator('iframe[src*="cruiser.html"]');
     await f.locator('#status[hidden]').waitFor({state:'attached'});
     const frame=page.frames().find(item=>item.url().includes('cruiser.html'));

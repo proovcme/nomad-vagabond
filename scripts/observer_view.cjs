@@ -7,6 +7,10 @@ module.exports=async function observerView(page,id,world=false){
    await local.click();return;
  }
  const stop=page.locator('#observer nav '+key);
- if(!await stop.isVisible())await page.locator('#places').click();
+ if(!await page.locator('#destinations').isVisible())await page.locator('#places').click();
+ if(!await stop.isVisible()){
+   const topic=await stop.evaluate(e=>e.closest('[data-shelf]').dataset.shelf);
+   await page.locator('#destinations [data-topic="'+topic+'"]').click();
+ }
  await stop.click();
 };

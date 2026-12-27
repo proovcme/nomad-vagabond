@@ -714,6 +714,8 @@
 </style>
   <link rel="stylesheet" href="./src/content/menu.css">
   <link rel="stylesheet" href="./src/content/channelBook.css">
+  <link rel="stylesheet" href="./src/content/driver.css">
+  <link rel="stylesheet" href="./src/content/navigation.css">
   <link rel="stylesheet" href="./src/calais/expedition.css">
   <link rel="stylesheet" href="./src/rescue/mission.css">
   <link rel="stylesheet" href="./src/shore/shore.css">
@@ -915,20 +917,26 @@
           <div class="menu-subtitle">Небесный крейсер</div>
         </div>
         <nav id="menu-nav" aria-label="Главное меню">
-          <button class="menu-item selected" id="machines-btn">Парк машин</button>
-          <button class="menu-item" id="start-btn">Начать историю</button>
-          <button class="menu-item" id="journal-btn">Судовой журнал</button>
-          <button class="menu-item" id="hangar-start-btn">Ангар · свободный вылет</button>
-          <button class="menu-item" id="helm-start-btn">За штурвал «Бродяги»</button>
-          <button class="menu-item" id="section-menu" disabled>Галерея кораблей</button>
-          <button class="menu-item" id="aircraft-menu" disabled>Галерея самолётов</button>
-          <button class="menu-item" id="airships-menu" disabled>Дирижабли</button>
-          <button class="menu-item" id="factory-menu">Винтовые заводы</button>
-          <button class="menu-item" id="industry-menu">Здания и техника</button>
-          <button class="menu-item" id="atlas-menu" disabled>Атлас интербеллума</button>
-          <button class="menu-item" id="observe-btn">Жизнь Ла-Манша</button>
+          <button class="menu-item selected" id="observe-btn" data-note="Города, заводы и свободный облёт">Исследовать мир</button>
+          <button class="menu-item" id="vehicles-btn" data-open="vehicles" data-note="Поезд, самолёт, корабль">Управлять техникой</button>
+          <button class="menu-item" id="story-btn" data-open="story" data-note="Кампания и судовой журнал">История</button>
+          <button class="menu-item" id="library-btn" data-open="library" data-note="Модели, разрезы и прототипы">Атлас и галереи</button>
+          <button class="menu-item" id="menu-back" hidden>← Назад</button>
+          <button class="menu-item" data-page="vehicles" id="train-btn" hidden>Управлять поездом</button>
+          <button class="menu-item" data-page="vehicles" id="hangar-start-btn" hidden>Вылететь из ангара</button>
+          <button class="menu-item" data-page="vehicles" id="helm-start-btn" hidden>За штурвал «Бродяги»</button>
+          <button class="menu-item" data-page="vehicles" id="machines-btn" hidden>Парк машин и рейсы</button>
+          <button class="menu-item" data-page="vehicles" id="factory-menu" hidden>Собрать винт</button>
+          <button class="menu-item" data-page="vehicles" id="industry-menu" hidden>Промышленная техника</button>
+          <button class="menu-item" data-page="story" id="start-btn" hidden>Начать историю</button>
+          <button class="menu-item" data-page="story" id="journal-btn" hidden>Судовой журнал</button>
+          <button class="menu-item" data-page="library" id="atlas-menu" hidden disabled>Атлас интербеллума</button>
+          <button class="menu-item" data-page="library" id="section-menu" hidden disabled>Корабли</button>
+          <button class="menu-item" data-page="library" id="aircraft-menu" hidden disabled>Самолёты</button>
+          <button class="menu-item" data-page="library" id="airships-menu" hidden disabled>Дирижабли</button>
+          <button class="menu-item" data-page="library" id="cutaway-btn" hidden>Крейсер в разрезе</button>
           <button class="menu-item" id="menu-settings-btn">Настройки</button>
-          <button class="menu-item" id="menu-controls-btn">Управление</button>
+          <button class="menu-item" id="menu-controls-btn">Клавиши</button>
         </nav>
         <script>
           // The menu paints before the engine and its module graph arrive.
@@ -960,13 +968,13 @@
       <div class="menu-art" aria-label="Бродяга под расколотой Луной">
         <div class="lunar-print"></div>
         <canvas id="menu-cruiser" aria-label="Объёмная модель крейсера"></canvas>
-        <a class="fleet-link" href="./src/content/cruiser.html">Разрез крейсера ↗</a>
+
       </div>
       <div id="mission-preview-card" aria-live="polite">
         <div class="mp-tag" id="mp-tag">ТУМАННЫЙ АРХИПЕЛАГ · СЮЖЕТ</div>
-        <div class="mp-title" id="mp-title">Туманный фарватер</div>
-        <div class="mp-desc" id="mp-desc">Оторвитесь от эсминца, найдите севший на камни крейсер и запустите его машины.</div>
-        <div class="mp-meta"><span id="mp-role">Грузовой самолёт · крейсер «Бродяга»</span><span id="mp-record">Рекорд: —</span></div>
+        <div class="mp-title" id="mp-title">Исследовать мир</div>
+        <div class="mp-desc" id="mp-desc">Выберите место на архипелаге. Можно облететь острова, выйти на улицу или заступить на смену.</div>
+        <div class="mp-meta"><span id="mp-role">Ла-Манш · Свободный режим</span><span id="mp-record"></span></div>
       </div>
     </div>
   </div>

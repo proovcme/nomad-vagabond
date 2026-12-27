@@ -34,7 +34,7 @@ const assert=require('node:assert/strict');
  await order('splitAll');await wait('Почта принята');await shot('postoffice');
  await view('railnet');await order('yard-1');await wait('Подайте локомотив');
  for(let i=0;i<7;i++){
-   await view('railnet');await order('train-'+i);await order('brake');
+   await view('railnet');await click('.branch-list summary');await order('train-'+i);await order('brake');
    await view('localcab');await p.waitForSelector('[data-ops=rr-auto]');await view('localcut');
    assert.equal(await p.locator('[data-ops=rr-auto]').textContent(),'Сдать смену');
    await order('auto');
