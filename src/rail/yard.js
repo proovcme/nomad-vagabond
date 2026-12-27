@@ -55,6 +55,10 @@ export function rolling(parent,engineCar,n){
     f.pipe([-1.66,2.31,-.57],[-1.66,4.43,-.57],.101,ink);
     sign(cover,n==='goods'?'NORD  48':'M O Y S E',0,2.16,1.27,1.27,.43);
     read=instruments(root,.62,1.56,0);
+    if(n==='goods'){
+      const east=read,west=instruments(root,-.62,1.56,0,-1);
+      read=(v,stop,left,mode)=>{east(v,stop,left,mode);west(v,stop,left,mode)};
+    }
   }else{
     f.box(0,1.19,0,6.46,.21,2.71,rust);
     for(const d of [-1,1]){
@@ -79,7 +83,7 @@ export function rolling(parent,engineCar,n){
 }
 
 export function buildYard(station){
-  const root=node(station.root,'Двор · '+station.name,-37,0,29),r=new Siding();
+  const root=node(station.root,'Двор · '+station.name,-37,0,49.4),r=new Siding();
   r.onMail=n=>station.mail+=n;
   const f=kit(root,'Почтовый пакгауз и тупики');
   f.box(42,-.87,3.11,89,1.15,19,'#917057');

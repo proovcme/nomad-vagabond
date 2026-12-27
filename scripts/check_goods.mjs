@@ -31,7 +31,7 @@ function setup(full=false,compare=false){
       assert.equal(life.victuals.wine.cellar+life.victuals.wine.pier+aboard('wine'),5);
       assert.equal(c.line[0].parts+c.line[4].parts+aboard('parts'),4);
       assert.equal(c.rations.food+c.mess.food-2+forts.reduce((n,f)=>n+f.reserve,0)+aboard('food'),10);
-      assert.ok(g.wagons.slice(g.count).every(w=>!w.qty));
+      if(reference)assert.ok(g.wagons.filter(w=>!g.train.includes(w)).every(w=>!w.qty&&w.station===w.home));
       for(const t of [...line.trains,g]){
         if(!t.at){assert.ok(t.section&&t.section.owner===t);assert.equal(t.section.id,Math.min(t.index,t.index+t.dir))}
       }
@@ -57,8 +57,9 @@ function setup(full=false,compare=false){
   const {line,g,step,c,yards}=setup();
   g.command('crew');g.command('load');assert.ok(g.notice);
   g.command('join');step(1);g.noPower=true;step(5);assert.equal(g.count,0);
-  g.noPower=false;step(3);assert.equal(g.count,1);g.command('load');step(3);
-  assert.equal(c.line[0].wood,2);g.command('drop');assert.ok(g.notice);
+  g.noPower=false;step(6);assert.equal(g.count,1);g.command('load');step(3);
+  assert.equal(c.line[0].wood,2);g.command('drop');step(7);assert.equal(g.count,0);assert.equal(g.parked[0].qty,2);
+  g.command('join');step(7);assert.equal(g.train[0].qty,2);
   step(60);assert.ok(g.at&&!g.checked);
   line.sections[0].cut=true;g.command('test');step(4);assert.ok(g.at&&g.checked);
   line.sections[0].cut=false;g.command('hold');step(5);assert.ok(g.at);

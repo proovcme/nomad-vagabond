@@ -35,7 +35,7 @@ export function printBoard(ctx,line,d,page,notice){
       ctx.fillStyle=c;ctx.beginPath();ctx.arc(x-(a<r?r*.35:0),y-(a<r?r*.38:0),a,0,Math.PI*2);ctx.fill();
     }
   }
-  if(['sheet','events','times','connections'].includes(page))return goodsPaper(line.goods,page,{box,write,keycap,hits});
+  if(['sheet','events','times','connections','traffic'].includes(page))return goodsPaper(line.selectedGoods||line.goods,page,{box,write,keycap,hits});
   box(0,0,1440,640,ink);
   write('NORD   •   1935',36,44,30,brass,237,'left');
   for(const [i,t] of line.trains.entries())keycap('pick'+i,'№ '+t.number,300+i*142,13,129,56,t===d?red:ink);
@@ -71,17 +71,18 @@ export function printBoard(ctx,line,d,page,notice){
       box(x-36,y-17,72,34,t===d?red:ink);
       write(t.number+(t.dir>0?' ›':' ‹'),x,y+1,26,paper);
     }
-    if(line.goods){
-      const g=line.goods,x=station(g.index)+g.dir*308*(1-g.remaining/Math.abs(g.target.x-g.here.x));
-      box(x-32,242,64,28,green);write(g.number,x,256,22,paper);
-      hits.push({x:x-36,y:231,w:72,h:44,k:'goodsbook'});
+    for(const g of line.freights||[]){
+      const x=station(g.index)+g.dir*308*(1-g.remaining/Math.abs(g.target.x-g.here.x));
+      const y=257+g.slot*31;
+      box(x-28,y-13,56,26,green);write(g.number,x,y+1,21,paper);
+      hits.push({x:x-29,y:y-14,w:58,h:29,k:'board-'+g.slot});
     }
-    box(42,273,1356,3,ink);
+    box(42,337,1356,3,ink);
     const route=d.phase==='arrived'?d.here.name+' · прибытие':d.here.name+'   →   '+d.target.name;
-    write('№ '+d.number+'     '+route,43,313,39,ink,735,'left');
-    write((d.pilot?'Приказ ':'Жезл ')+b.code+'   •   '+phaseName[d.phase],1394,312,30,red,575,'right');
-    write(notice||line.extension?.reply||note,43,377,33,notice?red:green,862,'left');
-    write(d.at?'Отпр. '+printTime(line.due(d)):'Опоздание '+Math.round(d.delay*2)+' мин',1394,377,31,ink,454,'right');
+    write('№ '+d.number+'     '+route,43,364,31,ink,735,'left');
+    write((d.pilot?'Приказ ':'Жезл ')+b.code+'   •   '+phaseName[d.phase],1394,364,26,red,575,'right');
+    write(notice||line.extension?.reply||note,43,405,28,notice?red:green,862,'left');
+    write(d.at?'Отпр. '+printTime(line.due(d)):'Опоздание '+Math.round(d.delay*2)+' мин',1394,405,26,ink,454,'right');
     keycap('stationdesk','Пост · '+d.here.name,38,434,296,78);
     keycap('magneto','Телефон · Морзе',349,434,411,78,green);
     keycap('hold',d.hold?'Снять задержку':'Задержать',775,434,302,78,d.hold?red:ink);
@@ -109,11 +110,12 @@ export function printBoard(ctx,line,d,page,notice){
       ctx.lineTo(px(line.now),py(t.x));ctx.stroke();
       lamp(px(line.now),py(t.x),8,i?green:red);
     }
-    if(line.goods){
-      ctx.beginPath();ctx.strokeStyle='#bd7915';ctx.lineWidth=5;
-      for(const row of line.trace)if(row.time>=start&&row.goods!=null)ctx.lineTo(px(row.time),py(row.goods));
-      ctx.stroke();lamp(px(line.now),py(line.goods.x),8,'#bd7915');
-      write('№ '+line.goods.number+' · товарный',692,118,23,'#8e530e',267);
+    for(const g of line.freights||[]){
+      const tone=['#a86312','#554496','#3077a5'][g.slot];
+      ctx.beginPath();ctx.strokeStyle=tone;ctx.lineWidth=4;
+      for(const row of line.trace)if(row.time>=start&&row.goods)ctx.lineTo(px(row.time),py(row.goods[g.slot]));
+      ctx.stroke();lamp(px(line.now),py(g.x),7,tone);
+      write('№ '+g.number,498+g.slot*96,118,23,tone,90);
     }
     keycap('earlier','−5 мин',42,440,290,72);
     keycap('later','+5 мин',348,440,290,72);

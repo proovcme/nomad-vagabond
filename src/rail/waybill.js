@@ -19,7 +19,8 @@ export function waybill(life){
     '<button data-maintenance aria-pressed="'+c.maintenance+'">Ремонт «Репера» · '+(c.maintenance?'авто':'вручную')+'</button>'+
     '<span>'+({balanced:'Две партии узлов остаются в резерве',timber:'На втулки можно выдать предпоследнюю партию',repairs:'Лес по одной партии за рейс, шасси только при запасе от шести листов'})[c.policy]+'</span></div>'+
     '<h4>Лес и металл · остатки по станциям</h4><div class="rail-stock">'+timber+'</div>'+
-    (c.goods?row(link('goods','Сборный № '+c.goods.number)+link('goodsbook','Накладные'),c.goods.status+' · '+c.goods.mass+' т',c.goods.manifest,c.goods.hold||!!c.goods.fault):'')+
+    (c.goods?c.goods.line.freights.map(g=>row(jump('ride-'+g.slot,'№ '+g.number+' · '+g.track)+
+      (g===g.line.selectedGoods?link('goodsbook','Накладные'):jump('board-'+g.slot,'Движение')),g.status+' · '+g.mass+' т',g.manifest,g.hold||!!g.fault)).join(''):'')+
     ['cotentinRail','seineRail','normandyRail'].map((key,i)=>{
       const train=c.routes.find(item=>item.key===key);
       return row(source(key,train.label),localNotice(train.d),cargo(train.hold),train.d.blocked);

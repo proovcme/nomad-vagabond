@@ -4,110 +4,139 @@ import {axleSet} from './stock.js';
 import {semaphore,placeTrain} from './line.js';
 import {smooth,spacing} from './dispatch.js';
 
-const engineX=12, road=10.6, transfer=6.6;
-const bay=i=>engineX-(i+1)*spacing;
-const curve=x=>road*smooth((73-Math.abs(x))/40);
-const brass='#e5c071';
-function platform(s,i){
-  const root=s.root,k=kit(root,'Товарная III · '+s.name,'quay');
-  const end=73;
+const roads=[10.6,20.8,31],park=37.6,brass='#e5c071';
+const stand=i=>(i-2)*spacing;
+const nose=n=>n?(n+1)*spacing/2:0;
+const car=(n,i)=>nose(n)-(i+1)*spacing;
+const mix=(a,b,u)=>a+(b-a)*u;
+const curve=(x,z)=>z*smooth((84-Math.abs(x))/45);
+const bypass=x=>-4.9*smooth((32-Math.abs(x))/14);
+
+// Map longitudinal offsets by rail length, so buffers stay together even
+// on the outside road of the fan. The block clock uses main-line metres.
+const arcs=roads.map(z=>{
+  const d=[0];
+  for(let i=1;i<=84;i++)d.push(d[i-1]+Math.hypot(1,curve(i,z)-curve(i-1,z)));
+  return (x,offset)=>{
+    const a=Math.abs(x),i=Math.floor(a);
+    const l=a>=84?d[84]+a-84:mix(d[i],d[i+1],a-i);
+    const target=Math.sign(x)*l+offset,t=Math.abs(target);
+    if(t>=d[84])return Math.sign(target)*(84+t-d[84]);
+    let j=Math.floor(t);
+    while(d[j]>t)j--;
+    return Math.sign(target)*(j+(t-d[j])/(d[j+1]-d[j]));
+  };
+});
+function track(k,end,zAt){
   for(let x=-end;x<end;x+=2){
-    const y=curve(x),z=curve(x+2);
-    for(const dir of [-1,1]){
-      k.bar([x,-.06,y+dir],[x+2,-.06,z+dir],.072,iron);
-      if(y>3)k.bar([x,-.51,y+dir*1.63],[x+2,-.51,z+dir*1.63],.15,sea);
-    }
-    if(y>.3){
-      k.box(x,-.22,y,.23,.17,3.39,rust);
-      k.box(x+1,-.22,curve(x+1),.23,.17,3.39,rust);
-    }
-    if(x%4===1&&y>3){
-      k.bar([x,-.64,1.8],[x,-.64,y+2],.2,iron);
-      k.bar([x,-4.47,1.89],[x,-.64,y+1.6],.174,red);
+    const y=zAt(x),z=zAt(x+2);
+    for(const dir of [-1,1])k.bar([x,-.06,y+dir],[x+2,-.06,z+dir],.072,iron);
+    const ties=1+Math.round(Math.hypot(2,y-z)*.5);
+    for(let i=0;i<ties;i++){
+      const v=x+2*i/ties;
+      k.box(v,-.22,zAt(v),.23,.17,3.39,rust);
     }
   }
-  k.box(0,-.8,road+6,53,1.04,18,'#886446');
-  k.box(0,.27,20.44,49,1.14,3.03,iron);
+}
+function platform(s,i){
+  const root=s.root,k=kit(root,'Товарная III — V · '+s.name,'quay');
+  const terminal=i===0||i===4,signals=[];
+  for(const [j,z] of roads.entries()){
+    track(k,84,x=>curve(x,z));
+    if(terminal)track(k,32,x=>z+bypass(x));
+    for(const side of [-1,1]){
+      const signal=semaphore(root,side*27,0,z+2.55,side);
+      const blade=node(root,'Стрелка',side*62,0,curve(62,z)),f=kit(blade,'Тяга и перо');
+      for(const r of [-1,1])f.bar([0,.01,r],[-side*5,.01,r+curve(57,z)-curve(62,z)],.05,brass);
+      f.finish();
+      let shunt;
+      if(terminal){
+        shunt=node(root,'Обгонный перевод',side*32,0,z);
+        const t=kit(shunt,'Остряки');
+        for(const r of [-1,1])t.bar([0,.01,r],[-side*5,.01,r],.05,brass);
+        t.bar([0,.025,1],[0,.025,2.4],.045,iron);t.box(0,.35,2.4,.4,.6,.4,red);t.finish();
+      }
+      signals.push((fleet,h)=>{
+        const g=fleet[j],set=g.section?.id===i+(side<0?-1:0);
+        blade.rotation.y=set?0:-side*.15;
+        if(shunt)shunt.rotation.y=g.index===i&&onLoop(g)?-side*.25:0;
+        signal(set&&g.index===i&&g.dir===side&&g.authority&&Math.abs(g.x-s.x)<25,h);
+      });
+    }
+  }
+  for(let x=-80;x<=80;x+=4){
+    const z=curve(x,31)+2;
+    k.bar([x,-.67,1.8],[x,-.67,z],.23,iron);
+    k.bar([x,-6.47,1.89],[x,-.67,z],.2,red);
+    for(const y of roads)k.bar([x,-.49,curve(x,y)],[x+4,-.49,curve(x+4,y)],.21,sea);
+  }
+  track(k,22,()=>park);
+  k.box(0,-.96,24,79,1.26,40,'#886446');
+  k.box(0,.27,40.84,49,1.14,3.03,iron);
+  for(const side of [-1,1])k.box(22*side,.47,park,.27,.87,3.03,red);
   for(const x of [-23,-14,-5,4,13,22]){
-    k.bar([x,-1,22],[x,-5.17,1.83],.31,sea);
-    k.bar([x,-1,2.1],[x,-1,22],.22,sea);
-    k.box(x,2.72,21.45,.19,4.14,.19,red);
-    k.bar([x,3.38,21.45],[x,4.76,19],.13,rust);
+    k.bar([x,-1,42],[x,-8.17,1.83],.31,sea);
+    k.bar([x,-1,2.1],[x,-1,42],.22,sea);
+    k.box(x,2.72,41.85,.19,4.14,.19,red);
+    k.bar([x,3.38,41.85],[x,4.76,39.4],.13,rust);
   }
-  k.box(-.5,4.93,20.47,48,.23,4.14,sea);
-  k.box(-.5,4.73,18.48,48,.23,.15,brass);
+  for(const z of [4,39.4])k.box(0,.045,z,48,.09,.13,iron);
+  k.box(-.5,4.93,40.87,48,.23,4.14,sea);
+  k.box(-.5,4.73,38.88,48,.23,.15,brass);
   for(let x=-22;x<22;x+=4){
-    k.box(x,1.27,20.32,2.34,.84,1.26,rust);
-    for(const dx of [-.84,.84])k.box(x+dx,1.28,20.32,.095,.85,1.29,gold);
+    k.box(x,1.27,40.72,2.34,.84,1.26,rust);
+    for(const dx of [-.84,.84])k.box(x+dx,1.28,40.72,.095,.85,1.29,gold);
   }
-  for(const side of [-1,1]){
-    for(const z of [road+transfer-1,road+transfer+1])k.bar([0,-.06,z],[24*side,-.06,z],.072,iron);
-    k.box(24*side,.47,road+transfer,.27,.87,3.03,red);
-    k.box(24.5*side,.1,15,2.1,.65,6,iron);
-  }
-  // One transverse cradle per home siding. The loaded wagons remain on III.
-  const x=bay(i);
-  if(i<4)for(const d of [-1,1])k.bar([x+d*2.7,-.12,9.1],[x+d*2.7,-.12,18.74],.104,ink);
-  if(i===1||i===3)k.box(-1,.18,24.37,3,.48,5.39,iron);
-  k.finish();
-  const plate=node(root,'Вывеска',-4,4.07,18.36);plate.rotation.y=Math.PI;
-  sign(plate,'III   •   '+s.label,0,0,0,6.6,.88);
-  const carriage=node(root,'Передаточная тележка',x,0,road+transfer);
-  if(i<4){
-    const bed=kit(carriage,'Рама трансбордера');
-    bed.box(0,-.17,0,7.23,.14,3.33,ink);
-    for(const z of [-1,1]){
-      bed.box(0,-.038,z,7.31,.1,.127,gold);
-      for(let j=-3;j<=3;j++)bed.box(j,-.11,z*1.64,.52,.15,.12,sand);
-    }
-    bed.finish();
-  }
-  const ends=[-1,1].map(side=>{
-    const signal=semaphore(root,side*26,0,road+2.42,side);
-    const blade=node(root,'Стрелка III',side*70,0,curve(70)),f=kit(blade,'Тяга и перо');
-    for(const z of [-1,1])f.bar([0,.021,z],[-side*5,.021,z+.91],.042,brass);
-    f.bar([0,.025,1],[0,.025,2.51],.037,iron);f.finish();
-    return (g,h)=>{
-      const set=g.section?.id===i+(side<0?-1:0);
-      blade.rotation.y=set?0:-side*.18;
-      signal(set&&g.index===i&&g.dir===side&&g.authority&&Math.abs(g.x-s.x)<25,h);
-    };
-  });
-  const crane=node(root,'Мостовой кран',0,0,road);
+  if(i===1||i===3)k.box(-1,.18,44.77,3,.48,5.39,iron);
+  const deck=k.finish();
+  const plate=node(root,'Вывеска',-4,4.07,38.76);plate.rotation.y=Math.PI;
+  sign(plate,'NORD   •   '+s.label,0,0,0,7.6,.88);
+  const crane=node(root,'Мостовой кран',-21,0,0);
   const c=kit(crane,'Подъём, кошка и противовес');
-  for(const z of [-2.4,8.08]){
+  for(const z of [4,39.4]){
     for(const d of [-1,1]){
-      c.bar([d*1.4,.02,z],[0,6.25,z],.14,red);
+      c.bar([d*1.4,.02,z],[0,10.25,z],.14,red);
       c.box(d*1.44,.15,z,.55,.49,.5,ink);
-      c.box(0,6.27,z,.31,.89,.41,red);
-      c.bar([d*.76,3.12,z],[0,3.12,z],.083,iron);
+      c.bar([d*.76,5.12,z],[0,5.12,z],.083,iron);
     }
     c.box(0,.49,z,3.27,.37,.31,red);
   }
-  for(const a of [-1,1]){
-    c.box(a*.34,6.55,3,.12,.43,11.67,sea);
-    c.box(a*.34,6.81,3,.24,.1,11.81,brass);
+  for(const a of [-.62,.62]){
+    for(const y of [10.25,11.67])c.box(a,y,22,.21,.23,38,sea);
+    for(let j=0;j<20;j++)c.bar([a,10.25+j%2*1.42,3+j*1.9],[a,11.67-j%2*1.42,4.9+j*1.9],.084,brass);
   }
   c.finish();
-  const trolley=node(crane,'Кошка',0,6.14,0),hoist=kit(trolley,'Лебёдка');
+  const trolley=node(crane,'Кошка',0,10,37),hoist=kit(trolley,'Лебёдка');
   hoist.box(0,.086,0,1.46,.32,1.16,ink);
   hoist.pipe([-.54,-.22,0],[.54,-.22,0],.238,red);hoist.finish();
   const cable=node(trolley,'Тросы'),strand=kit(cable,'Сталь');
   for(const a of [-.35,.35])strand.box(a,-.5,0,.03,1,.03,ink);
   strand.finish();
   const hook=node(trolley,'Траверса'),head=kit(hook,'Крюк');
-  head.box(0,0,0,2.34,.21,.23,gold);head.hoop(0,-.22,0,.33,.06,iron,'z');head.finish();
-  return (g,h,offset)=>{
-    for(const show of ends)show(g,h);
-    const job=g.at&&g.index===i?g.task:null;
-    carriage.position.z=road+(offset??transfer);
-    const lifting=job?.key==='load'||job?.key==='empty';
-    const u=lifting?1-job.left/job.duration:0;
-    const destination=lifting?bay(job.w.home):-20;
-    crane.position.x+=Math.max(-18*h,Math.min(18*h,destination-crane.position.x));
-    trolley.position.z=lifting?8.23*smooth(job.key==='load'?1-u:u):5.5;
-    hook.position.y=-(cable.scaling.y=lifting?1.45+1.67*Math.cos(u*Math.PI)**4:1.04);
+  head.box(0,0,0,4.94,.21,.23,gold);head.hoop(0,-.22,0,.33,.06,iron,'z');head.finish();
+  const slings=node(hook,'Стропы'),ropes=kit(slings,'Захваты');
+  for(const x of [-2.4,2.4])for(const z of [-1.52,1.52])ropes.bar([x,0,0],[x,-3.18,z],.047,ink);
+  ropes.finish();
+  const update=(fleet,h)=>{
+    for(const show of signals)show(fleet,h);
+    const g=fleet.find(t=>t.index===i&&t.task?.w),job=g?.task;
+    let x=-21,z=37,y=9,carry=false;
+    if(job){
+      const u=1-job.left/job.duration;
+      const p=handling(g);
+      carry=!!job.after&&u>=.12&&u<=.88;
+      x=p.x;z=p.z;y=p.y+4;
+      if(!job.after){
+        z=mix(roads[g.slot],40.2,smooth(((job.key==='load'?1-u:u)-.2)/.6));
+        y=3.45+5*Math.sin(Math.PI*u);
+      }
+    }
+    const approach=(v,t)=>v+Math.max(-46*h,Math.min(46*h,t-v));
+    crane.position.x=carry?x:approach(crane.position.x,x);
+    trolley.position.z=carry?z:approach(trolley.position.z,z);
+    hook.position.y=-(cable.scaling.y=10-y);slings.setEnabled(carry);
   };
+  return {update,deck};
 }
 function wagon(parent,w){
   const root=node(parent,'NORD · '+w.id),k=kit(root,'Швеллеры, буксы и борта');
@@ -163,48 +192,89 @@ function wagon(parent,w){
     for(const [kind,bundles] of cargo)bundles.forEach((v,i)=>v.setEnabled(kind===w.kind&&w.qty>i));
   }};
 }
-export function goodsStock(root,path,g){
-  const engine=rolling(root,true,'goods'),units=g.wagons.map(w=>wagon(root,w));
-  const stations=g.stops.map(platform),pivot=node(root,'Товарный поезд'),joint=node(root,'Составитель');
-  const offsets=[0,0,0,0];
+// Cars stay fixed while the engine clears each switch, reverses twice
+// and couples to the opposite buffer. Reverse the list only on completion.
+function onLoop(g){
+  if(g.task?.key!=='turn')return false;
+  const u=1-g.task.left/g.task.duration;
+  return u>=.22&&u<.78;
+}
+function engineOffset(g){
+  const x=nose(g.count);
+  if(g.task?.key!=='turn')return g.side*x;
+  const u=1-g.task.left/g.task.duration;
+  return g.side*(u<.25?mix(x,37,smooth(u/.19)):u<.81?
+    mix(37,-37,smooth((u-.25)/.5)):mix(-37,-x,smooth((u-.81)/.19)));
+}
+function handling(g){
+  const {w,left,duration,after,stand:dest}=g.task,u=1-left/duration;
+  const from=g.train.indexOf(w),to=after?.indexOf(w),z=roads[g.slot];
+  const x=from<0?stand(w.stand):g.side*car(g.count,from);
+  if(!after)return {x,z,y:0};
+  const move=smooth((u-.34)/.32);
+  return {x:mix(x,to<0?stand(dest):g.side*car(after.length,to),move),
+    z:mix(from<0?park:z,to<0?park:z,move),y:5.2*smooth((Math.min(u,1-u)-.12)/.22)};
+}
+function align(r,s,x,z,y=0,yaw=0){
+  const c=Math.cos(s.yaw),v=Math.sin(s.yaw);
+  r.position.set(s.px+c*x+v*z,s.py+y,s.pz-v*x+c*z);
+  r.rotation.set(0,s.yaw-yaw,0);
+}
+function place(r,path,g,offset,loop=false){
+  for(const s of [g.here,g.target]){
+    if(Math.abs(g.x-s.x)>110)continue;
+    const dx=arcs[g.slot](g.x-s.x,offset);
+    if(Math.abs(dx)>84)return placeTrain(r,path,s.x+dx,5);
+    const z=x=>curve(x,roads[g.slot])+(loop?bypass(x):0);
+    return align(r,s,dx,z(dx),0,Math.atan2(z(dx+2)-z(dx-2),4));
+  }
+  placeTrain(r,path,g.x+offset,5);
+}
+export function goodsStock(root,path,fleet){
+  const stations=fleet[0].stops.map(platform);
+  const engines=fleet.map(g=>rolling(root,true,'goods'));
+  const units=fleet[0].wagons.map(w=>[w,wagon(root,w)]);
+  const pivot=node(root,'Товарный поезд'),joint=node(root,'Составитель');
   const B=BABYLON,light=new B.HemisphericLight('Свет товарного двора',new B.Vector3(0,1,-1),root.getScene());
   light.diffuse=new B.Color3(1,.86,.65);light.groundColor=new B.Color3(.38,.41,.42);light.intensity=.93;
-  light.includedOnlyMeshes=[engine,...units].flatMap(u=>u.root.getChildMeshes());
+  light.includedOnlyMeshes=[...engines,...units.map(pair=>pair[1])].flatMap(u=>u.root.getChildMeshes()).concat(stations.map(s=>s.deck));
   light.parent=root;light.setEnabled(false);
-  function place(r,x,shift=0){
-    for(const s of [g.here,g.target]){
-      const dx=x-s.x;
-      if(Math.abs(dx)>76)continue;
-      const z=curve(dx)+shift,c=Math.cos(s.yaw),v=Math.sin(s.yaw);
-      r.position.set(s.px+c*dx+v*z,s.py,s.pz-v*dx+c*z);
-      r.rotation.set(0,s.yaw-Math.atan2(curve(dx+2)-curve(dx-2),4),0);
-      return;
-    }
-    placeTrain(r,path,x,5);
-  }
-  return {pivot,joint,engine:engine.root,update(id,h){
+  return {pivot,joint,engines,yardAim:g=>(park-roads[g.slot])*.42,update(id,h,selected){
     const visible=['goods','goodscab','goodscut','goodsdeck'].includes(id);
     if(light.isEnabled(false)!==visible)light.setEnabled(visible);
-    const job=g.task;
-    place(pivot,g.x+engineX-g.count*spacing/2);
-    engine.place(g.x,0);place(engine.root,g.x+engineX);
-    engine.cover.setEnabled(id!=='goodscut');engine.link.setEnabled(false);
-    engine.read(g.speed/19,g.stopping/180,g.mass/130,g.mode);
-    for(const [i,unit] of units.entries()){
-      const w=g.wagons[i],s=g.stops[i],moving=job?.w===w&&['join','drop'].includes(job.key);
-      const u=moving?smooth(job.left/job.duration):0;
-      const shift=moving?(job.key==='join'?u:1-u):i<g.count?0:1;
-      offsets[i]=shift*transfer;
-      if(i<g.count||moving)place(unit.root,g.x+bay(i),offsets[i]);
-      else{
-        const x=bay(i),z=road+transfer;
-        unit.root.position.set(s.px+x*Math.cos(s.yaw)+z*Math.sin(s.yaw),s.py,s.pz-x*Math.sin(s.yaw)+z*Math.cos(s.yaw));
-        unit.root.rotation.set(0,s.yaw,0);
+    light.intensity=selected.noPower?0:1.16;
+    for(const g of fleet){
+      const engine=engines[g.slot],job=g.task,after=job?.after;
+      const u=after?smooth((1-job.left/job.duration-.34)/.32):0;
+      const x=after?g.side*mix(nose(g.count),nose(after.length),u):engineOffset(g);
+      engine.place(g.x+x,0);place(engine.root,path,g,x,onLoop(g));
+      engine.cover.setEnabled(g!==selected||id!=='goodscut');engine.link.position.x=spacing/2;
+      engine.link.setEnabled(g.side<0&&g.count>0&&!after&&job?.key!=='turn');
+      engine.read(g.speed/19,g.stopping/180,g.mass/130,g.mode);
+      if(g===selected){
+        place(pivot,path,g,job?.key==='turn'?0:g.side*spacing/2);
+        const j=g.train.indexOf(g.chosen||job?.w);
+        place(joint,path,g,j<0?g.side*(nose(g.count)-spacing*(Math.max(1,g.count)-.5)):g.side*(car(g.count,j)+spacing/2));
       }
-      unit.update(i<g.count?g.x:s.x,i<g.count&&!moving);
+      for(const [j,w] of g.train.entries()){
+        if(after&&job.w===w)continue;
+        const unit=units.find(pair=>pair[0]===w)[1];
+        const a=car(g.count,j),b=after?car(after.length,after.indexOf(w)):a;
+        const offset=g.side*mix(a,b,u);
+        place(unit.root,path,g,offset);
+        unit.update(g.x+offset,!after&&(g.side>0?j>0||job?.key!=='turn':j<g.count-1));
+      }
     }
-    const idx=g.at&&g.index<4?g.index:Math.max(0,g.count-1);
-    place(joint,g.x+bay(idx)+spacing/2);
-    stations.forEach((update,i)=>update(g,h,offsets[i]));
+    for(const [w,unit] of units){
+      const g=fleet.find(t=>t.task?.after&&t.task.w===w);
+      if(g){
+        const {x,z,y}=handling(g);
+        align(unit.root,g.here,x,z,y);unit.update(g.x+x,false);
+      }else if(w.station!=null){
+        const s=fleet[0].stops[w.station];
+        align(unit.root,s,stand(w.stand),park);unit.update(s.x,false);
+      }
+    }
+    for(const {update} of stations)update(fleet,h);
   }};
 }
