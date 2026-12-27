@@ -543,3 +543,11 @@
   #observer footer .focus h2{font-size:1.16em}
   #observer footer.show-angles .watch{max-height:23dvh}
 }
+
+/* The signal box has its own working face. Keep the controls available for
+   small screens and keyboard use while freeing the view of the lever frame. */
+#observer.at-instruments .orbital{cursor:pointer}
+#observer.at-instruments .orbital:active{cursor:grabbing}
+#observer.at-instruments .watch .ops{gap:4px}
+#observer.at-instruments .watch .ops button[data-ops="rr-shift"]{background:var(--ink);color:var(--paper)}
+#observer.at-instruments .watch .ops button:is([data-ops="rr-call"],[data-ops="rr-accept"],[data-ops="rr-issue"],[data-ops="rr-return"]){background:#175c51;color:#fff4d2}

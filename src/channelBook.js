@@ -41,7 +41,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 function route(v,t){
@@ -112,7 +112,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const cruiser={cruiser:'Бродяга',hangar:'Ангар',winch:'Подъёмник',balloon:'Зонд',boatswain:'Боцман'};
   const fleet={carrier:'Авианосец',deck:'Палуба',patrol:'Патруль',cockpit:'Экипаж',duty:'Вахта',colossus:'Линкор',flotilla:'Эскадра'};
   const service=channelCraft(world);
-  const network=service.ops.network=railNetwork(world,history,service.views);
+  const network=service.ops.network=railNetwork(world,history,service.views,audio);
   life.logistics.works=service.ops;life.logistics.courier=service.courier;
   const ops=opsPanel(service);
   const edition=document.createElement('dialog');
@@ -305,6 +305,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(key==='jonah'&&!automatic)fair.command('call');
     if(channels.includes(key))episode.enter();
     host.classList.toggle('power-mode',special(key));
+    host.classList.toggle('at-instruments',key==='signalbox');
     selected=key;person=worker;room=volume;courierGround=false;
     if(key==='escort')escortRoute=life.atlantic.active;
     world.weather.monument=key==='tower'?tower.group:shore[key]&&!['mill','ferry','wheelhouse','mail'].includes(key)?yard.group:null;
@@ -637,7 +638,17 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   }
   let tap;
   surface.onpointerup=e=>{
-    if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)<4)host.classList.remove('clear-frame');
+    if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)<4){
+      if(selected==='signalbox'&&!flight.active&&!host.classList.contains('clear-frame')){
+        const action=network.tap(e);
+        if(action){
+          const target=network.command(selected,action);
+          if(target)select(target);
+          stamp=-1;
+        }
+      }
+      host.classList.remove('clear-frame');
+    }
     tap=null;
   };
   surface.onpointerdown=e=>{
@@ -739,7 +750,11 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     const width=east.views[selected]?1.12:selected==='birds'?.98:ocean[selected]?1.03:cruiser[selected]?(selected==='cruiser'?1.04:selected==='boatswain'?.49:.62):fleet[selected]?(selected==='patrol'?.76:selected==='duty'||selected==='cockpit'?.67:1.04):wellView ? .56 : person ? .84 : selected==='tower'&&!room ? .78 : ['town','hotel','cafe','post','homes'].includes(selected) ? .52 : shore[selected]?1.04:1.38;
     if(['tiltSeat','bennieSeat','teleEye','teslaDesk','blSeat','beeCab','blancheCab','cityCab','sixSeat','goldCab','gunSeat','lampSeat','millCab','trainCab','gondola','mailDeck','stoker','generatorDesk','fwCab','heliCab','mbvCab','radar','plotRoom','vnos','liftCab','garin','stage','controlRoom','radioDesk','receiver','maltDesk','fishCab','wineDesk'].includes(selected)||firstPerson.includes(selected)||park.enclosed||east.inside||selected==='glassfloor'||selected==='glasshead'||selected==='railcab'||selected==='opticalseat'||selected==='shovelcab'||selected==='sandwinch'){
       camera.position.copyFrom(aim).addInPlace(offset);
-      camera.fov=Math.max(.56,Math.min(1.53,(east.inside?1.31:1.16)*zoom));
+      camera.fov=Math.max(.56,Math.min(1.53,(selected==='signalbox'?1.0:east.inside?1.31:1.16)*zoom));
+      if(selected==='signalbox'&&aspect<1.38){
+        camera.fov=Math.min(1.46,zoom*(aspect<.8?1.24:1.12));
+        camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
+      }
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
       focus.copyFrom(aim);camera.setTarget(aim);world.updateShadowFocus?.(aim);return;
     }
@@ -759,13 +774,14 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     world.updateShadowFocus?.(aim);
   }
   function read(){
-    if(stamp===life.now)return;
-    stamp=life.now;
+    const watchTime=networkViews.includes(selected)?Math.floor(life.logistics.north.now*2)/2:life.now;
+    if(stamp===watchTime)return;
+    stamp=watchTime;
     radio.update();
     const wind=world.air.sample(focus,world.simTime);
     $('#obsStorm').setAttribute('aria-pressed',String(wind.storm>.63));
     $('#windReport').textContent=weatherName(wind)+' · '+windText(wind);
-    const time=portTime(life.now);
+    const time=portTime(watchTime);
     $('#obsTime').textContent='День '+time.day+' · '+time.clock;
     const site=life.sites[selected],v=life.vessels.find(v=>v.id===selected);
     const atWell=selected==='tower'&&tower.views[room]===tower.well;

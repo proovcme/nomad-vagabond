@@ -22,6 +22,7 @@ checks.push(['Repair yard, supply freight and tanker overhaul','scripts/check_re
 checks.push(['Courier pickup, assisted flight and repair pier access','scripts/check_courier_routes.mjs']);
 checks.push(['Flight 17, glassworks and personnel','scripts/check_flight17.mjs']);
 checks.push(['Ore train, sand haulage and optical glass','scripts/check_industry.mjs']);
+checks.push(['Nord single line and staff instruments','scripts/check_signalbox.mjs']);
 checks.push(['Passenger interlocks, shunting and flying forts','scripts/check_rail_network.mjs']);
 checks.push(['Intermodal cargo balance and recovery','scripts/check_logistics.mjs']);
 checks.push(['Grid, storm charge, building and pilot line','scripts/check_power.mjs']);

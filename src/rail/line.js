@@ -1,3 +1,4 @@
+import {loopZ,passingLoop} from './loops.js';
 import {kit,node,sign,rail,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
 import {clamp,smooth} from './dispatch.js';
 
@@ -40,7 +41,18 @@ export function alignment(routes){
   }
   return {stations,at,length:samples.at(-1).x};
 }
-export function placeTrain(root,path,x,wheelbase=12){
+export function placeTrain(root,path,x,wheelbase=12,train=null){
+  if(train){
+    for(const [s,lane] of [[train.here,train.lane],[train.target,train.nextLane]]){
+      const offset=x-s.x;
+      if(!lane||Math.abs(offset)>85)continue;
+      const z=loopZ(offset),c=Math.cos(s.yaw),v=Math.sin(s.yaw);
+      root.position.set(s.px+c*offset+v*z,s.py,s.pz-v*offset+c*z);
+      root.rotation.y=s.yaw-Math.atan2(loopZ(offset+wheelbase/2)-loopZ(offset-wheelbase/2),wheelbase);
+      root.rotation.z=0;
+      return;
+    }
+  }
   const a=path.at(x-wheelbase/2),b=path.at(x+wheelbase/2);
   root.position.set(...path.at(x));
   root.rotation.y=-Math.atan2(b[2]-a[2],b[0]-a[0]);
@@ -67,7 +79,7 @@ export function semaphore(parent,x,y,z,side=1){
     lens.material.emissiveColor.set(open?.02:2,open?1.8:.022,.042);
   };
 }
-function platforms(root,s){
+function platforms(root,s,index){
   const g=kit(root,'Вокзал и лифтовая шахта','quay');
   g.box(0,-.38,-4.58,46,1.68,5.91,'#b19370');
   g.box(0,.46,-1.92,45,.038,.21,sand);
@@ -96,19 +108,25 @@ function platforms(root,s){
   const cage=node(root,'Подъёмник'),cab=kit(cage,'Лифтовая клеть');
   cab.box(18.5,1.55,-5,2.69,3.11,2.84,red);cab.box(18.5,1.9,-5,2.72,1.48,2.88,ink);cab.finish();
   sign(root,s.label,0,3.92,-2,5.96,.89);
-  const post=semaphore(root,22,0,2.81),reverse=semaphore(root,-22,0,2.81,-1);
-  return (d,t,h)=>{
-    const permission=!d.noPower&&!s.closed&&!(s===d.here&&d.hold)&&!(s===d.here&&d.at&&(d.open||d.doors||!d.boarded));
-    post(permission&&d.dir>0,h);reverse(permission&&d.dir<0,h);
+  const loop=index>0&&index<4?passingLoop(root):null;
+  const signals=[];
+  for(const lane of loop?[0,1]:[0])for(const dir of [-1,1]){
+    if(index+dir<0||index+dir>4)continue;
+    const set=semaphore(root,22*dir,0,lane?-12.4:2.81,dir);
+    signals.push((line,h)=>set(line.green(index,lane,dir),h));
+  }
+  return (line,t,h)=>{
+    loop?.(line.points[index]);
+    for(const show of signals)show(line,h);
     cage.position.y=-31.64*smooth(.5+.73*Math.sin(t*.084+s.x));
   };
 }
 export function viaduct(root,path){
   const {at,length,stations}=path;
-  const stops=stations.map(s=>{
+  const stops=stations.map((s,index)=>{
     const station=s.root=node(root,s.name,s.px,s.py,s.pz);
     station.rotation.y=s.yaw;
-    return platforms(station,s);
+    return platforms(station,s,index);
   });
   // Independent culling per arch. Each adjacent pair shares a single joint
   // normal, so the two running rails stay continuous even in the bends.

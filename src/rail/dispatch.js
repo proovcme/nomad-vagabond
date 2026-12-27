@@ -21,7 +21,7 @@ export class Service {
   }
   get here(){return this.stops[this.index]}
   get target(){return this.stops[this.index+this.dir]}
-  get blocked(){return !!this.frozen||!!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
+  get blocked(){return (this.at&&this.authority===false)||!!this.frozen||!!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
   get remaining(){return Math.abs(this.target.x-this.x)}
   get decel(){return 1.53+this.grade*this.dir*9.81}
   get stopping(){return this.speed**2/(2*this.decel)}

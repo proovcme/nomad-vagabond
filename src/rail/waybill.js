@@ -46,7 +46,9 @@ export function waybill(life){
     row(link('ferry','«Чайка»')+link('canteen','Кафе'),'На борту хлеб '+food.bread+' · пиво '+food.aboard+' · порожние '+food.returns,'В кафе хлеб '+food.pantry+' · пиво '+food.cellar+' · пустые '+food.used,food.hungry)+
     row(link('convoy','Конвой')+link('wharf','Таможня'),'Западный мол · апельсины '+life.atlantic.store[0]+' · треска '+life.atlantic.store[1],'Для столовой '+life.atlantic.issued)+
     row(source('chalkCoastRail','Меловая ветка'), 'Дандженесс → Дувр · в кабине '+cargo(c.cabin),'Консервы на причале '+c.coast[1].fish)+
-    row(link('express','Экспресс'),c.express.status,'В салоне '+c.express.riders+' · пайки '+c.guard.food,c.express.blocked)+
+    (c.north?c.north.trains.map((d,i)=>row(jump('rapid-'+i,'Экспресс № '+d.number),d.status,
+      'В салоне '+d.riders+' · пайки '+d.guard.food+(d.section?' · жезл '+d.section.code:''),d.blocked)).join('')+link('signalbox','Пост Этрета'):
+      row(link('express','Экспресс'),c.express.status,'В салоне '+c.express.riders+' · пайки '+c.guard.food,c.express.blocked))+
     row('Местная почта','На остановках принято '+c.localBags,'Доставлено нарядов связи '+c.relay)+
     row('Гарнизоны',c.forts.map(f=>jump('fort-'+f.i,f.root.name+' · '+f.reserve+(f.waiting?' (на причале '+f.waiting+')':''))).join(' '),'Запас на четыре смены',c.forts.some(f=>!f.reserve))+
     c.yards.map(({r},i)=>row(jump('yard-'+i,c.stations[1+2*i].name),r.status,'К поезду '+c.stations[1+2*i].mail+' · сдано '+r.shipped,r.stop)).join('')+

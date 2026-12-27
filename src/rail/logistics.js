@@ -83,8 +83,8 @@ export class Logistics{
       this.localBags+=h.papers||0;h.papers=Number(r.d.riders>0);
     }
   }
-  call(i){
-    const s=this.stations[i],g=this.guard;
+  call(i,train=this.express){
+    const s=this.stations[i],g=train.guard||this.guard;
     if(g.papers){
       this.bags+=g.papers;
       this.record(s.name+' · вручено почты '+g.papers);
@@ -103,7 +103,7 @@ export class Logistics{
       if(s.mail){
         const n=Math.min(4,s.mail);
         s.mail-=n;g.papers=n;
-        if(this.express.dir===1&&i===3){g.letters=n;g.papers=0}
+        if(train.dir===1&&i===3){g.letters=n;g.papers=0}
         this.record(s.name+' · экспресс забрал мешков '+n);
       }
     }

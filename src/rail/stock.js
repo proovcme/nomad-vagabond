@@ -33,8 +33,9 @@ export function instruments(root,x,y,z,sign=1){
 
 // A single, bidirectional interwar railcar. The shell opens towards +Z.
 // Seats, luggage, grab rails, bogies and the engine stay on the same chassis.
-export function autorail(parent){
-  const root=node(parent,'Rapide des Îles · 38'),outside=node(root,'Съёмная стенка и крыша');
+export function autorail(parent,number=38){
+  const enamel=number===38?red:'#17625c';
+  const root=node(parent,'Rapide des Îles · '+number),outside=node(root,'Съёмная стенка и крыша');
   const f=kit(root,'Кузов'),skin=kit(outside,'Каркас крыши'),wood=kit(root,'Салон','timber');
   const wheels=axleSet(root,[-8.26,-6.41,6.41,8.26]);
   f.rounded(0,.91,0,21.57,.31,2.84,ink);
@@ -43,7 +44,7 @@ export function autorail(parent){
   for(const d of [-1,1]){
     const wall=d>0?skin:f;
     for(const [x,w] of [[0,11.86],[-8.24,2.52],[8.24,2.52]]){
-      wall.box(x,1.58,d*1.445,w,.96,.095,red);
+      wall.box(x,1.58,d*1.445,w,.96,.095,enamel);
       wall.box(x,2.11,d*1.445,w,.116,.105,gold);
       wall.box(x,3.396,d*1.445,w,.247,.111,sand);
       wall.box(x,1.31,d*1.501,w,.056,.031,sand);
@@ -63,7 +64,7 @@ export function autorail(parent){
     // Rounded nose bands and three-piece wraparound windscreens.
     for(let i=0;i<12;i++){
       const section=(j,h)=>[d*(9.48+1.33*Math.sin(j*Math.PI/12)),h,1.43*Math.cos(j*Math.PI/12)];
-      for(let j=0;j<6;j++)f.bar(section(i,1.23+.151*j),section(i+1,1.23+.151*j),.079,red);
+      for(let j=0;j<6;j++)f.bar(section(i,1.23+.151*j),section(i+1,1.23+.151*j),.079,enamel);
       f.bar(section(i,2.109),section(i+1,2.109),.066,sand);
       f.bar(section(i,3.39),section(i+1,3.39),.104,sand);
       if(i%3===0)f.bar(section(i,2.14),section(i,3.42),.052,sand);
@@ -98,7 +99,7 @@ export function autorail(parent){
   const motor=node(root,'Тяговый дизель',-7.85,1.16,-.52);motor.scaling.setAll(.59);
   const m=kit(motor,'Блок и валы');engine(m,0,0,0,2.56);m.finish();
   f.finish();wood.finish();skin.finish();
-  sign(outside,'N O R D    •    38',0,1.712,1.52,3,.44);
+  sign(outside,'N O R D    •    '+number,0,1.712,1.52,3,.44);
   const leaves=[];
   for(const d of [-1,1])for(const z of [-1,1]){
     const leaf=node(z>0?outside:root,'Сдвижная дверь',6.46*d,0,z*1.416),k=kit(leaf,'Тамбур');
@@ -120,7 +121,7 @@ export function autorail(parent){
   }
   return {root,update(d,t,id,near){
     outside.setEnabled(id!=='expresscut');
-    for(const {leaf,z,d:s} of leaves)if(z<0)leaf.position.x=s*(6.46+1.04*d.doors);
+    for(const {leaf,z,d:s} of leaves)leaf.position.x=s*(6.46+(z===(d.lane?1:-1)?1.04*d.doors:0));
     if(people.isEnabled(false)!==near)people.setEnabled(near);
     if(!near)return;
     for(const read of gauges)read(d.speed/d.limit,d.stopping/230,d.remaining/1450,d.mode);
@@ -131,8 +132,8 @@ export function autorail(parent){
       if(!active)return;
       if(!isSeat){
         const u=smooth((d.transfer||0)/3),q=enter?u:1-u;
-        a.root.position.set(enter?6.46:-6.46,.51+.65*smooth((q-.51)*5),-4.63+4.43*q);
-        a.root.rotation.y=enter?0:Math.PI;
+        a.root.position.set(enter?6.46:-6.46,.51+.65*smooth((q-.51)*5),(-4.63+4.43*q)*(d.lane?-1:1));
+        a.root.rotation.y=enter!==!!d.lane?0:Math.PI;
       }
       poseGroundCrew(a,t,isSeat?0:1,false);
     });
