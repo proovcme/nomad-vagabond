@@ -299,7 +299,9 @@ export function goodsStock(root,path,fleet){
   pipe.pipe([-.13,0,0],[.13,0,0],.094,iron);pipe.hoop(0,0,0,.21,.036,brass);pipe.finish();
   valve.box(0,.13,0,.19,.04,.055,red);valve.finish();
   let crew;
-  return {pivot,joint,pilot,engines,update(id,h,selected){
+  return {pivot,joint,pilot,engines,
+    meshes:g=>engines[g.slot].root.getChildMeshes().concat(...g.train.map(w=>units.get(w).root.getChildMeshes())),
+    update(id,h,selected){
     const visible=['goods','goodscab','goodscut','goodsdeck','goodspilot'].includes(id);
     if(light.isEnabled(false)!==visible)light.setEnabled(visible);
     light.intensity=selected.noPower?0:1.16;

@@ -4,6 +4,15 @@ import {ports,deckHalf,apron} from './crossing.js';
 import {clamp} from './dispatch.js';
 
 export const ferryViews=['skyrail','skyhelm','skycut','skylock'];
+// One emissive batch per lamp colour. The inspection light is restricted
+// to this deck, its landing stages and the consist currently on board.
+function lanterns(batch,name,tone){
+  const mesh=batch.finish();
+  mesh.material=mesh.material.clone(name);
+  mesh.material.emissiveColor.set(...tone);
+  mesh.setEnabled(false);
+  return mesh;
+}
 function berth(root,r,i){
   const hinge=node(root,'Береговой шарнир',...r.p);
   const bridge=kit(hinge,'Переходный ферменный мост');
@@ -39,16 +48,24 @@ function berth(root,r,i){
   k.finish();
   const plate=node(pier,'Створ',1.33,7.43,0);plate.rotation.y=-Math.PI/2;
   sign(plate,i?'BOULOGNE  /  D':'D  /  DIEPPE',0,0,0,7.22,.91);
+  const strip=kit(pier,'Огни створа');
+  for(const z of [-5,5]){
+    strip.box(1.63,6.21,z,.25,1.35,.27,sand);
+    strip.box(.85,.21,z,.23,.33,1.1,sand);
+    for(const x of [3,7,11])strip.oval(x,.18,Math.sign(z)*2.34,.32,.28,.32,gold);
+  }
+  const guides=lanterns(strip,'Приёмный створ',[2.7,1.85,.89]);
   const signal=semaphore(pier,27,0,2.4,-1);
   const pins=node(pier,'Штыри стыка'),p=kit(pins,'Сталь');
   for(const s of [-1,1])p.pipe([0,-3,s*4],[2.5,-3,s*4],.36,gold);
   p.finish();
-  return (f,h)=>{
+  return {hinge,update(f,h,lit){
+    guides.setEnabled(lit);
     hinge.rotation.set(0,r.yaw+(i?Math.PI:0),r.dir*r.pitch);
     const dock=f.port===i&&f.locked;
     pins.position.x=dock?-1.4:0;
     signal(dock&&f.phase==='board'&&!f.dark,h);
-  };
+  }};
 }
 function turbine(parent,x,z){
   const shaft=node(parent,'Подъёмный винт',x,-.4,z),f=kit(shaft,'Четыре лопасти');
@@ -142,25 +159,58 @@ export function flyingBac(parent,path,geometry,f){
   const desk=node(cabin,'Стрелочные приборы',0,0,1.12);desk.rotation.y=Math.PI;
   const g=kit(desk,'Пульт'),read=consoleDesk(g,0,0,0,['СНОС','ЛИФТ','ХОД']);g.finish();b.finish();
   sign(cabin,'N O R D    •    BAC   04',0,.41,1.82,4.22,.54);
+  const nav=[];
+  const standards=kit(deck,'Стойки рабочих фонарей'),lamps=kit(deck,'Рабочие фонари');
+  for(const s of [-1,1]){
+    for(const x of [-29,-22,-15,-8,8,15,22,29]){
+      standards.pipe([x,-.18,5.93*s],[x,1.83,5.93*s],.064,iron);
+      standards.box(x,1.81,5.93*s,.53,.14,.53,ink);
+      lamps.pipe([x,1.38,5.93*s],[x,1.75,5.93*s],.17,sand);
+      lamps.box(x,-.073,2.38*s,1.14,.093,.13,gold);
+    }
+    for(const x of [-18,18]){
+      const marker=kit(s===1?cover:deck,'Бортовой огонь');
+      marker.box(x,-.31,22.73*s,1.41,.4,.32,sand);
+      marker.box(x,-.44,7.88*s,.84,.22,.33,sand);
+      marker.oval(x,.66,15.3*s,.33,.28,.33,sand);
+      nav.push(lanterns(marker,'Габарит винта',s===1?[.08,2.4,1.06]:[3,.12,.028]));
+    }
+    for(const x of [-31,31])lamps.box(x,.076,3*s,.65,.26,.29,sand);
+    lamps.box(0,6.73,s*1.66-5,3.8,.087,.11,sand);
+  }
+  lamps.oval(2,9.88,-5,.34,.39,.34,sand);
+  standards.finish();
+  const work=lanterns(lamps,'Лампы накаливания',[3.8,2.01,.57]);
   const B=BABYLON,light=new B.HemisphericLight('Осмотр дизелей',new B.Vector3(0,1,1),deck.getScene());
   light.parent=deck;light.groundColor=new B.Color3(.38,.47,.51);
-  light.includedOnlyMeshes=deck.getChildMeshes();
+  const local=deck.getChildMeshes().concat(...berths.map(b=>b.hinge.getChildMeshes()));
+  light.includedOnlyMeshes=local;
+  light.diffuse=new B.Color3(1,.83,.62);
+  let aboard=null;
   light.intensity=1.09;light.setEnabled(false);
   const blocks=node(deck,'Рельсовые захваты'),c=kit(blocks,'Стопоры');
   for(const s of [-1,1])for(const x of [-23,23]){
     c.box(x,.18,s,.72,.48,.44,gold);c.box(x,.42,s,.36,.25,.39,red);
   }
   c.finish();
-  return {deck,cabin,update(id,dt){
+  return {deck,cabin,update(id,dt,lit,meshes,supply){
     geometry.update();
     const p=geometry.frame;
     deck.position.set(...p.p);deck.rotation.set(0,p.yaw,p.pitch);
     for(const [j,v] of rotors.entries())v.rotation.y+=dt*(j===0||j===3?1:-1)*(f.dark?1.5:6+Math.abs(f.speed)*.21+f.mass*.024);
     if(id==='skycut')for(const [i,w] of wheels.entries())if(f.motors[i])w.rotation.x+=dt*6.37;
-    if(light.isEnabled(false)!==(id==='skycut'))light.setEnabled(id==='skycut');
+    const inspect=id==='skycut';
+    work.setEnabled(lit&&supply>0);
+    for(const marker of nav)marker.setEnabled(lit);
+    const target=lit?f.carried:null;
+    if(aboard!==target){
+      aboard=target;light.includedOnlyMeshes=target?local.concat(meshes(target)):local;
+    }
+    light.intensity=inspect?1.19:.3+1.25*supply;
+    if(light.isEnabled(false)!==(inspect||lit))light.setEnabled(inspect||lit);
     cover.setEnabled(id!=='skycut');
     blocks.position.y=f.secured?0:-.92;
-    for(const berth of berths)berth(f,dt);
+    for(const berth of berths)berth.update(f,dt,lit);
     if(id==='skyhelm')read(clamp(.5+f.side*.34),clamp(.5+f.height*.34),Math.abs(f.speed)/30);
   }};
 }

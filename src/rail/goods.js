@@ -16,7 +16,7 @@ const times=[
 ];
 const ops={join:'Подать и сцепить',drop:'Отцепить и убрать',move:'Переставить',turn:'Обгон локомотива',
   load:'Загрузить',empty:'Выгрузить',test:'Проба тормозов'};
-const duration={turn:49,load:3.5,empty:3.5,test:8};
+const duration={turn:0,load:3.5,empty:3.5,test:8};
 const expressConflict=(line,b)=>line.trains.find(t=>t.at&&line.block(t)===b&&
   !t.hold&&['calling','offered'].includes(t.phase));
 function wagon(id,home,station,stand,service){

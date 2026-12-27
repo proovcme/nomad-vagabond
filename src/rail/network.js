@@ -52,6 +52,7 @@ export function railNetwork(world,history,views,audio){
   chain.attach(stations,forts,express,routes,yards);
   chain.north=north;
   const fleet=goodsFleet(north,chain),freight=goodsStock(root,path,fleet);
+  const trainMeshes=d=>d.passenger?stocks[north.trains.indexOf(d)].root.getChildMeshes():freight.meshes(d);
   for(const g of fleet)g.ferry=ferry;
   let goods=north.goods,leaf='sheet';
   routes.forEach(feederOrder);
@@ -295,7 +296,8 @@ export function railNetwork(world,history,views,audio){
     eyeGoods[1]=turn?16:working?19:7+goods.count*1.6;
     eyeGoods[2]=turn?-23:working?-25:-10-goods.count*2.35;
     views.goods[1][2]=0;
-    bac.update(id,dt);
+    const deckLit=!!life.grid?.night&&!dark&&!life.grid?.byId?.rail?.masked;
+    bac.update(id,dt,deckLit,trainMeshes,life.grid?.byId?.rail?.lit?.shop??0);
     const side=(ferry.flying||ferry.phase==='lock'?ferry.to:ferry.port)?1:-1;
     views.skylock[1][0]=side*37;views.skylock[2][0]=side*27;
     freight.update(id,h,goods);
