@@ -18,11 +18,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await p.screenshot({path:'artifacts/feeders/'+tag+n+'.jpg',quality:92});
  };
  try{
+  const start=Date.now();
   await p.goto(url+'?observe=1&quality=medium&view=quarter&night=1',{waitUntil:'domcontentloaded'});
   const press=k=>p.click('.watch [data-grid="local-'+k+'"]');
   const select=p.locator('.watch [data-feeder]');
   await select.waitFor();await speed(0);
-  await p.waitForFunction(()=>document.querySelectorAll('#doorList option').length>=114);
+  console.log('Управление, мс',Date.now()-start);
+  // Port GLBs stream after observer entry and can arrive separately.
+  await p.waitForFunction(()=>document.querySelectorAll('#doorList optgroup').length===2,null,
+    {timeout:process.env.NOMAD_URL?200000:75000});
+  console.log('Оба порта, мс',Date.now()-start);
+  assert.equal(await p.locator('#doorList option').count(),114);
   await state(/без тока 0 из 4/);await shot('street');
   await view('powerDesk');await shot('count');
   await p.mouse.click(351,312);
