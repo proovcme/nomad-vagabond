@@ -192,9 +192,9 @@ function workersGallery(root){
     length+=len;
     return {a,b,c,dx,dy,dz,len,at};
   });
-  return function visit(t,p){
+  return function visit(t,p,live){
     const hour=t%720,back=hour>=180,distance=Math.min(length,Math.max(0,(back?180+length/1.26-hour:hour)*1.26));
-    const lit=hour>180+length/1.26&&hour<410||hour>681;
+    const lit=live&&(hour>180+length/1.26&&hour<410||hour>681);
     if(window.isEnabled()!==lit)window.setEnabled(lit);
     if(!distance)return null;
     const leg=segments.find(l=>distance<=l.at+l.len)||segments.at(-1),q=sat((distance-leg.at)/leg.len);
@@ -229,7 +229,7 @@ function street(root){
     f.box(x,3.1,36.4,w-2,4.22,.44,glass);
     for(let j=-2;j<=2;j++){
       const X=x+j*(w-2)/5;
-      f.box(X,3.21,36.11,(w-2)/5-.19,3.59,.23,j?lamp:navy);
+      f.box(X,3.21,36.11,(w-2)/5-.19,3.59,.23,j?glass:navy);
       if(j){
         f.box(X,1.65,35.95,(w-2)/5-.12,.15,.36,navy);
         f.box(X,4.21,35.952,(w-2)/5-.1,.13,.114,glass);
@@ -250,7 +250,7 @@ function street(root){
       f.box(x,y,36.43,w-1.6,2.11,.35,glass);
       for(let j=-3;j<=3;j++){
         const X=x+j*(w-1.6)/7;
-        f.box(X,y,36.195,(w-1.6)/7-.18,1.89,.16,((j+x+y|0)%4||(x===-8&&!j&&Math.abs(y-12.9)<.01))?steel:lamp);
+        f.box(X,y,36.195,(w-1.6)/7-.18,1.89,.16,((j+x+y|0)%4||(x===-8&&!j&&Math.abs(y-12.9)<.01))?steel:glass);
         f.box(X,y-1.12,36.12,(w-1.6)/7,.17,.71,ivory);
       }
     }
@@ -327,12 +327,12 @@ function street(root){
     for(const side of [-1,1])square.box(67+i*1.43+side*.4,.822,24.3,.102,1.13,1.23,navy);
   }
   square.finish();
-  return (time,story)=>{
+  return (time,story,live)=>{
     hands[0].rotation.z=time*Math.PI/15;
     hands[1].rotation.z=(time/30+8)*Math.PI/6;
     flag.setEnabled(!!story&&time>=630);
     flag.rotation.y=.1*Math.sin(time*2.6);
-    window12.setEnabled(!!story&&(time>=342||story.mail==='hotel'));
+    window12.setEnabled(live&&!!story&&(time>=342||story.mail==='hotel'));
     bag.setEnabled(story?.berth===null);
   };
 }
@@ -537,12 +537,16 @@ export function buildPortAval(world){
     const stalled=life?.press.backlog&&!life.press.stock;
     // The hoists park outboard before the hull moves under the beams.
     for(const crane of cranes)crane(t,story?.departure!=null||stalled);
-    vessel(t,story);town(t,story);
+    const hot=id=>{
+      const h=life?.grid?.local?.address(id);
+      return !h||life.grid.local.live(h);
+    };
+    vessel(t,story);town(t,story,hot('hotel'));
     const eye=root.getAbsolutePosition();
     const aroundCafe=near&&(!camera||(camera.x-eye.x)**2+(camera.z-eye.z-33)**2+(camera.y-eye.y)**2<105**2);
     locals(t,story,aroundCafe,life?.post.read);
-    cinema(t,life?.aval,camera);
-    const resident=visit(t,people[7].root);
+    cinema(t,hot('cinema')?life?.aval:null,camera);
+    const resident=visit(t,people[7].root,hot('homes'));
     people.forEach((p,i)=>{
       if(!near||i===7&&!resident){
         if(p.root.isEnabled())p.root.setEnabled(false);

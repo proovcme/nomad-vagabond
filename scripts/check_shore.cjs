@@ -14,7 +14,7 @@ const fs=require('node:fs');
   await p.goto(url.href,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelectorAll('#doorList optgroup').length===2);
   const ids=await p.locator('#doorList option').evaluateAll(list=>list.map(o=>o.value).filter(Boolean));
-  assert.equal(new Set(ids).size,111);
+  assert.equal(new Set(ids).size,113);
   fs.mkdirSync('artifacts/shore',{recursive:true});
   await p.keyboard.press('e');
   await p.waitForSelector('#inside');
@@ -24,6 +24,7 @@ const fs=require('node:fs');
   for(const [i,id] of ids.entries()){
     await p.selectOption('#doorList',id);
     await p.waitForFunction(()=>document.querySelector('#inside small')?.textContent.length>0);
+    assert.ok(Number(await p.locator('#inside').getAttribute('data-feeder'))>0,id+' missing service');
     if(id==='cinema'||id==='mill')await p.keyboard.press('l');
     if(id==='cinema'||id==='post'||id==='boulogne/Route de Calais/4'){
       await p.waitForTimeout(500);

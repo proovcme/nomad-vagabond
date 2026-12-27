@@ -24,6 +24,9 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
   const action=id=>$('[data-op="'+id+'"]');
   const controller=new AbortController(),{signal}=controller;
   const held=new Set(),eye=camera.position;
+  const grid=life?.grid,feed=grid?.local?.address(id);
+  if(feed)host.dataset.feeder=feed.b.serial;
+  const supplied=()=>!feed||grid.local.live(feed);
   const production=life&&(id==='mill'||id==='yard')?life.aval:null;
   let t=0,talk=-10,walking=0,drive=!!story,power=production?production[id]:powered.has(id),notice=0,drag=null,received=false,reading=false;
   const horizontal=()=>+held.has('KeyD')-held.has('KeyA');
@@ -61,6 +64,7 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
       say(name+' — '+line);return;
     }
     if(op==='power'){
+      if(!supplied()){say('Нет тока · проверьте ТП '+feed.b.serial);return}
       power=!power;power?powered.add(id):powered.delete(id);
       if(production){
         production.switchDrive(id,power,life);
@@ -142,7 +146,7 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
     }
     if(hoist){
       const lift=hoist.lift,done=lift.landed;
-      hoist.update(dt,drive?x:0,drive?z:0,held.has('Space'));
+      if(story||supplied())hoist.update(dt,drive?x:0,drive?z:0,held.has('Space'));
       if(!done&&lift.landed){
         drive=false;talk=t;
         sound(541,.5);audio.playDock?.(true);
@@ -157,8 +161,9 @@ export function visitBuilding(engine,audio,destination,story,leave,life){
       label($('small'),stock||'WASD — шаг　 Мышь или стрелки — обзор');
     }
     $('output').hidden=t>notice;
-    const rpm=update(t,dt,t-talk<5.8?t-talk:-1,day,power);
-    label(action('power'),(motor?(power?'Стоп':'Пуск')+' · '+Math.round(rpm*30/Math.PI)+' об/мин':screen?power?'Погасить экран':'Включить проектор':power?'Погасить свет':'Зажечь свет')+' · L');
+    const hot=supplied();
+    const rpm=update(t,dt,t-talk<5.8?t-talk:-1,grid?.nightTest?0:day,power&&hot,hot);
+    label(action('power'),!hot?'Нет тока · ТП '+feed.b.serial:(motor?(power?'Стоп':'Пуск')+' · '+Math.round(rpm*30/Math.PI)+' об/мин':screen?power?'Погасить экран':'Включить проектор':power?'Погасить свет':'Зажечь свет')+' · L');
   },dispose(){
     controller.abort();host.remove();scene.dispose();
   }};

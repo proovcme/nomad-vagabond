@@ -16,7 +16,7 @@ export class Fishery{
     if(k==='raise'&&this.phase==='fish'){this.phase='haul';this.age=0}
   }
   step(t,life){
-    const c=life.logistics.coast[0],power=life.grid.power('dover');
+    const c=life.logistics.coast[0],power=life.grid.power('dover','works','fish');
     this.age++;
     this.target=Math.round(18+7*Math.sin(t*.078)+5*Math.cos(t*.112));
     if(t%18===0&&this.school<18)this.school++;

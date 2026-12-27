@@ -28,6 +28,7 @@ checks.push(['NORD flying train ferry and manual runaround','scripts/check_sky_f
 checks.push(['NORD moorings, fuel, Micheline and Kemper','scripts/check_trials.mjs']);
 checks.push(['NORD engine supplies and line relief','scripts/check_refuel.mjs']);
 checks.push(['Dispatch, electrification, oil trains and Actadis','scripts/check_electric.mjs']);
+checks.push(['Building services and local protection','scripts/check_distribution.mjs']);
 checks.push(['NORD marshalling geometry and clearances','scripts/check_yard_physics.mjs']);
 checks.push(['NORD shared yard, priority and runarounds','scripts/check_marshalling.mjs']);
 checks.push(['NORD freight timetable and wagon custody','scripts/check_goods.mjs']);

@@ -558,3 +558,4 @@
 #observer .source-ledger tbody tr:last-child{font-weight:bold}
 @media(max-width:600px){#observer .source-ledger{font-size:11px}}
 #observer #obsNight[aria-pressed=true]{background:#102637;color:#ffdd92}
+#observer .watch :is([data-feeder],[data-input]){max-width:min(212px,65vw);font:inherit;color:var(--ink);background:var(--paper);border:1px solid currentColor;padding:5px 3px;text-overflow:ellipsis}

@@ -36,8 +36,8 @@ export function nightService(line,length,emu,train,owned){
     if(!grid)return;
     for(const {a,b,id:site} of stops){
       const n=grid.byId[site];
-      a.setEnabled(n.lit.street>0&&grid.power(site,'rail'));
-      b.setEnabled(n.lit.shop>0&&grid.power(site,'rail')&&!['subcut','subdesk'].includes(id));
+      a.setEnabled(n.lit.street>0&&grid.power(site,'rail','traction/'+site));
+      b.setEnabled(n.lit.shop>0&&grid.power(site,'rail','traction/'+site)&&!['subcut','subdesk'].includes(id));
     }
     const lit=grid.night&&train.main&&train.tractive&&!grid.byId[train.stations[train.source||0].id].masked;
     panes.setEnabled(lit&&id!=='emucut');

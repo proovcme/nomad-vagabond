@@ -85,8 +85,8 @@ class Sector{
     this.bins[3]=1;this.bins[5]=1;this.bins[0]=1;
     this.point={x:0,y:0,z:0};
   }
-  get live(){return this.n.online&&!this.n.off&&this.n.breakers?.guard!==false}
-  get industrial(){return this.n.online&&!this.n.off&&this.n.breakers?.works!==false}
+  get live(){return this.n.online&&!this.n.off&&this.n.breakers?.guard!==false&&this.net.life.grid?.local?.connected('guard/'+this.n.id)!==false}
+  get industrial(){return this.n.online&&!this.n.off&&this.n.breakers?.works!==false&&this.net.life.grid?.local?.connected('press/'+this.n.id)!==false}
   get light(){return this.lamp&&this.live&&!this.damage}
   get cold(){return this.n.heat.cold}
   get press(){return this.industrial&&!this.damage&&!this.trip&&this.power&&!this.cold&&(!!this.job||!this.autoMill)}

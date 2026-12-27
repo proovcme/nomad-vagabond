@@ -41,7 +41,7 @@ export function streetDoors(town,city,register){
       const id=city+'/'+street+'/'+(i+1),title=street+' · '+(i+1);
       const [use,clue]=shops[kind],person=kind==='cafe'?women[side][n%5]:names[side][n%10];
       const address=[id,title,street.toUpperCase()+'   '+(i+1),kind,null,person,clue];
-      register(address,block,x,z0,z1,use);
+      register(address,block,x,z0,z1,use,height);
     });
   }
 }

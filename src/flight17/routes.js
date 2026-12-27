@@ -113,7 +113,7 @@ export function routes(world,air,own,views,ships,courier,scout){
     }
     if(life.logistics)transfer(life.logistics,world.simTime,selected,scene.activeCamera.position);
     freight.update(selected);
-    const powered=life.grid?.power('yard')!==false;
+    const powered=life.grid?.power('yard','works','glass')!==false;
     factory.run.powered=powered;
     optics.update(powered?dt:0,selected);
     sands.update(powered?dt:0,selected);
@@ -212,7 +212,7 @@ export function routes(world,air,own,views,ships,courier,scout){
     if(id==='jacqueline')return hr.command(key,watch.clock);
     if(key==='cart-hold'){life.logistics.truckHold=!life.logistics.truckHold;return}
     if(key.startsWith('rail-'))return freight.command(key.slice(5));
-    if(/^(opt|sand|glass)-/.test(key)&&life.grid?.power('yard')===false)return;
+    if(/^(opt|sand|glass)-/.test(key)&&life.grid?.power('yard','works','glass')===false)return;
     if(key.startsWith('opt-'))return optics.run.command(key.slice(4));
     if(key.startsWith('sand-'))return sands.run.command(key.slice(5));
     if(key.startsWith('glass-')){

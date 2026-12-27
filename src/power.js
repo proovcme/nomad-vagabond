@@ -1,3 +1,4 @@
+import {Distribution} from './watch/distribution.js';
 import {loads,breakers,broadcast} from './watch/loads.js';
 import {meter,lineMeters} from './watch/energy.js';
 import {Heating} from './watch/heating.js';
@@ -32,12 +33,13 @@ export class PowerGrid{
       const line={a:this.nodes[a],b:this.nodes[b],capacity,i,length:1000,kwh:0,flow:0,open:false,broken:0,heat:0};
       line.a.links.push(line);line.b.links.push(line);return line;
     });
+    this.local=new Distribution(this);
     this.auto=true;this.diesel=0;this.spent=0;this.generate=false;this.repair=null;
     this.blackout=0;this.stable=0;this.recovered=0;this.notice='Автоматика следит за нагрузкой';
     this.solve(0,false);
   }
-  power(id,key=id==='rail'?'rail':'works'){
-    const n=this.byId[id];return n.online&&n.breakers[key];
+  power(id,key=id==='rail'?'rail':'works',site){
+    const n=this.byId[id];return n.online&&n.breakers[key]&&this.local.connected(site);
   }
   announce(msg){this.notice=msg;this.life.event('Сеть · '+msg)}
   command(key){
@@ -176,6 +178,7 @@ export class PowerGrid{
         }
       }
     }
+    this.version=(this.version||0)+1;this.local.protect(tick);
     const clock=(t+240)%720;
     this.night=this.nightTest||clock>=555||clock<180;
     let gross=0,wanted=0;
@@ -227,11 +230,12 @@ export class PowerGrid{
       const reflection=lit&&life.sun?.lighting===n.id;
       n.lightPlan={home:lit&&n.breakers.home&&n.lights.home?4:0,shop:lit&&n.breakers.works&&n.lights.shop?3:0,street:lit&&n.breakers.city&&n.lights.street?3:0};
       if(reflection){n.saved=n.lightPlan.street;n.lightPlan.street=0}
+      this.local.prepare(n);
       n.demand=n.essential+Object.values(n.lightPlan).reduce((a,b)=>a+b,0);
       // Steam take-off shares the boiler fuel. It runs locally on the
       // night watch, before purchasing imported diesel for the common bus.
       const extraction=n.steamMode===1||(!n.steamMode&&this.night&&this.auto&&this.cogen);
-      n.steam=extraction&&n.breakers.city&&n.heat.boiler&&n.heat.pump&&!n.off&&!n.lock&&n.heat.water>42?
+      n.steam=extraction&&this.local.connected('boiler/'+n.id)&&n.breakers.city&&n.heat.boiler&&n.heat.pump&&!n.off&&!n.lock&&n.heat.water>42?
         Math.min(Math.ceil(n.rated*.76),n.steamMode===1?Infinity:Math.max(0,n.demand-n.output),Math.floor(n.heat.fuel/2)):0;
       if(tick)n.heat.fuel-=n.steam*2;
       n.output+=n.steam;
@@ -258,6 +262,8 @@ export class PowerGrid{
     }
     for(const n of order){
       const kw=n.online?this.feed(n,n.traction):0;
+      const consumer=this.local.houses.get('traction/'+n.id);
+      if(consumer)consumer.load-=n.traction-kw;
       n.received+=kw;n.traction=kw;
     }
     // Interruptible circuits come after heating and motors. A partial
@@ -285,7 +291,7 @@ export class PowerGrid{
       steam:total(n=>n.steam),wind:total(n=>n.rotorPower+n.coast+n.large+n.crown),diesel:this.generate?49:0,
       traction:total(n=>n.traction),pumping:total(n=>n.pumping),pulse:total(n=>n.pulse)};
     if(tick)for(const n of this.nodes)n.lossDebt-=Math.min(n.lineLoss,n.received+Math.max(0,-n.charge));
-    lineMeters(this,tick);meter(this,tick);
+    this.local.meter(tick);lineMeters(this,tick);meter(this,tick);
     if(!tick)return;
     for(const n of this.nodes)n.heat.step(this,n);
     if(this.diesel)this.diesel--;

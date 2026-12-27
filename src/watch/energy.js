@@ -77,7 +77,7 @@ export function meter(grid,tick){
 // that must respond to different district breakers, then restore on exit.
 export function shoreLights(world,grid){
   const banks=new Map(),swaps=[];
-  const circuits={euVillageWindows:'home',euCityGlazing:'home',euCityGlow:'home',
+  const circuits={euCityGlazing:'home',euCityGlow:'home',
     islandPacketQuay_lamp:'street',islandPacketQuay_glass:'street',
     islandGrassRunway_lamp:'street',mooringHeadLight:'street'};
   for(const island of world.islands){
@@ -86,15 +86,16 @@ export function shoreLights(world,grid){
     for(const mesh of island.group.getChildMeshes()){
       const key=circuits[mesh.name],old=mesh.material;
       if(!key||!old?.emissiveColor)continue;
-      const name=id+'/'+key+'/'+old.uniqueId;
-      if(!banks.has(name))banks.set(name,{material:old.clone(name),n:grid.byId[id],key});
+      const site=key==='street'?'quay/'+island.name:id;
+      const name=site+'/'+id+'/'+key+'/'+old.uniqueId;
+      if(!banks.has(name))banks.set(name,{material:old.clone(name),n:grid.byId[id],key,site});
       swaps.push({mesh,old});mesh.material=banks.get(name).material;
     }
   }
   return {
     update(){
-      for(const {material,n,key} of banks.values()){
-        const light=n.lit[key];
+      for(const {material,n,key,site} of banks.values()){
+        const light=grid.local.connected(site)?n.lit[key]:0;
         material.emissiveColor.set(1.75*light,.89*light,.24*light);
       }
     },

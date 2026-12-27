@@ -157,7 +157,7 @@ export class ChannelLife {
         }
       }
       s.onShift=s.breakTime?0:s.fed?s.watch:Math.floor(s.watch/2);
-      if(city&&(!this.grid||this.grid.power(id))&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
+      if(city&&(!this.grid||this.grid.power(id,'works',id==='dover'?'bakery':'flour'))&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
         const key=id==='dover'?'portFlour':'flour';
         // Keep a lot for the next factory shift or export.
         if(this.ledger[key]>1){this.ledger[key]--;s.food+=5;if(this.victuals)this.victuals.baked[id]+=5;this.event(settlements[id].name+' · пекарня выдала 5 партий хлеба.')}
@@ -174,9 +174,13 @@ export class ChannelLife {
     this.renewal?.step(this,t);
     this.logistics?.step(t);
   }
+  powered(id){
+    const site={mine:'mineWorks',rig:'oilworks',boulogne:'flour',dover:'workshops'}[id];
+    return !this.grid||this.grid.power(id,'works',site);
+  }
   reason(id){
     const l=this.ledger;
-    if(this.grid&&!this.grid.power(id))return 'Нет питания · проверьте сеть';
+    if(!this.powered(id))return 'Нет питания · проверьте сеть';
     if(this.grid?.byId?.[id]?.heat?.cold)return 'Холодный цех · прогрейте до 14 °C';
     if(id==='dover'){
       if(l.kits>=4&&l.spares>=8)return 'Склад заполнен';
@@ -198,7 +202,7 @@ export class ChannelLife {
   }
   working(id){
     const s=this.sites[id];
-    return (!this.grid||this.grid.power(id))&&!this.grid?.byId?.[id]?.heat?.cold&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
+    return this.powered(id)&&!this.grid?.byId?.[id]?.heat?.cold&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
   }
   status(id,reason){
     const s=this.sites[id];

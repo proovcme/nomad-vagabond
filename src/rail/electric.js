@@ -32,7 +32,7 @@ export function traction(parent,chain){
   const towers=stops.map((s,i)=>windStation(line,i?length-93:93,train.stations[i].id,'ВЭС-100 · '+s.name));
   const owned=[],high=honnef(line,length*.48,owned);
   const lighting=nightService(line,length,emu,train,owned);
-  chain.traction={train,oil,towers:[...high.sets,...towers]};
+  chain.traction={train,oil,houses,high,towers:[...high.sets,...towers]};
   let post=0,selected=0,register;
   const machines=()=>chain.life.grid?.machines||towers;
   function cameras(camera){

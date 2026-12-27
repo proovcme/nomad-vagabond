@@ -92,5 +92,5 @@ export function boulevard(world,life,views,audio){
     if(!visible)return;
     frame??=bridge(base,views,owned);frame(s,here?id:'',eye,s.show);
   }
-  return {has,command,panel,update,dispose(){track?.pause();owned.forEach(x=>x.dispose());base.dispose();delete life.blanche}};
+  return {base,has,command,panel,update,dispose(){track?.pause();owned.forEach(x=>x.dispose());base.dispose();delete life.blanche}};
 }

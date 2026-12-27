@@ -83,7 +83,7 @@ export class Suburban {
     const enable=this.main&&this.panto>=.999&&!this.open&&!this.doors&&!brake;
     const pull=enable&&this.mode==='power';
     const request=enable?(pull?Math.min(32*this.notch+5,9+7*this.notch*Math.max(1,this.speed)):3):0;
-    for(const s of this.stations)s.bus=grid?.power(s.id,'rail')!==false;
+    for(const s of this.stations)s.bus=grid?.power(s.id,'rail','traction/'+s.id)!==false;
     let active=this.stations[this.section];
     if(!active.live&&this.tie)active=this.stations[1-this.section];
     for(const s of this.stations){
@@ -136,7 +136,7 @@ export class OilTrain {
   }
   step(h,grid){
     const c=this.depot.chain,city=c.life.sites.boulogne,store=this.depot.store;
-    this.power=grid?.power(this.node,'rail')!==false;
+    this.power=grid?.power(this.node,'rail','traction/'+this.node)!==false;
     this.pumping=false;
     if(this.phase==='run'){
       const stop=this.braked||!this.fuel||this.speed**2/1.76+.08*this.speed>=this.distance;

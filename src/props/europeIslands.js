@@ -460,6 +460,7 @@ export function dressCottageRow(scene,root,cottages,hAt,batches){
       grade.push(hAt(c.x+Math.cos(c.ry)*dx+Math.sin(c.ry)*dz,c.z-Math.sin(c.ry)*dx+Math.cos(c.ry)*dz));
     }
     const y=Math.max(...grade)+.08;
+    (root.serviceCottages??=[]).push({...c,y});
     const footing=y-Math.min(...grade)+.68;
     put(timber, B.MeshBuilder.CreateBox(`dvCot_${idx}`, { width: 5.0, height: 3.2, depth: 3.8 }, scene), c.x, y + 1.4, c.z, 0, c.ry);
     addGableRoof(c.redRoof ? red : slate, scene, `dvCotR_${idx}`, 5.5, 2.2, 4.2, c.x, y + 3.0, c.z, c.ry);

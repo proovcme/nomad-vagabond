@@ -36,7 +36,7 @@ export function illumination(root,life,views,homes,owned){
     const pane=node(pad,'Производственный свет'),f=kit(pane,'Фонари цеха');
     for(let j=0;j<4;j++)for(const d of [-1,1])f.box(13+d*(.87+1.41*j),3.49,-2.39,1.11,1.41,.054,sand);
     const glow=shine(f.finish(),'Окна мастерских',2,1.5,.4,owned);
-    lamps.push(()=>{pane.setEnabled(n.lit.shop>0);glow.emissiveColor.set(3*n.lit.shop,1.68*n.lit.shop,.69*n.lit.shop)});
+    lamps.push(()=>{pane.setEnabled(n.lit.shop>0&&life.grid.local.connected('press/'+n.id));glow.emissiveColor.set(3*n.lit.shop,1.68*n.lit.shop,.69*n.lit.shop)});
     if(home){
       const hall=node(root,'Ночной двор');
       hall.position.copyFrom(home.computeWorldMatrix(true).getTranslation());hall.rotationQuaternion=home.absoluteRotationQuaternion.clone();
@@ -48,7 +48,7 @@ export function illumination(root,life,views,homes,owned){
           for(const d of [-1,1])k.box(-6+4*j+d*.81,l*3.25+1.39,.26,1.37,1.44,.031,sand);
         }
         shine(k.finish(),'Тёплый свет',1.72,.83,.26,owned);
-        lamps.push(()=>w.setEnabled(n.lit.home>j/4));
+        lamps.push(()=>w.setEnabled(n.lit.home>j/4&&life.grid.local?.connected(n.id)!==false));
       }
       slots.push(hall);
     }else slots.push(pad);

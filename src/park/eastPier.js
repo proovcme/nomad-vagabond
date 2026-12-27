@@ -65,7 +65,7 @@ export function eastPier(world,audio){
     }
   }
   const shortcuts=Object.entries(eastNames).map(([key,title])=>'<button data-view="'+key+'">'+title+'</button>').join('');
-  return {views,set,shortcuts,instruments,
+  return {root,views,set,shortcuts,instruments,
     get inside(){return !!current&&!['outer','cut','ground'].includes(mode)},
     controls(){
       const cmd=command(current,s),source=eastRecords[current];

@@ -71,7 +71,7 @@ export class Laboratory {
     else this.boat.command(k);
   }
   tick(){
-    this.moving=this.drive&&this.life.grid.power('rig');
+    this.moving=this.drive&&this.life.grid.power('rig','works','tesla');
     if(this.moving){
       this.car=clamp(this.car+(this.cargo?-.1:.1),0,1);
       if(this.car<.001){
@@ -111,7 +111,7 @@ export class Laboratory {
     this.age+=dt;this.shaft+=this.rpm*dt*9;
     while(dt>1e-8){
       const h=Math.min(.04,dt);dt-=h;
-      this.boat.step(h,wind);this.stand.step(h,this.life.grid.power("rig"));
+      this.boat.step(h,wind);this.stand.step(h,this.life.grid.power('rig','works','tesla'));
     }
   }
 }

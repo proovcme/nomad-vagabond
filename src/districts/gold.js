@@ -16,7 +16,7 @@ export class SecondSun{
     if(!this.locked||this.mine||!this.life.grid.night||this.life.grid.byId[this.target].masked)return '';
     return this.target;
   }
-  get drilling(){return this.motor&&this.mine&&this.locked&&!this.fuse&&this.life.grid.power('yard')&&this.depth<100}
+  get drilling(){return this.motor&&this.mine&&this.locked&&!this.fuse&&this.life.grid.power('yard','works','gold')&&this.depth<100}
   draw(id){return id!=='yard'?0:(this.motor?8:0)+(Math.abs(this.order-this.angle)>.012?2:0)}
   point(id){
     if(id==='gold'&&this.done==='town')return;
@@ -39,7 +39,7 @@ export class SecondSun{
     }
   }
   step(dt){
-    const powered=this.life.grid.power('yard');
+    const powered=this.life.grid.power('yard','works','gold');
     if(powered){
       this.angle+=clamp(this.order-this.angle,-dt*.13,dt*.13);
       this.cover=clamp(this.cover+(this.open?dt:-dt)*.56);
@@ -55,7 +55,7 @@ export class SecondSun{
     if(this.done)return endings[this.done][0]+' · читайте экстренный выпуск';
     if(this.depth===100)return 'Зоя просит координаты. Роллинг даёт 6 бочек. Шельга требует вернуть свет Дувру.';
     if(!this.contract)return 'Гарин · За полминуты здесь рождается золото. Вы бы видели, как медленно его считают банкиры.';
-    if(!this.life.grid.power('yard'))return 'Привод без тока · Порт-Авал';
+    if(!this.life.grid.power('yard','works','gold'))return 'Привод без тока · Порт-Авал';
     if(!this.mine)return 'Роллинг предлагает купить весь пласт. Переведите зеркало на остров.';
     if(!this.open)return 'Откройте створки зеркала';
     if(!this.locked)return 'Зеркало идёт на золотую шахту';

@@ -48,7 +48,7 @@ export class AvalLine {
       this.steam++;this.burn--;
       if(!this.burn){this.optics=false;life.event('Булонь · запас пара пополнен. Линза остывает.')}
     }
-    this.pressing=this.mill&&this.rolled<4&&life.press.repaired>=2*(this.rolled+1)&&life.working('boulogne')&&this.steam>0;
+    this.pressing=this.mill&&this.rolled<4&&life.press.repaired>=2*(this.rolled+1)&&life.working('boulogne')&&life.grid?.power('boulogne','works','mill')!==false&&this.steam>0;
     if(this.pressing){
       this.steam--;
       if(++this.pressTime===24){
@@ -95,7 +95,7 @@ export class AvalLine {
         }
       }
     }
-    if(this.yard&&(!life.victuals?.hungry||t%2===0)&&life.grid?.power('yard')!==false&&this.fitting&&!--this.fitting){
+    if(this.yard&&(!life.victuals?.hungry||t%2===0)&&life.grid?.power('yard','works','yard')!==false&&this.fitting&&!--this.fitting){
       this.installed++;
       if(this.installed<this.delivered)this.fitting=28;
       life.event('Стапель № 2 · обшита секция '+this.installed+' из четырёх.');

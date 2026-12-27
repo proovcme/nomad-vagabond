@@ -200,7 +200,7 @@ export function substations(world,grid,points,views,audio){
   }
   pointTo('yard');
   let flash=-1,shownAt=-99,previous=null;
-  return {keys,pointTo,root,pickLine,get span(){return span},update(dt,t,selected,current){
+  return {keys,pointTo,rows,root,pickLine,get span(){return span},update(dt,t,selected,current){
     for(const n of grid.nodes){
       const row=rows[n.id],{base,building,modules,lit}=row,job=n.job;
       const focus=current===n.id&&keys.includes(selected);

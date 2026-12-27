@@ -305,7 +305,7 @@ export function railNetwork(world,history,views,audio){
     ferry.lift=wind.y;ferry.dark=dark;
     for(const d of [...north.trains,...fleet]){
       d.alarm=!!alerts?.[2].danger;d.damaged=express.damaged;
-      d.noPower=dark;d.frozen=!!life.grid?.byId?.rail?.heat?.cold;
+      d.noPower=dark||life.grid?.local?.connected('nord/'+d.index)===false;d.frozen=!!life.grid?.byId?.rail?.heat?.cold;
       if(dt)d.grade=ferry.carried===d&&ferry.flying?0:(path.running(d.x+6)[1]-path.running(d.x-6)[1])/12;
     }
     for(const {d} of routes)d.noPower=dark;

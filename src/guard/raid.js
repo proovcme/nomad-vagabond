@@ -12,7 +12,7 @@ export class Raid{
     this.bursts=[];this.flight=[];this.note='Дежурная смена. Выберите сценарий или дождитесь налёта.';
   }
   get active(){return this.age>=0}
-  get live(){return this.life.grid.power('dover','guard')}
+  get live(){return this.life.grid.power('dover','guard','guard/dover')}
   get armed(){return !!this.fort.reserve&&!this.fort.dark}
   get eta(){return Math.max(0,Math.ceil(this.strike-this.age))}
   get gate(){return this.low&&this.scout.height<45?13:0}

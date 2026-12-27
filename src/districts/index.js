@@ -136,7 +136,7 @@ export function districts(world,life,views,host,audio,homes,board){
     if(html!==next||!watch.querySelector('[data-district]'))watch.innerHTML=html=next;
     return [title,info,hint];
   }
-  return {has:group,command,panel,report,pickGrid(){current=net.rows.findIndex(r=>r.n.id===board.current)},update(dt,id){
+  return {bases,has:group,command,panel,report,pickGrid(){current=net.rows.findIndex(r=>r.n.id===board.current)},update(dt,id){
     sky(dt,id,current);
     net.dark=life.grid.night;
     net.step(dt);

@@ -14,7 +14,7 @@ export class Street{
     this.life=life;
     this.people=Array.from({length:8},(_,i)=>({x:-46+13*i,side:i%2?1:-1,walk:0,metres:0,wait:i*.4,safe:false}));
   }
-  get live(){return this.life.grid.power('dover','city')}
+  get live(){return this.life.grid.power('dover','city','rouge')}
   get showOn(){return this.live&&!this.damage&&this.running}
   get load(){return (this.hold||this.cable%26<3?0:3)+(this.running&&!this.damage?2:0)+(Math.abs(this.motor)>.1?4:0)+(this.clutch?2:0)}
   get safe(){return this.people.filter(p=>p.safe).length}

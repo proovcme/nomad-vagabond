@@ -1,9 +1,12 @@
+import {buildGeneratedIsland} from '../islandGenerator.js';
+import {makeSolid} from '../collisions.js';
+import {installLiftPropellers} from '../props/liftPropellers.js';
 import {node,kit,consoleDesk,rail,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
 import {WindSet} from '../watch/energy.js';
 import {halos} from './night.js';
 import {shine} from '../under/town.js';
 
-export const highViews=['honnef','highdesk','ringcut','highlift'];
+export const highViews=['honnef','rockbase','highdesk','ringcut','highlift'];
 const tau=Math.PI*2;
 const names=['Верхнее','Западное','Восточное'];
 
@@ -51,6 +54,48 @@ function wheel(top,i,x,y){
 
 export function honnef(line,x,owned){
   const root=node(line,'Высотная ВЭС Хоннефа',x,0,213),f=kit(root,'Стальная башня · 270 м');
+  // A moored granite skerry moves with the bridge. The four grout pads
+  // penetrate the sampled surface under all four corners of each footing.
+  const rock=buildGeneratedIsland(root.getScene(),{parent:root,style:'industrial',seed:'Honnef',
+    topY:-6,radiusX:63,radiusZ:58,depth:67,fractured:true,granite:true,coast:'shingle'});
+  owned.push(rock);makeSolid(rock.terrain);makeSolid(rock.rock);
+  const foundation=kit(root,'Скальные анкеры');
+  for(const a of [-1,1])for(const b of [-1,1]){
+    const x=24*a,z=24*b;
+    const floor=Math.min(...[-5,5].flatMap(dx=>[-5,5].map(dz=>rock.getHeight(x+dx,z+dz))))-2;
+    foundation.box(x,(floor-2)/2,z,10.5,-2-floor,10.5,'#988467');
+    foundation.box(x,-1.7,z,9.3,.7,9.3,ink);
+    for(const i of [-3,3])for(const j of [-3,3])foundation.pipe([x+i,-2.1,z+j],[x+i,-.7,z+j],.28,gold);
+    foundation.bar([x,-2,z],[x,0,-z],1.3,iron);
+    foundation.bar([x,-2,z],[-x,0,z],1.3,iron);
+    foundation.bar([x,-3,z],[0,-2,0],2.2,red);
+  }
+  for(const z of [-35,-43,-51])for(const s of [-1,1]){
+    if(!rock.contains(s*1.72,z,.045))continue;
+    const floor=rock.getHeight(s*1.72,z)-1;
+    foundation.pipe([s*1.72,floor,z],[s*1.72,-.54,z],.41,iron);
+    foundation.bar([s*1.72,floor+1,z],[-s*1.72,-.54,z],.23,rust);
+  }
+  for(const s of [-1,1])for(const d of [-1,1]){
+    for(const t of [-1,1]){
+      const x=28*s+5*t;
+      foundation.bar([x,-3,27*d],[28*s,-15,54*d],1.53,sea);
+      foundation.bar([x,-11,32*d],[28*s,-15,54*d],1.14,iron);
+      foundation.bar([x,-3,27*d],[x,-11,32*d],.8,rust);
+    }
+    for(let i=0;i<5;i++){
+      const z=27+i*5.4;
+      foundation.bar([28*s,-3-i*2.4,z*d],[28*s,-11-(i+1)*.8,(z+5.4)*d],.78,rust);
+    }
+  }
+  const steel=foundation.finish();makeSolid(steel);
+  const props=node(root,'Выравнивающие винты');
+  const blade=new BABYLON.StandardMaterial('Воронёная сталь',root.getScene());
+  const mount=new BABYLON.StandardMaterial('Клёпаный кожух',root.getScene());
+  blade.diffuseColor.set(.19,.32,.38);mount.diffuseColor.set(.37,.19,.12);
+  owned.push(blade,mount);
+  installLiftPropellers(props,[-28,28].map(x=>({x,y:-16,offset:65,radius:14,anchorY:-7,anchorZ:29})),
+    {blade,mount},{cowled:true});
   const top=node(root,'Поворотная рама'),arm=kit(top,'Выносные фермы');
   const p=(j,a,b)=>[a*(24-18*j/18),j*15,b*(24-18*j/18)];
   for(const a of [-1,1])for(const b of [-1,1]){
@@ -68,8 +113,7 @@ export function honnef(line,x,owned){
     const d=57-y*.13;
     f.box(0,y-.62,0,d,1.2,d,iron);f.box(0,y-.14,0,d+.31,.27,d+.31,gold);
   }
-  f.oval(0,-14,0,98,28,95,'#774e3b');
-  f.pipe([0,-7,0],[0,-1,0],39,ink);
+
   for(const z of [-1,1]){
     f.box(z*1.74,120,-32,.29,240,.29,red);
     for(let j=0;j<16;j++)f.bar([z*1.74,j*15,-32],p(j,z,-1),.23,iron);
@@ -141,6 +185,7 @@ export function honnef(line,x,owned){
   const sets=wheels.map(w=>w.set);
   return {root,sets,cameras(camera){
     camera('honnef',top,[0,172,0],[226,201,584]);
+    camera('rockbase',root,[0,-17,0],[111,20,-133]);
     camera('highdesk',cabin,[0,1.24,-4.8],[.16,1.68,-.91]);
     camera('ringcut',wheels[picked].root,[59,0,0],[79,7,17]);
     camera('highlift',lift,[0,2.1,-15],[0,1.69,.67]);
@@ -152,9 +197,9 @@ export function honnef(line,x,owned){
     const w=sets[picked],bus=grid.byId.rail;
     const state=w.storm?'Защита':w.brake?'Тормоз':bus.brake?'ВЭС отключена':w.kw?'Работа':'Штиль';
     return ['Хоннеф · мачта 270 м',state+' · '+names[picked]+' · '+w.speed.toFixed(1)+' м/с · '+w.rpm.toFixed(1)+' об/мин',
-      'Съём '+w.kw.toFixed(1)+' кВт · в сеть '+bus.crown+' / 48 кВт · клеть '+Math.round(lift.position.y)+' м'+(!grid.power('rail','city')?' · нет тока':''),
+      'Съём '+w.kw.toFixed(1)+' кВт · в сеть '+bus.crown+' / 48 кВт · клеть '+Math.round(lift.position.y)+' м'+(!grid.power('rail','city','honnef')?' · нет тока':''),
       b('wheel','Сменить колесо')+b('park',w.brake?'Отпустить':'Тормоз')+b('elevate',dest?'Вниз':'Подъём')+
-      v('highlift','В клеть')+v('highdesk','За пульт')+v('ringcut','Разрез')+v('honnef','Башня')+v('windfleet','Ветряки')+v('electric','Электричка')];
+      v('rockbase','Основание')+v('highlift','В клеть')+v('highdesk','За пульт')+v('ringcut','Разрез')+v('honnef','Башня')+v('windfleet','Ветряки')+v('electric','Электричка')];
   },update(h,id,grid){
     if(!grid)return;
     const bus=grid.byId.rail;
@@ -163,11 +208,11 @@ export function honnef(line,x,owned){
     for(const w of wheels)w.animate(h,id==='ringcut'&&w===wheels[picked]);
     const delta=dest-lift.position.y;
     bus.lift=Math.abs(delta)>.001;
-    if(grid.power('rail','city'))lift.position.y+=Math.sign(delta)*Math.min(Math.abs(delta),h*4);
+    if(grid.power('rail','city','honnef'))lift.position.y+=Math.sign(delta)*Math.min(Math.abs(delta),h*4);
     cover.setEnabled(id!=='highdesk');
-    const lit=grid.night&&grid.power('rail','city')&&!bus.masked;
+    const lit=grid.night&&grid.power('rail','city','honnef')&&!bus.masked;
     lamps.setEnabled(lit);beacons.setEnabled(lit);
-    deck.setEnabled(bus.lit.street>0);
+    deck.setEnabled(bus.lit.street>0&&grid.power('rail','city','honnef'));
     if(id==='highdesk')gauges(sets[picked].speed/30,sets[picked].rpm/10,bus.crown/60);
   }};
 }

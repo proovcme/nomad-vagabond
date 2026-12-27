@@ -14,7 +14,7 @@ export class LowerLine{
   }
   get bottom(){return this.x===drop}
   get upper(){return this.x===0}
-  get power(){return this.life.grid.power('yard')}
+  get power(){return this.life.grid.power('yard','works','lower')}
   get load(){return (this.order?6:0)+(this.on?7:0)+(this.lit?2:0)}
   get mass(){return 2600+this.travellers*75+this.basket*180+this.bottles*110}
   get align(){return this.delta===-8}

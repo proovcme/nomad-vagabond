@@ -189,7 +189,7 @@ export class Logistics{
   }
   step(t){
     const life=this.life,l=life.ledger,store=life.renewal.store,q=this.quay;
-    if(t%24===0&&this.plate<4&&life.aval.mill&&life.aval.steam>=4&&life.press.stock>1&&life.working('boulogne')){
+    if(t%24===0&&this.plate<4&&life.aval.mill&&life.aval.steam>=4&&life.press.stock>1&&life.working('boulogne')&&life.grid?.power('boulogne','works','mill')!==false){
       life.press.stock--;life.aval.steam-=4;this.plate++;this.rolled++;
       this.record('Булонь · прокат для снабженца из руды Дьепа');
     }
@@ -214,7 +214,7 @@ export class Logistics{
         if(m.food){m.food--;m.served++}
         else this.record('Этрета · нет пайков, погрузка в две смены');
       }
-      if(q.props>=2&&life.grid?.power('yard')!==false&&life.aval.yard&&!life.renewal.closed){
+      if(q.props>=2&&life.grid?.power('yard','works','yard')!==false&&life.aval.yard&&!life.renewal.closed){
         q.props-=2;this.fitted+=2;this.record('Стапель · пара винтов установлена на судно');
       }
       for(const f of this.forts)if(f.reserve){

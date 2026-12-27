@@ -27,7 +27,7 @@ export function tesla(world,life,views,audio){
       const b=lab.stand;
       title='Геликоптероплан · испытательные весы';
       status='Нос '+Math.round(b.angle)+'° → '+b.target+'° · вверх '+Math.round(b.vertical)+' Н · вперёд '+Math.round(b.horizontal)+' Н';
-      note=life.grid.power('rig')?'Опыт по патенту Теслы 1928 года. Кресло подвешено на цапфах. Стендовый привод 8 кВт.':'Нет питания со Стального острова';
+      note=life.grid.power('rig','works','tesla')?'Опыт по патенту Теслы 1928 года. Кресло подвешено на цапфах. Стендовый привод 8 кВт.':'Нет питания со Стального острова';
       html=button('motor',b.on?'Стоп':'Запустить винт',b.on)+button('noseDown','Нос −15°',false,b.target===0)+button('noseUp','Нос +15°',false,b.target===90)+
         ['tilt','tiltCut','tiltSeat','tesla'].map(view).join('');
     }else if(radio){
@@ -39,7 +39,7 @@ export function tesla(world,life,views,audio){
       html=button('pilot',a.auto?'Взять управление':'Автопилот',a.auto)+button('left','Лево')+button('straight','Прямо')+button('right','Право')+
         button('ahead','Вперёд')+button('stop','Стоп')+button('reverse','Назад')+['pool','teleboat','teleCut','teleEye','tesla'].map(view).join('');
     }else{
-      const noPower=lab.drive&&!life.grid.power('rig');
+      const noPower=lab.drive&&!life.grid.power('rig','works','tesla');
       const delivery=noPower?'Линия обесточена · включите Стальной остров':lab.cargo?'Вагон в пути · до котельной '+Math.round(lab.car*198)+' м':lab.car<1?'Порожняк идёт за следующей бочкой':'Вагон у склада';
       title=rail?'Бенни · подвесной экспресс':'Тесла · Ворденклиф';
       status=rail?delivery+' · склад '+stock+' б.':lab.node.name+' · настройка '+lab.dial+' / '+bands[lab.target]+' · заряд '+lab.charge+'/480 · нагрев '+lab.heat+'% · сеть +'+life.grid.balance.wireless+' кВт';
@@ -64,5 +64,5 @@ export function tesla(world,life,views,audio){
     if(!visible)return;
     frame??=station(base,views,owned);frame(lab,here?id:'');
   }
-  return {has,command,panel,update,dispose(){owned.forEach(x=>x.dispose());base.dispose();delete life.tesla}};
+  return {base,has,command,panel,update,dispose(){owned.forEach(x=>x.dispose());base.dispose();delete life.tesla}};
 }

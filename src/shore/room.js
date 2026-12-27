@@ -243,7 +243,7 @@ export function room(engine,building,life){
   const shell=f.finish();g.finish();
   for(const mesh of scene.meshes)if(mesh!==shell&&mesh.receiveShadows)shadow.addShadowCaster(mesh,false);
   let gaze=0,light=0;
-  return {scene,camera,hoist,motor,screen,obstacles,update(t,dt,talk,day,power){
+  return {scene,camera,hoist,motor,screen,obstacles,update(t,dt,talk,day,power,connected=true){
     time(t);
     if(signal)signal.rotation.z=-(life?.beaconPhase??t*.66);
     const dx=camera.position.x+3.62,dz=camera.position.z+1.92;
@@ -254,7 +254,7 @@ export function room(engine,building,life){
     poseGroundCrew(clerk,t,0,false,{attention:interest?1:0,eyes,look:gaze,lookDown:interest?-.035:.25,beat:talk,duration:5.8});
     const rpm=motor?.update(dt,power);
     light+=((power?1:0)-light)*(1-Math.exp(-6*dt));
-    lamp.intensity=1.6+light*4.2;ambient.intensity=.63+day*.53+light*.18;
+    lamp.intensity=connected?1.6+light*4.2:0;ambient.intensity=(connected?.63:.19)+day*.53+light*.18;
     sun.intensity=.28+day*2.26;
     if(screen){
       if(power)playhead+=dt;

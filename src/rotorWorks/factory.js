@@ -118,7 +118,7 @@ export function rotorWorks(world,audio){
   }
   function refresh(){
     const balance=line.phase===3,spin=line.phase===4||line.phase===5;
-    const message=life.grid?.power('yard')===false&&line.phase!==8?'Приводы без тока · Сеть → Потребители → Порт-Авал → Промышленность':'№ '+line.serial+'   Ø '+line.size+' м   ·   '+line.prompt+'   ·   '+Math.round(line.rpm)+' об/мин   ·   принято '+line.sent;
+    const message=life.grid?.power('yard','works','factory')===false&&line.phase!==8?'Приводы без тока · Сеть → Потребители → Порт-Авал → Промышленность':'№ '+line.serial+'   Ø '+line.size+' м   ·   '+line.prompt+'   ·   '+Math.round(line.rpm)+' об/мин   ·   принято '+line.sent;
     const hint=walking?'WASD · тяните вид · Esc — выйти':balance?'Совместите стрелку с нулём':'';
     const stamp=[id,walking&&id==='town'?Math.round(x)+','+Math.round(z):'',walking,cut,message,line.hold,line.auto,line.running,line.phase].join();
     if(last===stamp)return;
@@ -174,13 +174,13 @@ export function rotorWorks(world,audio){
   return {mount,select,action,key,track,sectors:[[root,178,1800],[detail,124,460],[ship,28,950]],
     get indoors(){return active&&walking&&(id==='barge'||(z<10&&z>-24&&x<36&&x>-72)||(x>36&&x<46&&Math.abs(z)<5)||(x>-23&&x<-3&&z<-34&&z>-46)||(z<-35&&z>-45&&houses.some(([a,w])=>Math.abs(x-a)<w/2)))},
     frame(elapsed,dt,camera,flying){
-      if(line.phase===8||life.grid?.power('yard')!==false)line.advance(elapsed);
+      if(line.phase===8||life.grid?.power('yard','works','factory')!==false)line.advance(elapsed);
       const near=active&&!flying&&id!=='barge'||V.DistanceSquared(camera,root.position)<320**2;
       if(near&&!close.length){
         const lights=inside(detail,liner);
         close.push(()=>{
           const grid=life.grid,n=grid?.byId.yard;
-          const on=!grid||grid.power('yard')&&(!grid.night||n.lit.shop>0);
+          const on=!grid||grid.power('yard','works','factory')&&(!grid.night||n.lit.shop>0);
           lights.setEnabled(on);
         });
         machines(detail,liner,close);dress(detail,liner,close);
