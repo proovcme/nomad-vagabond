@@ -10,6 +10,12 @@
 
 [Парк машин · локальный запуск](http://127.0.0.1:5188/?observe=1&view=machines) · [Миссии и прототипы](workshop/MACHINES.md) · [Четыре рейса](workshop/TRIALS.md) · [Бэклог и критерии приёмки техники](BACKLOG.md)
 
+## NORD · экипировка
+
+[Паровоз Дьеп — Булонь](https://locia.work/nomad/?observe=1&view=railcab) · [Маневровый Moyse](https://locia.work/nomad/?observe=1&view=moysecab) · [Товарный NORD](https://locia.work/nomad/?observe=1&view=goodscab) · [Автомотриса № 38](https://locia.work/nomad/?observe=1&view=expresscab) · [Как заправлять](workshop/GOODS.md#экипировка-поездов)
+
+В кабине откройте **Экипировку**. Паровозу нужны уголь и вода. Дизельные машины получают солярку, вагон на шинах и аэровагон — бензин. На стоянке появляется тележка с насосом или угольным бункером. При опустевшем баке на перегоне можно вызвать бригаду. Общие остатки видны в ведомости экономики.
+
 ## NORD · две почтовые линии
 
 [«Мишелина»](https://locia.work/nomad/?observe=1&view=micheline) · [Кабина](https://locia.work/nomad/?observe=1&view=michcab) · [Разрез](https://locia.work/nomad/?observe=1&view=michcut)

@@ -26,6 +26,7 @@ checks.push(['Nord single line and staff instruments','scripts/check_signalbox.m
 checks.push(['Nord line circuit and pilot orders','scripts/check_rail_circuit.mjs']);
 checks.push(['NORD flying train ferry and manual runaround','scripts/check_sky_ferry.mjs']);
 checks.push(['NORD moorings, fuel, Micheline and Kemper','scripts/check_trials.mjs']);
+checks.push(['NORD engine supplies and line relief','scripts/check_refuel.mjs']);
 checks.push(['NORD marshalling geometry and clearances','scripts/check_yard_physics.mjs']);
 checks.push(['NORD shared yard, priority and runarounds','scripts/check_marshalling.mjs']);
 checks.push(['NORD freight timetable and wagon custody','scripts/check_goods.mjs']);

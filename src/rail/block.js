@@ -53,6 +53,7 @@ export class NorthLine {
       other.section&&other.phase!=='arrived'&&other.index+other.dir===dest&&other.nextLane===lane;
   }
   unavailable(d){
+    if(d.tank?.blocked)return 'Экипировка';
     const b=this.block(d);
     if(d.noPower)return 'Нет тока';
     if(!d.pilot){

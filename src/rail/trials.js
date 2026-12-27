@@ -18,6 +18,7 @@ export class Trial {
       if(!this.field)return 'На роликах · включите поле';
       if(this.gap>16)return 'Подхват';
     }else{
+      if(this.tank?.busy)return 'Заправка';
       if(this.fuel<=0)return 'Бак пуст';
       if(this.pressure<4.2)return 'Низкое давление · включите насос';
     }
@@ -74,7 +75,7 @@ export class Trial {
       if(this.auto&&this.at&&this.pressure<5.4)this.pump=true;
       this.pressure=clamp(this.pressure+h*((this.pump?.48:0)-this.speed*.00014),3.5,6.4);
       if(this.pressure>=6.39)this.pump=false;
-      if(this.idx===1&&this.at&&this.chain.petrol&&this.fuel<=28){
+      if(!this.tank&&this.idx===1&&this.at&&this.chain.petrol&&this.fuel<=28){
         this.chain.petrol--;this.fuel+=20;
       }
     }
@@ -95,7 +96,7 @@ export class Trial {
     this.load=this.mag&&this.field&&!dark?Math.round(1+(this.current/36)**2+(pull?4:0)):0;
     if(!this.mag){
       this.flow=this.fuel>0?(pull?23:2)+(this.pump?3:0):0;
-      this.fuel=Math.max(0,this.fuel-h*this.flow/3600);
+      if(!this.tank)this.fuel=Math.max(0,this.fuel-h*this.flow/3600);
     }
     const drag=.04+(1-grip)*.42+.00039*(this.speed-wind*this.dir)*Math.abs(this.speed-wind*this.dir);
     const a=this.braking?-brake:(pull?(this.mag?1.18:.92)*grip:0)-Math.max(.02,drag);

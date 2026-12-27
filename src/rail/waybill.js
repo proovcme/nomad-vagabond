@@ -28,6 +28,7 @@ export function waybill(life){
     row(link('rail','Дьеп — Булонь'),dock,'Руда '+p.wagon+(c.holds.picardyRail.wood||c.holds.picardyRail.parts?' · '+cargo(c.holds.picardyRail):''),p.stopped||p.drive?.hold)+
     row(link('mill','Прокат Булони'), 'Док · руда '+p.stock+' · комплекты '+c.dock.kits+' · пар '+a.steam,'Для «Репера» '+c.plate+' · для «Чайки» '+a.stock,!c.plate)+
     row(link('supply','«Репер»'),y.routeStatus,'Лес '+v.wood+' · ящики '+v.kits+' · бочки '+v.drums,v.hold)+
+    (c.depot?row(link('expresscab','Экипировка NORD'),'Солярка '+Math.floor(c.depot.store.diesel)+' л · бензин '+Math.floor(c.depot.store.petrol)+' л','Вода '+Math.floor(c.depot.store.water)+' л · уголь '+Math.floor(c.depot.store.coal)+' кг'):'')+
     row(link('repair','Порт-Авал'),'Прокат '+y.store.steel+' · узлы '+y.store.parts+' · топливо '+y.store.fuel,'Лес '+q.wood+' · втулки '+q.hubs+' · винты '+q.props)+
     row(link('factory','«Шпиндель»'),r.prompt,c.raw?'Лес и втулка на борту':'Принято винтов '+r.sent+' · установлено на стапеле '+c.fitted,!!c.rotorWaiting)+
     '<h4>Мастерские и снабжение</h4>'+

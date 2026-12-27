@@ -21,7 +21,7 @@ export class Service {
   }
   get here(){return this.stops[this.index]}
   get target(){return this.stops[this.index+this.dir]}
-  get blocked(){return (this.at&&this.authority===false)||!!this.frozen||!!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
+  get blocked(){return !!this.tank?.blocked||(this.at&&this.authority===false)||!!this.frozen||!!this.alarm||!!this.damaged||this.hold||!!this.here.closed||!!this.noPower}
   get remaining(){return Math.abs(this.target.x-this.x)}
   get decel(){return 1.53+this.grade*this.dir*9.81}
   get stopping(){return this.speed**2/(2*this.decel)}
@@ -88,10 +88,11 @@ export class Service {
     const ferryStop=this.ferry?.protect(this)??Infinity;
     if(!ferryStop){this.ferry.stop(this);return}
     const v=this.speed,left=Math.min(this.remaining,ferryStop),a=this.decel;
-    const limit=Math.min(this.limit,Math.sqrt(2*a*left));
+    const limit=this.tank?.blocked?0:Math.min(this.limit,Math.sqrt(2*a*left));
     if(this.integrate)this.speed=this.integrate(h,limit);
     else{
-      if(this.auto)this.mode=v>limit?'brake':v<limit-.12?'power':'coast';
+      if(this.tank?.blocked)this.mode='brake';
+      else if(this.auto)this.mode=v>limit?'brake':v<limit-.12?'power':'coast';
       const accel=this.mode==='brake'?-a:(this.mode==='power'?(this.traction??1.09):-.095)-this.grade*this.dir*9.81;
       this.speed=clamp(v+accel*h,0,Math.max(v-a*h,limit));
     }
@@ -179,8 +180,9 @@ export class Siding {
   }
   step(h){
     if(this.booked!=null&&(this.booked-=h)<=0){this.auto=true;this.booked=null;this.notice=''}
+    if(this.tank?.blocked)this.mode='brake';
     if(this.noPower){this.mode='brake';this.notice='Нет питания стрелки';}
-    if(this.auto&&!this.noPower&&!this.stop&&!this.v&&this.mode!=='power'&&(this.pause-=h)<=0){
+    if(this.auto&&!this.tank?.blocked&&!this.noPower&&!this.stop&&!this.v&&this.mode!=='power'&&(this.pause-=h)<=0){
       this.pause=1.5;
       const full=this.cars.some(c=>c.coupled&&c.full);
       const change=this.count?full!==!!this.branch:!this.next;

@@ -419,6 +419,7 @@ export class Goods extends Service{
       if(this.authority&&this.fault){
         this.section.owner=null;this.section=null;this.authority=false;this.request=0;
       }
+      if(this.tank?.blocked)return;
       if(this.task){
         if(!this.noPower){
           if(this.yard){

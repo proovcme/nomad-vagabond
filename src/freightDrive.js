@@ -33,7 +33,7 @@ export class FreightDrive{
     while(this.time+1e-8<time){
       const h=Math.min(.05,time-this.time);this.time+=h;
       const p=this.press;
-      if(p.stopped)continue;
+      if(p.stopped||p.tank?.blocked&&!this.speed)continue;
       if(this.wait){
         this.wait=Math.max(this.hold||p.life?.grid?.power('rail')===false?Math.min(.05,this.wait):0,this.wait-h);
         if(this.sign===1&&this.wait<=3&&!this.loaded){p.loadOre();this.loaded=true}
@@ -42,7 +42,7 @@ export class FreightDrive{
       const v=this.speed,left=this.remaining;
       if(this.auto)this.mode=left<=this.stopping+.15?'brake':v<10?'power':'coast';
       this.safety=v>0&&this.stopping>=left-.05&&this.mode!=='brake';
-      const braking=this.mode==='brake'||this.safety;
+      const braking=p.tank?.blocked||this.mode==='brake'||this.safety;
       const a=braking?-this.brake:(this.mode==='power'?1.13-.061*p.wagon:-.079)-this.slope;
       this.speed=Math.min(13,Math.max(0,v+a*h));
       const ds=(this.speed+v)*.5*(this.speed===0&&a<0?v/-a:h);

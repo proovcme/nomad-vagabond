@@ -1,4 +1,7 @@
 import {experimental,trials} from './experimental.js';
+import {servicing} from './serviceCart.js';
+import {attachDepot} from './refuel.js';
+import {FreightDrive} from '../freightDrive.js';
 import {moorings} from './drift.js';
 import {Crossing,crossingGeometry} from './crossing.js';
 import {flyingBac,ferryPanel,ferryViews} from './skyFerry.js';
@@ -127,8 +130,31 @@ export function railNetwork(world,history,views,audio){
   cameras();
   const picardy=world.channel.traffic.train;
   const press=world.channel.traffic.life.press,marks=cargoMarks(routes,picardy,chain);
+  const fuel=attachDepot(chain,fleet,yards,routes,picardy,chain.trials[0]);
+  const carts=[...north.trains.map((d,i)=>servicing(d.tank,stocks[i].root)),
+    ...fleet.map(g=>servicing(g.tank,freight.engines[g.slot].root)),
+    ...yards.map(y=>servicing(y.r.tank,y.loco)),...routes.map(r=>servicing(r.d.tank,r.vehicle)),
+    servicing(chain.trials[0].tank,test.select('micheline').car.root),servicing(press.tank,picardy.vehicle)];
   const byTrain=id=>local.includes(id)?routes[branch].d:rapid.includes(id)?current():shunt.includes(id)?yards[yard].r:null;
+  function getTank(id){
+    if(['rail','railcab','railcut','orecar'].includes(id))return press.tank;
+    if(trials.includes(id))return test.select(id).d.tank;
+    if(goodsViews.includes(id)&&id!=='goodsbook')return goods.tank;
+    return byTrain(id)?.tank;
+  }
   function command(id,key){
+    const tank=getTank(id);
+    if(tank){
+      if(key==='supply'){tank.manual=!tank.manual;return}
+      if(key==='topup'){tank.auto=!tank.auto;return}
+      if(key.startsWith('fill-')){
+        tank.request(key.slice(5));
+        if(tank===press.tank&&tank.busy&&!press.drive){
+          press.drive=new FreightDrive(press,picardy,world.simTime);press.drive.auto=true;
+        }
+        return;
+      }
+    }
     if(trials.includes(id))return test.select(id).d.command(key);
     if(ferryViews.includes(id)){
       if(key==='driver'){
@@ -267,7 +293,7 @@ export function railNetwork(world,history,views,audio){
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
   let sectionStamp='';
-  return {sectors,command,display,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
+  return {sectors,command,display,getTank,tap:(e,id)=>id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
     drift.load();
     const alerts=life.districts?.rows;
@@ -287,6 +313,10 @@ export function railNetwork(world,history,views,audio){
     for(const f of forts)f.dark=life.grid?.power(['rail','rail','dover','mine','boulogne','rig'][f.i])===false;
     for(let left=dt;left>0;left-=.05){
       const h=Math.min(.05,left);
+      fuel.step(h,world.simTime-left+h);
+      if(press.tank.blocked&&!press.drive){
+        press.drive=new FreightDrive(press,picardy,world.simTime);press.drive.auto=true;
+      }
       drift.step(h);north.step(h);test.step(h,dark,wind);
       for(const {d} of routes)d.step(h);
       for(const {r} of yards)r.step(h);
@@ -299,6 +329,7 @@ export function railNetwork(world,history,views,audio){
       r.move(t,h);
       section(r,i===branch&&(id==='localcab'||id==='localcut'),views.localcab);
     }
+    for(const update of carts)update();
     test.update(id,t,eye);marks.update();line(north,t,h);
     const eyeGoods=views.goods[2];
     const turn=goods.task?.key==='turn',working=goods.yard;
@@ -353,7 +384,8 @@ export function railNetwork(world,history,views,audio){
       section(r,false);r.cab?.detail.dispose();r.poles?.dispose();
       if(r.r)delete r.r.dispatched;
     }
-    drift.dispose();posts.dispose();desk?.dispose();marks.dispose();delete cable.exchange;delete life.logistics;
+    for(const cart of carts)cart.dispose();
+    delete press.tank;drift.dispose();posts.dispose();desk?.dispose();marks.dispose();delete cable.exchange;delete life.logistics;
     shore.root.dispose();west.root.dispose();root.dispose();
   }};
 }

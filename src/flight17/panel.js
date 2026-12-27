@@ -3,6 +3,7 @@ import {networkViews} from '../rail/network.js';
 import {railViews} from './freight.js';
 import {opticalViews} from './optics.js';
 import {sandViews} from './quarry.js';
+import {fuelPanel} from '../rail/refuel.js';
 import {hornType} from '../rail/horn.js';
 const button=(key,label)=>'<button data-ops="'+key+'">'+label+'</button>';
 const view=(id,label)=>'<button data-view="'+id+'">'+label+'</button>';
@@ -32,6 +33,9 @@ export function opsPanel(service){
     }
   }
   function display(id){
+    return fuelPanel(service.ops.network?.getTank?.(id),basePanel(id),button);
+  }
+  function basePanel(id){
     if(networkViews.includes(id)){
       const panel=service.ops.network.display(id,button,view);
       if(hornType(id))panel[3]+=button('horn','Гудок · V');
@@ -106,6 +110,7 @@ export function opsPanel(service){
       (w.block?'Полоса закрыта · '+Math.ceil(w.block)+' с':w.runs+' рейсов · почта '+w.accepted+' · заправок '+w.fuel+' · стёкла '+g.sent):air,controls];
   }
   return {command(id,key){
+    if(key==='rr-brake'&&railViews.includes(id))return service.ops.freight.command('brake');
     if(key.startsWith('rr-'))return service.ops.network.command(id,key.slice(3));
     const was=w.stage;command(id,key);
     if(w.stage!==was)return next[w.stage];
