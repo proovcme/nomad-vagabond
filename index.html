@@ -11,6 +11,7 @@
   <link rel="modulepreload" href="./src/park/channelCraft.js">
   <link rel="modulepreload" href="./src/park/eastKit.js">
   <link rel="preload" as="image" href="./assets/textures/nomad/shattered-world-sky.webp" crossorigin="anonymous">
+  <link rel="preload" as="image" href="./assets/textures/nomad/painted-cliff.webp" crossorigin="anonymous">
   <link rel="preload" as="fetch" href="./assets/environments/environmentSpecular.env" crossorigin="anonymous">
   <style>
     :root {
@@ -929,6 +930,30 @@
           <button class="menu-item" id="menu-settings-btn">Настройки</button>
           <button class="menu-item" id="menu-controls-btn">Управление</button>
         </nav>
+        <script>
+          // The menu paints before the engine and its module graph arrive.
+          (() => {
+            const nav = document.getElementById('menu-nav');
+            let choice, label;
+            function remember(event) {
+              const button = event.target.closest('button:enabled');
+              if (!button) return;
+              if (choice?.textContent === 'Загружаем…') choice.textContent = label;
+              choice = button;
+              label = choice.textContent;
+              choice.textContent = 'Загружаем…';
+              nav.setAttribute('aria-busy', 'true');
+            }
+            nav.addEventListener('click', remember);
+            nav.addEventListener('menu-ready', () => {
+              nav.removeEventListener('click', remember);
+              if (!choice) return;
+              nav.removeAttribute('aria-busy');
+              if (choice.textContent === 'Загружаем…') choice.textContent = label;
+              if (nav.getClientRects().length) choice.click();
+            }, {once: true});
+          })();
+        </script>
         <div class="menu-keys"><span>↑ ↓</span> Выбор <span>Enter</span> Открыть</div>
         <input id="seed-input" type="hidden" value="AETHER-742" />
       </div>

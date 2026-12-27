@@ -7,7 +7,8 @@ const out=path.resolve('artifacts','world-start');
 fs.mkdirSync(out,{recursive:true});
 const view=process.argv[2]||'tesla',tag=process.argv[3]||'local';
 if(!/^[a-zA-Z0-9_-]+$/.test(view+tag))throw Error('Use plain view and run names');
-const url=new URL(view==='menu'?'?quality=medium':'?observe=1&quality=medium&view='+view,process.env.NOMAD_URL||'http://127.0.0.1:5188/');
+const fromMenu=view==='menu'||view==='early';
+const url=new URL(fromMenu?'?quality=medium':'?observe=1&quality=medium&view='+view,process.env.NOMAD_URL||'http://127.0.0.1:5188/');
 (async()=>{
   const browser=await chromium.launch({args:process.platform==='darwin'?['--use-gl=angle','--use-angle=metal']:[]});
   try{
@@ -33,9 +34,22 @@ const url=new URL(view==='menu'?'?quality=medium':'?observe=1&quality=medium&vie
         if(e.target.closest('[data-rate="0"]'))window.worldRun.pauseMs=Math.round(performance.now());
       },true);
     });
-    await p.goto(url.href,{waitUntil:'domcontentloaded'});
-    if(view==='menu')await p.click('#observe-btn');
+    if(view==='early'){
+      // Hold the module until after a real click, even on a fast local server.
+      let release;
+      const gate=new Promise(resolve=>{release=resolve});
+      await p.route('**/src/main.js*',async route=>{await gate;await route.continue()});
+      try{
+        await p.goto(url.href,{waitUntil:'commit'});
+        await p.click('#observe-btn',{timeout:30000});
+        assert.equal(await p.getAttribute('#menu-nav','aria-busy'),'true');
+      }finally{release()}
+    }else{
+      await p.goto(url.href,{waitUntil:'domcontentloaded'});
+      if(fromMenu)await p.click('#observe-btn');
+    }
     await p.waitForFunction(()=>window.worldRun?.firstFrameMs);
+    if(fromMenu)assert.equal(await p.getAttribute('#menu-nav','aria-busy'),null);
     await p.locator('#observer [data-rate="0"]').click();
     await p.waitForSelector('#observer [data-rate="0"][aria-pressed=true]');
     const result=await p.evaluate(()=>{

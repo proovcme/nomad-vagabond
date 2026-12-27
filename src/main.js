@@ -4725,3 +4725,4 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
 if(urlParams.get('rescue')==='1'&&!shotMode)startObserver(false,true);
 else if(urlParams.get('calais')==='1'&&!shotMode)startObserver(true);
 else if(urlParams.get('observe')==='1'&&!shotMode)startObserver();
+document.getElementById('menu-nav').dispatchEvent(new Event('menu-ready'));
