@@ -32,9 +32,10 @@ function advance(n,seconds){
 {
   const n=fresh(),[a]=n.trains;
   const act=k=>n.action(a,k);
-  act('shift');advance(n,9);assert.ok(a.at);assert.ok(act('issue'));assert.ok(act('signal'));
-  act('wire');assert.match(act('call'),/Обрыв/);act('wire');
-  act('road');act('call');assert.ok(act('accept'));advance(n,1.2);act('accept');
+  const mend=()=>{for(const k of ['inspect','isolate','splice','isolate'])assert.equal(n.station(a,k,a.index),'')};
+  act('shift');advance(n,8);assert.ok(a.at);assert.ok(act('issue'));assert.ok(act('signal'));
+  act('wire');assert.match(act('call'),/Обрыв/);mend();
+  act('road');act('call');assert.ok(act('accept'));advance(n,2.2);assert.equal(act('accept'),'');
   assert.ok(act('road'));assert.equal(a.section.owner,a);act('issue');assert.ok(act('issue'));
   act('later');assert.ok(act('signal'));act('earlier');
   a.here.closed=true;assert.ok(act('signal'));a.here.closed=false;
@@ -42,7 +43,7 @@ function advance(n,seconds){
   act('signal');assert.ok(n.green(0,0,1));advance(n,2);
   assert.ok(act('cancel'));assert.ok(act('return'));assert.equal(a.phase,'running');
   act('wire');advance(n,48);assert.equal(a.phase,'arrived');assert.equal(a.lane,1);
-  assert.ok(act('return'));act('wire');act('return');assert.equal(n.sections[0].owner,null);
+  assert.ok(act('return'));mend();act('return');assert.equal(n.sections[0].owner,null);
   assert.equal(n.journal[0].text,'Прибыл полностью · A сдан');
 }
 {
@@ -73,7 +74,10 @@ for(let seed=1;seed<=20;seed++){
   for(let i=0;i<150;i++){
     const d=rand()<.5?a:b;
     if(d.at)n.action(d,rand()<.4?'hold':rand()<.5?'later':'earlier');
-    if(rand()<.15)n.action(d,'wire');
+    if(rand()<.15){
+      const keys=n.block(d).cut?['inspect','isolate','splice','isolate']:['wire'];
+      for(const key of keys)assert.equal(n.station(d,key,d.index),'');
+    }
     advance(n,6);
   }
   a.hold=b.hold=false;

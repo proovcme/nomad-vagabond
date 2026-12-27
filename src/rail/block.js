@@ -1,5 +1,6 @@
 // North line: four paired electric instruments. One key out per section.
 // Times are seconds on the Channel clock (one real second at 1× = two minutes).
+import {section,exchange,advanceCircuit,circuitFault,ring,communications,maintenance} from './circuit.js';
 import {Service} from './dispatch.js';
 
 export const trackName=i=>i?'II':'I';
@@ -22,12 +23,16 @@ function makeTrain(stops,i){
 export class NorthLine {
   constructor(stops){
     this.stops=stops;this.trains=[makeTrain(stops,0),makeTrain(stops,1)];
-    this.sections=stops.slice(1).map((_,i)=>({id:i,code:'ABCD'[i],owner:null,cut:false}));
-    this.now=0;this.journal=[];this.serial=0;this.crossings=0;
+    this.sections=stops.slice(1).map((_,i)=>section(i));
+    this.sounds=[];this.trace=[];this.now=0;this.journal=[];this.serial=0;this.crossings=0;
     this.points=stops.map(()=>[0,0]); // west and east end of each passing loop
   }
   block(d){return d.section||this.sections[Math.min(d.index,d.index+d.dir)]}
   due(d){return d.planned+d.shift}
+  plan(i,start){
+    const row=plan[(i+start/leg)%2];
+    return row.map((at,i)=>({i,at:start+at})).sort((a,b)=>a.at-b.at);
+  }
   schedule(d){
     const from=d.at?d.index:d.index+d.dir;
     const dir=from===0?1:from===4?-1:d.dir;
@@ -49,12 +54,16 @@ export class NorthLine {
   unavailable(d){
     const b=this.block(d);
     if(d.noPower)return 'Нет тока';
-    if(b.cut)return 'Обрыв провода';
+    if(!d.pilot){
+      if(circuitFault(b))return circuitFault(b);
+      if(b.relay)return 'Отказ электрозамка';
+    }
     if(b.owner&&b.owner!==d)return 'Перегон занят № '+b.owner.number;
     if(this.occupied(d,d.nextLane))return 'Путь '+trackName(d.nextLane)+' занят';
     return '';
   }
   reason(d){
+    if(this.block(d).jam&&!d.pilot)return 'Заклинило крыло';
     if(d.frozen)return 'Холодное депо';
     if(d.alarm)return 'Воздушная тревога';
     if(d.damaged)return 'Повреждён мост';
@@ -65,17 +74,26 @@ export class NorthLine {
     return '';
   }
   set(d,phase){d.phase=phase;d.age=0;d.authority=false}
+  lock(d){
+    this.points[d.index+d.dir][d.dir===1?0:1]=d.nextLane;
+    this.points[d.index][d.dir===1?1:0]=d.lane;
+  }
+  station(d,key,at){
+    if(at!==d.index&&at!==d.index+d.dir)return 'Чужой пост';
+    if(['hook','crank','speak','dot','dash','letter','erase','send'].includes(key))return communications(this,d,key,at);
+    if(['wire','jam','relay','inspect','isolate','splice','free','reset','pilot'].includes(key))return maintenance(this,d,key,at);
+    const receiving=['road','accept','tend','throw','bolt'].includes(key);
+    if(at!==d.index+(receiving?d.dir:0))return receiving?'Рычаг соседнего поста':'Только на станции отправления';
+    return this.action(d,key);
+  }
   action(d,key){
     const b=this.block(d),a=d.index,z=a+d.dir;
     if(key==='shift'){
-      d.manual=!d.manual;
+      d.manual=!d.manual;if(!d.manual){d.tended=false;d.bolted=false}
       this.record(d,d.manual?'Пост принят':'Автовахта');
       return '';
     }
-    if(key==='wire'){
-      b.cut=!b.cut;this.record(d,b.cut?'Провод отключён':'Провод включён',b.id,b.id+1);
-      return '';
-    }
+    if(key==='wire')return maintenance(this,d,key,a);
     if(!d.at)return 'Жезл в поезде до полной остановки';
     if(key==='hold'){d.command('hold');this.record(d,d.hold?'Задержан':'Задержка снята');return ''}
     if(key==='later'||key==='earlier'){
@@ -83,16 +101,39 @@ export class NorthLine {
       this.record(d,'Новое отправление '+printTime(this.due(d)));return '';
     }
     if(key==='return'&&d.phase==='arrived'){
-      if(d.noPower||b.cut)return 'Восстановите цепь жезловых аппаратов';
-      this.record(d,'Прибыл полностью · '+b.code+' сдан',a,b.id===a?a+1:a-1);
-      b.owner=null;d.section=null;this.set(d,'idle');return '';
+      if(!d.pilot&&(circuitFault(b)||b.relay||d.noPower)&&!d.inserted){
+        d.inserted=true;this.record(d,'Жезл вставлен · нет подтверждения');return 'Восстановите цепь жезловых аппаратов';
+      }
+      if(!d.pilot&&(circuitFault(b)||b.relay||d.noPower))return 'Нет подтверждения';
+      if(!d.pilot)ring(this,d,'2-1');
+      d.inserted=false;
+      this.record(d,'Прибыл полностью · '+b.code+(d.pilot?' · приказ погашен':' сдан'),a,b.id===a?a+1:a-1);
+      b.owner=null;d.section=null;d.pilot=false;this.set(d,'idle');return '';
     }
     if(key==='cancel'&&d.phase!=='arrived'&&d.phase!=='idle'){
-      if(b.cut||d.noPower)return 'Нет связи';
+      if(!d.pilot&&d.section&&(circuitFault(b)||d.noPower||b.relay))return 'Нет связи';
+      if(!d.pilot)ring(this,d,'3-5');
+      d.pilot=false;d.tended=false;d.bolted=false;
       if(d.section){b.owner=null;d.section=null}
       this.set(d,'idle');this.record(d,'Отмена · путь закрыт',a,z);return '';
     }
+    if(['tend','throw','bolt'].includes(key)){
+      if(!['idle','calling','offered'].includes(d.phase))return 'Маршрут заперт';
+      if(key==='tend'){d.tended=!d.tended;return ''}
+      if(d.phase!=='offered'||d.age<1)return 'Стрелочник идёт к переводу';
+      if(this.unavailable(d))return this.unavailable(d);
+      d.tended=true;
+      if(key==='throw'){
+        if(d.bolted)return 'Снимите замок';
+        this.points[z][d.dir===1?0:1]=d.nextLane;
+      }else{
+        if(this.points[z][d.dir===1?0:1]!==d.nextLane)return 'Переведите остряки';
+        d.bolted=!d.bolted;
+      }
+      return '';
+    }
     if(key==='road'){
+      if(d.bolted)return 'Снимите замок';
       if(d.phase==='arrived')return 'Сдайте жезл '+b.code;
       if(!z||z===4)return 'На конечной один путь';
       if(!['idle','calling','offered'].includes(d.phase))return 'Маршрут заперт · сначала отмените';
@@ -100,23 +141,26 @@ export class NorthLine {
       this.record(d,'Приём на '+trackName(d.nextLane),z,a);return '';
     }
     if(d.phase==='arrived')return 'Сдайте жезл '+b.code;
+    if(key==='signal'&&d.phase==='clear'){
+      this.set(d,'issued');this.record(d,'Выходной закрыт');return '';
+    }
     const denied=this.unavailable(d);
     if(denied)return denied;
     if(key==='call'&&d.phase==='idle'){
-      this.set(d,'calling');this.record(d,'Примете № '+d.number+'?',a,z);
+      ring(this,d,'1');this.set(d,'calling');this.record(d,'Примете № '+d.number+'?',a,z);
     }else if(key==='accept'&&d.phase==='offered'){
+      if(d.age<1)return 'Стрелочник идёт к переводу';
+      if(d.tended&&!d.bolted)return 'Заприте стрелку';
       // Recheck the receiving berth on acceptance, not just at the bell.
       b.owner=d;d.section=b;this.set(d,'accepted');
-      this.points[z][d.dir===1?0:1]=d.nextLane;
-      this.points[a][d.dir===1?1:0]=d.lane;
+      this.lock(d);d.bolted=false;d.tended=false;
+      ring(this,d,'3-1',b.phone?.connected?'Принимаю на '+(d.nextLane?'второй':'первый')+' путь':'');
       this.record(d,'Принимаю на '+trackName(d.nextLane),z,a);
     }else if(key==='issue'&&d.phase==='accepted'){
-      this.set(d,'issued');this.record(d,'Выдан жезл '+b.code,a,z);
-    }else if(key==='signal'&&d.phase==='clear'){
-      this.set(d,'issued');this.record(d,'Выходной закрыт');
+      this.set(d,'issued');this.record(d,(d.pilot?'Приказ подписан · ':'Выдан жезл ')+b.code,a,z);
     }else if(key==='signal'&&d.phase==='issued'){
       if(this.reason(d))return this.reason(d);
-      this.set(d,'clear');d.authority=true;this.record(d,'Выходной открыт',a,z);
+      this.set(d,'clear');d.authority=true;this.record(d,d.pilot?'По приказу · выходной закрыт':'Выходной открыт',a,z);
     }else return 'Порядок: вызов, согласие, жезл, сигнал';
     return '';
   }
@@ -124,9 +168,10 @@ export class NorthLine {
     d.age+=h;
     if(d.at){
       const b=this.block(d);
-      if(d.phase==='calling'&&!b.cut&&!d.noPower&&d.age>=1){
-        this.set(d,'offered');this.record(d,'Слышу вас',d.index+d.dir,d.index);
+      if(d.phase==='calling'&&!circuitFault(b)&&!d.noPower&&d.age>=1){
+        ring(this,d,'1 3-1');this.set(d,'offered');this.record(d,'Слышу вас',d.index+d.dir,d.index);
       }
+      if(d.phase==='offered'&&!d.tended&&d.age>=(d.manual?3:1.05))this.action(d,'accept');
       if(!d.manual){
         if(['idle','calling','offered'].includes(d.phase)){
             d.nextLane=Number(d.dir<0&&d.index>1);
@@ -134,7 +179,6 @@ export class NorthLine {
         }
         if(d.phase==='arrived'&&d.age>=.65)this.action(d,'return');
         else if(d.phase==='idle'&&d.wait>.35&&this.due(d)-this.now<7&&!d.hold)this.action(d,'call');
-        else if(d.phase==='offered'&&d.age>=.72)this.action(d,'accept');
         else if(d.phase==='accepted'&&d.age>=.66)this.action(d,'issue');
         else if(d.phase==='issued'&&!this.reason(d))this.action(d,'signal');
       }
@@ -145,10 +189,12 @@ export class NorthLine {
     const exit=d.lane&&Math.abs(d.x-d.here.x)<86;
     const approach=d.nextLane&&d.remaining<86;
     d.limit=exit||approach?12:d.nextLane?Math.min(28,Math.sqrt(144+2*d.decel*(d.remaining-86))):28;
+    if(d.pilot)d.limit=Math.min(10,d.limit);
     d.step(h);
     if(at&&!d.at){
       d.delay=Math.max(0,this.now-this.due(d));d.shift=0;
-      this.set(d,'running');
+      if(!d.pilot)ring(this,d,'2');
+      d.section.phone=null;this.set(d,'running');
       this.record(d,'Отправлен · '+d.section.code,d.index,d.index+d.dir);
     }else if(!at&&d.at){
       d.lane=d.nextLane;
@@ -163,10 +209,16 @@ export class NorthLine {
   }
   step(h){
     this.now+=h;
+    for(const b of this.sections)advanceCircuit(this,b,h);
     for(const d of this.trains)this.tick(d,h);
+    exchange(this);
+    if(!this.trace.length||this.now-this.trace.at(-1).time>=1){
+      this.trace.push({time:this.now,x:this.trains.map(d=>d.x)});
+      if(this.trace.length>330)this.trace.shift();
+    }
   }
   green(index,lane,dir){
-    return this.trains.some(d=>d.index===index&&d.lane===lane&&d.dir===dir&&
+    return this.trains.some(d=>!d.pilot&&d.index===index&&d.lane===lane&&d.dir===dir&&
       (d.at?d.authority&&!this.reason(d)&&!this.unavailable(d):Math.abs(d.x-d.here.x)<34));
   }
 }

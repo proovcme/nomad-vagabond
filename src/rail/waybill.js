@@ -47,7 +47,7 @@ export function waybill(life){
     row(link('convoy','Конвой')+link('wharf','Таможня'),'Западный мол · апельсины '+life.atlantic.store[0]+' · треска '+life.atlantic.store[1],'Для столовой '+life.atlantic.issued)+
     row(source('chalkCoastRail','Меловая ветка'), 'Дандженесс → Дувр · в кабине '+cargo(c.cabin),'Консервы на причале '+c.coast[1].fish)+
     (c.north?c.north.trains.map((d,i)=>row(jump('rapid-'+i,'Экспресс № '+d.number),d.status,
-      'В салоне '+d.riders+' · пайки '+d.guard.food+(d.section?' · жезл '+d.section.code:''),d.blocked)).join('')+link('signalbox','Пост Этрета'):
+      'В салоне '+d.riders+' · пайки '+d.guard.food+(d.section?(d.pilot?' · приказ ':' · жезл ')+d.section.code:''),d.blocked)).join('')+link('signalbox','Пост Этрета'):
       row(link('express','Экспресс'),c.express.status,'В салоне '+c.express.riders+' · пайки '+c.guard.food,c.express.blocked))+
     row('Местная почта','На остановках принято '+c.localBags,'Доставлено нарядов связи '+c.relay)+
     row('Гарнизоны',c.forts.map(f=>jump('fort-'+f.i,f.root.name+' · '+f.reserve+(f.waiting?' (на причале '+f.waiting+')':''))).join(' '),'Запас на четыре смены',c.forts.some(f=>!f.reserve))+

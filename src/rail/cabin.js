@@ -44,18 +44,8 @@ export function signalBox(parent){
   return root;
 }
 
-function bell(audio,n){
-  const ctx=audio?.ctx;
-  if(!ctx||ctx.state!=='running'||audio.muted)return;
-  for(let i=0;i<n;i++)for(const f of [902,1464,2154]){
-    const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+.17*i;
-    osc.frequency.value=f;osc.connect(gain);gain.connect(audio.masterGain);
-    gain.gain.setValueAtTime(.052,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.49);
-    osc.start(t);osc.stop(t+.5);
-  }
-}
-export function instruments(root,audio){
-  const B=BABYLON,scene=root.getScene(),k=kit(root,'Жезловые аппараты и индуктор'),dark='#312529';
+export function instruments(root){
+  const B=BABYLON,scene=root.getScene(),k=kit(root,'Диспетчерский коммутатор'),dark='#312529';
   const face=B.MeshBuilder.CreatePlane('План путей',{width:2.43,height:1.08},scene);
   face.parent=root;face.position.set(0,1.51,-.08);
   const mat=face.material=new B.StandardMaterial('Эмаль и график',scene);
@@ -95,23 +85,22 @@ export function instruments(root,audio){
     w.box(0,h/2,0,.016,h,.009,ink);w.finish();return a;
   });
   const targets=new Map();
-  const handles=['call','accept','issue','signal','return'].map((name,i)=>{
+  // One extension per station, aligned west to east.
+  const plugs=['plug0','plug1','plug2','plug3','plug4'].map((name,i)=>{
     const x=(2-i)*.41;
     k.box(x,.885,-.442,.353,.054,.51,ink);
-    k.box(x,.915,-.442,.097,.012,.42,dark);
-    const lever=node(root,'Рычаг '+name,x,.89,-.53),f=kit(lever,'Рукоять');
-    f.pipe([0,0,0],[0,.209,0],.024,iron);
-    f.pipe([0,.148,0],[0,.25,0],.046,[ink,gold,sea,red,sand][i]);
-    f.oval(0,.25,0,.093,.069,.093,dark);
+    const plug=node(root,'Штепсель '+name,x,.91,-.44),f=kit(plug,'Вилка');
+    f.hoop(0,.01,0,.139,.028,gold,'y');
+    f.pipe([0,.01,0],[0,.13,0],.035,iron);
+    f.pipe([0,.1,0],[0,.19,0],.054,[red,ink,sea,sand,gold][i]);
+    f.pipe([0,.19,0],[.039,.217,-.058],.015,ink);
+    f.pipe([.039,.217,-.058],[.036,.15,-.337],.015,ink);
+    f.pipe([.036,.15,-.337],[.012,-.279,-.364],.016,ink);
     const mesh=f.finish();mesh.isPickable=true;targets.set(mesh,name);
-    return lever;
+    return plug;
   });
-  const staff=node(root,'Жезл с кольцом',1.125,.96,-.41),rod=kit(staff,'Латунь и эбонит');
-  rod.pipe([0,0,0],[0,.48,0],.029,rust);rod.hoop(0,.56,0,.19,.023,gold,'z');
-  for(let i=0;i<4;i++)rod.pipe([0,i*.076,0],[0,i*.076+.035,0],.041,gold);
-  rod.finish();staff.rotation.z=-.42;
   k.finish();
-  let stamp='',serial=-1,hits=[];
+  let stamp='',hits=[];
   return {
     tap(event){
       const rect=scene.getEngine().getRenderingCanvas().getBoundingClientRect();
@@ -122,17 +111,12 @@ export function instruments(root,audio){
       return hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)?.k;
     },
     draw(line,d,page,notice){
-      const time=480+2*line.now,tag=[Math.floor(line.now*2),line.serial,d.number,d.phase,page,notice,d.hold,d.noPower,d.here.closed,d.boarded,d.doors>0].join('|');
+      const time=480+2*line.now,tag=[Math.floor(line.now*2),line.serial,d.number,d.phase,page,notice,line.extension?.reply,d.hold,d.noPower,d.here.closed,d.boarded,d.doors>0].join('|');
       if(tag===stamp)return;
       stamp=tag;
-      if(line.serial!==serial&&serial!==-1)bell(audio,d.phase==='offered'?2:1);
-      serial=line.serial;
       hits=printBoard(map.getContext(),line,d,page,notice);map.update();
       hands[0].rotation.z=time*Math.PI/360;hands[1].rotation.z=time*Math.PI/30;
-      staff.setEnabled(!['issued','clear','running'].includes(d.phase));
-      const stages=['idle','calling','offered','accepted','issued','clear','running','arrived'];
-      const stage=stages.indexOf(d.phase);
-      handles.forEach((l,i)=>l.rotation.x=(i===4?stage===7:i===3?stage===5:stage>=[1,3,4][i])?-.92:.49);
+      plugs.forEach((p,i)=>p.position.y=line.extension?.to===i?1.01:.91);
     },
     dispose(){mat.dispose();map.dispose()}
   };

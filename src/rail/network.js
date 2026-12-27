@@ -5,6 +5,10 @@ import {alignment,viaduct,placeTrain} from './line.js';
 import {NorthLine,printTime,trackName} from './block.js';
 import {signalBox,instruments} from './cabin.js';
 import {status} from './table.js';
+import {fieldPosts} from './posts.js';
+import {maintenance,patch} from './circuit.js';
+import {listen} from './telephone.js';
+import {dutyViews,farEnd,workplace} from './duty.js';
 import {autorail} from './stock.js';
 import {buildYard} from './yard.js';
 import {buildFort,fortNames,fortPlaces} from './forts.js';
@@ -14,14 +18,15 @@ const rapid=['express','expresscab','expresscut','salon','platform'];
 const local=['localtrain','localcab','localcut'];
 const shunt=['shunt','points','coupler','moysecab','moysecut'];
 const defence=['fort','fortcut','fortdesk','fortlamp'];
-export const networkViews=['railnet','signalbox','boxwindow','crossing',...rapid,...local,...shunt,...defence];
-export const firstPerson=['signalbox','boxwindow','cartseat','expresscab','salon','localcab','moysecab','fortdesk','fortlamp'];
+export const networkViews=[...dutyViews,'railnet','signalbox','boxwindow','crossing',...rapid,...local,...shunt,...defence];
+export const firstPerson=[...dutyViews,'signalbox','boxwindow','cartseat','expresscab','salon','localcab','moysecab','fortdesk','fortlamp'];
 export function railNetwork(world,history,views,audio){
   const B=BABYLON,root=new B.TransformNode('Северная железная дорога',world.scene);
   const routes=branches(world,history),path=alignment(world.channel.railways),stations=path.stations;
   const north=new NorthLine(stations),[express,reverseRail]=north.trains,line=viaduct(root,path);
   const cabin=signalBox(stations[2].root),stocks=north.trains.map(d=>autorail(root,d.number));
-  let desk,notice='',expiry=0,page='board';
+  const posts=fieldPosts(root,north,path,cabin,stocks);
+  let repair,desk,notice='',expiry=0,page='board';
   const depots=[stations[1],stations[3]],yards=depots.map(buildYard);
   const life=world.channel.traffic.life,chain=life.logistics=new Logistics(life);
   const chalk=routes.find(item=>item.key==='chalkCoastRail'),shore=chalk.d.stops[1];
@@ -55,9 +60,10 @@ export function railNetwork(world,history,views,audio){
   }
   let train=query.get('rapid')==='39'?1:0;
   const current=()=>north.trains[train];
-  if(query.get('view')==='signalbox'&&query.get('duty')==='1')north.action(current(),'shift');
+  if(networkViews.includes(query.get('view'))&&query.get('duty')==='1')north.action(current(),'shift');
   function cameras(){
     const stock=stocks[train];
+    posts.cameras(camera,current());
     camera('signalbox',cabin,[0,1.52,0],[0,2.01,-2.27]);
     camera('boxwindow',cabin,[11,-2.75,11],[.02,1.86,2.06]);
     camera('crossing',stations[2].root,[0,0,-4.8],[35,19,-4.65]);
@@ -91,14 +97,39 @@ export function railNetwork(world,history,views,audio){
     if(key==='pick0'||key==='pick1'){
       train=key==='pick1'?1:0;notice='';cameras();return;
     }
-    if(id==='signalbox'){
+    if(id==='signalbox'||dutyViews.includes(id)){
       const d=current();
       notice='';
       if(key==='ride')return 'expresscab';
       if(['board','plan','log'].includes(key)){page=key;return}
       if(['wait','brake','coast','power'].includes(key))return;
-      if(!['shift','wire','later','earlier','hold'].includes(key)&&!d.manual)north.action(d,'shift');
-      notice=north.action(d,key);expiry=north.now+3;
+      if(dutyViews.includes(key))return key;
+      if(id==='linesman'){
+        if(key==='nextline'){
+          repair=north.sections[((repair||north.block(d)).id+1)%north.sections.length];
+          posts.repairCamera(camera,repair);
+          return;
+        }
+        if(!d.manual&&(repair||north.block(d))===north.block(d))north.action(d,'shift');
+        notice=maintenance(north,d,key,d.index,repair||north.block(d));
+        expiry=north.now+2;
+        return;
+      }
+      if(id==='signalbox'){
+        if(/^plug[0-4]$/.test(key)){patch(north,d,Number(key.at(-1)));return}
+        if(key==='hang'){north.extension=null;return}
+        if(!['shift','later','earlier','hold'].includes(key))return;
+        notice=north.action(d,key);
+      }else{
+        if(!d.manual&&key!=='shift')north.action(d,'shift');
+        if(key==='issue'&&d.phase==='arrived')key='return';
+        notice=north.station(d,key,d.index+(farEnd(id)&&d.phase!=='arrived'?d.dir:0));
+        if(!notice&&['throw','send','accept','crank','pilot','speak'].includes(key)){
+          notice=({throw:'Остряки переведены',send:'Принято · '+north.block(d).last,
+            accept:'Путь согласован',crank:'Идёт вызов',pilot:'Приказ у проводника',speak:'Запрос передан'})[key];
+        }
+      }
+      expiry=north.now+(key==='crank'?.75:2.5);
       return;
     }
     if(key.startsWith('fort-')){post=Number(key.slice(5));cameras();return 'fort'}
@@ -122,19 +153,19 @@ export function railNetwork(world,history,views,audio){
     const b=(k,v)=>button('rr-'+k,v),menu=view('railnet','Все поезда');
     const postView=view('signalbox','Диспетчерская'),switchTrain=b('pick'+(1-train),'К № '+(train?38:39));
     const selected=current();
+    if(dutyViews.includes(id))return workplace(north,selected,id,notice,b,view,repair);
     if(id==='signalbox'){
-      const {key,label,note}=status(north,selected),manual=selected.manual;
-      const commands=page==='plan'?b('earlier','−5 мин')+b('later','+5 мин'):page==='log'?
-        b('wire',north.block(selected).cut?'Соединить':'Разомкнуть')+b('call','Вызов')+b('accept','Согласие')+b('cancel','Отбой'):
-        b(key,label)+b('road','Путь '+trackName(selected.nextLane))+b('hold',selected.hold?'Отпустить':'Задержать')+b('cancel','Отмена');
+      const {note}=status(north,selected),manual=selected.manual;
+      const commands=page==='plan'?b('earlier','−5 мин')+b('later','+5 мин'):b('hold',selected.hold?'Отпустить':'Задержать');
       const info=selected.at?selected.here.name+' · '+printTime(north.due(selected)):selected.target.name;
-      return ['Этрета · пост № 3 · поезд '+selected.number,notice||note,
-        (manual?'Ручная вахта':'Автовахта')+' · '+info+' · жезл '+north.block(selected).code,
-        b('shift',manual?'Сдать пост':'Принять пост')+switchTrain+commands+b('board','Линия')+b('plan','График')+b('log','Телеграф')+
+      return ['Диспетчер · Этрета · поезд '+selected.number,notice||north.extension?.reply||note,
+        (manual?'Ручная вахта':'Автовахта')+' · '+info+' · участок '+north.block(selected).code,
+        b('shift',manual?'Сдать пост':'Принять пост')+switchTrain+commands+(north.extension?b('hang','Отбой'):'')+b('board','Линия')+b('plan','График')+b('log','Журнал')+
+        view('stationdesk','Пост · '+selected.here.name)+view('linesman','Обходчик')+
         view('boxwindow','К окну')+view('crossing','Разъезд')+view('expresscab','В кабину')+menu];
     }
     if(id==='crossing'||id==='boxwindow')return ['Этрета · разъезд','№ 38 · '+express.status,'№ 39 · '+reverseRail.status+' · скрещений '+north.crossings,postView+view(id==='crossing'?'boxwindow':'crossing',id==='crossing'?'Из окна':'Разъезд')+switchTrain+view('express','К № '+selected.number)+menu];
-    const network=postView+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
+    const network=postView+view('stationdesk','Дежурный')+view('express','Экспресс')+switchTrain+view('crossing','Разъезд')+goYard(b,0)+goYard(b,1);
     if(id==='railnet')return ['Северная дорога',stations.map(s=>s.name).join(' → '),
       (stations.at(-1).x-stations[0].x).toFixed(0)+' м · '+(express.total+reverseRail.total)+' пассажиров доставлено · почта '+chain.bags,
       network+view('rail','Дьеп — Булонь')+routes.map((r,i)=>b('train-'+i,r.label)).join('')+view('decauville','Узкоколейка')+view('fort','Форты')];
@@ -163,14 +194,15 @@ export function railNetwork(world,history,views,audio){
     const signal=d.noPower?' · сеть отключена':d.here.closed?' · закрыто фортом':d.hold?' · красный':'';
     return [isRapid?'Островной экспресс № '+d.number:routes[branch].label,d.status,
       'Тормозной путь '+Math.ceil(d.stopping)+' м'+(d.passenger?' · в салоне '+d.riders+' · вышли '+d.total:'')+
-      (isRapid?' · почта '+((d.guard.papers||0)+(d.guard.letters||0))+' · '+(d.at?'отпр. '+printTime(north.due(d)):'жезл '+north.block(d).code):' · '+cargo(routes[branch].hold))+signal,
+      (isRapid?' · почта '+((d.guard.papers||0)+(d.guard.letters||0))+' · '+(d.at?'отпр. '+printTime(north.due(d)):(d.pilot?'приказ ':'жезл ')+north.block(d).code):' · '+cargo(routes[branch].hold))+signal,
       b('auto',d.auto?'Взять управление':'Сдать смену')+b('power','↑ Тяга')+b('coast','X Выбег')+b('brake','↓ Тормоз')+
       (d.passenger?b('doors',d.open?'Закрыть двери':'Открыть двери'):'')+b('hold',d.hold?'Открыть сигнал':'Закрыть сигнал')+
       view(isRapid?'expresscab':'localcab','Кабина')+view(isRapid?'expresscut':'localcut','Разрез')+view(isRapid?'express':'localtrain','Снаружи')+
-      (isRapid?postView+switchTrain+view('salon','Салон')+view('platform','Перрон'):'')+menu+
+      (isRapid?postView+view('stationdesk',d.pilot?'К приказу':'К жезлу')+switchTrain+view('salon','Салон')+view('platform','Перрон'):'')+menu+
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
-  return {sectors,command,display,tap:e=>desk?.tap(e),update(dt,id,eye){
+  let sectionStamp='';
+  return {sectors,command,display,tap:(e,id)=>id==='signalbox'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
     const alerts=life.districts?.rows;
     for(const d of north.trains){
@@ -203,9 +235,19 @@ export function railNetwork(world,history,views,audio){
       placeTrain(stock.root,path,d.x,12,d);
       stock.update(d,t,selected?id:'',selected||B.Vector3.DistanceSquared(eye,stock.root.position)<145**2);
     }
+    const active=current(),tag=[train,active.index,active.dir,north.block(active).id,active.phase==='arrived'].join('/');
+    if(sectionStamp!==tag){posts.cameras(camera,active);sectionStamp=tag}
+    if(id==='linesman'){
+      repair??=north.block(active);
+      posts.repairCamera(camera,repair);
+    }else if(repair){
+      repair=null;posts.repairCamera(camera,north.block(active));
+    }
+    listen(audio,north.sounds,active.number,dutyViews.includes(id)||id==='signalbox');
+    posts.update(id,active,eye);
     if(notice&&north.now>=expiry)notice='';
     if(id==='signalbox'){
-      desk??=instruments(cabin,audio);
+      desk??=instruments(cabin);
       desk.draw(north,current(),page,notice);
     }
     const cab=views.expresscab,d=current();
@@ -224,7 +266,7 @@ export function railNetwork(world,history,views,audio){
       section(r,false);r.cab?.detail.dispose();r.poles?.dispose();
       if(r.r)delete r.r.dispatched;
     }
-    desk?.dispose();marks.dispose();delete cable.exchange;delete life.logistics;
+    posts.dispose();desk?.dispose();marks.dispose();delete cable.exchange;delete life.logistics;
     shore.root.dispose();west.root.dispose();root.dispose();
   }};
 }

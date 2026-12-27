@@ -1,13 +1,13 @@
-import {printTime,phaseName,trackName} from './block.js';
+import {printTime,phaseName} from './block.js';
 
 const next={idle:'call',calling:'wait',offered:'accept',accepted:'issue',issued:'signal',clear:'signal',running:'ride',arrived:'return'};
 const labels={call:'Вызвать пост',wait:'Ждём ответ',accept:'Дать согласие',issue:'Вручить жезл',signal:'Открыть сигнал',
   return:'Сдать жезл',ride:'В кабину'};
 export function status(line,d){
   const key=next[d.phase],b=line.block(d);
-  const label=d.phase==='clear'?'Закрыть сигнал':labels[key];
-  const note=!d.at?d.status:d.phase==='arrived'?'Верните жезл '+b.code+' в аппарат':line.unavailable(d)||
-    (d.phase==='issued'&&line.reason(d))||phaseName[d.phase];
+  const label=d.pilot?({accepted:'Подписать приказ',issued:'Отправить с проводником',arrived:'Погасить приказ',clear:'Отменить отправление'})[d.phase]||labels[key]:d.phase==='clear'?'Закрыть сигнал':labels[key];
+  const note=!d.at?d.status:d.phase==='arrived'?d.pilot?'Погасите приказ':d.inserted?'Жезл вставлен · нет подтверждения':'Верните жезл '+b.code+' в аппарат':line.unavailable(d)||
+    (d.phase==='issued'&&line.reason(d))||(d.pilot?'Проводник · '+label:phaseName[d.phase]);
   return {key,label,note};
 }
 const ink='#142f39',brass='#d5a657',paper='#f7e7be',red='#a33521',green='#136553';
@@ -15,7 +15,7 @@ const ink='#142f39',brass='#d5a657',paper='#f7e7be',red='#a33521',green='#136553
 // Painted route board, engraved keys and two paper leaves share one atlas.
 // The same rectangles drive ray hits. No separate screen-space hit targets.
 export function printBoard(ctx,line,d,page,notice){
-  const hits=[],b=line.block(d),{key,label,note}=status(line,d);
+  const hits=[],b=line.block(d),{note}=status(line,d);
   function box(x,y,w,h,tone){ctx.fillStyle=tone;ctx.fillRect(x,y,w,h)}
   function write(txt,x,y,size,color=ink,max=1400,align='center',face='Georgia'){
     ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;
@@ -37,7 +37,7 @@ export function printBoard(ctx,line,d,page,notice){
   box(0,0,1440,640,ink);
   write('NORD   •   1935',36,44,30,brass,237,'left');
   for(const [i,t] of line.trains.entries())keycap('pick'+i,'№ '+t.number,300+i*142,13,129,56,t===d?red:ink);
-  for(const [i,k] of ['board','plan','log'].entries())keycap(k,['Линия','График','Телеграф'][i],611+i*191,13,181,56,k===page?green:ink);
+  for(const [i,k] of ['board','plan','log'].entries())keycap(k,['Линия','График','Журнал'][i],611+i*191,13,181,56,k===page?green:ink);
   write(printTime(line.now),1309,46,46,paper);
   const stock=ctx.createLinearGradient(0,84,1440,564);
   stock.addColorStop(0,'#e1c496');stock.addColorStop(.38,'#fff0cf');stock.addColorStop(1,'#ecd3a0');
@@ -48,7 +48,8 @@ export function printBoard(ctx,line,d,page,notice){
     const station=i=>104+i*308;
     for(const [i,s] of stops.entries()){
       const x=station(i);
-      write(s.name,x,123,30,ink,172);
+      write(s.name,x,123,30,line.extension?.to===i?red:ink,172);
+      hits.push({x:x-92,y:93,w:184,h:68,k:'plug'+i});
       box(x-58,184,116,7,ink);
       if(i>0&&i<4){
         ctx.strokeStyle=ink;ctx.lineWidth=6;
@@ -59,8 +60,8 @@ export function printBoard(ctx,line,d,page,notice){
       const x=station(s.id)+58;
       box(x,184,192,7,s.owner?red:ink);
       write(s.code,x+96,152,24,ink);
-      lamp(x+96,187,13,s.cut?'#353533':s.owner?'#ed4b2a':'#48a47c');
-      write(s.cut?'ОБРЫВ':s.owner?'№ '+s.owner.number:'свободно',x+96,230,22,s.owner?red:ink);
+      lamp(x+96,187,13,s.cut||s.isolated||s.jam||s.relay?'#353533':s.owner?'#ed4b2a':'#48a47c');
+      write(s.cut?'ОБРЫВ':s.isolated?'ОТКЛ.':s.relay?'ЗАМОК':s.jam?'КРЫЛО':s.owner?'№ '+s.owner.number:'свободно',x+96,230,22,s.owner?red:ink);
     }
     for(const t of line.trains){
       const x=station(t.index)+(t.at?0:t.dir*(58+192*(1-t.remaining/Math.abs(t.target.x-t.here.x))));
@@ -71,22 +72,35 @@ export function printBoard(ctx,line,d,page,notice){
     box(42,265,1356,3,ink);
     const route=d.phase==='arrived'?d.here.name+' · прибытие':d.here.name+'   →   '+d.target.name;
     write('№ '+d.number+'     '+route,43,313,39,ink,735,'left');
-    write('Жезл '+b.code+'   •   '+phaseName[d.phase],1394,312,30,red,575,'right');
-    write(notice||note,43,377,33,notice?red:green,862,'left');
+    write((d.pilot?'Приказ ':'Жезл ')+b.code+'   •   '+phaseName[d.phase],1394,312,30,red,575,'right');
+    write(notice||line.extension?.reply||note,43,377,33,notice?red:green,862,'left');
     write(d.at?'Отпр. '+printTime(line.due(d)):'Опоздание '+Math.round(d.delay*2)+' мин',1394,377,31,ink,454,'right');
-    keycap('road','Приём · '+trackName(d.nextLane),38,434,296,78);
-    keycap(key,label,349,434,411,78,green);
+    keycap('stationdesk','Пост · '+d.here.name,38,434,296,78);
+    keycap('magneto','Телефон · Морзе',349,434,411,78,green);
     keycap('hold',d.hold?'Снять задержку':'Задержать',775,434,302,78,d.hold?red:ink);
-    keycap('cancel','Отмена',1092,434,306,78);
+    keycap('linesman','Обходчик',1092,434,306,78);
   }else if(page==='plan'){
-    write('ОТПРАВЛЕНИЯ    /    № '+d.number,48,127,33,ink,675,'left');
-    write('СКРЕЩЕНИЙ   '+line.crossings,1391,127,26,red,470,'right');
-    for(const [j,s] of line.schedule(d).entries()){
-      const y=188+j*50;
-      box(48,y-26,1340,2,'#ac956e');
-      write(stops[s.i].name,60,y,32,ink,500,'left');
-      write(printTime(s.at),736,y,35,red);
-      write(j?'по графику':d.at?'у платформы · '+trackName(d.lane):'следующая',1376,y,29,green,520,'right');
+    write('ПЛАН  ┄┄   /   ХОД  ━━',42,118,25,ink,388,'left');
+    write('№ '+d.number+'    '+d.here.name+'    '+printTime(line.due(d)),1390,118,28,red,630,'right');
+    const start=Math.floor(line.now/300)*300;
+    const px=t=>258+(t-start)*3.58,py=x=>169+201*(x-stops[0].x)/(stops[4].x-stops[0].x);
+    for(const s of stops){
+      const y=py(s.x);
+      write(s.name,43,y,21,ink,187,'left');box(248,y,1124,1,ink);
+    }
+    for(let i=0;i<=30;i++){
+      const t=start+10*i;
+      box(px(t),149,i%3?1:2,238,i%3?'#c5ad84':'#998265');
+      if(i%3===0)write(printTime(t),px(t),410,19);
+    }
+    for(const [i,t] of line.trains.entries()){
+      ctx.lineWidth=4;ctx.strokeStyle=i?green:red;
+      ctx.beginPath();ctx.setLineDash([9,7]);
+      for(const row of line.plan(i,start))ctx.lineTo(px(row.at),py(stops[row.i].x));
+      ctx.stroke();ctx.setLineDash([]);ctx.beginPath();
+      for(const row of line.trace)if(row.time>=start)ctx.lineTo(px(row.time),py(row.x[i]));
+      ctx.lineTo(px(line.now),py(t.x));ctx.stroke();
+      lamp(px(line.now),py(t.x),8,i?green:red);
     }
     keycap('earlier','−5 мин',42,440,290,72);
     keycap('later','+5 мин',348,440,290,72);
@@ -101,13 +115,12 @@ export function printBoard(ctx,line,d,page,notice){
       write(stops[e.from].name+(e.to===e.from?'':' → '+stops[e.to].name),260,y,29,ink,505,'left');
       write(e.text,1392,y,30,ink,585,'right');
     }
-    keycap('wire',b.cut?'Соединить '+b.code:'Отключить '+b.code,40,440,337,72,b.cut?red:ink);
-    keycap('call','Вызов',392,440,230,72);
-    keycap('accept','Принимаю',636,440,309,72,green);
-    keycap('cancel','Отбой',961,440,429,72);
+    keycap('stationdesk','К дежурному',40,440,441,72);
+    keycap('magneto','Телефон · Морзе',495,440,450,72,green);
+    keycap('linesman','Осмотр линии',960,440,430,72);
   }
   keycap('shift',d.manual?'Сдать пост':'Принять пост',24,557,312,62,d.manual?red:green);
-  write(notice||(d.manual?'Ручная вахта · № '+d.number:'Автовахта · № '+d.number),714,590,29,paper,714);
+  write(notice||line.extension?.reply||(d.manual?'Ручная вахта · № '+d.number:'Автовахта · № '+d.number),714,590,29,paper,714);
   keycap('ride','В кабину  ↗',1090,557,326,62);
   return hits;
 }
