@@ -7,6 +7,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  const p=await b.newPage({viewport:{width:1440,height:900}});p.setDefaultTimeout(95000);
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message,e.stack?.slice(0,320))});
+ const start=Date.now();
  const shot=async n=>{
    console.log(n,await p.locator('.focus span').textContent(),await p.locator('.focus .purse').textContent());
    await p.screenshot({path:dir+(process.env.NOMAD_URL?'live-':'fight-')+n+'.jpg',quality:94});
@@ -15,8 +16,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  const wait=(pattern,timeout=24000)=>p.waitForFunction(re=>new RegExp(re).test(document.querySelector('.focus')?.innerText+' '+document.querySelector('.focus .purse')?.textContent+' '+document.querySelector('.focus span')?.textContent),pattern,{timeout});
  const press=k=>p.keyboard.press(k);
  try{
-  await p.goto(base+'?observe=1&view=nightCab&quality=medium',{waitUntil:'domcontentloaded'});
-  await p.waitForSelector('.watch [data-war=sortie]',{state:'attached'});await shot('start');
+  const loadTimeout=process.env.NOMAD_URL?260000:95000;
+  p.on('requestfailed',q=>console.error('Failed asset',new URL(q.url()).pathname.slice(-100),q.failure().errorText));
+  await p.goto(base+'?observe=1&view=nightCab&quality=medium',{waitUntil:'domcontentloaded',timeout:loadTimeout});
+  await p.waitForSelector('.watch [data-war=sortie]',{state:'attached',timeout:loadTimeout});
+  console.log('Cold start ms',Date.now()-start);await shot('start');
   await press('Enter');await wait('Разбег');await shot('strip');
   await p.keyboard.down('e');await wait('Отрыв');await p.keyboard.up('e');await p.keyboard.down('ArrowUp');
   await wait(' (4[5-9]|5[0-9]) м ·');await press('g');await wait('шасси убраны');await shot('lifting');
@@ -44,5 +48,5 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await wait('на стоянке');await p.keyboard.up('q');await p.keyboard.up('b');
   await wait('· 0 км/ч');await speed(0);await shot('landed');
   assert.deepEqual(errors,[]);console.log('PASS flight from strip, trigger, defensive combat, approach and rollout');
- }catch(e){await shot('error');throw e}finally{await b.close()}
+ }catch(e){await p.screenshot({path:dir+'combat-error.jpg'}).catch(()=>{});throw e}finally{await b.close()}
 })()
