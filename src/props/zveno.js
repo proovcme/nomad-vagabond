@@ -113,7 +113,7 @@ export function carrier(k){
   rod(fixed,'pine',[22.79,3.66,0],[22.3,4.78,0],.092);
 }
 
-function companion(k,type,s){
+function companion(k,type,s,solo=false){
   const upper=type==='И-5',centre=type==='И-Z';
   const x=upper?5.36:centre?5.84:5.12,y=upper?7.53:centre?1.87:2.91,z=s*(upper?10.2:11.55);
   const p=k.joint(type,x,y,z);
@@ -125,7 +125,8 @@ function companion(k,type,s){
   oval(p,'navy',0,0,[[-.09,.55],[0,.58]]);
   k.screw(-.24,0,0,1.31,2,s||1,p);
   oval(p,'glass',.54,0,[[1.83,.012],[2.31,.27],[2.57,.14]]);
-  k.pilot(2.84,-.09,0,.81,p);
+  const seat=solo?k.joint('Лётчик',0,0,0,p):p;
+  k.pilot(2.84,-.09,0,.81,seat);
   wing(p,'red',1,[[0,length-1.42,length,0,.13],[.93,length-1.03,length-.03,0,.092],
     [1.32,length-.72,length-.27,0,.05]],'linen',true);
   for(const d of sides){
@@ -144,7 +145,7 @@ function companion(k,type,s){
     }
   }
   // An exploded exhibition view. No flight physics or coupling sequence.
-  return {p,s,pose(f){
+  return {p,s,seat,pose(f){
     p.position.set(x-f*(upper?6.5:centre?8.8:3.3),y+f*(upper?6.8:centre?-4.6:-4.24),z+s*f*(upper?7.34:6.25));
     p.rotation.x=s*f*(upper?-.42:.38);p.rotation.y=-s*.18*f;
   }};
@@ -181,7 +182,7 @@ export function zveno(scene){
 // Standalone coastal patrol, independent of the five carrier aircraft.
 export function patrolFighter(scene){
   const k=airframeKit(scene,'Сова · И-16');
-  const {p}=companion(k,'И-16',0);
+  const {p,seat}=companion(k,'И-16',0,true);
   p.position.setAll(0);
-  return k.finish();
+  return {...k.finish(),seat};
 }

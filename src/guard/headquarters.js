@@ -1,3 +1,4 @@
+import {sectorTable} from './sectorTable.js';
 import {sectorClock,inks} from './plot.js';
 import {kit,node,sign,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
@@ -32,6 +33,7 @@ function board(room,owned){
     const key=[s.life.now,s.life.districts?.alerts,s.sequence,s.active?Math.floor(s.age*2):-1,s.tracked,s.known,alarm,s.launch,s.rounds,s.ready,s.live,s.armed,s.result,f.closed,f.sheltered,f.blackout,s.life.logistics.airfield.fuel].join();
     if(key===previous)return;
     previous=key;
+    if(s.wave){c.save();c.scale(1.25,1.25);sectorTable(c,s);c.restore();paper.update();return}
     box(0,0,1280,640,'#10252b');box(16,82,808,542,'#21404a');
     for(let i=0;i<16;i++)box(24+i*53,84,1,536,'#385860');
     for(let i=0;i<11;i++)box(16,85+i*53,807,1,'#385860');

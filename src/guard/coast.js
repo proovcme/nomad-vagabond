@@ -65,7 +65,15 @@ function skyline(world,root,watch,views,owned){
     V.TransformCoordinatesToRef(point.copyFrom(base).addInPlaceFromFloats(...mooring.d),inv,rock.position);
     Object.assign(a,{x:rock.position.x,y:rock.position.y,z:rock.position.z});
     for(const n of screws)n.rotation.y=world.simTime*4;
+    const raid=watch.raid;
+    if(!raid.stations.length&&raid.life.districts){
+      raid.stations=raid.life.districts.rows.map(row=>({row,x:0,y:0,z:0}));
+    }
     if((refresh-=dt)>0)return;
+    for(const b of raid.stations){
+      V.TransformCoordinatesToRef(b.row.p,inv,point);
+      b.x=point.x;b.y=point.y+33;b.z=point.z;
+    }
     refresh=.18;
     for(const {group,shape} of cliffs){
       const m=group.computeWorldMatrix(true).multiply(inv);

@@ -1,3 +1,4 @@
+import {sectorTable} from './sectorTable.js';
 import {sectorClock} from './plot.js';
 import {course,aerial} from './listening.js';
 
@@ -7,6 +8,7 @@ const age=(s,q)=>Math.max(0,Math.floor(s.age-q.at))+' с';
 const heading={chlDesk:'C H L    /    ДАНДЖЕНЕСС',earDesk:'Д Е Н Ж    /    ПОСТ ЗВУКА',filterRoom:'Д У В Р    /    ФИЛЬТР',vectorDesk:'Д У В Р    /    НАВЕДЕНИЕ'};
 
 export function plotInstrument(g,s,id){
+  if(s.wave&&['filterRoom','vectorDesk'].includes(id))return sectorTable(g,s);
   const w=s.watch,t=s.age;
   const text=(x,y,v,n=24,c=white,width=990-x)=>{
     g.font='bold '+n+'px Georgia';g.fillStyle=c;g.fillText(v,x,y,width);
@@ -26,7 +28,7 @@ export function plotInstrument(g,s,id){
   rect(0,0,1024,512,'#10252b');
   rect(12,65,461,431,'#17363a');
   text(27,45,heading[id],30,straw);
-  text(510,43,!s.active?'СМЕНА   •   04':s.result?s.damage?'ПРОРЫВ':'ОТБОЙ':'H'+s.sequence+'    /    '+s.eta+' с до рубежа',25,s.active?straw:blue);
+  text(510,43,!s.active?'СМЕНА   •   04':s.result?s.damage?'ПРОРЫВ':'ОТБОЙ':(s.wave?.chosen.id||'H'+s.sequence)+'    /    '+s.eta+' с до рубежа',25,s.active?straw:blue);
   line(490,406,994,406,'#76978a');
   const footer=msg=>text(500,464,msg,25,straw);
   if(id==='chlDesk'){
@@ -44,6 +46,11 @@ export function plotInstrument(g,s,id){
       for(let j=0;j<24;j++){
         const u=(w.angle-j)*rad;
         line(a,b,a+Math.sin(u)*r,b-Math.cos(u)*r,'rgba(110,255,158,'+(.58/(j+1))+')',4);
+      }
+      if(s.wave)for(const group of s.wave.open){
+        if(group===s.wave.chosen||!group.blip||t-group.scan>7)continue;
+        const echo=group.blip;
+        ring(a+(echo.x-aerial.x)*r/3700,b-(echo.z-aerial.z)*r/3700,6,green,0,true);
       }
       if(seen){
         const x=a+(q.x-aerial.x)*r/3700,y=b-(q.z-aerial.z)*r/3700;

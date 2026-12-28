@@ -32,14 +32,15 @@ export function situation(l,n){
   });
   const defence=net.rows.map(r=>{
     const a=r.raid,i=r.i,forts=l.logistics.forts.filter((f,j)=>fortSector[j]===r.n.id);
-    const status=r.damage?'Ремонт цеха':!r.connected?'Нет связи':r.alert?'Тревога':'Вахта';
+    const tracks=r.incoming?.map(g=>g.id+(g.pending?.to.row===r?' · на приём':g.pending?' → '+g.pending.to.row.n.name:' · ведём')).join(' / ');
+    const status=r.damage?'Ремонт цеха':!r.connected?'Нет связи':r.alert||tracks?'Тревога':'Вахта';
     const why=!r.live?'Штаб обесточен':r.damage?'Позиция повреждена':!r.online?'Отключена связь':
       !r.ammo&&!r.reloading?'Нет залпов':null;
     return {key:'sector'+i,title:'КП 0'+(i+1)+' · '+r.n.name,place:status,kind:'gun',view:'bastion-'+i,
       inputs:[r.connected?'Связь есть':'Линия молчит',a?.reporter?portTime(a.received).clock+' · '+a.reporter:'Ждут донесений',
         a?.relay?'Сосед · '+a.relay.n.name:'Без поддержки'],
       output:['4 орудия',r.reloading?'Заряжание':'Залпов '+r.ammo+' / 6',r.light?'Есть луч':'Луч погашен','Трос '+Math.round(r.cable)+' м'].join('<br>'),
-      manifest:!r.alert?'':!a.sent?'Донесение ждёт связи':!r.connected?'Нет новых донесений':r.manualFilter&&!a.verified&&a.filter<1?'Ждут сверки · откройте журнал':a.filter<.5?'Фильтровальная комната':a.filter<1?'Передано группе':'H'+a.number+' · сектор принял · отвернули '+a.turned+' из '+a.count,
+      manifest:tracks?tracks:!r.alert?'':!a.sent?'Донесение ждёт связи':!r.connected?'Нет новых донесений':r.manualFilter&&!a.verified&&a.filter<1?'Ждут сверки · откройте журнал':a.filter<.5?'Фильтровальная комната':a.filter<1?'Передано группе':'H'+a.number+' · сектор принял · отвернули '+a.turned+' из '+a.count,
       marks:a?.plots,
       cycle:r.last,reason:why?{why,link:!r.live?'@guard/'+r.n.id:'#aa'+i,action:!r.live?'К щитку':'К запасам'}:null,
       actions:[['/sectors-'+i,'За планшет'],['/flak-'+i,'Батарея'],['/gunSeat-'+i,'К прицелу']],
@@ -49,7 +50,7 @@ export function situation(l,n){
     inputs:[!coast.live?'РЛС без тока':coast.active&&coast.tracked?'Засечка есть':'Chain Home',coast.active&&coast.known?'ВНОС донёс':'ВНОС · наблюдение'],
     output:[coast.active&&coast.launch!=null?'Звено в воздухе':'Горючее × '+l.logistics.airfield.fuel,'Бронепоезд · '+coast.rounds+' залп.'].join('<br>'),
     marks:coast.active?coast.plots:null,cycle:coast.note,manifest:coast.active&&coast.alert&&!coast.result?'Тревога · ветка закрыта':'',
-    actions:[['/chlDesk','Ночная вахта'],['/filterRoom','Фильтр'],['/radar','К индикатору'],['/vnos','К телефону ВНОС'],['/mbv','Бронепоезд']],shipments:['#post2','#air','#sector0']});
+    actions:[['/nightCab','За штурвал'],['/chlDesk','Ночная вахта'],['/filterRoom','Фильтр'],['/radar','К индикатору'],['/vnos','К телефону ВНОС'],['/mbv','Бронепоезд']],shipments:['#post2','#air','#sector0']});
   defence.push({key:'fleet',title:'Дозор флота',place:'Авианосец «Чайка»',view:'patrol',kind:'plane',
     inputs:[air.destination,air.pilot,air.phase],output:'«'+v.escort+'»<br>'+escortDuty(v),
     cycle:net.rows.find(r=>r.danger&&r.raid.naval)?.raid.naval||'Вахта флота · слушают эфир',

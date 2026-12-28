@@ -4,6 +4,12 @@
 
 [Играть](https://locia.work/nomad/) · [Сразу в кабину поезда](https://locia.work/nomad/?observe=1&view=driver) · [Открыть схемы](https://locia.work/nomad/?observe=1&view=waterworks&plans=1) · [Инструкция дежурного](workshop/WATCH.md)
 
+## «Сова», вас ведёт Дувр
+
+[За штурвал И-16](https://locia.work/nomad/?observe=1&view=nightCab) · [Управление и передача целей между секторами](workshop/SOVA.md)
+
+Нажмите **Enter**. Ночью три пары идут на Дувр, Порт-Авал и Булонь. С земли передают курс и высоту. Держите крен **← →**, высоту меняйте **↑ ↓**, газ **Q / E**. **T** запрашивает другую группу, **P** передаёт самолёт экипажу. На планшете **К пульту** видно, кто ведёт каждую пару и кто готов её принять.
+
 ## Ночная вахта Дандженесса
 
 [Сесть за Chain Home Low](https://locia.work/nomad/?observe=1&view=chlDesk) · [Пройти смену по шагам](workshop/NIGHT_WATCH.md) · [Читать в атласе](https://locia.work/nomad/src/content/atlas.html?systems=chl)

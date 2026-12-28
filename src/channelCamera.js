@@ -8,6 +8,7 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
   const V=BABYLON.Vector3,line=world.airLine,{traffic,tower}=world.channel;
   const {life,atlantic,homes,patrol}=traffic,{carriage,balloon}=traffic.fleet,{halls}=traffic.pier;
   return function track(selected,room,person,survey,courierGround,pierCut,zoom,azimuth,elevation){
+    camera.upVector.set(0,1,0);
     const incident=service.ops.watch;
     if(selected==='pby'&&incident.stage==='scan'&&incident.age>=6&&!seat.active&&!service.open){
       const o=service.air.pby.root.position;
@@ -90,6 +91,7 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
       }
       if(['chlDesk','earDesk','filterRoom','vectorDesk'].includes(selected))camera.fov=Math.max(.56,Math.min(2.27,2*Math.atan(Math.max(.50,.83/aspect))*zoom));
       if(selected==='radar')camera.fov=Math.max(.56,Math.min(2.2,2*Math.atan(Math.max(.525,.78/aspect))*zoom));
+      if(selected==='nightCab')camera.fov=Math.min(2.24,2*Math.atan(Math.max(.76,.80/aspect))*zoom);
       if(selected==='trimScope')camera.fov=Math.max(.086,.23*zoom);
       if(selected==='trimDesk'&&aspect<1.38){
         camera.fov=Math.max(.73,Math.min(2.24,2*Math.atan(1.01/aspect)*zoom));
@@ -98,7 +100,12 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
         camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
       }
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
-      focus.copyFrom(aim);camera.setTarget(aim);world.updateShadowFocus?.(aim);return;
+      focus.copyFrom(aim);camera.setTarget(aim);
+      if(selected==='nightCab'){
+        const m=views.nightCab[0].computeWorldMatrix(true);
+        V.TransformNormalToRef(V.Up(),m,camera.upVector);camera.upVector.normalize();
+      }
+      world.updateShadowFocus?.(aim);return;
     }
     const r=offset.length()*zoom*(selected==='wheelhouse'?1.1:Math.max(person?1.06:1.13,width/aspect));
     camera.fov=selected==='wheelhouse'?1.12:.81;

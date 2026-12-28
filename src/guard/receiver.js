@@ -25,7 +25,7 @@ export function headphones(audio){
     }else stop();
     if(voice===w.voice)return;
     voice=w.voice;
-    if(!on||!['vectorDesk','nightCab','interceptor','filterRoom'].includes(id))return;
+    if(!on||!w.channel||!['vectorDesk','nightCab','interceptor','filterRoom'].includes(id))return;
     audio.playRadioSquelch?.();
     listen(audio,[{train:0,code:'.-',voice:w.radio.replace(/(\d{3})°/,(_,n)=>n.split('').join(' '))}],0,true);
   }};

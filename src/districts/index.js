@@ -82,7 +82,7 @@ export function districts(world,life,views,host,audio,homes,board){
   }
   function panel(id,watch){
     const r=report(),n=r.n,a=r.raid,f=group(id),s=train;
-    const district=net.rows.map((x,j)=>b('pick-'+j,((x===r?x.alert:x.relayed)?'⚠ ':'')+x.n.name,j===current)).join('');
+    const district=net.rows.map((x,j)=>b('pick-'+j,((x.incoming.length||(x===r?x.alert:x.relayed))?'⚠ ':'')+x.n.name,j===current)).join('');
     const links=v('sectors','Штабы')+v('orders','Заводы')+v('nightTrain','Экспресс');
     let body='',title=n.name,info='',hint='';
     const sun=life.sun,grid=life.grid,z=grid.balance;
@@ -103,14 +103,15 @@ export function districts(world,life,views,host,audio,homes,board){
         v('goldCut','Разрез шахты')+v('goldCab','За пульт')+v('goldIsland','Остров')+v('mirror','Зеркало')+v('garin','Кабаре')+v('hyperboloid','Г-2')+night;
     }else if(f==='sectors'){
       const gun=id==='flak'||id==='gunSeat',lamp=id==='lamp'||id==='lampSeat',bag=id==='kite'||id==='drum';
-      const mission=(!a?b('raid','Налёт')+b('low','Низкий'):'')+b('wave','Волна',false,!!net.count)+
+      const transfers=r.incoming.map(g=>g.pending?.to.row===r?b('receive:'+g.id,'Принять '+g.id,false,!r.wired):'').join('');
+      const mission=transfers+v('nightCab','Перехват')+v('vectorDesk','Наведение')+(!a?b('raid','Налёт')+b('low','Низкий'):'')+b('wave','Волна',false,!!net.count)+
         b('duty','Дежурный',r.auto)+b('link','Связь',r.online)+(r.danger?b('report','Донести',a.reported,a.reported||a.t<3||!r.live)+v('attackers','Группа'):'');
       const gunner=b('barrel','Орудие '+(barrel+1)+' / 4 →')+b('follow','Сопровождение',r.tracking)+b('left','← 3°')+b('right','3° →')+b('up','↑ 3°')+b('down','↓ 3°')+
         b('fire','Залп',false,!r.danger||!r.live||!!r.cool||!!r.reloading||!r.ammo)+b('reload','Зарядить',false,!!r.reloading||r.ammo>3||!r.bins[0])+v('gunSeat','К прицелу');
       const winch=b('pay','Травить',r.winch>0)+b('stop','Тормоз',r.winch===0)+b('haul','Выбрать',r.winch<0)+v('drum','Лебёдка');
       body=mission+(gun?gunner:bag?winch:lamp?b('lamp','Дуга',r.lamp)+b('follow','Сопровождение',r.tracking)+b('left','← 3°')+b('right','3° →')+b('up','↑ 3°')+b('down','↓ 3°')+v('lampSeat','К зеркалу'):v('sectorCut','Разрез')+v('hq','Штаб группы'))+
         v('bastion','Позиция')+v('flak','Батарея')+v('lamp','Прожектор')+v('kite','Аэростат');
-      title='КП 0'+(current+1)+' · '+n.name;
+      title='КП 0'+(current+1)+' · '+n.name+(r.incoming.length?' · '+r.incoming.map(g=>g.id+(g.pending?.to.row===r?' ↙':'')).join(' '):'');
       info=(!r.live?'Нет тока':r.damage?'Ремонт '+Math.ceil(r.damage)+' с':r.last)+(r.alert?' · до цели '+Math.ceil(a.eta)+' с · ушли '+a.turned+'/'+a.count:'');
       hint=gun?'№ '+(barrel+1)+' · ствол '+deg(r.yaw)+' / '+deg(r.tilt)+(a?.reported?' · цель '+deg(r.bearing)+' / '+deg(r.elevation):'')+' · '+r.ammo+' залпов'+(r.cool?' · откат '+r.cool.toFixed(1)+' с':''):
         bag?'Трос '+r.cable.toFixed(1)+' м · '+r.rate.toFixed(1)+' м/с · '+r.tension.toFixed(1)+' кН · ветер '+r.wind.toFixed(1)+' м/с':

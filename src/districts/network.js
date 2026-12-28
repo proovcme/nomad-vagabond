@@ -96,7 +96,7 @@ class Sector{
     this.ammo=6;this.cool=0;this.shots=0;this.damage=0;this.online=true;this.auto=true;
     this.cable=12;this.winch=0;this.rate=0;this.drift=0;this.wind=0;this.tension=0;
     this.lamp=false;this.tracking=true;this.yaw=this.bearing=0;this.tilt=this.elevation=.48;
-    this.manualFilter=false;this.raid=null;this.last='На дежурстве';this.flash=0;this.reloading=0;this.black=false;
+    this.incoming=[];this.manualFilter=false;this.raid=null;this.last='На дежурстве';this.flash=0;this.reloading=0;this.black=false;
     this.bins[3]=1;this.bins[5]=1;this.bins[0]=1;
     this.point={x:0,y:0,z:0};
   }
@@ -161,6 +161,7 @@ class Sector{
     if(k==='raid'||k==='low')this.launch(k==='low');
     if(k==='duty')this.auto=!this.auto;
     if(k==='link')this.online=!this.online;
+    if(k.startsWith('receive:'))this.net.life.raid?.wave?.accept(k.slice(8),this);
     if(k==='filter')this.manualFilter=!this.manualFilter;
     if(k==='verify'&&this.alert&&this.wired&&this.raid.slips.length>1&&!this.raid.verified){
       this.raid.verified=true;
@@ -216,7 +217,7 @@ class Sector{
     if(this.reloading&&this.live&&(this.reloading=Math.max(0,this.reloading-h))===0)this.ammo+=3;
     const a=this.raid;
     if(this.auto){
-      this.lamp=this.danger;this.tracking=true;
+      this.lamp=this.danger||this.incoming.length>0;this.tracking=true;
       this.winch=this.danger&&this.wind<19?1:-1;
       if(this.ammo<=3)this.command('reload');
     }
@@ -300,7 +301,7 @@ export class DistrictNetwork{
     this.trips=[];this.dispatch=true;
   }
   log(r,msg){this.life.logistics.record(r.n.name+' · '+msg)}
-  get alerts(){return this.rows.reduce((sum,r)=>sum+Number(r.relayed),0)}
+  get alerts(){return this.rows.reduce((sum,r)=>sum+Number(r.relayed||r.incoming.length>0),0)}
   get count(){return this.rows.filter(r=>r.danger).length}
   send(i,target){
     const from=this.rows[i],to=this.rows[target];

@@ -1,3 +1,4 @@
+import {flightInput} from './cockpit.js';
 import {nightRooms,nightViews} from './rooms.js';
 import {headphones} from './receiver.js';
 import {headquarters,commandViews} from './headquarters.js';
@@ -30,10 +31,11 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       if(k==='fire'&&!q.ready)audio?.playHeavyLaunch?.();
       return;
     }
-    if(['nightRaid','guide','focusEar','hornLeft','hornRight','radioLink'].includes(k))audio?.init?.();
+    if(['wingRaid','controls','repeatCall','nightRaid','guide','focusEar','hornLeft','hornRight','radioLink'].includes(k))audio?.init?.();
     s.command(k);
     if(k==='phone'||k==='plot')audio?.playPing?.(.4);
   }
+  const stick=flightInput(s,command);owned.push(stick);
   function panel(id,watch){
     if(ranges.includes(id)){
       const html=b('fire','Пуск',false,!q.ready||q.flying)+b('silk','Парашют',q.open,q.phase!=='rise'||q.age<7)+
@@ -47,14 +49,24 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       return [title,q.note,readout+' · трос '+q.length.toFixed(1)+' м'+(q.open?' · по высоте '+(q.h-q.length-q.y).toFixed(1)+' м':'')];
     }
     const w=s.watch;
-    const nightLinks=v('chlDesk','CHL')+v('earDesk','Слух')+v('filterRoom','Фильтр')+v('vectorDesk','Наведение');
+    const nightLinks=v('nightCab','И-16 · вылет')+v('chlDesk','CHL')+v('earDesk','Слух')+v('filterRoom','Фильтр')+v('vectorDesk','Наведение');
     if(nightViews[id]||s.night&&['interceptor','bombers'].includes(id)){
-      const air=w.pilot?v('nightCab','К пилоту')+v('interceptor','Снаружи'):'';
+      const pilot=w.pilot;
+      const air=pilot?v('interceptor','Снаружи')+v('bombers','Группа'):'';
+      const steer=pilot&&!s.result&&!pilot.loss?b('controls',pilot.manual?'Сдать управление':'За штурвал',pilot.manual)+b('repeatCall','Повторить'):'';
+      const wave=s.wave;
+      if(wave){
+        const html=steer+b('nextRaid','Сменить цель')+b('radioLink','Радио',w.channel)+
+          (wave.chosen.pending?b('takeRaid','Принять цель'):'')+nightLinks+air+v('sectors','Сектора')+v('hqBoard','Штаб');
+        if(old!==html||!watch.querySelector('[data-war=nextRaid]'))watch.innerHTML=old=html;
+        const msg=s.result?s.note:pilot.loss||(!w.channel?'Приёмник выключен':!wave.connected?'Нет связи с КП':w.radio||w.message);
+        return [nightViews[id]||'Ночной перехват',msg,wave.status+' · '+Math.round(pilot.y)+' м · '+Math.round(pilot.speed*3.6)+' км/ч'];
+      }
       const ops=(!s.active?b('nightRaid','Ночной рейд'):s.result?'':b('mergePlot','Свести',w.joined,!w.pair||w.joined)+
         (s.night?b('guide','Навести',w.guide,!w.joined||!w.link)+b('holdCourse','Вручную',!w.guide,!w.pilot)+(w.pilot&&!w.guide?b('port10','−10°')+b('star10','+10°'):'')+b('auto','Дежурный',s.auto):''))+
         (id==='earDesk'||id==='mirrors'?b('hornLeft','−2°')+b('hornRight','+2°')+b('focusEar','Слушатель',w.follow):'')+
         (id==='chlDesk'||id==='chl'?b('scan',w.motor?'Стоп':'Пуск'):'')+b('radioLink','Радио',w.channel);
-      const html=ops+nightLinks+air+v('mirrors','Зеркала')+v('chl','Антенна')+v('shadowRock','Страж')+v('filterCut','Разрез')+v('hqBoard','Штаб')+v('radar','CH');
+      const html=(!s.active?b('wingRaid','Вылет · три налёта'):'')+steer+ops+nightLinks+air+v('mirrors','Зеркала')+v('chl','Антенна')+v('shadowRock','Страж')+v('filterCut','Разрез')+v('hqBoard','Штаб')+v('radar','CH');
       if(old!==html||!watch.querySelector('[data-view=earDesk]'))watch.innerHTML=old=html;
       const title=nightViews[id]||(id==='interceptor'?'Сова · дозор':'Ночная группа');
       return [title,s.result?s.note:id==='nightCab'||id==='interceptor'?w.radio||'Приём':w.message,
@@ -88,7 +100,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     return [title,fuel?'Аэродром Дувра пуст. Горючее идёт из Булони.':s.note,target+' · '+note+(s.repair?' · ремонт '+Math.ceil(s.repair)+' с':'')];
   }
   const aloft={},pos=new BABYLON.Vector3();
-  return {has,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
+  return {has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
     rooms.coast.move(dt);
     s.step(dt,wind.storm,wind.x);
@@ -114,5 +126,5 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     train.update(s,id);scope(s,world.simTime,id);air.update(s,id,world.simTime);
     const f=s.fort;
     if(s.active&&s.alert&&!s.result&&f.sweep)f.post.rotation.y=Math.atan2(-154,74+(s.strike-s.age)*34);
-  },dispose(){air.restore();owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
+  },dispose(){s.wave?.clear();air.restore();owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
 }

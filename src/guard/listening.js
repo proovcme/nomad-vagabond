@@ -1,3 +1,4 @@
+import {Patrol,inSight} from '../sim/sortie.js';
 import {azimuth,agrees,shadow,signed} from '../sim/sight.js';
 import {clamp,smooth} from '../rail/dispatch.js';
 
@@ -78,7 +79,7 @@ export class ListeningWatch{
     if(k==='hornLeft'||k==='hornRight'){
       this.follow=false;this.horn=clamp(this.horn+(k==='hornLeft'?-2:2),-40,40);return;
     }
-    if(k==='radioLink'){this.channel=!this.channel;if(!this.channel)this.due=null;return}
+    if(k==='radioLink'){this.channel=!this.channel;if(!this.channel)this.due=null;else this.nextCall=s.age;return}
     if(!this.busy)return;
     if(k==='mergePlot')this.merge();
     if(k==='guide'&&s.night){
@@ -88,7 +89,7 @@ export class ListeningWatch{
         const depot=s.life.logistics.airfield;
         if(!depot.fuel){this.message='Дувр · нет топлива';return}
         depot.fuel--;s.launch=s.age;
-        this.pilot={x:-415,y:106,z:810,heading:32,order:32,bank:0,calls:0};
+        this.pilot=new Patrol();
       }
       this.guide=true;this.nextCall=s.age;this.message='Дувр вызывает «Сову»';
     }
@@ -146,12 +147,17 @@ export class ListeningWatch{
       }
       this.due=null;
     }
+    if(a.manual){
+      a.fly(h,this.islands);
+      if(a.loss){this.radio=this.message=a.loss;return}
+    }else{
     const turn=clamp(signed(a.order-a.heading),-14*h,14*h);
     a.heading+=turn;a.bank+=(turn/h*.052-a.bank)*h*3;
     a.x+=65*h*Math.sin(a.heading*rad);a.z+=65*h*Math.cos(a.heading*rad);
     const nearRock=this.islands.some(b=>Math.hypot((a.x-b.x)/(b.rx+75),(a.z-b.z)/(b.rz+85))<1);
     a.y+=clamp((!a.calls?106:nearRock?68:40)-a.y,-10*h,10*h);
-    if(a.calls&&range(a,p)<117&&Math.abs(a.y-p.y)<22){
+    }
+    if(a.manual?inSight(a,p,this.islands):a.calls&&range(a,p)<117&&Math.abs(a.y-p.y)<22){
       this.radio='Сова. Вижу обоих. Отворачивают.';this.voice++;
       this.log('Сова · борт',this.radio,'interceptor');
       for(const f of s.flight)if(f.turn==null)s.turn();

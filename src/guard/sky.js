@@ -70,13 +70,22 @@ function bursts(root,owned){
 export function scramble(root,zveno,views,owned){
   const B=BABYLON,V=B.Vector3,scene=root.getScene(),model=zveno.model;
   const targets=Array.from({length:3},()=>raider(scene)),point={};
+  // Dim exhausts remain legible as a pair when the wing itself is a silhouette.
+  function exhaust(m){
+    const g=kit(m.root,'Срезы выхлопа');
+    for(const z of [-4,4])g.pipe([2.49,.18,z],[2.22,.18,z],.31,'#ffb27b');
+    const lights=g.finish();
+    lights.material=null;
+    shine(lights,'Жар патрубков',2.4,.74,.19,owned);
+    m.lights=lights;
+  }
   targets.forEach(m=>{m.root.parent=root;m.root.setEnabled(false);owned.push(m.mat)});
   const pilots=model.wingmen.map(({p})=>({p,home:p.position.clone(),here:new V(),target:new V()}));
   for(const {p} of pilots)p.metadata={independentVisibility:true};
   views.bombers=[targets[0].root,[7,0,0],[-39,15,51]];
   const fighter=patrolFighter(scene);
   fighter.root.parent=root;fighter.root.setEnabled(false);owned.push(fighter.mat);
-  views.nightCab=[fighter.root,[-9,.33,0],[2.52,1.08,0]];
+  views.nightCab=[fighter.root,[-9,-.08,0],[2.52,1.29,0]];
   views.interceptor=[pilots[0].p,[4,.51,0],[15,5,7]];
   views.wing=[zveno.root,[11,4,0],[-23,13,39]];
   const inv=new B.Matrix(),burst=bursts(root,owned);
@@ -88,27 +97,40 @@ export function scramble(root,zveno,views,owned){
   };
   return {restore,update(s,id,t){
     const active=s.active;
+    while(targets.length<s.flight.length){
+      const m=raider(scene);m.root.parent=root;owned.push(m.mat);targets.push(m);
+    }
     if(!active&&model.detached)restore();
     burst(s);
     for(const [i,m] of targets.entries()){
-      const live=active&&i<s.flight.length;
+      const group=s.wave?.groups[i>>1];
+      const live=active&&i<s.flight.length&&(!group?.outcome||s.age-group.turn<18);
       m.root.setEnabled(live);
       if(!live)continue;
       s.position(i,point);
       m.root.position.set(point.x,point.y,point.z);
       m.root.rotation.set(point.bank,point.yaw,.025*Math.sin(t+i));
+      if(s.night&&!m.lights)exhaust(m);
+      m.lights?.setEnabled(s.night);
+      m.mat.emissiveColor.set(s.night?.17:0,s.night?.14:0,s.night?.11:0);
       m.tick(t);
     }
     const lead=s.flight.findIndex(f=>f.turn===null);
-    views.bombers[0]=active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
+    views.bombers[0]=s.wave?targets[s.wave.selected*2].root:active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
     const a=s.watch.pilot;
-    fighter.root.setEnabled(!!a);
+    fighter.seat.setEnabled(id!=='nightCab');
+    fighter.root.setEnabled(!!a||id==='nightCab');
+    if(!a&&id==='nightCab'){
+      fighter.root.position.set(-415,106,810);
+      fighter.root.rotation.set(0,Math.PI/2-20*Math.PI/180,0);
+      fighter.tick(t);
+    }
     views.interceptor[0]=a?fighter.root:pilots[0].p;
     fighter.mat.emissiveColor.set(.13,.14,.17);
     if(a){
       const yaw=Math.PI/2+a.heading*Math.PI/180;
       fighter.root.position.set(a.x,a.y,a.z);
-      fighter.root.rotation.set(a.bank,yaw,0);
+      fighter.root.rotation.set(a.bank,yaw,-a.pitch);
       fighter.tick(t);
     }
     if(!active||s.night||s.launch===null)return;

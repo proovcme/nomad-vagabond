@@ -45,7 +45,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={chlDesk:'Chain Home Low · ночной рейд',earDesk:'Слушатель Денжа',filterRoom:'Фильтрационная комната',vectorDesk:'Наведение по радио',chainHome:'Chain Home · Дандженесс',radar:'Приёмная RDF',balance:'Служба устойчивости',trimDesk:'Пульт устойчивости',trimCut:'Компенсатор в разрезе',trimScope:'Оптический пост',waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={nightCab:'За штурвал И-16 · перехват',chlDesk:'Chain Home Low · ночной рейд',earDesk:'Слушатель Денжа',filterRoom:'Фильтрационная комната',vectorDesk:'Наведение по радио',chainHome:'Chain Home · Дандженесс',radar:'Приёмная RDF',balance:'Служба устойчивости',trimDesk:'Пульт устойчивости',trimCut:'Компенсатор в разрезе',trimScope:'Оптический пост',waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=false){
@@ -247,6 +247,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     $('#obsFilm').textContent=on?'Ⅱ  Ручной обзор':'▶  Кинохроника';
   }
   function select(key,worker=null,volume=0,automatic=false){
+    guard.stick.reset();
     if(key==='well')return select('tower',null,tower.views.indexOf(tower.well));
     if(key==='driver'){
       if(radio.open)radio.toggle();
@@ -562,6 +563,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(driver.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return driver.key(e);
     if(destinations.key(e)){e.stopImmediatePropagation();return}
     if(e.ctrlKey||e.altKey||e.metaKey||!host.offsetWidth||e.target===doors&&e.code!=='KeyH')return;
+    if((selected==='nightCab'||selected==='interceptor')&&!flight.active&&!radio.open&&!host.classList.contains('reading')&&!e.target.closest?.('input,textarea')&&guard.stick.key(e)){
+      e.preventDefault();e.stopImmediatePropagation();stamp=-1;return;
+    }
     if(e.target.matches?.('[data-az]')&&e.code.startsWith('Arrow'))return;
     if(park.active){
       if(e.code==='Escape')park.close();
@@ -625,6 +629,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   }
   let tap;
   surface.onpointerup=e=>{
+    guard.stick.release(e.pointerId);
     if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)<4){
       if(guard.has(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
         const action=guard.tap?.(e,selected);
@@ -652,6 +657,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     tap=pointers.size?null:e;
     if(rolling)film(false);
     surface.setPointerCapture(e.pointerId);
+    if(selected==='nightCab'&&!flight.active&&!host.classList.contains('clear-frame')&&guard.stick.press(e.pointerId,guard.tap(e,selected))){
+      tap=null;return;
+    }
     pointers.set(e.pointerId,e);
   };
   surface.onpointermove=e=>{
@@ -668,7 +676,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     azimuth+=(e.x-from.x)*.008;
     elevation=Math.max(-1.1,Math.min(1.35,elevation+(e.y-from.y)*.006));
   };
-  surface.onlostpointercapture=e=>pointers.delete(e.pointerId);
+  surface.onlostpointercapture=e=>{pointers.delete(e.pointerId);guard.stick.release(e.pointerId)};
   surface.onwheel=e=>{e.preventDefault();if(flight.active)return flight.push(-e.deltaY*.03);if(rolling)film(false);zoom=limitZoom(zoom*Math.exp(e.deltaY*.001))};
   surface.ondblclick=()=>{zoom=1;azimuth=elevation=0};
   const follow=channelCamera({world,camera,focus,service,views,renewal,factory,seat,east,park,escort,ocean,cruiser,fleet,shore});
@@ -941,6 +949,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
         moved=flight.update(dt,focus);world.updateShadowFocus?.(focus);
       }
       moved=renewal.stepWalk(dt,azimuth)||moved;
+      if(flight.active||host.classList.contains('reading')||drawings.active||!rate)guard.stick.reset();
       const elapsed=dt*rate;
       const veil=episode.update(elapsed,channels.includes(selected)&&!flight.active?selected:null);
       world.skyMat?.setFloat('uCurtain',veil);

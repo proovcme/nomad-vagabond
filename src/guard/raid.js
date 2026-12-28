@@ -1,3 +1,4 @@
+import {Wave} from './wave.js';
 import {ListeningWatch,approach} from './listening.js';
 import {plot} from './plot.js';
 import {Lookout} from './helicopter.js';
@@ -7,7 +8,7 @@ import {Service,clamp,smooth} from '../rail/dispatch.js';
 export class Raid{
   constructor(life){
     this.life=life;this.fort=life.logistics.forts[2];this.branch=life.logistics.routes.find(q=>q.key==='chalkCoastRail');
-    this.scout=new Lookout();this.watch=new ListeningWatch(this);this.night=false;
+    this.wave=null;this.stations=[];this.scout=new Lookout();this.watch=new ListeningWatch(this);this.night=false;
     this.car=new Service([{name:'Депо',x:0},{name:'Батарея',x:154}],{limit:14});
     this.car.auto=false;this.age=-1;this.sequence=0;this.next=424;
     this.contact=null;this.darken=false;this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
@@ -38,7 +39,7 @@ export class Raid{
   post(message){
     this.note=message;this.life.event('ВНОС · '+message);this.life.meridian.post(this.life.now,'Пост «Иголка»',message);
   }
-  start(low,manual,night=false){
+  start(low,manual,night=false,wave=false){
     if(this.active)return;
     this.rdf=this.sense=false;this.dial=-65;
     this.watch.clear();this.night=night;
@@ -48,7 +49,7 @@ export class Raid{
     this.contact=null;this.plots=[];this.age=0;this.low=low;this.sequence++;this.strike=night?100:low?51:72;
     this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];
     this.auto=!manual;this.flight=Array.from({length:low?2:3},()=>({turn:null}));
-    this.post(night?'Ночная смена. Сверьте Денж и CHL в фильтрационной комнате.':low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
+    this.post(wave?'Три налёта. «Сова», принять наведение с земли.':night?'Ночная смена. Сверьте Денж и CHL в фильтрационной комнате.':low?'Слышен гул под облачной грядой. У трубы ВНОС двое.':'У берега появилась группа. Снимите отметку дальности.');
   }
   dispatch(){
     const d=this.car;
@@ -56,6 +57,27 @@ export class Raid{
     d.auto=true;d.hold=false;d.wait=6;
   }
   command(k){
+    if(k==='wingRaid'){
+      if(this.active||!this.stations.length)return;
+      const depot=this.life.logistics.airfield;
+      if(!depot.fuel){this.watch.message='Дувр · нет горючего';return}
+      this.start(true,true,true,true);depot.fuel--;
+      this.wave=new Wave(this,this.stations);
+      return;
+    }
+    if(this.wave&&k==='nextRaid'){this.wave.next();return}
+    if(this.wave&&k==='takeRaid'){
+      const g=this.wave.chosen;
+      if(g.pending)this.wave.accept(g.id,g.pending.to.row);
+      return;
+    }
+    if(k==='controls'||k==='repeatCall'){
+      const w=this.watch,a=w.pilot;
+      if(!a||a.loss||this.result)return;
+      if(k==='controls'){a.manual=!a.manual;a.release();if(!a.manual&&!this.wave){a.pitch=0;a.speed=65;a.throttle=.6}}
+      else if(this.wave?this.wave.connected:w.link)w.voice++;
+      return;
+    }
     if(k==='nightRaid'){this.start(true,true,true);return}
     if(['scan','focusEar','hornLeft','hornRight','mergePlot','guide','holdCourse','port10','star10','radioLink'].includes(k)){
       this.watch.command(k);return;
@@ -125,7 +147,21 @@ export class Raid{
         this.life.logistics.record('Дандженесс · бронепоезд получил комплект со склада');
       }
       if(this.active)this.age+=h;
-      this.watch.step(h,wind);
+      if(this.wave){
+        if(!this.result)this.wave.step(h);
+        else if(!this.watch.pilot.loss){
+          const a=this.watch.pilot;
+          a.bank*=Math.exp(-h*2);a.pitch*=Math.exp(-h*2);
+          a.x+=a.speed*h*Math.sin(a.heading*Math.PI/180);a.z+=a.speed*h*Math.cos(a.heading*Math.PI/180);
+        }
+        if(this.result&&this.age-this.result>=27){
+          this.wave.clear();this.wave=null;
+        }else{
+          const fix=this.watch.track;
+          plot(this.plots,this.life.now,!this.result&&fix&&this.age-fix.at<7?Math.hypot(fix.x,fix.z):null);
+          continue;
+        }
+      }else this.watch.step(h,wind);
       if(!this.active)continue;
       const heard=this.watch.joined?this.watch.fresh&&!this.result:this.contact&&!this.result&&((this.tracked&&this.echo)||(this.known&&this.visual));
       if(heard)this.contact.distance=this.watch.joined?this.watch.track.z:this.distance;
@@ -165,6 +201,7 @@ export class Raid{
     }
   }
   position(i,out){
+    if(this.wave)return this.wave.position(i,out);
     const t=this.age,f=this.flight[i],q=f.turn===null?0:Math.max(0,t-f.turn);
     const side=i%2?-1:1,angle=Math.min(Math.PI*.81,q*.25);
     out.x=-154+side*Math.ceil(i/2)*46+side*(136*(1-Math.cos(angle))+34*Math.max(0,q-angle*4)*Math.sin(angle));

@@ -31,13 +31,14 @@ function districtTable(room,net,owned){
     (industry?['РАЙОН','ПАРТИЯ','СТАНОК','НА СКЛАДЕ','ПРИНЯТО']:['РАЙОН','ОБСТАНОВКА','СВЯЗЬ','ЗАЛПЫ','ТРОС']).forEach((v,i)=>text(cols[i],98,v,19,amber));
     for(const [i,s] of net.rows.entries()){
       const y=114+i*64,a=s.raid;
-      const here=s===r,alarm=here?s.alert:s.relayed;
+      const here=s===r,alarm=s.incoming.length>0||(here?s.alert:s.relayed);
       const office=net.life.grid.office,report=office?.feeds[i];
       const quiet=office?.lines.has(s.n.id);
       rect(18,y,1116,59,alarm?'#602d2a':here?'#276055':'#1c373d');
       if(here)rect(17,y,6,59,amber);
+      const tracks=s.incoming.map(g=>g.id+(g.pending?.to.row===s?' ↙':g.pending?' →':'')).join(' ');
       const status=!here&&!s.wired?'НЕТ СВЯЗИ':!s.live?'НЕТ ТОКА':a?.result?(s.damage?'ПРОРЫВ':'ОТБОЙ'):
-        alarm?'H'+a.number+' · целей '+(a.count-a.turned):'ДЕЖУРСТВО';
+        tracks||(alarm?'H'+a.number+' · целей '+(a.count-a.turned):'ДЕЖУРСТВО');
       const items=industry?[s.n.name,works[i][1],here?s.state:report?.state||'—',here?s.stock+' шт.':report?report.stock+' шт.':'—',
         here?'МЕСТНЫЙ':quiet?'ОБРЫВ':report?printTime(report.time):'—']:
         [s.n.name,status,!s.wired?'НЕТ':a?.relay?'КП 0'+(a.relay.i+1):'ЕСТЬ',here||s.wired?s.ammo+' / 6':'—',here||s.wired?Math.round(s.cable)+' м':'—'];

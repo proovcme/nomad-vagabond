@@ -1,3 +1,4 @@
+import {cockpit} from './cockpit.js';
 import {kit,node,sign,iron,ink,sand,sea,red,gold,rust} from '../park/eastKit.js';
 import {instruments} from '../props/engraved.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
@@ -84,6 +85,7 @@ function actions(id,s){
   const w=s.watch;
   const start=['nightRaid','НОЧНОЙ РЕЙД'],filter=['filterRoom','ФИЛЬТР'],chl=['chlDesk','CHL'],ear=['earDesk','СЛУХ'],vector=['vectorDesk','РАДИО'];
   const first=s.active?filter:start;
+  if(s.wave&&['filterRoom','vectorDesk'].includes(id))return [['nextRaid','ЦЕЛЬ'],s.wave.chosen.pending?['takeRaid','ПРИНЯТЬ']:['radioLink',w.channel?'РАДИО ВЫКЛ':'РАДИО ВКЛ'],['controls',w.pilot.manual?'СДАТЬ':'РУЧНОЕ'],['nightCab','К ПИЛОТУ'],['chlDesk','CHL']];
   if(id==='chlDesk')return [first,['scan',w.motor?'СТОП':'ПУСК'],ear,['chl','АНТЕННА'],s.active?vector:filter];
   if(id==='earDesk')return [first,['hornLeft','− 2°'],['hornRight','+ 2°'],['focusEar',w.follow?'ВРУЧНУЮ':'АВТО'],['mirrors','ЗЕРКАЛА']];
   if(id==='filterRoom')return [s.active?['mergePlot',w.joined?'СВЕДЕНО':'СВЕСТИ']:start,chl,ear,vector,['hqBoard','ШТАБ']];
@@ -96,20 +98,7 @@ export function nightRooms(world,root,pier,views,owned,s){
   const hall=cabin(pier,14,9,47,'Ф И Л Ь Т Р',true);
   owned.push({dispose:()=>hall.n.dispose()});
   const consoles={};
-  const canopy=node(views.nightCab[0],'Рамка фонаря',1.72,.775,0);
-  canopy.rotation.y=Math.PI/2;
-  const frame=kit(canopy,'Приборная доска');
-  frame.box(0,-.076,0,.92,.21,.08,ink);
-  for(const d of [-1,1]){
-    frame.bar([d*.45,0,0],[d*.33,.52,-.1],.022,iron);
-    frame.bar([d*.33,.52,-.1],[0,.66,-.12],.024,iron);
-    frame.bar([d*.45,0,0],[d*.49,0,1.07],.029,rust);
-    frame.hoop(d*.314,-.105,.056,.133,.009,gold,'z');
-    frame.bar([d*.314,-.105,.056],[d*.34,-.065,.056],.007,sand);
-  }
-  frame.finish();
-  const pilot=instruments(canopy),placard=pilot.plate('Колодка переговорного устройства',0,-.018,.047,.78,.083,['vectorDesk']);
-  owned.push(pilot);
+  const pilot=cockpit(views.nightCab[0],views,owned,s);
   for(const [i,id] of desks.entries())consoles[id]=machine([low,ear,hall,hall][i],[0,0,-1.05,1.05][i],id,views,owned);
   views.filterCut=[hall.n,[0,1.18,-.57],[3.62,4.59,6.38]];
   const face=B.MeshBuilder.CreatePlane('Операторская шкала',{width:1.72,height:.86},scene);
@@ -135,8 +124,7 @@ export function nightRooms(world,root,pier,views,owned,s){
         a.root.setEnabled(cut||id==='filterRoom'||id==='vectorDesk');
         if(a.root.isEnabled())poseGroundCrew(a,t,0,false,{beat:(t+i*3)%6,duration:4,lookDown:.4});
       }
-      canopy.setEnabled(id==='nightCab');
-      if(id==='nightCab')placard([(!s.watch.pilot?'ДЕЖУРСТВО':!s.watch.link?'РАДИО ОТКЛЮЧЕНО':s.watch.radio||'ПРИЁМ')+'    /    К ПУЛЬТУ']);
+      pilot.update(id,t);
       const q=consoles[cut?'filterRoom':id];
       extra.setEnabled(cut);
       face.setEnabled(!!q);
