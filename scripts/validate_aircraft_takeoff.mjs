@@ -5,7 +5,16 @@ const el=()=>({width:256,height:256,style:{},getContext:()=>ctx,addEventListener
 const {ExplorerAircraft,deriveAircraftLightSockets}=await import('../src/explorerAircraft.js');const {CollisionWorld}=await import('../src/collisions.js');const {SkyArchipelagoWorld}=await import('../src/skyArchipelago.js');const {AsteroidBase}=await import('../src/asteroidBase.js');
 import { hangarFiles as FILES } from '../src/content/hangarAirframes.js';
 const report={checks:[],variants:{}};let failures=0;const engines=[];const audio=new Proxy({},{get:()=>()=>{}});
-function check(name,fn){try{const evidence=fn();report.checks.push({name,status:'pass',evidence});}catch(error){failures++;report.checks.push({name,status:'fail',error:error.message});}}
+// Each fixture owns a complete archipelago. Release engines and drain the
+// deferred Babylon callbacks before constructing the next world.
+async function check(name,fn){
+  try{const evidence=fn();report.checks.push({name,status:'pass',evidence})}
+  catch(error){failures++;report.checks.push({name,status:'fail',error:error.message})}
+  finally{
+    for(const engine of engines.splice(0))engine.dispose();
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+}
 function loadGLB(aircraft,variant,scene){
  const raw=fs.readFileSync(new URL(`../assets/aircraft/${FILES[variant]}`,import.meta.url)),length=raw.readUInt32LE(12),doc=JSON.parse(raw.subarray(20,20+length)),binary=raw.subarray(28+length);
  const read=index=>{const a=doc.accessors[index],v=doc.bufferViews[a.bufferView],components={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],bytes={5126:4,5125:4,5123:2,5121:1}[a.componentType],start=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||bytes*components,out=[];for(let i=0;i<a.count;i++)for(let k=0;k<components;k++){const at=start+i*stride+k*bytes;out.push(a.componentType===5126?binary.readFloatLE(at):a.componentType===5125?binary.readUInt32LE(at):a.componentType===5123?binary.readUInt16LE(at):binary.readUInt8(at));}return out;};
@@ -17,7 +26,7 @@ function loadGLB(aircraft,variant,scene){
 }
 function fixture(variant){const engine=new B.NullEngine({renderWidth:800,renderHeight:600});engines.push(engine);const scene=new B.Scene(engine);scene.useRightHandedSystem=true;const camera=new B.FreeCamera('camera',new B.Vector3(80,90,80),scene);camera.setTarget(new B.Vector3(0,40,0));scene.collisionWorld=new CollisionWorld(scene);const world=new SkyArchipelagoWorld(scene,'AIRCRAFT-TAKEOFF-742'),base=new AsteroidBase(scene,742);world.registerVagabondBase(base);base.group.rotation.y=.35;base.group.computeWorldMatrix(true);const aircraft=new ExplorerAircraft(scene,camera,audio,variant);const loaded=loadGLB(aircraft,variant,scene);scene.meshes.forEach(m=>m.computeWorldMatrix(true));return {engine,scene,world,base,aircraft,...loaded};}
 function lowestWheelWorld(gears){let bottom=Infinity;for(const mesh of gears){mesh.computeWorldMatrix(true);const vertices=mesh.getVerticesData(B.VertexBuffer.PositionKind);for(let i=0;i<vertices.length;i+=3)bottom=Math.min(bottom,B.Vector3.TransformCoordinates(B.Vector3.FromArray(vertices,i),mesh.getWorldMatrix()).y);}return bottom;}
-for(const variant of Object.keys(FILES))check(`${variant}: authored gear contacts moving deck, actual ground roll stays level, then guarded +X takeoff clears the swept collider`,()=>{
+for(const variant of Object.keys(FILES))await check(`${variant}: authored gear contacts moving deck, actual ground roll stays level, then guarded +X takeoff clears the swept collider`,()=>{
  const {scene,world,base,aircraft:a,gears}=fixture(variant);const profile=a.positionForTakeoff(base),deck=scene.getMeshByName("vagCarrierRunway").getBoundingInfo().boundingBox.maximumWorld.y;
  let initial=lowestWheelWorld(gears);assert(Math.abs(initial-deck)<.002,`Initial gear clearance ${initial-deck}`);
  if(variant==='fighter'){
@@ -48,7 +57,7 @@ for(const variant of Object.keys(FILES))check(`${variant}: authored gear contact
  assert(a.lastTakeoff,`Never lifted off; x=${lastLocalX},speed=${a.driveSpeed}`);assert(a.lastTakeoff.localX>=profile.noseClearX);assert(a.lastTakeoff.speed>=profile.liftoffSpeed);assert(a.lastTakeoff.pitch>=.055);assert(collisionAdjustments===0,`Takeoff hit floor/walls ${collisionAdjustments}times: ${scene.collisionWorld.snapshot.lastHit}`);
  const evidence={profile,movingBaseDistance:B.Vector3.Distance(baseStart,base.group.position),initialWheelError:initial-deck,maxWheelError,groundTravel,groundedFrames,takeoffTime,lastTakeoff:a.lastTakeoff,collisionAdjustments};report.variants[variant]=evidence;scene.dispose();return evidence;
 });
-for(const variant of Object.keys(FILES))check(variant+': wheels rest on Steel Island and clear the end of the service strip',()=>{
+for(const variant of Object.keys(FILES))await check(variant+': wheels rest on Steel Island and clear the end of the service strip',()=>{
  const {scene,world,aircraft,gears}=fixture(variant);
  try {
    const rig=world.channel.industry.rig;
@@ -65,7 +74,7 @@ for(const variant of Object.keys(FILES))check(variant+': wheels rest on Steel Is
    return {x:aircraft.lastTakeoff.localX,deck};
  }finally{scene.dispose()}
 });
-check('Propeller inflow, shaft inertia and windmilling',()=>{
+await check('Propeller inflow, shaft inertia and windmilling',()=>{
  const {scene,aircraft:a}=fixture('cargo');
  a._propRpm=0;
  const first=a._stepPropeller(1/60,0,1,'running');
@@ -78,7 +87,7 @@ check('Propeller inflow, shaft inertia and windmilling',()=>{
  assert(a._propRpm>600 && windmillDrive<0);
  scene.dispose();return {staticDrive,fastDrive,windmillDrive};
 });
-check('Mounted stores detach in place on a banked airframe and replenish only empty stations',()=>{
+await check('Mounted stores detach in place on a banked airframe and replenish only empty stations',()=>{
  const {scene,aircraft:a}=fixture('attacker');
  a.group.position.set(18,23,-34);
  a.group.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(.7,-.2,.6);
@@ -94,8 +103,8 @@ check('Mounted stores detach in place on a banked airframe and replenish only em
  a.stores.reload('rocket');assert.equal(a.stores.slots.filter(s=>s.store).length,2);
  scene.dispose();
 });
-check('Ground braking stops without a vertical kick or reverse takeoff',()=>{const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base);assert(a.toggleRunwayEngine());for(let i=0;i<85;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert.equal(a._runwayState.ignition,'running');assert(a._propRpm>3);assert(a.toggleRunwayEngine());assert.equal(a._runwayState.ignition,'off');a.keys={KeyW:true};for(let i=0;i<130;i++)a.update(1/60,world,'aircraft');const fast=a.driveSpeed;assert(fast>3);a.keys={KeyS:true};for(let i=0;i<90;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert(a.dockedAsteroid===base);assert(!a.lastTakeoff);scene.dispose();return{beforeBrakeSpeed:fast,afterBrakeSpeed:a.driveSpeed};});
-check('Fighter takeoff handoff eases a held Up key into a 15–25 degree climb, then restores full pitch authority',()=>{
+await check('Ground braking stops without a vertical kick or reverse takeoff',()=>{const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base);assert(a.toggleRunwayEngine());for(let i=0;i<85;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert.equal(a._runwayState.ignition,'running');assert(a._propRpm>3);assert(a.toggleRunwayEngine());assert.equal(a._runwayState.ignition,'off');a.keys={KeyW:true};for(let i=0;i<130;i++)a.update(1/60,world,'aircraft');const fast=a.driveSpeed;assert(fast>3);a.keys={KeyS:true};for(let i=0;i<90;i++)a.update(1/60,world,'aircraft');assert.equal(a.driveSpeed,0);assert(a.dockedAsteroid===base);assert(!a.lastTakeoff);scene.dispose();return{beforeBrakeSpeed:fast,afterBrakeSpeed:a.driveSpeed};});
+await check('Fighter takeoff handoff eases a held Up key into a 15–25 degree climb, then restores full pitch authority',()=>{
  const{scene,world,base,aircraft:a}=fixture('fighter');a.positionForTakeoff(base);a.keys={KeyW:true,ArrowUp:true};
  for(let i=0;i<300&&a.dockedAsteroid;i++)a.update(1/60,world,'aircraft');assert(a.lastTakeoff);
  for(let i=0;i<39;i++)a.update(1/60,world,'aircraft');
@@ -105,11 +114,11 @@ check('Fighter takeoff handoff eases a held Up key into a 15–25 degree climb, 
  const before=forward();a.keys={KeyW:true,ArrowUp:true};for(let i=0;i<12;i++)a.update(1/60,world,'aircraft');const delta=Math.acos(Math.max(-1,Math.min(1,B.Vector3.Dot(before,forward()))));
  assert(Math.abs(delta-a.spec.pitchRate*.2)<.005,`Full pitch authority not restored: ${delta}`);scene.dispose();return {climbDegreesAt650ms:climb,fullRateDeltaRadians:delta,expectedFullRateRadians:a.spec.pitchRate*.2};
 });
-check('Class flight controls keep fighter more responsive than bomber',()=>{
+await check('Class flight controls keep fighter more responsive than bomber',()=>{
  const outputs={};for(const variant of ['fighter','bomber']){const{scene,world,aircraft:a}=fixture(variant);a.dockedAsteroid=null;a._runwayState=null;a.group.position.set(900,300,900);a.group.rotationQuaternion=B.Quaternion.Identity();a.velocity.set(0,0,-25);a.throttle=.6;a.keys={KeyA:true,KeyW:true};for(let i=0;i<40;i++)a.update(1/60,world,'aircraft');const forward=B.Vector3.TransformNormal(new B.Vector3(0,0,-1),B.Matrix.FromQuaternionToRef(a.group.rotationQuaternion,new B.Matrix()));outputs[variant]={turnAngle:Math.acos(Math.max(-1,Math.min(1,-forward.z))),speed:a.velocity.length()};scene.dispose();}
  assert(outputs.fighter.turnAngle>outputs.bomber.turnAngle*1.35);assert(outputs.fighter.speed>outputs.bomber.speed);return outputs;
 });
-check('Class special weapons: rockets only on attacker, bombs on bomber, none on cargo/fighter',()=>{
+await check('Class special weapons: rockets only on attacker, bombs on bomber, none on cargo/fighter',()=>{
  for(const variant of ['cargo','fighter']){const{scene,world,aircraft:a}=fixture(variant);a.dockedAsteroid=null;a.group.position.set(900,300,900);a.velocity.set(0,0,-20);a.keys={KeyF:true};a.specialInputEnabled=true;a.update(1/60,world,'aircraft');assert.equal(a.projectiles.length,0);scene.dispose();}
  {const{scene,world,aircraft:a}=fixture('attacker');a.dockedAsteroid=null;a.group.position.set(900,300,900);a.velocity.set(0,0,-20);a.keys={KeyF:true};a.specialInputEnabled=false;a.update(1/60,world,'aircraft');assert.equal(a.projectiles.length,0);a.specialInputEnabled=true;a.update(1/60,world,'aircraft');assert(a.projectiles.some(pr=>pr.kind==='rocket'));scene.dispose();}
  {const{scene,world,aircraft:a}=fixture('bomber');a.dockedAsteroid=null;a.group.position.set(900,300,900);a.velocity.set(0,0,-20);a.keys={KeyF:true};a.specialInputEnabled=true;a.update(1/60,world,'aircraft');assert(a.projectiles.some(pr=>pr.kind==='bomb'));scene.dispose();}
@@ -126,7 +135,7 @@ function ordnanceFixture(variant){
  const base={group:new B.TransformNode('testDeck',scene),velocity:B.Vector3.Zero()};
  return {scene,world:{isSkyWorld:true,planets:[]},base,aircraft};
 }
-check('Bomber drops the mounted stores and can rearm only for another sortie',()=>{
+await check('Bomber drops the mounted stores and can rearm only for another sortie',()=>{
  const {scene,world,base,aircraft:a}=ordnanceFixture('bomber');
  a.dockedAsteroid=null;a.group.position.set(900,500,900);a.velocity.set(0,0,-34);a.throttle=.65;
  const bombs=a.stores.slots.map(slot=>slot.store);
@@ -142,7 +151,7 @@ check('Bomber drops the mounted stores and can rearm only for another sortie',()
  assert.equal(a.stores.count('bomb'),2);
  scene.dispose();
 });
-check('Rocket motor burns out regardless of target input, then the rockets fall',()=>{
+await check('Rocket motor burns out regardless of target input, then the rockets fall',()=>{
  const {scene,world,aircraft:a}=ordnanceFixture('attacker');
  a.dockedAsteroid=null;a.group.position.set(900,500,900);a.group.rotationQuaternion=B.Quaternion.Identity();a.velocity.set(0,0,-34);
  a.aimAssistTarget={position:new B.Vector3(1020,510,740),velocity:B.Vector3.Zero()};
@@ -154,7 +163,7 @@ check('Rocket motor burns out regardless of target input, then the rockets fall'
  assert.equal(a.stores.count('rocket'),0);
  scene.dispose();
 });
-check('Biplane still carries lift at a speed that stalls the bomber',()=>{
+await check('Biplane still carries lift at a speed that stalls the bomber',()=>{
  const result={};
  for(const variant of ['torpedo','bomber']){
    const {scene,world,aircraft:a}=ordnanceFixture(variant);
@@ -167,7 +176,7 @@ check('Biplane still carries lift at a speed that stalls the bomber',()=>{
  assert(result.torpedo.lift>result.bomber.lift);
  return result;
 });
-check('World-hit and near-ground expired-bomb hooks fire before projectile disposal',()=>{
+await check('World-hit and near-ground expired-bomb hooks fire before projectile disposal',()=>{
  const{scene,world,base,aircraft:a}=fixture('bomber');const events=[];
  a.onProjectileImpact=event=>events.push({...event,aliveAtHook:!a.projectiles[0].mesh.isDisposed()});
  const add=(y,vel,life)=>{const mesh=B.MeshBuilder.CreateSphere('qaBomb',{diameter:.2},scene);mesh.position.copyFrom(base.group.position).addInPlace(new B.Vector3(22,y,0));a.projectiles.push({mesh,vel:new B.Vector3(0,vel,0),life,kind:'bomb'});};
@@ -178,7 +187,7 @@ check('World-hit and near-ground expired-bomb hooks fire before projectile dispo
  add(7,0,.01);a.projectiles[0].mesh.position.copyFrom(point).addInPlace(new B.Vector3(0,4,0));a._updateProjectiles(.02,world);assert.equal(events.length,2);assert(events[1].expired);assert(events[1].aliveAtHook);assert.equal(a.projectiles.length,0);
  scene.dispose();return{impacts:events.map(e=>({kind:e.kind,expired:e.expired,aliveAtHook:e.aliveAtHook,position:e.position.asArray()}))};
 });
-check('Sky flight auto-levels bank after releasing turn keys, preserves cruise throttle floor, and couples dive/climb pitch energy',()=>{
+await check('Sky flight auto-levels bank after releasing turn keys, preserves cruise throttle floor, and couples dive/climb pitch energy',()=>{
  const{scene,world,aircraft:a}=fixture('fighter');a.dockedAsteroid=null;a._runwayState=null;a._takeoffPitchGrace=0;a.group.position.set(900,320,900);a.group.rotationQuaternion=B.Quaternion.Identity();a.velocity.set(0,0,-24);a.throttle=.65;
  a.keys={KeyA:true,KeyW:true};for(let i=0;i<36;i++)a.update(1/60,world,'aircraft');
  const rightY=()=>B.Vector3.TransformNormal(B.Axis.X,B.Matrix.FromQuaternionToRef(a.group.rotationQuaternion,new B.Matrix())).y;
@@ -193,4 +202,4 @@ check('Sky flight auto-levels bank after releasing turn keys, preserves cruise t
  assert(diveSpeed>climbSpeed+2.5,`Expected dive speed (${diveSpeed}) > climb speed (${climbSpeed})`);
  scene.dispose();return{bankedRightY,leveledRightY,cruiseThrottle:a.throttle,diveSpeed,climbSpeed};
 });
-for(const engine of engines)engine.dispose();report.passed=report.checks.length-failures;report.failed=failures;fs.mkdirSync('artifacts/deploy-20261114',{recursive:true});fs.writeFileSync('artifacts/deploy-20261114/aircraft-takeoff-validation.json',JSON.stringify(report,null,2)+'\n');for(const row of report.checks)console.log(`${row.status.toUpperCase()} ${row.name}${row.error?': '+row.error:''}`);if(failures)process.exitCode=1;
+report.passed=report.checks.length-failures;report.failed=failures;fs.mkdirSync('artifacts/deploy-20261114',{recursive:true});fs.writeFileSync('artifacts/deploy-20261114/aircraft-takeoff-validation.json',JSON.stringify(report,null,2)+'\n');for(const row of report.checks)console.log(`${row.status.toUpperCase()} ${row.name}${row.error?': '+row.error:''}`);if(failures)process.exitCode=1;

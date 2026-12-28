@@ -106,7 +106,9 @@ export function island(world,root,life,views,homes,owned){
     glow.position.y=-s.depth*.47;glow.setEnabled(s.drilling||s.depth===100);
     gauges(s.cover,s.heat,s.depth/100);
     const visible=s.locked&&(s.mine||!!s.lighting);
-    beam.setEnabled(visible);light.setEnabled(visible);
+    beam.setEnabled(visible);
+    // Light.setEnabled walks every mesh in the scene even if the state did not change.
+    if(light.isEnabled()!==!!visible)light.setEnabled(!!visible);
     if(!visible)return;
     const home=homes[s.target]?.root;
     if(s.mine)tip.copyFrom(base.position);

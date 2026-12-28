@@ -4,8 +4,8 @@ import {node,kit,sand,gold,iron,ink} from '../park/eastKit.js';
 import {course} from './listening.js';
 import {signed} from '../sim/sight.js';
 
-const axes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyQ:'less',KeyE:'more'};
-const commands={KeyT:'nextRaid',KeyP:'controls',KeyR:'repeatCall',KeyL:'radioLink',Enter:'wingRaid'};
+const axes={ShiftLeft:'fine',ShiftRight:'fine',KeyF:'shoot',KeyB:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyQ:'less',KeyE:'more'};
+const commands={KeyT:'nextRaid',KeyP:'controls',KeyR:'repeatCall',KeyL:'radioLink',KeyG:'gear',KeyH:'return',Enter:'sortie'};
 const held=new Set(Object.values(axes));
 
 export function flightInput(s,command){
@@ -14,12 +14,14 @@ export function flightInput(s,command){
     const a=s.watch.pilot;
     if(!a?.manual)return;
     const keys=new Set(down.values());
-    a.controls.roll=keys.has('right')-keys.has('left');
-    a.controls.pitch=keys.has('up')-keys.has('down');
+    const gain=keys.has('fine')?.22:1;
+    a.controls.roll=gain*(keys.has('right')-keys.has('left'));
+    a.controls.pitch=gain*(keys.has('up')-keys.has('down'));
+    if(s.wave?.combat){s.wave.combat.trigger=keys.has('shoot');a.brake=keys.has('brake')}
     a.controls.power=keys.has('more')-keys.has('less');
   }
   function release(key){down.delete(key);refresh()}
-  function reset(){down.clear();s.watch.pilot?.release()}
+  function reset(){down.clear();refresh();s.watch.pilot?.release()}
   window.addEventListener('keyup',e=>release(e.code),{signal,capture:true});
   window.addEventListener('blur',reset,{signal});
   document.addEventListener('visibilitychange',reset,{signal});
@@ -70,15 +72,17 @@ function draw(c,s){
   if(!a){
     print(720,42,s.active?'Вызовите дозор с пульта наведения':'И–16    /    «СОВА»    ·    НОЧНОЙ ПЕРЕХВАТ',36);
     print(720,136,'←   →    крен       ↑   ↓    высота       Q   E    газ',46,green);
-    print(720,219,'T    смена цели      R    повтор      P    сдать управление',39);
-    print(720,312,!s.life.logistics.airfield.fuel?'Нет горючего · ждём подвоз':s.active?'Идёт налёт · к пульту':'Нажмите «Вылет» или Enter',42,amber);
+    print(720,219,'F   огонь     G   шасси     H   домой     P   экипаж',39);
+    print(720,312,!s.life.sites.boulogne.fuel?'Булонь · нет горючего':s.active?'Идёт налёт · к пульту':'Enter   ·   Боевой вылет из Булони',42,amber);
     return;
   }
   const g=wave?.chosen,connected=wave?wave.connected:w.link;
   const fresh=wave?g.fix&&s.age-g.fix.at<7:w.fresh;
-  const valid=connected&&fresh&&a.calls&&(!wave||a.assigned===g.id);
-  const title=s.result?s.note:a.loss||(a.stall?'СВАЛИВАНИЕ · ГАЗ, ОПУСТИТЕ НОС':!w.channel?'РАДИО ВЫКЛЮЧЕНО':!connected?'КП НЕ ОТВЕЧАЕТ':!fresh?'НЕТ НОВОЙ ЗАСЕЧКИ · ДЕРЖАТЬ КУРС':w.radio||'Сова, ждите наведения');
-  print(720,42,title,39,s.result||valid?ivory:red);
+  const cbt=wave?.combat,home=cbt?.returning;
+  const valid=(home&&cbt.leg)||connected&&fresh&&a.calls&&(!wave||a.assigned===g.id);
+  const title=s.result?s.note:cbt?.report||a.loss||(a.stall?'СВАЛИВАНИЕ · ГАЗ, ОПУСТИТЕ НОС':!w.channel?'РАДИО ВЫКЛЮЧЕНО':!connected?'КП НЕ ОТВЕЧАЕТ':!fresh?'НЕТ НОВОЙ ЗАСЕЧКИ · ДЕРЖАТЬ КУРС':w.radio||'Сова, ждите наведения');
+  print(720,42,home&&cbt.leg&&!a.ground&&!a.loss&&s.age>=cbt.until?
+    'Булонь · '+cbt.leg+' · '+course(a.order)+' · '+Math.round(a.height)+' м · бок. '+Math.round(cbt.side)+' м':title,39,s.result||valid?ivory:red);
   dial(148,'КМ/Ч',a.speed*3.6,400,Math.round(a.speed*3.6));
   dial(1292,'МЕТРЫ',a.y,500,Math.round(a.y),valid?a.height:null);
   rect(300,94,840,115,'#071818');
@@ -96,7 +100,15 @@ function draw(c,s){
   }
   print(446,252,course(courseNow),53,green);
   print(859,253,!valid?'—':Math.abs(turn)<3?'ПРЯМО':(turn<0?'ВЛЕВО  ':'ВПРАВО  ')+Math.round(Math.abs(turn))+'°',39,amber);
-  print(717,311,'ГАЗ  '+Math.round(a.throttle*100)+'%     •     '+(a.manual?'РУЧНОЕ':'ЭКИПАЖ')+'     •     '+(valid?'ΔH  '+Math.round(a.height-a.y)+' м':'ТОПЛ. '+Math.ceil(a.fuel)+' с'),29);
+  print(717,311,'ГАЗ  '+Math.round(a.throttle*100)+'%     •     '+(a.manual?'РУЧНОЕ':'ЭКИПАЖ')+'     •     '+(cbt&&!valid?'БУЛОНЬ':valid?'ΔH  '+Math.round(a.height-a.y)+' м':'ТОПЛ. '+Math.ceil(a.fuel)+' с'),29);
+  if(cbt){
+    const d=a.damage;
+    const fault=[d.motor?'МОТОР':'',d.tank?'ТЕЧЬ':'',d.wing?'КРЫЛО':'',d.tail?'РУЛИ':''].filter(Boolean).join(' ');
+    print(720,359,'БК '+cbt.ammo+'  •  '+(cbt.jammed?'ПЕРЕГРЕВ':Math.round(cbt.heat*100)+'% НАГРЕВ')+'  •  '+(a.gear?'ШАССИ ↓':'ШАССИ ↑')+'  •  '+(fault||'СБИТО '+cbt.down),28,fault||cbt.jammed?red:green,938);
+    if(valid&&a.range!=null)print(112,370,'≈ '+a.range+' м',25,amber,206);
+    print(1327,370,'ТОПЛ. '+Math.ceil(a.fuel)+' с',24,green,208);
+    return;
+  }
   if(wave&&valid&&a.range!=null){
     print(115,370,'≈ '+a.range+' м',27,amber,215);
     print(1327,370,'ТОПЛ. '+Math.ceil(a.fuel)+' с',24,green,208);
@@ -136,9 +148,11 @@ export function cockpit(base,views,owned,s){
     if(prev===stamp)return;
     prev=stamp;
     const desk=['vectorDesk','К ПУЛЬТУ'];
-    const actions=!a?s.active?[desk,['filterRoom','ФИЛЬТР']]:[['wingRaid','ВЫЛЕТ · 3 ГРУППЫ'],['chlDesk','ОДИН РЕЙД'],desk]:
+    const actions=!a?s.active?[desk,['filterRoom','ФИЛЬТР']]:[['sortie','В БОЙ · ВПП'],['wingRaid','УЧЕНИЯ'],['chlDesk','ОДИН РЕЙД'],desk]:
       s.result||a.loss?[desk,['filterRoom','ФИЛЬТР']]:
       !a.manual?[['controls','ЗА ШТУРВАЛ'],['repeatCall','ПОВТОР'],desk]:
+      s.wave?.combat?[['left','←'],['right','→'],['up','↑'],['down','↓'],['less','−'],['more','+'],
+        a.ground?['brake','ТОРМ.']:['shoot','ОГОНЬ'],['gear','ШАССИ'],['return','ДОМ'],['nextRaid','ЦЕЛЬ'],['controls','СДАТЬ'],desk]:
       [['left','←'],['right','→'],['up','↑'],['down','↓'],['less','− ГАЗ'],['more','+ ГАЗ'],s.wave?['nextRaid','ЦЕЛЬ']:['repeatCall','ПОВТОР'],['controls','СДАТЬ'],desk];
     keys.splice(0,keys.length,...actions.map(a=>a[0]));
     row(actions.map(a=>a[1]));

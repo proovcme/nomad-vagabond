@@ -169,7 +169,13 @@ export class BakedLighting{
   async start(){
     const start=performance.now();let cache=null;
     if(typeof fetch==='function'&&!(this.scene.getEngine() instanceof BABYLON.NullEngine)){
-      try{const r=await fetch('./assets/lighting/static-irradiance-v2.json');if(r.ok)cache=await r.json();}catch{}
+      const read=async name=>{
+        try{const r=await fetch('./assets/lighting/'+name+'-irradiance-v2.json');if(r.ok)return await r.json()}catch{}
+      };
+      // Observer builds add the Channel islands after the base geometry.
+      const [base,channel]=await Promise.all([read('static'),this.scene.metadata?.observerMode&&read('channel')]);
+      cache=base;
+      if(channel&&base?.version===BAKE_VERSION)Object.assign(base.meshes,channel);
     }
     if(this.scene.isDisposed)return;
     const pending=[];let cached=0;

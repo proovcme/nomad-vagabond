@@ -93,6 +93,10 @@ export function buildCrewCloth(person,material,ink){
   mesh.setBoundingInfo(bounds);
   let reverseWinding;
   return ()=>{
+    // Keep posing the joints for interactions. Only skin the cloth near the eye.
+    const eye=scene.activeCamera?.globalPosition;
+    if(reverseWinding!==undefined&&scene.metadata?.observerMode&&eye&&
+      (!person.root.isEnabled()||B.Vector3.DistanceSquared(person.root.getAbsolutePosition(),eye)>95**2))return;
     const inverse=B.Matrix.Invert(person.root.computeWorldMatrix(true));
     let offset=0;
     for(const {joints,kind} of limbs){

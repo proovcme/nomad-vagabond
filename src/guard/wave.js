@@ -1,3 +1,5 @@
+import {Combat} from './combat.js';
+import {along} from './strip.js';
 import {Patrol,intercept,inSight} from '../sim/sortie.js';
 import {azimuth,signed,shadow} from '../sim/sight.js';
 import {aerial,course} from './listening.js';
@@ -26,13 +28,19 @@ function point(g,t,out,wing=false){
 }
 
 export class Wave{
-  constructor(s,stations){
+  constructor(s,stations,field){
     this.s=s;this.w=s.watch;this.stations=stations;this.selected=0;
-    this.groups=routes.map(({from:[x,z],target,level:y,speed})=>{
+    const pattern=field?[
+      {from:[0,0],target:'boulogne',level:110,speed:30},routes[1],
+      {from:[-2320,2840],target:'dover',level:162,speed:24}
+    ]:routes;
+    this.groups=pattern.map(({from:[x,z],target,level:y,speed},i)=>{
+      const runway=field&&!i;
+      if(runway)({x,z}=along(field,2750));
       const goal=stations.find(b=>b.row.n.id===target);
       const number=++s.life.districts.serial;
-      return {id:'H'+number,x,z,y,speed,goal,heading:azimuth({x,z},goal)*rad,
-        end:distance({x,z},goal)/speed,actual:{},fix:null,owner:null,pending:null,history:[],
+      return {id:'H'+number,x,z,y,speed,goal,heading:azimuth({x,z},runway?field:goal)*rad,
+        end:distance({x,z},runway?field:goal)/speed,actual:{},fix:null,owner:null,pending:null,history:[],
         last:-20,scan:-20,next:0,turn:null,outcome:'',handoffs:0};
     });
     this.events=[];this.stamp=0;
@@ -41,6 +49,7 @@ export class Wave{
     this.w.guide=true;this.w.joined=true;
     s.launch=0;s.flight=Array.from({length:6},()=>({turn:null}));
     s.strike=Math.max(...this.groups.map(g=>g.end));
+    if(field)this.combat=new Combat(this,field);
     this.w.message='Сова, берег на связи. Ждите курса.';
     for(const b of stations)b.row.incoming=[];
   }
@@ -50,7 +59,7 @@ export class Wave{
   get connected(){return !!(this.w.channel&&this.chosen.owner?.row.wired)}
   get status(){return this.groups.map(g=>g.id+' '+(g.outcome||g.owner?.row.n.name||'…')).join(' · ')}
   get brief(){return this.groups.filter(g=>g.outcome==='отбой').length+' из '+this.groups.length+' отражено'}
-  position(i,out){return point(this.groups[i>>1],this.s.age,out,i%2)}
+  position(i,out){if(this.combat)return Object.assign(out,this.combat.planes[i].pose);return point(this.groups[i>>1],this.s.age,out,i%2)}
   log(g,b,body,view='vectorDesk'){
     this.events.push({time:this.s.age,id:g.id,body,sector:b.row.n.id});
     this.s.life.sim?.report('defence',b.row.n.id,b.row.n.name,g.id+' · '+body,'Группа',undefined,view);
@@ -120,7 +129,8 @@ export class Wave{
   }
   vector(h,t){
     const {s,w}=this,a=w.pilot,g=this.chosen;
-    if(a.loss)return;
+    if(a.loss||a.landed)return;
+    if(this.combat?.returning)return;
     const valid=g.fix&&t-g.fix.at<7&&this.connected;
     if(!valid){w.due=null;a.assigned=null}
     if(valid&&w.guide&&t>=w.nextCall&&g.history.length>=2){
@@ -131,6 +141,7 @@ export class Wave{
       w.radio=this.controller+', '+g.id+'. Курс '+course(a.order)+', высота '+a.height+'.';
       w.message=w.radio;w.voice++;w.due=null;
     }
+    if(this.combat)return;
     if(!a.manual){
       a.controls.roll=clamp(signed(a.order-a.heading)/19,-1,1);
       a.controls.pitch=clamp((a.height-a.y)/29,-1,1);a.controls.power=0;
@@ -162,8 +173,9 @@ export class Wave{
   step(h){
     const {s,w}=this,t=s.age;
     if(w.motor&&s.live)w.angle=(w.angle+60*h)%360;
+    this.combat?.setBodies(t,point);
     for(const g of this.groups)if(!g.outcome){
-      point(g,t,g.actual);
+      if(!this.combat)point(g,t,g.actual);
       if(t>=g.end)this.finish(g,true);
       else this.observe(g,t);
     }
@@ -172,8 +184,13 @@ export class Wave{
       for(const b of this.stations)b.row.incoming=this.open.filter(g=>g.owner===b||g.pending?.to===b);
     }
     if(!this.open.length){
+      if(this.combat){
+        this.combat.step(h,t);
+        s.branch.d.alarm=false;s.darken=false;
+        if(!w.pilot.landed&&!w.pilot.loss)return;
+      }
       s.result=t;w.pilot.release();s.branch.d.alarm=false;s.darken=false;this.clear();
-      s.post('Смена завершена · '+this.brief);return;
+      s.post(this.combat?this.combat.report+' · '+this.brief:'Смена завершена · '+this.brief);return;
     }
     const g=this.chosen;
     w.fix=g.blip;w.track=g.fix;w.lastScan=g.scan;
@@ -181,7 +198,7 @@ export class Wave{
       s.tracked=true;s.contact={distance:distance(g.fix,aerial)};
       if(!s.alert)s.command('alarm');
     }
-    this.vector(h,t);
+    this.vector(h,t);this.combat?.step(h,t);
   }
   clear(){for(const b of this.stations)b.row.incoming=[]}
 }

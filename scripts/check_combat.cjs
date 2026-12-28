@@ -1,0 +1,48 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{
+ const base=process.env.NOMAD_URL||'http://127.0.0.1:5188/';
+ const dir='artifacts/sova/';fs.mkdirSync(dir,{recursive:true});
+ const b=await chromium.launch({args:process.platform==='darwin'?['--use-gl=angle','--use-angle=metal']:[]});
+ const p=await b.newPage({viewport:{width:1440,height:900}});p.setDefaultTimeout(95000);
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message,e.stack?.slice(0,320))});
+ const shot=async n=>{
+   console.log(n,await p.locator('.focus span').textContent(),await p.locator('.focus .purse').textContent());
+   await p.screenshot({path:dir+(process.env.NOMAD_URL?'live-':'fight-')+n+'.jpg',quality:94});
+ };
+ const speed=n=>p.locator('[data-rate="'+n+'"]').first().evaluate(e=>e.click());
+ const wait=(pattern,timeout=24000)=>p.waitForFunction(re=>new RegExp(re).test(document.querySelector('.focus')?.innerText+' '+document.querySelector('.focus .purse')?.textContent+' '+document.querySelector('.focus span')?.textContent),pattern,{timeout});
+ const press=k=>p.keyboard.press(k);
+ try{
+  await p.goto(base+'?observe=1&view=nightCab&quality=medium',{waitUntil:'domcontentloaded'});
+  await p.waitForSelector('.watch [data-war=sortie]',{state:'attached'});await shot('start');
+  await press('Enter');await wait('Разбег');await shot('strip');
+  await p.keyboard.down('e');await wait('Отрыв');await p.keyboard.up('e');await p.keyboard.down('ArrowUp');
+  await wait(' (4[5-9]|5[0-9]) м ·');await press('g');await wait('шасси убраны');await shot('lifting');
+  await wait(' (10[4-9]|11[0-9]) м ·');await p.keyboard.up('ArrowUp');
+  await p.evaluate(()=>{
+    let last=performance.now();window.flightFrames=[];
+    const frame=()=>{const t=performance.now();window.flightFrames.push(t-last);last=t;requestAnimationFrame(frame)};
+    requestAnimationFrame(frame);
+  });
+  await p.keyboard.down('f');await wait('БК 47');await shot('guns');await p.keyboard.up('f');
+  await press('p');await speed(1);
+  await wait('сбито [1-6]',45000);await shot('hit');
+  console.log('Frame ms to first kill',await p.evaluate(()=>{
+    const frames=window.flightFrames.slice().sort((a,b)=>a-b);
+    return {frames:frames.length,median:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)]};
+  }));
+  await speed(4);await wait('Булонь · (круг|заход|прямая)',135000);await shot('home');
+  await wait('Булонь · прямая',65000);await shot('final');
+  await wait(' (5[0-5]) м ·',30000);await speed(1);
+  // Take back control just above the threshold. Trim down, then brake by hand.
+  await wait(' 4[0-3] м ·');await press('p');
+  await p.keyboard.down('ShiftLeft');await p.keyboard.down('ArrowDown');
+  await wait('Пробег',25000);await p.keyboard.up('ArrowDown');await p.keyboard.up('ShiftLeft');
+  await p.keyboard.down('q');await p.keyboard.down('b');await shot('touch');
+  await wait('на стоянке');await p.keyboard.up('q');await p.keyboard.up('b');
+  await wait('· 0 км/ч');await speed(0);await shot('landed');
+  assert.deepEqual(errors,[]);console.log('PASS flight from strip, trigger, defensive combat, approach and rollout');
+ }catch(e){await shot('error');throw e}finally{await b.close()}
+})()

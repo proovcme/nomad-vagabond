@@ -57,6 +57,7 @@ export function channelSight(world,camera,yard,craft=[]){
   for(const ship of formation.ships)sector(ship,146);
   for(const {root} of formation.wing.bays)sector(root,16);
   sector(world.channel.traffic.fleet.colossus,166);
+  for(const {root} of world.airLine.fields.services)sector(root,245);
   for(const q of world.airLine.quays)sector(q.root,122);
   const distant=world.channel.traffic.atlantic;
   sector(distant.root,315);
@@ -114,18 +115,29 @@ export function channelSight(world,camera,yard,craft=[]){
   const sphere=new B.BoundingSphere(new V(),new V());
   const low=scene.metadata?.graphicsQuality==='low';
   const detail=low?57:scene.metadata?.graphicsQuality==='medium'?78:115;
+  // Distant fittings are expensive to transform even if never drawn. Cache
+  // distance rejections only. A camera jump or time acceleration expires them.
+  const rejected=new WeakMap(),anchor=new V();
+  let until=0,epoch=0;
   function collect(items,planes,data,used){
     for(let i=0;i<items.length;i++){
       const m=items[i];
+      if(rejected.get(m)===epoch)continue;
       if(m.alwaysSelectAsActiveMesh||m.hasInstances||m.actionManager||m.hasLODLevels){
         data[used++]=m;continue;
       }
       if(!m.isVisible||m.visibility<=0||!m.layerMask||!m.isEnabled()||!m.getTotalVertices())continue;
       m.computeWorldMatrix();
       const bounds=m.getBoundingInfo().boundingSphere;
-      if(!bounds.isInFrustum(planes))continue;
       const r=bounds.radiusWorld;
-      if(r<17&&r>0&&V.DistanceSquared(bounds.centerWorld,camera.position)>Math.max(145**2,r*r*detail*detail))continue;
+      if(r<17&&r>0){
+        const d=V.DistanceSquared(bounds.centerWorld,camera.position),limit=Math.max(145,r*detail);
+        if(d>limit*limit){
+          if(d>(limit+105)**2)rejected.set(m,epoch);
+          continue;
+        }
+      }
+      if(!bounds.isInFrustum(planes))continue;
       data[used++]=m;
     }
     return used;
@@ -134,6 +146,9 @@ export function channelSight(world,camera,yard,craft=[]){
     const list=previous.call(scene);
     if(scene.activeCamera!==camera||!scene.frustumPlanes)return list;
     if(street()){candidates.data=block;candidates.length=block.length;return candidates}
+    if(dirty||world.simTime>=until||V.DistanceSquared(camera.position,anchor)>48**2){
+      anchor.copyFrom(camera.position);until=world.simTime+.32;epoch++;
+    }
     if(dirty)rebuild(list);
     const planes=scene.frustumPlanes,data=candidates.data=visible;
     let used=collect(global,planes,data,0);

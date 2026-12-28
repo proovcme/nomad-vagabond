@@ -20,7 +20,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   try{
     await p.goto(base+'?observe=1&view=nightCab&quality=medium',{waitUntil:'domcontentloaded'});
     await p.waitForSelector('.watch [data-war=wingRaid]',{state:'attached'});await shot('start');
-    await p.mouse.click(437,745);
+    await p.mouse.click(615,745);
     await wait('Курс');await shot('call');
     await p.keyboard.down('ArrowUp');
     try{await p.waitForFunction(()=>Number(document.querySelector('.focus .purse').textContent.match(/(\d+) м ·/)?.[1])>=146,null,{timeout:10000})}

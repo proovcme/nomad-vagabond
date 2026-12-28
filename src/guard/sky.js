@@ -1,3 +1,4 @@
+import {combatArt,defensiveGun} from './flightArt.js';
 import {patrolFighter} from '../props/zveno.js';
 import {airframeKit,sides} from '../props/airframeKit.js';
 import {node,kit,sand,iron,ink} from '../park/eastKit.js';
@@ -21,7 +22,7 @@ export function raider(scene){
   }
   k.wing(g,'pine',1,[[0,14.22,17.92,0,.42],[2.8,15.6,17.69,0,.19],[3.32,16.3,17.36,0,.13]],'gold',true);
   k.line(g,'ink',[[4,1.45,0],[4,2.52,0],[16,2.97,0]],.021);
-  return k.finish();
+  const m=k.finish();m.turret=defensiveGun(m);return m;
 }
 function bursts(root,owned){
   const B=BABYLON,scene=root.getScene(),origin=node(root,'Заградительный огонь');
@@ -88,6 +89,7 @@ export function scramble(root,zveno,views,owned){
   views.nightCab=[fighter.root,[-9,-.08,0],[2.52,1.29,0]];
   views.interceptor=[pilots[0].p,[4,.51,0],[15,5,7]];
   views.wing=[zveno.root,[11,4,0],[-23,13,39]];
+  const combat=combatArt(root,fighter,owned);
   const inv=new B.Matrix(),burst=bursts(root,owned);
   const restore=()=>{
     model.detached=false;
@@ -104,17 +106,21 @@ export function scramble(root,zveno,views,owned){
     burst(s);
     for(const [i,m] of targets.entries()){
       const group=s.wave?.groups[i>>1];
-      const live=active&&i<s.flight.length&&(!group?.outcome||s.age-group.turn<18);
+      const b=s.wave?.combat?.planes[i];
+      const live=active&&i<s.flight.length&&!b?.gone&&(!group?.outcome||s.age-group.turn<18);
       m.root.setEnabled(live);
       if(!live)continue;
       s.position(i,point);
       m.root.position.set(point.x,point.y,point.z);
-      m.root.rotation.set(point.bank,point.yaw,.025*Math.sin(t+i));
+      m.root.rotation.set(point.bank,point.yaw,point.pitch??(.025*Math.sin(t+i)));
+      m.turret.rotation.set(b?-b.gunPitch:0,b?b.gunYaw-point.yaw:Math.PI/2,0);
+      m.turret.setEnabled(!b?.damage.turret);
       if(s.night&&!m.lights)exhaust(m);
       m.lights?.setEnabled(s.night);
       m.mat.emissiveColor.set(s.night?.17:0,s.night?.14:0,s.night?.11:0);
       m.tick(t);
     }
+    combat(s,id);
     const lead=s.flight.findIndex(f=>f.turn===null);
     views.bombers[0]=s.wave?targets[s.wave.selected*2].root:active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
     const a=s.watch.pilot;

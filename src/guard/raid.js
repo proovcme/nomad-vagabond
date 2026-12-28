@@ -57,12 +57,24 @@ export class Raid{
     d.auto=true;d.hold=false;d.wait=6;
   }
   command(k){
-    if(k==='wingRaid'){
+    const battle=this.wave?.combat;
+    if(battle&&k==='gear'){
+      if(!battle.a.ground)battle.a.gear=!battle.a.gear;
+      return;
+    }
+    if(battle&&k==='return'){
+      if(battle.returning&&this.wave.open.length){
+        battle.returning=false;battle.leg=null;this.watch.nextCall=this.age;
+      }else battle.home();
+      return;
+    }
+    if(k==='wingRaid'||k==='sortie'){
+      if(k==='sortie'&&!this.field)return;
       if(this.active||!this.stations.length)return;
-      const depot=this.life.logistics.airfield;
+      const depot=k==='sortie'&&this.life.sites?this.life.sites.boulogne:this.life.logistics.airfield;
       if(!depot.fuel){this.watch.message='Дувр · нет горючего';return}
       this.start(true,true,true,true);depot.fuel--;
-      this.wave=new Wave(this,this.stations);
+      this.wave=new Wave(this,this.stations,k==='sortie'?this.field:null);
       return;
     }
     if(this.wave&&k==='nextRaid'){this.wave.next();return}
@@ -74,7 +86,7 @@ export class Raid{
     if(k==='controls'||k==='repeatCall'){
       const w=this.watch,a=w.pilot;
       if(!a||a.loss||this.result)return;
-      if(k==='controls'){a.manual=!a.manual;a.release();if(!a.manual&&!this.wave){a.pitch=0;a.speed=65;a.throttle=.6}}
+      if(k==='controls'){a.manual=!a.manual;a.release();if(battle){battle.trigger=false;a.brake=false}if(!a.manual&&!this.wave){a.pitch=0;a.speed=65;a.throttle=.6}}
       else if(this.wave?this.wave.connected:w.link)w.voice++;
       return;
     }
@@ -149,6 +161,7 @@ export class Raid{
       if(this.active)this.age+=h;
       if(this.wave){
         if(!this.result)this.wave.step(h);
+        else if(this.wave.combat)this.wave.combat.moor();
         else if(!this.watch.pilot.loss){
           const a=this.watch.pilot;
           a.bank*=Math.exp(-h*2);a.pitch*=Math.exp(-h*2);

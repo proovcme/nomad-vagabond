@@ -1,3 +1,4 @@
+import {flightLine} from './flightArt.js';
 import {flightInput} from './cockpit.js';
 import {nightRooms,nightViews} from './rooms.js';
 import {headphones} from './receiver.js';
@@ -20,6 +21,8 @@ export function homeGuard(world,views,life,service,host,audio,pier){
   const station=s.fort.station.root;
   const {root,train,tower}=battery(station,views,owned);
   const scope=skyhook(root,views,owned),air=scramble(root,service.air.zveno,views,owned);
+  const strip=flightLine(world,root,s,owned);
+  let engine=false,shots=0,hits=0,guns=0,kills=0;
   const rooms=nightRooms(world,root,pier,views,owned,s),receiver=headphones(audio);
   owned.push(receiver);
   const nav=host.querySelector('nav [data-view=defence]');
@@ -31,7 +34,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       if(k==='fire'&&!q.ready)audio?.playHeavyLaunch?.();
       return;
     }
-    if(['wingRaid','controls','repeatCall','nightRaid','guide','focusEar','hornLeft','hornRight','radioLink'].includes(k))audio?.init?.();
+    if(['sortie','wingRaid','controls','repeatCall','nightRaid','guide','focusEar','hornLeft','hornRight','radioLink'].includes(k))audio?.init?.();
     s.command(k);
     if(k==='phone'||k==='plot')audio?.playPing?.(.4);
   }
@@ -59,14 +62,14 @@ export function homeGuard(world,views,life,service,host,audio,pier){
         const html=steer+b('nextRaid','Сменить цель')+b('radioLink','Радио',w.channel)+
           (wave.chosen.pending?b('takeRaid','Принять цель'):'')+nightLinks+air+v('sectors','Сектора')+v('hqBoard','Штаб');
         if(old!==html||!watch.querySelector('[data-war=nextRaid]'))watch.innerHTML=old=html;
-        const msg=s.result?s.note:pilot.loss||(!w.channel?'Приёмник выключен':!wave.connected?'Нет связи с КП':w.radio||w.message);
-        return [nightViews[id]||'Ночной перехват',msg,wave.status+' · '+Math.round(pilot.y)+' м · '+Math.round(pilot.speed*3.6)+' км/ч'];
+        const msg=s.result?s.note:wave.combat?.report||pilot.loss||(!w.channel?'Приёмник выключен':!wave.connected?'Нет связи с КП':w.radio||w.message);
+        return [nightViews[id]||'Ночной перехват',msg,wave.status+(wave.combat?' · БК '+wave.combat.ammo+' · сбито '+wave.combat.down+' · попаданий по нам '+pilot.damage.hits+' · '+(pilot.gear?'шасси выпущены':'шасси убраны'):'')+' · '+Math.round(pilot.y)+' м · '+Math.round(pilot.speed*3.6)+' км/ч'];
       }
       const ops=(!s.active?b('nightRaid','Ночной рейд'):s.result?'':b('mergePlot','Свести',w.joined,!w.pair||w.joined)+
         (s.night?b('guide','Навести',w.guide,!w.joined||!w.link)+b('holdCourse','Вручную',!w.guide,!w.pilot)+(w.pilot&&!w.guide?b('port10','−10°')+b('star10','+10°'):'')+b('auto','Дежурный',s.auto):''))+
         (id==='earDesk'||id==='mirrors'?b('hornLeft','−2°')+b('hornRight','+2°')+b('focusEar','Слушатель',w.follow):'')+
         (id==='chlDesk'||id==='chl'?b('scan',w.motor?'Стоп':'Пуск'):'')+b('radioLink','Радио',w.channel);
-      const html=(!s.active?b('wingRaid','Вылет · три налёта'):'')+steer+ops+nightLinks+air+v('mirrors','Зеркала')+v('chl','Антенна')+v('shadowRock','Страж')+v('filterCut','Разрез')+v('hqBoard','Штаб')+v('radar','CH');
+      const html=(!s.active?b('sortie','Боевой вылет')+b('wingRaid','Учения в воздухе'):'')+steer+ops+nightLinks+air+v('mirrors','Зеркала')+v('chl','Антенна')+v('shadowRock','Страж')+v('filterCut','Разрез')+v('hqBoard','Штаб')+v('radar','CH');
       if(old!==html||!watch.querySelector('[data-view=earDesk]'))watch.innerHTML=old=html;
       const title=nightViews[id]||(id==='interceptor'?'Сова · дозор':'Ночная группа');
       return [title,s.result?s.note:id==='nightCab'||id==='interceptor'?w.radio||'Приём':w.message,
@@ -102,8 +105,20 @@ export function homeGuard(world,views,life,service,host,audio,pier){
   const aloft={},pos=new BABYLON.Vector3();
   return {has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
-    rooms.coast.move(dt);
+    rooms.coast.move(dt);strip();
     s.step(dt,wind.storm,wind.x);
+    const c=s.wave?.combat;
+    const running=c&&dt>0&&!c.a.loss&&!c.a.landed&&c.a.fuel>0&&['nightCab','interceptor'].includes(id);
+    if(running)audio?.setAircraftEngine?.(c.a.throttle,c.a.speed);
+    else if(engine)audio?.setAircraftEngine?.(0,0,false,true);
+    engine=running;
+    if(c&&['nightCab','interceptor','bombers'].includes(id)&&dt){
+      if(c.shots>shots)audio?.playGunshot?.('fighter');
+      else if(c.incoming>guns)audio?.playGunshot?.('attacker');
+      if(c.down>kills)audio?.playExplosion?.(.45);
+      if(c.a.damage.hits>hits)audio?.playFlakCannon?.();
+    }
+    shots=c?.shots||0;guns=c?.incoming||0;kills=c?.down||0;hits=c?.a.damage.hits||0;
     rooms.update(id,world.simTime);receiver.update(s.watch,id,dt);
     if(!q.ready||q.flying){
       const probe=views.rocket[0];
@@ -126,5 +141,5 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     train.update(s,id);scope(s,world.simTime,id);air.update(s,id,world.simTime);
     const f=s.fort;
     if(s.active&&s.alert&&!s.result&&f.sweep)f.post.rotation.y=Math.atan2(-154,74+(s.strike-s.age)*34);
-  },dispose(){s.wave?.clear();air.restore();owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
+  },dispose(){if(engine)audio?.setAircraftEngine?.(0,0,false,true);s.wave?.clear();air.restore();owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
 }
