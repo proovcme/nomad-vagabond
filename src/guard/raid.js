@@ -126,6 +126,7 @@ export class Raid{
       return;
     }
     if(k.startsWith('civil:')){this.life.civil?.command(k.slice(6));return}
+    if(k==='civilRaid'&&this.life.civil?.current.navy?.active)return;
     if((k==='watchRaid'||k==='civilRaid'&&this.life.civil)&&this.field&&!this.active&&this.stations.length){
       this.start(true,true,true,true);
       const plan=k==='civilRaid'?this.life.civil.plan():null;

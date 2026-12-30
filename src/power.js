@@ -208,7 +208,7 @@ export class PowerGrid{
         if(m.high)n.crown+=kw;else if(m.large)n.large+=kw;else n.coast+=kw;
       }
       n.coast=Math.round(n.coast);n.large=Math.round(n.large);
-      const scale=n.crownOpen?0:48/Math.max(48,n.crown);
+      const scale=n.crownOpen||life.civil?.offline.has('honnef')?0:48/Math.max(48,n.crown);
       for(const m of this.machines||[])if(m.high&&m.id===n.id){
         m.kw*=scale;if(tick)m.kwh+=m.kw/30;
       }

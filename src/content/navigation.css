@@ -46,6 +46,7 @@
 #observer.rolling:not(.clear-frame) footer nav{display:flex}
 #observer.rolling #angles{display:none}
 #observer:not(.park):not(.factory) footer #places{font-size:1em;padding:.7em 1em;text-transform:none}
+#observer .watch .civil-address{max-width:13em;padding:.57em .3em;font:bold 13px Georgia,serif;color:#342314;background:#fff2d5;border:1px solid var(--rule)}
 #observer .watch button{letter-spacing:0;text-transform:none}
 #observer .watch button[data-ops=rr-drive]{background:#126052;color:white}
 #observer footer:not(.show-angles) .ops:has(>button:nth-child(4 of [data-view]))>button[data-view]{display:none}

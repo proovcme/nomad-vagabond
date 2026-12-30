@@ -275,7 +275,7 @@ export function buildAtlanticWharf(world,life,stops,materials){
       const visible=age>6&&age<335;
       const lead=ships[j][0].ship;
       enable(packets[j].boat,visible);
-      enable(escorts[j].ship,visible);
+      enable(escorts[j].ship,visible&&!g.lostEscort);
       if(visible){
         packets[j].update(age);
         escorts[j].pose(age);

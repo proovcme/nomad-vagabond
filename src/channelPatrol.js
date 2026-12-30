@@ -92,8 +92,15 @@ export function createPatrol(line,life,stops,air){
     get destination(){return missions[(this.count-Number(this.start!==null))%missions.length][1]},
     get bay(){return wing.bays[this.index]},
     get age(){return this.start===null?0:life.now-this.start+4},
-    get phase(){return this.waiting?'Шквал · ждут у ангара':phaseAt(this.age)},
+    get phase(){return this.deckClosed?'Палуба закрыта · авария':this.waiting?'Шквал · ждут у ангара':phaseAt(this.age)},
     step(t){
+      if(this.deckClosed){
+        if(this.start!==null){
+          life.event('«Чайка» · палуба закрыта. Патруль передан береговой службе.');
+          this.start=this.route=null;this.next=t+18;
+        }
+        return;
+      }
       if(this.start===null&&t>=this.next){
         carrierPose(line.fields,t+life.origin,point);
         point.y+=deck*scale;

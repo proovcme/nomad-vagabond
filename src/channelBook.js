@@ -26,6 +26,7 @@ import {channelCraft,airNames,seaNames} from './park/channelCraft.js';
 import {craft} from './park/serviceFleet.js';
 import {machinePark} from './machinePark.js';
 import {earlyPort} from './shore/earlyPort.js';
+import {registerAddresses} from './civil/addresses.js';
 import {buildings,avenue,byId} from './shore/addresses.js';
 import {fourthHistory} from './rescue/scenery.js';
 import {railHistory} from './calais/scenery.js';
@@ -316,6 +317,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       (key==='akron'?'<button data-view="airship">Почтальон</button>':''):ocean[key]?Object.entries(ocean).map(([id,title])=>
       '<button data-view="'+id+'" aria-pressed="'+(key===id)+'">'+title+'</button>').join(''):(fleet[key]||cruiser[key])?Object.entries(cruiser[key]?cruiser:fleet).map(([id,title])=>
       '<button data-view="'+id+'" aria-pressed="'+(key===id)+'">'+title+'</button>').join('')+
+      '<button data-hull="'+aboard+'">Живучесть</button>'+
       '<a class="aboard" href="src/content/fleet.html?walk=1#'+aboard+'" target="_blank" rel="noopener" title="Открыть прогулку в отдельной вкладке">Внутрь ↗</a>':(key==='rail'||key==='pit')?
       '<button data-view="rail" aria-pressed="'+(key==='rail')+'">Поезд</button><button data-view="pit" aria-pressed="'+(key==='pit')+'">Шахта</button>':shore[key]?places.map(id=>
       '<button data-view="'+id+'" aria-pressed="'+(key===id)+'">'+shore[id]+'</button>').join('')+'<button data-view="repair">Ремонтный мол</button>':key==='tower'?tower.views.map(({label},i)=>
@@ -330,7 +332,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   for(const [id,title] of buildings)doors.add(new Option(title,id));
   host.append(doors);
   function visit(id){
-    const incident=life.civil.calls.get(id)||life.civil.calls.get('home/'+id);
+    const incident=life.civil.calls.get(life.civil.byInput?.get(id)?.id||id);
     if(incident?.blocked){life.civil.current=incident.site;select('civil');return}
     flight.reset();
     if(rolling)film(false);
@@ -364,6 +366,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       }));
       board.low.port(city,rows);life.civil.port(island,city,rows);doors.append(group);
   }
+  registerAddresses(life.civil);
   const centre=new V();
   function nearest(){
     if(flight.active){
@@ -414,6 +417,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       stamp=-1;return;
     }
     if(button?.dataset.district){region.command(button.dataset.district);stamp=-1;return}
+    if(button?.dataset.hull){life.civil.board(button.dataset.hull);select('civil');return}
     if(button?.dataset.war){guard.command(button.dataset.war);stamp=-1;return}
     if(button?.dataset.deep){lower.command(button.dataset.deep);stamp=-1;return}
     if(button?.dataset.food){food.command(button.dataset.food);stamp=-1;return}
@@ -565,7 +569,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(drawings.active){e.stopImmediatePropagation();if(e.code==='Escape')host.querySelector('#drawings').close();return}
     if(driver.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return driver.key(e);
     if(destinations.key(e)){e.stopImmediatePropagation();return}
-    if(e.ctrlKey||e.altKey||e.metaKey||!host.offsetWidth||e.target===doors&&e.code!=='KeyH')return;
+    if(e.ctrlKey||e.altKey||e.metaKey||!host.offsetWidth||(e.target===doors||e.target?.matches?.('.civil-address'))&&e.code!=='KeyH')return;
     if((selected==='nightCab'||selected==='interceptor')&&!flight.active&&!radio.open&&!host.classList.contains('reading')&&!e.target.closest?.('input,textarea')&&guard.stick.key(e)){
       e.preventDefault();e.stopImmediatePropagation();stamp=-1;return;
     }
@@ -817,6 +821,14 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       $('.focus span').textContent=selected==='colossus'?'До «Чайки» '+d+' м · высота '+Math.round(focus.y)+' м':'«Чайка», «Колосс», «Стриж» и два эсминца';
       if(selected==='colossus')$('.purse').textContent='Метеопатруль · '+patrol.watch.destination+' · '+patrol.watch.phase;
     }
+    if(cruiser[selected]||fleet[selected]){
+      const target=cruiser[selected]?'cruiser':selected==='colossus'?'colossus':'carrier';
+      const ship=life.civil.fleet.find(a=>a.id==='fleet/'+target);
+      if(ship?.navy.active){
+        $('.focus span').textContent=ship.navy.lost?'Корабль ушёл под облака':'Авария · '+Math.round(ship.navy.height)+' м над облаками';
+        $('.purse').textContent='На борту '+ship.navy.aboard+' · в шлюпках '+ship.navy.rafts+' · спасены '+ship.navy.saved;
+      }
+    }
     if(selected==='rail'||selected==='pit'){
       const p=life.press;
       if(selected==='pit'){
@@ -945,6 +957,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     focus,life,
     get sheltered(){return !flight.active&&(factory.indoors||renewal.indoors||east.inside||park.enclosed||selected==='hangar'||selected==='boatswain'||selected==='wheelhouse'||((selected==='winch'||selected==='balloon')&&carriage.position.y<5.53))},
     update(dt){
+      life.civil.unpose();
       helm.restore();
       let moved=false;
       if(flight.active){

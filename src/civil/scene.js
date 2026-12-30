@@ -1,5 +1,7 @@
+import {smoke} from './smoke.js';
 import {kit,node,red,gold,sand,iron,ink,rust} from '../park/eastKit.js';
 import {poseGroundCrew,buildGroundCrew} from '../props/groundCrew.js';
+import {seaRescue} from './boats.js';
 import {ruins} from '../districts/ruins.js';
 import {smooth,clamp} from '../rail/dispatch.js';
 
@@ -63,37 +65,6 @@ function residents(base){
     }
   };
 }
-function smoke(base,owned){
-  const B=BABYLON,scene=base.getScene();
-  function layer(fire){
-    const m=new B.StandardMaterial(fire?'Пламя':'Дым',scene);owned.push(m);
-    m.diffuseTexture=scene.textures.find(t=>t.name===(fire?'paintedExplosionFire':'paintedExplosionSoot'))||null;
-    m.disableLighting=m.useAlphaFromDiffuseTexture=m.disableDepthWrite=true;
-    m.emissiveColor.set(...(fire?[2.1,.64,.14]:[.11,.095,.086]));
-    return Array.from({length:fire?9:13},()=>{
-      const p=B.MeshBuilder.CreatePlane(m.name,{size:1},scene);p.parent=base;p.material=m;
-      p.isPickable=false;p.billboardMode=B.Mesh.BILLBOARDMODE_ALL;return p;
-    });
-  }
-  const fire=layer(true),plume=layer(false);
-  return (a,j,t,y)=>{
-    const heat=j.heat/100,r=Math.min(8,a.box.halfX*.73),time=t*.235;
-    const w=a.row.n.weather||{},co=Math.cos(a.yaw),si=Math.sin(a.yaw);
-    for(const [i,p] of plume.entries()){
-      const u=(i/plume.length+time)%1;
-      p.position.set(Math.sin(7*i)*r*.58+u*((w.x||0)*co-(w.z||0)*si),y+u*29,
-        Math.sin(i)+u*((w.x||0)*si+(w.z||0)*co));
-      p.visibility=(1-u*u)*Math.min(1,heat*4);
-      p.scaling.setAll(5+11*u+7*heat);
-    }
-    for(const [i,p] of fire.entries()){
-      const u=(i*.39+t*(1+i*.014))%1;
-      p.visibility=(1-u*u)*Math.min(1,heat*6);
-      p.position.set(r*Math.cos(i*17),y+u*(2+5*heat),Math.sin(i*31)*1.3);
-      p.scaling.set(2.4+heat*3,3+heat*9,1);
-    }
-  };
-}
 function wreck(base,a,owned){
   const part=a.box;
   if(a.kind==='home'||a.kind==='factory')return ruins(base,part,owned);
@@ -121,15 +92,17 @@ function wreck(base,a,owned){
   f.finish();
   return j=>rubble.setEnabled(!!j);
 }
-export function rescueScene(world,views,c,owned){
+export function rescueScene(world,views,c){
   const B=BABYLON,V=B.Vector3,root=new B.TransformNode('Гражданская оборона',world.scene);
   const eye=node(root,'Выездной пост');
   views.civil=[eye,[0,4,0],[16,12,24]];
   const visuals=new Map();
   function attach(a){
+    const owned=[];
     const base=node(root,a.name),blaze=node(base,'Очаг'),display=smoke(blaze,owned);
     const pile=wreck(base,a,owned);
     const teams=[];
+    const rescue=a.navy?seaRescue(base,a):null;
     let crowd;
     return (j,near,t)=>{
       const hit=j?.blocked,job=hit&&j.age>1?j:null;
@@ -140,12 +113,19 @@ export function rescueScene(world,views,c,owned){
       if(a.span)a.span.mesh.visibility=job?0:1;
       base.position.copyFrom(a.point);base.rotation.y=a.yaw;
       pile(job);
-      if(!j)return;
+      if(!j){
+        if(a.navy){delete a.navy.firstDrop;delete a.rescueHeight}
+        base.dispose();
+        for(const m of owned)m.dispose();
+        visuals.delete(a);
+        return;
+      }
+      if(rescue)rescue(t,near);
       const on=!!j.heat;
       blaze.setEnabled(on);
       if(on){
-        blaze.position.x=a.kind==='bridge'?a.box.halfX*.49:0;
-        display(a,j,t,a.vessel?3:a.kind==='bridge'?-4:a.section?4:1.75);
+        blaze.position.x=a.navy?a.navy.shafts[a.navy.last].x:a.kind==='bridge'?a.box.halfX*.49:0;
+        display(a,j,t,a.navy?a.deck+4:a.vessel?3:a.kind==='bridge'?-4:a.section?4:1.75);
       }
       if(near&&a.people&&!crowd&&(a.kind==='home'||a.kind==='factory'))crowd=residents(base);
       crowd?.(near?j:null,t);
@@ -153,24 +133,33 @@ export function rescueScene(world,views,c,owned){
         const e=j.engines[i],car=teams[i]??=pump(base);
         car.move(!!e,e?e.travel/12:0,a.box.halfZ,!!j.spray&&!e?.travel,t,near);
         if(a.kind==='bridge')car.n.position.x+=a.box.halfX*.49;
-        if(a.vessel)car.n.position.y+=a.loaded?4:1;
+        if(a.navy){car.n.position.x+=blaze.position.x;car.n.position.y+=a.deck+4}
+        else if(a.vessel)car.n.position.y+=a.loaded?4:1;
         if(i){car.n.position.x-=7;car.n.position.y+=1}
       }
     };
   }
   return {frame(id){
-    const a=c.current,d=a.box,span=a.kind==='line'?29:a.kind==='bridge'||a.kind==='rail'?d.halfX*.93:
-      a.kind==='factory'?Math.max(31,d.halfX*1.32):a.vessel?Math.max(16,d.halfX*1.96):a.kind==='home'?28:19;
+    const a=c.current,d=a.box,boats=a.navy&&a.rescueHeight&&(a.followBoats&&a.navy.rafts||a.navy.lost);
+    const span=boats?34:a.navy?d.halfX*1.06:a.kind==='line'?29:a.kind==='bridge'||a.kind==='rail'?d.halfX*.93:
+      a.kind==='factory'?Math.max(31,d.halfX*1.32):a.vessel?Math.max(16,d.halfX*1.96):a.kind==='home'?(a.avenue?Math.max(28,d.height*1.72):28):19;
     eye.position.copyFrom(a.point);eye.rotation.y=a.yaw;
-    views.civil[1][1]=a.kind==='home'?6:a.kind==='factory'?6:3;
+    if(boats){
+      eye.position.y+=a.rescueHeight;
+      eye.position.x+=Math.sin(a.yaw)*(d.halfZ+18);
+      eye.position.z+=Math.cos(a.yaw)*(d.halfZ+18);
+    }else if(a.navy?.lost)eye.position.y+=50;
+    views.civil[1][1]=a.navy?0:a.kind==='home'?(a.avenue?Math.max(6,d.height*.39):6):a.kind==='factory'?6:3;
     const from=views.civil[2];
     from[0]=span*(a.kind==='home'?-.57:a.vessel?-.74:.66);from[1]=span*.62+2;from[2]=span*1.13;
+    if(a.navy&&!boats){from[0]=-.56*span;from[1]=span*.48;from[2]=1.53*span}
+    if(a.id==='fleet/colossus'&&!boats){from[0]=-.68*span;from[1]=span*.68;from[2]=-1.51*span}
+    if(a.navy?.lost&&!boats){from[0]=0;from[1]=151;from[2]=155}
     for(const j of c.calls.values())if(!visuals.has(j.site))visuals.set(j.site,attach(j.site));
     for(const [q,draw] of visuals){
       const job=c.calls.get(q.id);
-      if(!job&&!q.shown)continue;
-      const near=V.DistanceSquared(world.scene.activeCamera.position,q.point)<110**2;
-      draw(job,near,world.simTime);q.shown=!!job;
+      const near=V.DistanceSquared(world.scene.activeCamera.position,q.point)<110**2||q.navy&&a===q&&id==='civil';
+      draw(job,near,world.simTime);
     }
   },dispose(){
     for(const draw of visuals.values())draw(null);

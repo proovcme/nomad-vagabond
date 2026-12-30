@@ -136,7 +136,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
   const played=new WeakSet();
   const aloft={},pos=new BABYLON.Vector3();
   return {install({board,network,factory}){
-    life.civil=installCivil(world,root,views,board,network,factory,owned);
+    life.civil=installCivil(world,views,board,network,factory);
   },has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
     rooms.coast.move(dt);strip(dt,id);

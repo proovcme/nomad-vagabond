@@ -84,7 +84,7 @@ export class BombRun{
         this.impacts.push(hit);
         if(direct){
           const a=direct.victim;
-          civil.strike(a.id);q.g.hits++;w.s.damage=true;
+          civil.strike(a.id,hit);q.g.hits++;w.s.damage=true;
           w.log(q.g,q.g.goal,a.name+' · прямое попадание','civil');
         }else if(part){
           q.g.hits++;w.s.damage=true;

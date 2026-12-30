@@ -10,6 +10,8 @@ const clamp=u=>Math.max(0,Math.min(1,u));
 export function ease(u){u=clamp(u);return u*u*(3-2*u)}
 
 export function convoyPhase(v){
+  if(v.warehouse)return 'Пакгауз закрыт · ждём осмотра';
+  if(v.distress)return 'Задержаны · авария эсминца';
   if(v.waiting)return 'Шквал · ждут на внешнем рейде';
   const p=v.age;
   return p<44?'Западные подходы':p<64?'Траверз острова Уайт':p<102?'К Дувру':p<125?'Встреча с буксиром':
@@ -46,6 +48,8 @@ export class AtlanticLine {
   step(life,t){
     for(const [i,v] of this.groups.entries()){
       const other=this.groups[1-i];
+      v.warehouse=v.age>=110&&v.age<180&&!!life.civil?.offline.has('wharf');
+      if(v.warehouse||v.distress){v.waiting=true;continue}
       // Berth and pilot are shared. Wait clear of the outgoing lane.
       if(!v.age&&other.age<166)continue;
       if(v.age===110&&(life.closed?.('dover',t)||(other.age>110&&other.age<204))){
@@ -60,8 +64,8 @@ export class AtlanticLine {
         v.age=0;v.number+=2;v.incoming=Math.min(4,8-this.store[i]);v.outgoing=v.landed=0;
       }
       if(p===44)life.event('Маяк Уайта · видим конвой № '+v.number+'. '+v.from+' · '+v.goods+'.');
-      if(p===100)life.event('Эсминец «'+v.escort+'» передал конвой № '+v.number+' рейдовому буксиру и остался у входа в пролив.');
-      if(p===203)life.event('«'+v.escort+'» снова в строю. Конвой № '+v.number+' взял курс на запад.');
+      if(p===100&&!v.lostEscort)life.event('Эсминец «'+v.escort+'» передал конвой № '+v.number+' рейдовому буксиру и остался у входа в пролив.');
+      if(p===203&&!v.lostEscort)life.event('«'+v.escort+'» снова в строю. Конвой № '+v.number+' взял курс на запад.');
       if(p===128){
         life.event('С конвоя № '+v.number+' доставили мешки писем. В Дувре открыли сортировку.');
         this.pouch(life,'dover',v.number);
@@ -166,6 +170,8 @@ export function escortPosition(age,pos){
 }
 
 export function escortDuty(v){
+  if(v.lostEscort)return 'Эсминец потерян · идут без охранения';
+  if(v.distress)return 'Авария на борту · конвой ждёт';
   if(v.waiting)return 'Ждёт с конвоем открытия рейда';
   return v.age<94?'Идёт впереди сухогрузов':v.age<110?'Передаёт караван буксиру':
     v.age<180?'Дозор на внешнем рейде':v.age<203?'Встречает караван из Дувра':'Ведёт караван на запад';

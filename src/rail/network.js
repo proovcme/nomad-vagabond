@@ -320,6 +320,7 @@ export function railNetwork(world,history,views,audio){
   let sectionStamp='';
   return {path,north,current,get post(){return post},sectors,command,display,getTank,tap:(e,id)=>cabViews.includes(id)?controls.tap?.(e):id==='trimDesk'?station.tap?.(e):id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
+    north.outages=life.civil?.offline;
     drift.load();
     const alerts=life.districts?.rows;
     const wind=world.air.sample(bac.deck.position,world.simTime);

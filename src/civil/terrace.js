@@ -32,7 +32,7 @@ export function registerTerrace(c,island,city,block,rows){
     if(!closed.size)buffers.length=0;
   }
   for(const [id,x,,z,w,h,,,title,,d] of rows){
-    if(h<=3.1||h>16)continue;
+    // Include freight sheds and tall office and hotel buildings.
     const site=c.add(id,'home',city,title,block,x,0,z-d/2,w,h,d,
       {street:true,inputs:[id],people:Math.max(4,Math.floor(h/3)*3),close(on){change(site,on)}});
   }

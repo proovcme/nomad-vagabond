@@ -3,7 +3,7 @@
 /** @typedef {{bar:number,tower:number,out:number}} Hydrant */
 /** @typedef {{id:string,water:Hydrant,wind:number,rain:number,kit:()=>boolean}} District */
 /** @typedef {'home'|'factory'|'ship'|'bridge'|'rail'|'line'|'works'|'command'} Kind */
-/** @typedef {{id:string,kind:Kind,name:string,area:District,people:number,external?:()=>boolean,close:(closed:boolean)=>void}} Address */
+/** @typedef {{id:string,kind:Kind,name:string,area:District,people:number,navy?:import('./damageControl.js').DamageControl,external?:()=>boolean,close:(closed:boolean)=>void}} Address */
 /** @typedef {{area:District,tank:number,travel:number,returning:number,call:Incident|null}} Engine */
 const time={home:48,factory:62,ship:38,bridge:64,rail:34,line:0,works:0,command:0};
 const tank=420;
@@ -12,7 +12,7 @@ export class Incident{
   constructor(site){
     this.site=site;this.age=0;this.heat=0;this.water=0;
     this.hit=false;this.blocked=false;this.sheltered=0;this.allClear=false;
-    this.left=0;this.spray=0;this.burn=0;
+    this.duration=0;this.left=0;this.spray=0;this.burn=0;
     /** @type {Engine[]} */
     this.engines=[];
   }
@@ -90,6 +90,15 @@ export class Response{
       }
       j.sheltered=Math.min(a.people,j.sheltered+h*Math.max(1,a.people/16));
       if(!j.hit)continue;
+      if(a.navy){
+        a.navy.step(h,j.heat);
+        if(a.navy.lost){
+          for(const e of j.engines){e.call=null;e.returning=6}
+          j.engines.length=0;j.heat=0;
+          if(!a.navy.pending)this.calls.delete(id);
+          continue;
+        }
+      }
       if(j.heat){
         if(this.auto&&!j.engines.length)this.dispatch(j);
         const w=area.water;
@@ -114,17 +123,18 @@ export class Response{
         for(const e of j.engines){e.call=null;e.returning=6}
         j.engines.length=0;this.report(j,'Пожар потушен');
       }
+      if(a.navy&&(!a.navy.stable||a.navy.pending))continue;
       if(a.external){if(a.external())continue}
       else{
         if(!j.left){
           if(!area.kit())continue;
-          j.left=time[a.kind]+Math.min(35,Math.floor(j.burn*.6));
+          j.left=j.duration=time[a.kind]+Math.min(35,Math.floor(j.burn*.6));
           this.report(j,'Выдан ремкомплект');
         }
         j.left=Math.max(0,j.left-h);
         if(j.left)continue;
       }
-      j.blocked=false;j.allClear=true;a.close(false);this.restored++;
+      j.blocked=false;j.allClear=true;a.navy?.restore();a.close(false);this.restored++;
       this.report(j,'Открыто после осмотра');
     }
   }

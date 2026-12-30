@@ -58,9 +58,9 @@ export function updateCarrierCrewWork(base,scene,time,visible){
   const B=BABYLON;
   const {deckMarshal,hangarMechanic,hangarRunner,deckHand}=base.serviceCrew;
   const {bolt,wrench,toolCase,nozzle,hose,hosePath,hoseCurve}=base.serviceCrewWork;
-  const fighter=scene.getTransformNodeByName('parkedAircraft_fighter');
-  const attacker=scene.getTransformNodeByName('parkedAircraft_attacker');
-  const front=Boolean(fighter?.isEnabled());
+  const fighter=visible&&scene.getTransformNodeByName('parkedAircraft_fighter');
+  const attacker=visible&&scene.getTransformNodeByName('parkedAircraft_attacker');
+  const front=Boolean(fighter&&fighter.isEnabled());
   const ready=Boolean(visible&&(front||attacker?.isEnabled()));
   for(const node of [hangarMechanic.root,bolt,toolCase])if(node.isEnabled(false)!==ready)node.setEnabled(ready);
   for(const node of [deckMarshal.root,hangarRunner.root,deckHand.root,nozzle,hose])if(node.isEnabled(false)!==visible)node.setEnabled(visible);

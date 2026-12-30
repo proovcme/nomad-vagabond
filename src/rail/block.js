@@ -56,6 +56,7 @@ export class NorthLine {
       other.section&&other.phase!=='arrived'&&other.index+other.dir===dest&&other.nextLane===lane;
   }
   unavailable(d){
+    if(this.outages?.has('nord/'+d.index)||this.outages?.has('nord/'+(d.index+d.dir)))return 'Станция закрыта';
     if(this.block(d).closure)return this.block(d).closure.name;
     if(d.pathFault)return d.pathFault;
     if(d.tank?.blocked)return 'Экипировка';

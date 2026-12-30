@@ -76,7 +76,7 @@ export function channelFleet(world,life,stops){
     reading.addInPlaceFromFloats(offset.x,0,offset.z);
   }
   const sounding=life.sounding={report:null,step(t){
-    if(t%90!==48)return;
+    if(this.closed||t%90!==48)return;
     sample(t,1);
     const w=world.air.sample(reading,t+life.origin,wind);
     this.report={time:t,text:Math.round(reading.y)+' м · ветер '+Math.round(w.from)%360+'°, '+w.speed.toFixed(1)+' м/с · '+Math.round(w.temperature)+' °C'};

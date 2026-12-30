@@ -86,6 +86,6 @@ export function animateLiftPropellers(scene,dt){
     if(!drive.root.isEnabled())continue;
     const target=drive.power*(drive.collective??1);
     drive.speed+=Math.max(-dt*.45,Math.min(dt*.45,target-drive.speed));
-    for(const {mesh,side} of drive.rotors)mesh.rotation.y+=side*dt*drive.speed*5;
+    for(const {mesh,side,shaft} of drive.rotors)mesh.rotation.y+=side*dt*drive.speed*5*(shaft?.rpm??1);
   }
 }

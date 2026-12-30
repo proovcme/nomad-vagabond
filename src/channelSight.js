@@ -101,6 +101,7 @@ export function channelSight(world,camera,yard,craft=[]){
   // masonry or pavement. The street is parallel to X in the island frame.
   function street(){
     eye.copyFrom(camera.position).subtractInPlace(yard.root.getAbsolutePosition());
+    if(world.channel.traffic.life.civil?.avenueDamage)return false;
     if(eye.z<14||eye.z>=36.5||eye.y<=.8||eye.y>10||Math.abs(eye.x)>70)return false;
     scene.getTransformMatrix().invertToRef(inv);
     for(let i=0;i<4;i++){
@@ -117,12 +118,29 @@ export function channelSight(world,camera,yard,craft=[]){
   const detail=low?57:scene.metadata?.graphicsQuality==='medium'?78:115;
   // Distant fittings are expensive to transform even if never drawn. Cache
   // distance rejections only. A camera jump or time acceleration expires them.
-  const rejected=new WeakMap(),anchor=new V();
+  const anchor=new V();
+  // Retire distant objects in batches. A mesh does not have to be visited at
+  // all between rechecks. Keep the original groups for full invalidation.
+  let queues=new WeakMap();
   let previousTime=world.simTime,budget=0;
   function collect(items,planes,data,used){
-    for(let i=0;i<items.length;i++){
-      const m=items[i];
-      if(rejected.get(m)>budget)continue;
+    if(!items.length)return used;
+    let q=queues.get(items);
+    if(!q){
+      q={now:items.slice(),later:Array.from({length:10},()=>[]),tick:Math.floor(budget*10)};
+      queues.set(items,q);
+    }
+    const now=q.now,tick=Math.floor(budget*10);
+    for(let k=Math.max(q.tick,tick-10)+1;k<=tick;k++){
+      const bucket=q.later[k%10];
+      for(let j=0;j<bucket.length;j++)now.push(bucket[j]);
+      bucket.length=0;
+    }
+    q.tick=tick;
+    let keep=0;
+    for(let i=0;i<now.length;i++){
+      const m=now[i];
+      now[keep++]=m;
       if(m.alwaysSelectAsActiveMesh||m.hasInstances||m.actionManager||m.hasLODLevels){
         data[used++]=m;continue;
       }
@@ -136,25 +154,38 @@ export function channelSight(world,camera,yard,craft=[]){
       }else if(r<17&&r>0){
         const d=V.DistanceSquared(bounds.centerWorld,camera.position),limit=Math.max(145,r*detail);
         if(d>limit*limit){
-          if(d>(limit+105)**2)rejected.set(m,budget+.6+(m.uniqueId%41)*.01);
+          if(d>(limit+105)**2){
+            q.later[(tick+6+m.uniqueId%5)%10].push(m);keep--;
+          }
           continue;
         }
       }
       if(!bounds.isInFrustum(planes))continue;
       data[used++]=m;
     }
+    now.length=keep;
     return used;
   }
+  // A fixed observation post can reuse its broad phase briefly. Babylon
+  // still checks enabled flags, transforms and individual frusta every frame.
+  const snapshot=new B.Matrix();
+  let reuse=0;
   function select(){
     const list=previous.call(scene);
     if(scene.activeCamera!==camera||!scene.frustumPlanes)return list;
-    if(street()){candidates.data=block;candidates.length=block.length;return candidates}
-    // Stagger rechecks over 41 cohorts instead of rebuilding all distant
+    if(street()){reuse=0;candidates.data=block;candidates.length=block.length;return candidates}
+    const view=scene.getTransformMatrix();
+    if(!dirty&&reuse>0&&Math.abs(world.simTime-previousTime)<.048&&view.equals(snapshot)){
+      reuse--;
+      return candidates;
+    }
+    snapshot.copyFrom(view);reuse=2;
+    // Stagger rechecks instead of rebuilding all distant
     // transforms on a single frame. A jump invalidates even the newest entry.
     budget+=dirty?1:Math.max(Math.abs(world.simTime-previousTime)/.32,V.Distance(camera.position,anchor)/48);
     previousTime=world.simTime;
     anchor.copyFrom(camera.position);
-    if(dirty)rebuild(list);
+    if(dirty){queues=new WeakMap();rebuild(list)}
     const planes=scene.frustumPlanes,data=candidates.data=visible;
     let used=collect(global,planes,data,0);
     for(const {bounds,near,far} of sections){

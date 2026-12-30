@@ -27,7 +27,7 @@ export class CivilDefence{
     this.calls=this.service.calls;
     const add=this.add=(id,kind,area,name,mount,x,y,z,width,height,depth,options={})=>{
       const row=life.districts.rows.find(r=>r.n.id===area);
-      const a={id,name,kind,row,area:this.areas[row.i],mount,offset:new V(x,y,z),point:new V(),yaw:0,
+      const a={id,name,kind,row,index:this.assets.length,area:this.areas[row.i],mount,offset:new V(x,y,z),point:new V(),yaw:0,
         box:{x:0,y:0,z:0,key:kind,name,halfX:width/2,height,halfZ:depth/2},position:new V(),people:0,
         close(){},...options};
       this.assets.push(a);return a;
@@ -115,35 +115,50 @@ export class CivilDefence{
     this.frameEnd=this.life.raid.age+dt;this.frameTime=dt;
     root.computeWorldMatrix(true).invertToRef(this.projection);
     const V=BABYLON.Vector3;
-    for(const a of this.assets){
-      if(a.registered&&!a.vessel&&!a.span&&this.world.simTime<a.nextSample)continue;
-      a.nextSample=this.world.simTime+.38;
-      if(a.mount){
-        const m=a.mount.computeWorldMatrix(!a.street);
-        V.TransformCoordinatesToRef(a.offset,m,a.point);
-        a.yaw=Math.atan2(m.m[8],m.m[10])+(a.turn||0);
-      }else a.point.copyFrom(a.row.p).addInPlace(a.offset);
-      const p=a.position;
-      if(a.vessel){
-        a.previous??=new V();
-        a.previous.copyFrom(p);
-      }
-      V.TransformCoordinatesToRef(a.point,this.projection,p);
-      a.registered=true;p.y+=datum;p.yaw=a.yaw+Math.atan2(this.projection.m[8],this.projection.m[10]);
+    const wave=this.life.raid.wave;
+    // The full address book is only needed during the bomb runs. At other
+    // times evaluate the current view and live jobs, including moving ships.
+    const sweep=wave?.groups.some(g=>!g.outcome&&(g.pendingBombs||g.end-this.frameEnd<9));
+    const refresh=sweep&&!this.sweeping;
+    this.sweeping=sweep;
+    const visible=this.visible??=new Set();
+    visible.clear();visible.add(this.current);
+    for(const j of this.calls.values())visible.add(j.site);
+    for(const a of this.fleet||[])if(a.navy.lost)visible.add(a);
+    for(const a of sweep?this.assets:visible){
+      if(!refresh&&a.registered&&!a.vessel&&!a.span&&this.world.simTime<a.nextSample)continue;
+      this.sample(a,V);
     }
+  }
+  sample(a,V=BABYLON.Vector3){
+    a.nextSample=this.world.simTime+.32+.13*(a.index%23)/23;
+    if(a.mount){
+      a.apply?.();
+      const m=a.mount.computeWorldMatrix(!a.street);
+      V.TransformCoordinatesToRef(a.offset,m,a.point);
+      a.yaw=Math.atan2(m.m[8],m.m[10])+(a.turn||0);
+    }else a.point.copyFrom(a.row.p).addInPlace(a.offset);
+    const p=a.position;
+    if(a.vessel){
+      a.previous??=new V();
+      a.previous.copyFrom(p);
+    }
+    V.TransformCoordinatesToRef(a.point,this.projection,p);
+    a.registered=true;p.y+=datum;p.yaw=a.yaw+Math.atan2(this.projection.m[8],this.projection.m[10]);
   }
   plan(){
     const a=this.current;
-    const keys=cover[a.kind]||['bridge','ship'];
+    const keys=a.navy?['home','line']:cover[a.kind]||['bridge','ship'];
     const targets=[a];
     for(const key of keys){
-      const options=this.assets.filter(q=>q.kind===key&&!targets.some(t=>t.area===q.area));
+      const options=this.assets.filter(q=>q.kind===key&&!q.navy&&!q.category&&!targets.some(t=>t.area===q.area));
       // The selected line can itself start in the industrial or railway district.
       targets.push(options.find(q=>!this.calls.has(q.id))||options[0]||
         this.assets.find(q=>q.kind==='home'&&!targets.some(t=>t.area===q.area)));
     }
-    this.targets=targets;
+
     return targets.map((asset,i)=>{
+      if(asset.mount&&!asset.navy)this.sample(asset);
       const speed=29-i*2,angle=[2.6,-1.23,.58][i];
       let end=58+i*19;
       const call=asset.berth?.();
@@ -158,7 +173,7 @@ export class CivilDefence{
       }
       const fall=Math.sqrt(2*(datum+65-.96)/9.81);
       const lead=fall-(1-Math.exp(-.044*fall))/.044+6/speed;
-      const aim=call?.aim||asset.forecast?.(end+lead)||asset.position;
+      const aim=asset.aimAt?.(end+lead)||call?.aim||asset.forecast?.(end+lead)||asset.position;
       return {asset,aim:{x:aim.x,y:aim.y,z:aim.z},target:asset.area.id,speed,end,level:aim.y+asset.box.height+65,
         from:[aim.x-Math.sin(angle)*speed*end,aim.z-Math.cos(angle)*speed*end]};
     });
@@ -166,7 +181,7 @@ export class CivilDefence{
   firstHit(from,to,limit,t,h){
     let victim;
     for(const a of this.assets){
-      if(!a.mount)continue; // sector buildings are tested in the same sweep by BombRun
+      if(!a.mount||a.navy&&(a.navy.lost||!a.mount.isEnabled()))continue; // sector buildings are tested in the same sweep by BombRun
       if(!a.vessel&&Math.abs(to.x-a.position.x)+Math.abs(to.z-a.position.z)>2*(a.box.halfX+a.box.halfZ)+7)continue;
       // Sweep in the moving vessel's frame, including substeps at 4x / 16x.
       let k;
@@ -182,8 +197,9 @@ export class CivilDefence{
     }
     return victim&&{victim,k:limit};
   }
-  strike(id){
+  strike(id,hit){
     const a=this.assets.find(a=>a.id===id);
+    a.impact?.(hit||a.position);
     const j=this.service.strike(a);
     for(const id of a.inputs||[]){
       const h=this.life.grid.local.address(id);
@@ -201,7 +217,10 @@ export class CivilDefence{
       if(g.outcome&&j&&!j.hit)j.allClear=true;
     }
     for(let left=dt;left>1e-8;left-=.2)this.service.step(Math.min(.2,left));
+    if(!this.calls.size&&!this.displaced)return;
     for(const site of Object.values(this.life.sites))site.evacuated=0;
+    this.displaced=false;
+    this.yardShelter=false;
     for(const j of this.calls.values()){
       const a=j.site;
       if(!j.blocked&&j.hit)for(const id of a.inputs||[]){
@@ -219,7 +238,13 @@ export class CivilDefence{
           this.life.event(a.name+' · искры перенесло на соседнюю крышу.');
         }
       }
-      if(a.kind==='home')this.life.sites[a.area.id].evacuated+=Math.floor(j.sheltered);
+      if(a.kind==='home'&&a.area.id==='yard'&&j.sheltered){
+        this.yardShelter=this.displaced=true;
+      }
+      if(a.kind==='home'&&this.life.sites[a.area.id]){
+        this.life.sites[a.area.id].evacuated+=Math.floor(j.sheltered);
+        this.displaced=true;
+      }
       if(!a.mount&&a.row.rebuild[a.kind])a.row.rebuild[a.kind].fire=!!j.heat;
     }
   }

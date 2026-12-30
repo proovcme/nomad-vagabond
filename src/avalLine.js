@@ -85,7 +85,10 @@ export class AvalLine {
         life.event('Механик привёз из Булони последнюю часть фильма. Сеанс у ворот Леклер.');
       }
     }
-    if(!this.sailing){
+    if(!this.sailing&&this.end&&life.civil?.offline.has('landing')){
+      this.since++;this.blocked=true;
+    }else if(!this.sailing){
+      this.blocked=false;
       if(elapsed===9&&this.end&&this.hold){
         this.hold=0;this.delivered++;if(!this.fitting)this.fitting=28;
         life.event('Порт-Авал · сошли клепальщики. Пакет № '+this.delivered+' принят у сходни.');
@@ -114,7 +117,7 @@ export class AvalLine {
         }
       }
     }
-    if(this.yard&&(!life.victuals?.hungry||t%2===0)&&life.grid?.power('yard','works','yard')!==false&&this.fitting&&!--this.fitting){
+    if(this.yard&&(!(life.victuals?.hungry||life.civil?.yardShelter)||t%2===0)&&life.grid?.power('yard','works','yard')!==false&&this.fitting&&!--this.fitting){
       this.installed++;
       if(this.installed<this.delivered)this.fitting=28;
       life.event('Стапель № 2 · обшита секция '+this.installed+' из четырёх.');
@@ -124,7 +127,7 @@ export class AvalLine {
     const who=this.hold?'бригада с обшивкой':this.from?'смена с верфи':'пассажиры';
     const route=stops[this.from]+' → '+this.destination;
     const eta=Math.max(0,(this.sailing?crossing:stopTime)-(t-this.since))*2;
-    return route+' · '+(this.waiting?'ждём погоды':this.detained&&!this.sailing?'отход задержан':this.sailing?'в пути, ещё '+eta+' мин':t-this.since<10&&this.trips?'высадка':'отход через '+eta+' мин')+' · '+who+(this.reel?' · кинолента':'')+([2,5].includes(this.parcel)?' · ключ на 17':'');
+    return route+' · '+(this.blocked?'Приёмный склад закрыт':this.waiting?'ждём погоды':this.detained&&!this.sailing?'отход задержан':this.sailing?'в пути, ещё '+eta+' мин':t-this.since<10&&this.trips?'высадка':'отход через '+eta+' мин')+' · '+who+(this.reel?' · кинолента':'')+([2,5].includes(this.parcel)?' · ключ на 17':'');
   }
   // The damaged print can be shown at the garage. Its missing ending must
   // physically arrive before the premiere and subsequent evening shows.

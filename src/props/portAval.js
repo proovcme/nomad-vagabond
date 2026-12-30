@@ -219,7 +219,11 @@ function street(root){
     f.box(i*2,.64,28.31,1.95,.32,.16,i%2?navy:ivory);
   }
   // Back wall behind the small joints between adjacent shop fronts.
-  f.box(0,5.51,36.8,141,9.78,.32,steel);
+  // Each infill leaves with its building when a shop collapses.
+  for(const [i,[x,w]] of shops.entries()){
+    const end=shops[i+1]?shops[i+1][0]-shops[i+1][1]/2:x+w/2;
+    f.box((x-w/2+end)/2,5.51,36.8,end-x+w/2,9.78,.32,steel);
+  }
   for(const [x,w,h,title,wall,c] of shops){
     f.box(x,h/2+.63,43,w,h,13,wall);
     f.box(x,h+.78,43,w+.36,.51,13.66,c);
