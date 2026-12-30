@@ -112,7 +112,7 @@ export function districts(world,life,views,host,audio,homes,board){
       body=mission+(gun?gunner:bag?winch:lamp?b('lamp','Дуга',r.lamp)+b('follow','Сопровождение',r.tracking)+b('left','← 3°')+b('right','3° →')+b('up','↑ 3°')+b('down','↓ 3°')+v('lampSeat','К зеркалу'):v('sectorCut','Разрез')+v('hq','Штаб группы'))+
         v('bastion','Позиция')+v('flak','Батарея')+v('lamp','Прожектор')+v('kite','Аэростат');
       title='КП 0'+(current+1)+' · '+n.name+(r.incoming.length?' · '+r.incoming.map(g=>g.id+(g.pending?.to.row===r?' ↙':'')).join(' '):'');
-      info=(!r.live?'Нет тока':r.damage?'Ремонт '+Math.ceil(r.damage)+' с':r.last)+(r.alert?' · до цели '+Math.ceil(a.eta)+' с · ушли '+a.turned+'/'+a.count:'');
+      info=(r.rebuild.describe('command')||(!r.live?'Нет тока':r.damage?'Ремонт '+Math.ceil(r.damage)+' с':r.last))+(r.alert?' · до цели '+Math.ceil(a.eta)+' с · ушли '+a.turned+'/'+a.count:'');
       hint=gun?'№ '+(barrel+1)+' · ствол '+deg(r.yaw)+' / '+deg(r.tilt)+(a?.reported?' · цель '+deg(r.bearing)+' / '+deg(r.elevation):'')+' · '+r.ammo+' залпов'+(r.cool?' · откат '+r.cool.toFixed(1)+' с':''):
         bag?'Трос '+r.cable.toFixed(1)+' м · '+r.rate.toFixed(1)+' м/с · '+r.tension.toFixed(1)+' кН · ветер '+r.wind.toFixed(1)+' м/с':
         (r.connected?'В сети':'Нет связи')+' · '+(r.light?'Луч включён':'Свет погашен')+' · '+(a?.relay?'Сосед · '+a.relay.n.name:'Тревог '+net.alerts+' / 6');
@@ -120,8 +120,8 @@ export function districts(world,life,views,host,audio,homes,board){
       title=works[current][0]+' · '+n.name;
       const orders=works.map((x,i)=>b('send-'+i,x[1]+' '+r.bins[i],false,!net.rows[i].stock||!net.rows[i].live||r.bins[i]>=3||net.trips.some(t=>t.from.i===i))).join('');
       body=v('millCut','Разрез')+v('millCab','К станку')+b('machine','Мастер',r.autoMill)+b('power','Привод',r.power)+b('feed','Подача',r.feed)+b('oil','Смазка',r.oil)+
-        b('batch','Партия',false,!!r.job||!r.canMake||!r.press&&(!r.live||r.trip||!r.power||r.cold)||!!r.damage||r.stock>=4)+
-        b('fix','Ремонт',false,!r.bins[3]||r.speed>.15||!(r.damage||r.trip||r.wear))+b('dispatch','Автоподвоз',net.dispatch)+v('delivery','За грузом')+orders;
+        b('batch','Партия',false,!!r.rebuild.works||!!r.job||!r.canMake||!r.press&&(!r.live||r.trip||!r.power||r.cold)||!!r.damage||r.stock>=4)+
+        b('fix','Ремонт',false,!r.bins[3]||!(r.rebuild.works&&!r.rebuild.works.left||r.rebuild.command&&!r.rebuild.command.left||r.speed<=.15&&(r.damage||r.trip||r.wear)))+b('dispatch','Автоподвоз',net.dispatch)+v('delivery','За грузом')+orders;
       info=r.state+' · '+works[current][2]+' → '+works[current][1]+' · запас '+r.stock;
       hint=Math.round(r.speed*720)+' об/мин · масло '+Math.round(r.heat)+' °C · выпущено '+r.made+' · рейсов '+net.trips.length;
     }else{

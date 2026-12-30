@@ -50,6 +50,11 @@ export function flightLine(world,root,s,owned,views){
     velocity.set(weather.x,weather.y,weather.z);
     V.TransformNormalToRef(velocity,inverse,target);
   };
+  f.windAt=point=>{
+    V.TransformCoordinatesFromFloatsToRef(point.x,point.y,point.z,root.getWorldMatrix(),at);
+    const v=new V();sample(at,v);
+    return {x:v.x,y:v.y,z:v.z};
+  };
   return (dt,id)=>{
     const lit=!!s.lights;
     edge.setEnabled(lit);threshold.setEnabled(lit);
@@ -129,7 +134,7 @@ export function combatArt(root,fighter,owned){
     const k=kit(port,'Вспышка');k.oval(0,0,0,1,1,1,sand);
     const p=k.finish();shine(p,'Рикошет',6,2,.52,owned);return p;
   });
-  const haze=Array.from({length:7},()=>{
+  const haze=Array.from({length:10},()=>{
     const f=kit(port,'Шлейф масла');
     for(let i=0;i<7;i++)f.oval(i%2,.51*i,i*3,1+i*.55,1+i*.48,1+i*.51,i%2?ink:'#675a50');
     return f.finish();
@@ -146,7 +151,7 @@ export function combatArt(root,fighter,owned){
       v.position.set(p.x,p.y,p.z);v.scaling.setAll(1.52-6*(s.age-p.at));
     });
     haze.forEach((m,i)=>{
-      const b=i===6?c.a:c.planes[i],p=b.pose||b;
+      const b=i===9?c.a:c.aircraft[i],p=b.pose||b;
       m.setEnabled(!b.gone&&!b.landed&&!!(b.down||((!b.group?.outcome||b.exit)&&(b.damage.motor||b.damage.tank))));
       if(!m.isEnabled())return;
       const yaw=p.yaw+Math.PI/2;

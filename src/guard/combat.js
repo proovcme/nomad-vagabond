@@ -1,3 +1,5 @@
+import {Escort} from './escort.js';
+import {BombRun} from './bombRun.js';
 import {abortDelay,breakAway,withdraw,evade} from '../sim/formation.js';
 import {belt} from '../sim/turnaround.js';
 import {advanceRound,strike} from '../sim/gunnery.js';
@@ -31,19 +33,41 @@ export class Combat{
     this.sighting=false;this.diverted=0;this.shots=0;this.incoming=0;this.hits=0;this.seed=451;
     this.planes=wave.s.flight.map((_,i)=>({i,group:wave.groups[i>>1],pose:{},last:{},damage:airframe(),
       abortAt:Infinity,engineSide:0,ammo:125,gun:0,track:0,burst:0,gunYaw:0,gunPitch:0}));
+    this.cover=wave.groups.map((g,i)=>new Escort(g,i,airframe()));
+    this.aircraft=this.planes.concat(this.cover);
+    this.duel=false;this.fighters=0;
+    this.bombs=new BombRun(wave);
     this.notice='';this.until=0;
   }
   random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296-.5}
   say(text){this.notice=text;this.until=this.wave.s.age+1.6}
+  scramble(){
+    this.spectator=false;this.received=false;this.duel=false;this.trigger=false;
+    this.a.release();this.a.manual=true;park(this.a,this.field);
+    this.wave.select(this.wave.selected);
+  }
   get report(){
+    if(this.spectator){
+      const s=this.wave.s;
+      if(s.result||!this.wave.open.length)return 'Наблюдение с земли';
+      return s.lineStatus==='Борт готов'?'Enter · Взлететь по тревоге':s.lineStatus;
+    }
     const a=this.a;
     return a.loss|| (a.landed?'Булонь · на стоянке':a.ground?(a.airborne?'Пробег · Q малый газ, B тормоза':
       a.ias>=37?'Отрыв · держите ↑':a.throttle<.98?'Разбег · держите E до полного газа':'На 135 км/ч потяните ↑'):
-      this.wave.s.age<this.until?this.notice:this.returning?'Булонь · '+this.leg:'');
+      this.wave.s.age<this.until?this.notice:this.returning?'Булонь · '+this.leg:this.combatCall);
   }
   home(){
     if(!this.a.airborne||this.a.ground)return;
-    this.returning=true;this.wave.w.due=null;this.lastCall=0;
+    this.duel=false;this.returning=true;this.wave.w.due=null;this.lastCall=0;
+  }
+  get opponent(){return this.cover[this.wave.selected]}
+  get hunting(){return this.duel&&!this.returning&&!this.opponent.down&&!this.opponent.gone&&!this.wave.chosen.outcome}
+  get combatCall(){
+    if(!this.hunting)return '';
+    const p=this.opponent.pose,a=this.a;
+    const clock=(Math.round(signed(azimuth(a,p)-a.heading)/30)+12)%12||12;
+    return 'Ястреб · '+clock+' ч · '+Math.round(a.range)+' м · '+(p.y>a.y?'выше ':'ниже ')+Math.round(Math.abs(p.y-a.y))+' м';
   }
   get tally(){return 'сбито '+this.down+(this.diverted?' · отвернули '+this.diverted:'')}
   leader(group){return this.planes.find(b=>b.group===group&&attacking(b))}
@@ -58,7 +82,7 @@ export class Combat{
         if(g===this.wave.chosen){this.wave.w.due=null;this.wave.w.nextCall=t}
         this.wave.log(g,g.goal,'Ведомый продолжает заход');
       }
-    }else this.wave.finish(g,false);
+    }else this.bombs.settle(g);
   }
   setBodies(t,position){
     for(const b of this.planes){
@@ -81,7 +105,7 @@ export class Combat{
         this.leave(b,t);
       }
       if(b.exit){withdraw(p,b.exit,b.damage,t);continue}
-      position(b.group,t,p,b.i%2);
+      this.bombs.approach(b,t,position);
       if(b.evadeAt&&!b.group.outcome)evade(p,b.group.speed,b.i%2?1:-1,t-b.evadeAt);
       if(b.last.x===undefined)Object.assign(b.last,p);
     }
@@ -95,11 +119,11 @@ export class Combat{
     // Predict closest approach to each live aircraft, including the wingman.
     // Keep the stick back until clear, even after the ground station retargets.
     if(t<this.breakUntil)return true;
-    for(const b of this.planes){
-      if(b.down||!b.exit&&b.group.outcome)continue;
+    for(const b of this.aircraft){
+      if(b.down||b.gone||!b.exit&&b.group.outcome)continue;
       const p=b.pose,x=p.x-a.x,z=p.z-a.z;
       if(x*x+z*z>155**2)continue;
-      const v=b.exit?.speed??b.group.speed,theta=p.yaw-Math.PI/2;
+      const v=b.a?.speed??b.exit?.speed??b.group.speed,theta=p.yaw-Math.PI/2;
       const dx=v*Math.sin(theta)-a.speed*Math.sin(a.heading*rad)-(wind?.x||0);
       const dz=v*Math.cos(theta)-a.speed*Math.cos(a.heading*rad)-(wind?.z||0);
       const dt=-(x*dx+z*dz)/(dx*dx+dz*dz||1);
@@ -116,6 +140,13 @@ export class Combat{
         a.controls.roll=0;a.controls.pitch=a.airborne?0:1;
       }
       return;
+    }
+    if(this.hunting){
+      const enemy=this.opponent.a;
+      a.range=Math.hypot(enemy.x-a.x,enemy.z-a.z,enemy.y-a.y);
+      const lead=Math.min(4,a.range/170),u=enemy.heading*rad;
+      a.order=azimuth(a,{x:enemy.x+Math.sin(u)*enemy.speed*lead,z:enemy.z+Math.cos(u)*enemy.speed*lead});
+      a.height=enemy.y+enemy.climb*lead;
     }
     if(!a.manual&&t<this.diveUntil&&a.y>this.field.y+58&&this.leg!=='прямая'){
       // Break down through the lower blind arc, never pull into the pair.
@@ -137,17 +168,17 @@ export class Combat{
     }else if(!a.manual){
       a.gear=false;moveInto(a,{heading:a.order,height:a.height});
       a.controls.power=unit((.76-a.throttle)*5);
-      const b=this.leader(this.wave.chosen);
+      const b=this.hunting?this.opponent:this.leader(this.wave.chosen);
       this.trigger=false;
       if(this.separate(t)){a.controls.pitch=1;a.controls.roll=0;return}
-      if(!b||!this.wave.connected||a.assigned!==b.group.id)return;
+      if(!b||!b.escort&&(!this.wave.connected||a.assigned!==b.group.id))return;
       const p=b.pose,r=Math.hypot(p.x-a.x,p.z-a.z);
       if(r<515&&!shadow(a,p,w.islands)){
-        const theta=p.yaw-Math.PI/2,travel=b.group.speed*(r/535)-6;
-        const wind=this.field.air;
+        const theta=p.yaw-Math.PI/2,travel=b.escort?b.a.speed*r/535-2:b.group.speed*(r/535)-6;
+        const wind=b.escort?null:this.field.air;
         const aim={x:p.x+Math.sin(theta)*travel-(wind?.x||0)*r/535,z:p.z+Math.cos(theta)*travel-(wind?.z||0)*r/535};
         const err=signed(azimuth(a,aim)-a.heading);
-        const pitch=Math.atan2(p.y+.000018*r*r-a.y-.5,r);
+        const pitch=Math.atan2(p.y+(b.a?.climb||0)*r/535+.000018*r*r-a.y-.5,r);
         a.controls.roll=unit(err/10-a.bank*.72);
         a.controls.pitch=unit(pitch/.29);
         this.trigger=r<430&&Math.abs(err)<4&&Math.abs(pitch-a.pitch)<.025;
@@ -217,6 +248,16 @@ export class Combat{
       }
       return;
     }
+    if(b.escort){
+      this.hits++;this.say('Ястреб · '+part);
+      if(d.hits>=4||d.motor>=2||d.tank>=2||d.wing>=2||d.tail>=2){
+        b.down=t;this.down++;this.fighters++;
+        if(this.opponent===b)this.duel=false;
+        this.say('Сбит · Ястреб '+b.group.id);
+        this.wave.log(b.group,b.group.goal,'Сбит истребитель сопровождения','airCover');
+      }
+      return;
+    }
     if(part==='мотор'){
       // Repeated strikes on the stopped engine do not disable its twin.
       if(b.engineSide&&side===b.engineSide)d.motor--;
@@ -240,9 +281,9 @@ export class Combat{
       advanceRound(p,h);
       let hit=null,victim=null;
       if(p.enemy){hit=strike(start,p,prev,a,true);victim=a}
-      else for(const b of this.planes){
-        if(b.down||!b.exit&&b.group.outcome)continue;
-        const q=strike(start,p,b.last,b.pose,false);
+      else for(const b of this.aircraft){
+        if(b.down||b.gone||!b.exit&&b.group.outcome)continue;
+        const q=strike(start,p,b.last,b.pose,!!b.escort);
         if(q&&(!hit||q.t<hit.t)){hit=q;victim=b}
       }
       const end=hit?{x:start.x+(p.x-start.x)*hit.t,y:start.y+(p.y-start.y)*hit.t,z:start.z+(p.z-start.z)*hit.t}:p;
@@ -263,6 +304,7 @@ export class Combat{
   step(h,t){
     const a=this.a,prev=xyz(a);
     this.moor();
+    for(const e of this.cover)e.fly(this,h,t);
     if(a.loss||a.landed)return;
     if(!a.airborne&&!this.wave.open.length){a.loss='Вылет не состоялся';return}
     if(!this.returning&&(!this.wave.open.length||!this.ammo||a.fuel<85))this.home();
@@ -276,6 +318,7 @@ export class Combat{
     a.yaw=Math.PI/2+a.heading*rad;
     if(!a.ground&&!a.loss){
       this.fire(t,h);
+      for(const e of this.cover)if(!e.down&&!e.gone&&Math.hypot(e.pose.x-a.x,e.pose.y-a.y,e.pose.z-a.z)<6)a.loss='Столкновение с «Ястребом»';
       for(const b of this.planes){
         if(!b.down&&(!b.group.outcome||b.exit)&&Math.hypot(a.x-b.pose.x,a.y-b.pose.y,a.z-b.pose.z)<7)a.loss='Столкновение с «Вороном»';
         this.gunner(b,t,h);

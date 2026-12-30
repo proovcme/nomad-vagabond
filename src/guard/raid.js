@@ -27,7 +27,7 @@ export class Raid{
   get lineStatus(){
     const crew=this.service;
     if(crew.busy)return crew.status;
-    if(this.active){
+    if(this.active&&(!this.wave?.combat?.spectator||this.result)){
       if(this.result)return 'Смена сдаёт пост · '+Math.ceil(handoverSeconds-(this.age-this.result))+' с';
       const a=this.wave?.combat?.a;
       return a&&!a.landed&&!a.loss?'И-16 на задании':'Ждём отбоя';
@@ -105,6 +105,11 @@ export class Raid{
     }
     if(k==='handPump'){this.service.hand=!this.service.hand;return}
     const battle=this.wave?.combat;
+    if(k==='duel'&&battle&&!battle.returning){
+      battle.duel=!battle.duel&&!battle.opponent.down;
+      this.watch.nextCall=this.age;this.watch.due=null;
+      battle.say(battle.duel?'Цель · Ястреб':'Цель · Вороны');return;
+    }
     if(battle&&k==='gear'){
       if(!battle.a.ground)battle.a.gear=!battle.a.gear;
       return;
@@ -113,6 +118,22 @@ export class Raid{
       if(battle.returning&&this.wave.open.length){
         battle.returning=false;battle.leg=null;this.watch.nextCall=this.age;
       }else battle.home();
+      return;
+    }
+    if(k.startsWith('observe:')){
+      this.siteId=k.slice(8);
+      if(battle?.spectator)this.wave.select(this.wave.groups.findIndex(g=>g.goal.row.n.id===this.siteId));
+      return;
+    }
+    if(k==='watchRaid'&&this.field&&!this.active&&this.stations.length){
+      this.start(true,true,true,true);
+      this.wave=new Wave(this,this.stations,this.field);
+      const c=this.wave.combat;
+      c.spectator=true;c.received=true;c.a.landed=true;
+      this.siteId='boulogne';return;
+    }
+    if(k==='sortie'&&battle?.spectator&&this.active&&!this.result){
+      if(this.service.launch(this.life.sites.boulogne))battle.scramble();
       return;
     }
     if(k==='wingRaid'||k==='sortie'){
@@ -126,10 +147,14 @@ export class Raid{
         depot.fuel--;
       }
       this.start(true,true,true,true);
-      this.wave=new Wave(this,this.stations,k==='sortie'?this.field:null);
+      this.siteId='boulogne';this.wave=new Wave(this,this.stations,k==='sortie'?this.field:null);
       return;
     }
-    if(this.wave&&k==='nextRaid'){this.wave.next();return}
+    if(this.wave&&k==='nextRaid'){
+      this.wave.next();
+      if(battle?.spectator)this.siteId=this.wave.chosen.goal.row.n.id;
+      return;
+    }
     if(this.wave&&k==='takeRaid'){
       const g=this.wave.chosen;
       if(g.pending)this.wave.accept(g.id,g.pending.to.row);

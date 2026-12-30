@@ -1,3 +1,4 @@
+import {Rebuild} from './rebuild.js';
 import {plot} from '../guard/plot.js';
 import {clamp,smooth} from '../rail/dispatch.js';
 
@@ -88,11 +89,12 @@ export class NightTrain{
     }
   }
 }
-class Sector{
+export class Sector{
   constructor(net,n,i,p){
     this.net=net;this.n=n;this.i=i;this.p=p;this.bins=Array(6).fill(0);
     this.stock=2;this.made=0;this.job=0;this.autoMill=true;this.power=true;this.feed=true;
     this.oil=true;this.speed=0;this.heat=22;this.trip=false;this.rotation=0;this.wear=0;
+    this.rebuild=new Rebuild(this);
     this.ammo=6;this.cool=0;this.shots=0;this.damage=0;this.online=true;this.auto=true;
     this.cable=12;this.winch=0;this.rate=0;this.drift=0;this.wind=0;this.tension=0;
     this.lamp=false;this.tracking=true;this.yaw=this.bearing=0;this.tilt=this.elevation=.48;
@@ -102,11 +104,12 @@ class Sector{
   }
   get live(){return this.n.online&&!this.n.off&&this.n.breakers?.guard!==false&&this.net.life.grid?.local?.connected('guard/'+this.n.id)!==false}
   get industrial(){return this.n.online&&!this.n.off&&this.n.breakers?.works!==false&&this.net.life.grid?.local?.connected('press/'+this.n.id)!==false}
-  get light(){return this.lamp&&this.live&&!this.damage}
+  hitBuilding(key){this.rebuild.hit(key)}
+  get light(){return !this.rebuild.command&&this.lamp&&this.live&&!this.damage}
   get cold(){return this.n.heat.cold}
-  get press(){return this.industrial&&!this.damage&&!this.trip&&this.power&&!this.cold&&(!!this.job||!this.autoMill)}
+  get press(){return !this.rebuild.works&&this.industrial&&!this.damage&&!this.trip&&this.power&&!this.cold&&(!!this.job||!this.autoMill)}
   get draw(){return (this.press?4:0)+(this.lamp?2:0)+(Math.abs(this.rate)>.1?2:0)+(this.raid?2:0)}
-  get connected(){return this.online&&this.live&&!this.damage}
+  get connected(){return !this.rebuild.command&&this.online&&this.live&&!this.damage}
   get danger(){return !!this.raid&&!this.raid.result}
   get alert(){return this.danger&&this.raid.reported}
   get wired(){return this.connected&&!this.net.life.sim?.disconnected.has(this.n.id)}
@@ -121,11 +124,12 @@ class Sector{
     return key?this.source[key]>1:needs[this.i].every(i=>this.bins[i]>0);
   }
   get state(){
+    if(this.rebuild.works)return this.rebuild.describe('works');
     return !this.industrial?'Без тока':this.damage?'Повреждён':this.cold?'Холодный цех':this.trip?'Перегрев':!this.power?'Отключён':
       this.job?'В работе '+Math.floor(100*this.job/works[this.i][4])+' %':this.stock>=4?'Склад полон':!this.canMake?'Ждём сырьё':'Готов';
   }
   start(){
-    if(!this.canMake||this.job||this.stock>=4||!this.industrial||this.cold||this.trip||this.damage||!this.power)return;
+    if(this.rebuild.works||!this.canMake||this.job||this.stock>=4||!this.industrial||this.cold||this.trip||this.damage||!this.power)return;
     const key=material[this.i];
     if(key)this.source[key]--;
     else for(const i of needs[this.i])this.bins[i]--;
@@ -133,10 +137,12 @@ class Sector{
     this.job=.001;
   }
   service(){
+    for(const key of ['works','command'])if(this.rebuild[key]&&!this.rebuild[key].left)return this.rebuild.begin(key);
     if(!this.bins[3]||(!this.damage&&!this.trip&&!this.wear)||this.speed>.15)return;
     this.bins[3]--;this.damage=0;this.wear=0;this.trip=false;this.heat=26;
   }
   mill(h){
+    this.rebuild.step(h);
     if(this.autoMill&&this.stock<2)this.start();
     this.speed=ease(this.speed,Number(this.press),h,this.press?1.5:.94);
     this.rotation+=this.speed*h*7;
@@ -305,13 +311,15 @@ export class DistrictNetwork{
   get count(){return this.rows.filter(r=>r.danger).length}
   send(i,target){
     const from=this.rows[i],to=this.rows[target];
-    if(!from.stock||!from.industrial||from.damage||to.bins[i]>=3||this.trips.some(t=>t.from===from))return;
+    if(!from.stock||!from.industrial||from.rebuild.works||from.damage||to.bins[i]>=3||this.trips.some(t=>t.from===from))return;
     from.stock--;this.trips.push({from,to,left:0,time:5+dist(from.p,to.p)/96});
     this.log(from,works[i][1]+' → '+to.n.name);
     this.life.sim?.report('freight',from.n.id,from.n.name,'Курьер № '+(i+1)+' · '+works[i][1]+' → '+to.n.name,'Отправка',undefined,'delivery-'+i);
   }
   routes(){
     for(const r of this.rows){
+      // A damaged repair shop can still use kits already in its yard.
+      if(r.i===3&&r.rebuild.works&&!r.bins[3]&&r.stock){r.stock--;r.bins[3]++}
       for(const i of [...needs[r.i],0,3,5]){
         if(!r.bins[i]&&(i!==5||this.train.at===r.i))this.send(i,r.i);
       }

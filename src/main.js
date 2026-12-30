@@ -1676,6 +1676,7 @@ async function startObserver(calais=false,rescue=false,park=false){
   ui.hideRadio();
   player.boardShip();
   ship.group.setEnabled(false);
+  world.explosions=explosionEffects;
   observer=(rescue?rescueMission:calais?expedition:observeChannel)(world,camera,(next)=>{
     observer.dispose();
     observer=null;
@@ -4588,6 +4589,7 @@ engine.runRenderLoop(() => {
     ui.updateScanner(controlMode === 'foot' && player.scannerActive, camera, world, ship, audio);
   } else if (gameState === 'observer') {
     observer?.update(dt);
+    explosionEffects?.update(dt);
   } else if (gameState === 'menu') {
     world.motion?.update(dt,false);
     world.industrialCranes?.update(dt);

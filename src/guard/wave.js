@@ -67,6 +67,7 @@ export class Wave{
   select(i){
     const g=this.groups[i];
     if(!g||g.outcome)return;
+    if(this.combat)this.combat.duel=false;
     this.selected=i;this.w.due=null;this.w.nextCall=this.s.age;
     this.w.pilot.assigned=null;
     this.w.radio='Запрошена '+g.id;this.w.message=this.w.radio;
@@ -130,7 +131,7 @@ export class Wave{
   vector(h,t){
     const {s,w}=this,a=w.pilot,g=this.chosen;
     if(a.loss||a.landed)return;
-    if(this.combat?.returning)return;
+    if(this.combat?.returning||this.combat?.hunting)return;
     const valid=g.fix&&t-g.fix.at<7&&this.connected;
     if(!valid){w.due=null;a.assigned=null}
     if(valid&&w.guide&&t>=w.nextCall&&g.history.length>=2){
@@ -160,23 +161,24 @@ export class Wave{
     g.pending=null;g.turn=s.age;g.outcome=leak?'прорыв':'отбой';
     const index=this.groups.indexOf(g)*2;
     if(!leak)s.flight[index].turn=s.flight[index+1].turn=s.age;
-    else{
+    else if(!this.combat){
       const r=g.goal.row;
       r.damage=Math.max(r.damage,64);
       const line=r.n.links.find(l=>!l.open&&!l.broken);
       if(line)s.life.grid.trip(line);
       s.damage=true;
     }
-    this.log(g,g.goal,leak?'Прорыв · повреждён цех':'Отбой · группа отвернула');
+    this.log(g,g.goal,leak?this.combat?'Прорыв · попаданий '+g.hits:'Прорыв · повреждён цех':'Отбой · район цел');
     if(g===this.chosen)this.next();
   }
   step(h){
     const {s,w}=this,t=s.age;
     if(w.motor&&s.live)w.angle=(w.angle+60*h)%360;
     this.combat?.setBodies(t,point);
+    this.combat?.bombs.step(h,t);
     for(const g of this.groups)if(!g.outcome){
       if(!this.combat)point(g,t,g.actual);
-      if(t>=g.end)this.finish(g,true);
+      if(!this.combat&&t>=g.end)this.finish(g,true);
       else this.observe(g,t);
     }
     if(t>=this.stamp){

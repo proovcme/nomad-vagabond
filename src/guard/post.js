@@ -11,7 +11,7 @@ import {skyhook} from './skyhook.js';
 import {scramble} from './sky.js';
 
 const ranges=['rocket','probeCut','fwCut','silk','fw61','fwCab','hook'];
-const keys=[...Object.keys(nightViews),...commandViews,...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
+const keys=['airCover','raidSite','bombCam',...Object.keys(nightViews),...commandViews,...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
 const has=id=>keys.includes(id);
 const v=(k,label)=>'<button data-view="'+k+'">'+label+'</button>';
 const b=(k,label,on=false,off=false)=>'<button data-war="'+k+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+label+'</button>';
@@ -61,11 +61,29 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       return [nightViews[id],s.lineStatus+' · '+(!s.stores?.live?'Нет тока':s.lights?'Огни горят':'Полоса погашена')+' · горючее '+life.sites.boulogne.fuel,
         s.horizon.text||windReport(s.field)+(c.hand?' · ручной насос':'')];
     }
+    if(id==='airCover'||id==='raidSite'||id==='bombCam'){
+      const c=s.wave?.combat,air=id==='airCover',g=s.wave?.chosen,drop=id==='bombCam';
+      const row=s.stations.find(b=>b.row.n.id===(s.siteId||'boulogne'))?.row;
+      const key=b=>b.row.n.id;
+      const places=s.stations.filter(b=>['dover','boulogne','yard'].includes(key(b)));
+      const links=drop?v('raidSite','На землю')+v('airCover','За эскортом'):air?b('nextRaid','Другая группа')+v('bombers','Вороны')+v('raidSite','На землю'):
+        places.map(p=>b('observe:'+key(p),p.row.n.name,p.row===row)).join('')+v('airCover','За эскортом');
+      const html=(!s.active?b('watchRaid','Наблюдать налёт'):'')+links+(drop||air?'':v('bombCam','Подвеска'))+v('nightCab','И-16');
+      if(old!==html||!watch.querySelector('[data-view=nightCab]'))watch.innerHTML=old=html;
+      const flight=c?.opponent;
+      const sector=s.wave?.groups.find(q=>q.goal.row===row);
+      const fromGround=sector?(sector.pendingBombs?'Сброс · в воздухе '+sector.pendingBombs:
+        sector.outcome||sector.id+' · до цели '+Math.max(0,Math.ceil(sector.end-s.age))+' с'):'Дежурство';
+      const report=row?.rebuild;
+      return [drop?'Бомбовый отсек · '+row?.n.name:air?'Ястреб · '+(g?.id||'охрана'):row?.n.name+' · пост наблюдения',
+        air&&flight?(flight.down?'Выбыл':flight.mode)+' · БК '+flight.ammo+' · пробоин '+flight.damage.hits:fromGround,
+        air&&c?c.tally:[report?.describe('works'),report?.describe('command')].filter(Boolean).join(' · ')||'Цех и КП целы'];
+    }
     const nightLinks=v('nightCab','И-16 · вылет')+v('apron','Стоянка')+v('chlDesk','CHL')+v('earDesk','Слух')+v('filterRoom','Фильтр')+v('vectorDesk','Наведение');
     if(nightViews[id]||s.night&&['interceptor','bombers'].includes(id)){
       const pilot=w.pilot;
-      const air=pilot?v('interceptor','Снаружи')+v('bombers','Группа'):'';
-      const steer=pilot&&!s.result&&!pilot.loss?b('controls',pilot.manual?'Сдать управление':'За штурвал',pilot.manual)+b('repeatCall','Повторить'):'';
+      const air=pilot?v('interceptor','Снаружи')+v('bombers','Группа')+(s.wave?.combat?v('airCover','Эскорт')+v('raidSite','На землю'):''):'';
+      const steer=s.wave?.combat?.spectator&&!s.result?b('sortie','Взлететь по тревоге'):pilot&&!s.result&&!pilot.loss?b('controls',pilot.manual?'Сдать управление':'За штурвал',pilot.manual)+b('repeatCall','Повторить'):'';
       const wave=s.wave;
       if(wave){
         const html=steer+b('nextRaid','Сменить цель')+b('radioLink','Радио',w.channel)+
@@ -111,17 +129,25 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     const fuel=pilot&&!s.scout.fuel&&!life.logistics.airfield.fuel;
     return [title,fuel?'Аэродром Дувра пуст. Горючее идёт из Булони.':s.note,target+' · '+note+(s.repair?' · ремонт '+Math.ceil(s.repair)+' с':'')];
   }
+  const played=new WeakSet();
   const aloft={},pos=new BABYLON.Vector3();
   return {has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
     rooms.coast.move(dt);strip(dt,id);
     s.step(dt,wind.storm,wind.x);
     const c=s.wave?.combat;
+    if(c)for(const hit of c.bombs.impacts)if(!played.has(hit)){
+      played.add(hit);
+      BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(hit.x,hit.y,hit.z,root.getWorldMatrix(),pos);
+      const distance=BABYLON.Vector3.Distance(world.scene.activeCamera.position,pos);
+      if(distance<1300)world.explosions?.spawn(pos,2.4);
+      if(distance<540)audio?.playExplosion?.(.94/(1+distance/210));
+    }
     const running=c&&dt>0&&!c.a.loss&&!c.a.landed&&c.a.fuel>0&&['nightCab','interceptor'].includes(id);
     if(running)audio?.setAircraftEngine?.(c.a.throttle,c.a.speed);
     else if(engine)audio?.setAircraftEngine?.(0,0,false,true);
     engine=running;
-    if(c&&['nightCab','interceptor','bombers'].includes(id)&&dt){
+    if(c&&['nightCab','interceptor','bombers','airCover'].includes(id)&&dt){
       if(c.shots>shots)audio?.playGunshot?.('fighter');
       else if(c.incoming>guns)audio?.playGunshot?.('attacker');
       if(c.down>kills)audio?.playExplosion?.(.45);

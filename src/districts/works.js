@@ -1,3 +1,5 @@
+import {ruins} from './ruins.js';
+import {buildings} from '../sim/airRaid.js';
 import {node,kit,rail,sign,iron,sand,sea,red,ink,gold,rust} from '../park/eastKit.js';
 import {installLiftPropellers} from '../props/liftPropellers.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
@@ -50,7 +52,7 @@ function districtTable(room,net,owned){
 }
 
 function shop(deck,i){
-  const room=node(deck,'Цех',13,0,-6),roof=node(room,'Ограждение'),k=kit(room,'Станина'),c=kit(roof,'Световой фонарь');
+  const room=node(deck,'Цех',buildings[0].x,0,buildings[0].z),roof=node(room,'Ограждение'),k=kit(room,'Станина'),c=kit(roof,'Световой фонарь');
   const paint=[sea,rust,iron,sea,red,ink][i];
   k.box(0,2.62,-3.44,11.72,5.24,.24,iron);
   for(const s of sides){
@@ -121,7 +123,7 @@ export function emplacement(base,r,owned){
   }
   const mat=g.finish().material;
   installLiftPropellers(base,[-21,0,21].map(x=>({x,y:-3.86,offset:18,radius:5.15,anchorY:-2,anchorZ:11})),{blade:mat,mount:mat},{cowled:true});
-  const room=node(base,'Зал дежурного',-7,0,-6),roof=node(room,'Оболочка'),s=kit(roof,'Фасад'),k=kit(room,'Планшетная');
+  const room=node(base,'Зал дежурного',buildings[1].x,0,buildings[1].z),roof=node(room,'Оболочка'),s=kit(roof,'Фасад'),k=kit(room,'Планшетная');
   k.box(0,3,-4.01,13,6,.47,ink);
   for(const side of sides){
     k.box(6.31*side,3,0,.37,6,8,sea);
@@ -142,9 +144,17 @@ export function emplacement(base,r,owned){
   s.finish();k.finish();
   const board=districtTable(room,net,owned),plant=shop(base,r.i),aa=barrage(base,owned);
   let crew;
+  const wrecks={};
   return {room,aa,plant,update(id,near){
     const open=['sectors','orders','sectorCut'].includes(id),cut=['millCut','millCab'].includes(id);
-    roof.setEnabled(!open);if(open)board(r,id==='orders');
+    for(const part of buildings){
+      const job=r.rebuild[part.key],parent=part.key==='works'?plant.room:room;
+      if(job)wrecks[part.key]??=ruins(base,part,owned);
+      wrecks[part.key]?.(job);
+      parent.setEnabled(!job||job.age<.95);
+      parent.scaling.y=job?Math.max(.05,1-job.age**2):1;
+    }
+    roof.setEnabled(!open);if(open&&!r.rebuild.command)board(r,id==='orders');
     aa.update(r,net.now,near);plant.update(r,cut);
     if((near||open||cut)&&!crew){
       crew=[[-10.8,-3.21],[-3.16,-3.21],[11.68,-3.82]].map(([x,z],i)=>{
@@ -153,7 +163,9 @@ export function emplacement(base,r,owned){
       });
     }
     if(crew)crew.forEach((a,i)=>{
-      a.root.setEnabled(near||open||cut);
+      const job=i===2?r.rebuild.works:r.rebuild.command;
+      a.root.setEnabled((near||open||cut)&&(!job||!!job.left));
+      a.root.position.z=job?1.9:[-3.21,-3.21,-3.82][i];
       if(near||open||cut)poseGroundCrew(a,net.now,0,i===2,{beat:(net.now+i)%7,duration:4});
     });
   }};

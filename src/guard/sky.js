@@ -1,3 +1,4 @@
+import {raidArt} from './raidArt.js';
 import {along,strip} from './strip.js';
 import {combatArt,defensiveGun} from './flightArt.js';
 import {patrolFighter} from '../props/zveno.js';
@@ -94,7 +95,7 @@ export function scramble(root,zveno,views,owned){
   views.nightCab=[fighter.root,[-9,-.08,0],[2.52,1.29,0]];
   views.interceptor=[pilots[0].p,[4,.51,0],[15,5,7]];
   views.wing=[zveno.root,[11,4,0],[-23,13,39]];
-  const combat=combatArt(root,fighter,owned);
+  const combat=combatArt(root,fighter,owned),raid=raidArt(root,views,owned);
   const inv=new B.Matrix(),burst=bursts(root,owned);
   const restore=()=>{
     model.detached=false;
@@ -134,7 +135,7 @@ export function scramble(root,zveno,views,owned){
         }
       }
     }
-    combat(s,id);
+    raid(s,targets,id,t);combat(s,id);
     const lead=s.flight.findIndex(f=>f.turn===null);
     const focus=s.wave?.combat?.leader(s.wave.chosen);
     views.bombers[0]=s.wave?targets[focus?.i??s.wave.selected*2].root:active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;

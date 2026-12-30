@@ -72,7 +72,7 @@ function skyline(world,root,watch,views,owned){
     if((refresh-=dt)>0)return;
     for(const b of raid.stations){
       V.TransformCoordinatesToRef(b.row.p,inv,point);
-      b.x=point.x;b.y=point.y+33;b.z=point.z;
+      b.x=point.x;b.y=point.y+33;b.z=point.z;b.yaw=Math.atan2(inv.m[8],inv.m[10]);
     }
     refresh=.18;
     for(const {group,shape} of cliffs){
