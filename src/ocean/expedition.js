@@ -1,3 +1,5 @@
+import {Traffic} from './contacts.js';
+import {equip,order,handleLanding,manualContact} from './airfield.js';
 import {clip,wrap,bearing,range,station,hullState,navigate,pilot,flyWing,approach,tension} from '../sim/cloudOcean.js';
 import {register,dive,airborne,rail} from './register.js';
 
@@ -11,7 +13,7 @@ const rescueBoat=id=>id==='diver'||id==='rescue';
 export class Expedition{
   constructor(life){
     this.life=life;this.fleet={};this.time=0;this.notice='';this.until=0;
-    this.wind={x:0,y:0,z:0,storm:0};this.top=-135;this.home=point(-520,-112,-480);
+    this.background={x:0,y:0,z:0,storm:0};this.top=-135;this.home=point(-520,-112,-480);
     this.wreck=point(-293,-213,36);this.whale=point(-191,-231,198);
     this.mines=[point(-154,-137,-66)];this.fix=false;this.crew=12;this.saved=0;
     this.tags=0;this.patients=0;this.repaired=false;this.survey=false;
@@ -21,6 +23,7 @@ export class Expedition{
     for(const [id,[title,len,m,speed]] of Object.entries(register)){
       const a=this.fleet[id]={...hullState(point(...(berths[id]||[0,0,0])),m,speed),id,title,len,
         goal:null,linked:!!cradle[id],travel:0,open:false,level:0,load:0,manual:false,leg:0,trimLoad:0,transfer:0};
+      if(airborne(id))equip(a);
       if(lanes[id]){a.speed=speed;a.throttle=.72;this.orbit(a,0)}
       if(rail(id))this.railStep(a,0);
     }
@@ -30,9 +33,12 @@ export class Expedition{
     f.sail.linked=false;f.sail.towed=true;f.sail.out=45;
     Object.assign(f.sail,this.pad('sail'));
     this.boats=Object.values(f);
+    this.dependents=Object.keys(cradle).map(id=>f[id]);
+    this.traffic=new Traffic(this.boats);
     this.select('diver');
     this.step(0);
   }
+  get wind(){return this.simBoat?.air||this.a?.air||this.background}
   get power(){return this.life.grid.power('yard','works','repair')!==false&&!this.life.closed?.('yard',this.life.now)}
   get store(){return this.life.renewal.store}
   select(id){this.id=id;this.a=this.fleet[id];this.until=0}
@@ -82,12 +88,14 @@ export class Expedition{
   }
   get target(){
     const a=this.a,f=this.fleet;
-    if(a.load&&rescueBoat(a.id))return station(f.hospital,0,0,-18);
+    if(a.load&&rescueBoat(a.id))return station(f.hospital,0,0,a.id==='rescue'?21:-21);
     switch(a.id){
       case 'diver':case 'rescue':return this.wreck;
       case 'whale':return this.whale;
       case 'sweep':return this.mines[0]||quay;
-      case 'fitter':return station(f.dock,0,6,-21);
+      case 'fitter':return station(f.dock,-33,6,-24);
+      case 'ramp':return station(f.dock,26,6,-25);
+      case 'liner':return station(f.dock,0,15,51);
       default:return station(f.dock,0,6,25);
     }
   }
@@ -107,11 +115,12 @@ export class Expedition{
   }
   get action(){
     const a=this.a;
+    if(a.landing?.phase==='park')return a.id==='sail'?'Лебёдка':'Разбег';
     if(['diver','rescue'].includes(a.id))return !this.fix?'Пеленг':a.load?'Передать людей':'Поднять людей';
     if(a.id==='besson')return a.linked?(this.ready?'Взлететь':'Выпуск Besson'):'Снимок';
     if(a.id==='mail'&&!a.linked)return 'К носителю';
     if(a.id==='mayo'&&!this.fleet.mail.linked)return 'Вызвать Mercury';
-    if(a.id==='hook'&&!a.linked)return 'Зацеп';
+    if(a.id==='hook'&&!a.linked)return a.landing.armed?'Убрать гак':'Выпустить гак';
     if(a.id==='sail'&&!a.towed)return 'Подхват';
     if(a.id==='runner')return a.payload?'Сдать груз':'Погрузить';
     if(a.id==='geddes')return a.payload?'Выгрузить':'Вернуть груз';
@@ -196,7 +205,7 @@ export class Expedition{
         this.survey=this.fix=true;return this.log('На снимке шлюпки. Передал координаты лодке.',true);
       case 'hook':
         if(a.linked){if(f.covert.level<.99)return this.log('Сперва поднимите лифт Коверта');this.release(a);return}
-        return this.capture(a);
+        return order(this,a,'hook');
       case 'tug':case 'sail':
         if(f.sail.towed){f.sail.towed=false;f.sail.manual=true;return this.log('Планер отцеплен')}
         return this.capture(f.sail);
@@ -207,17 +216,18 @@ export class Expedition{
     this.log('Свободный полёт · для возврата дайте заход');
   }
   capture(a){
+    if(a.id==='hook'||a.id==='besson')return;
     if(!approach(a,this.pad(a.id),this.wind).ready)return this.log('Не совпали курс, скорость или высота');
     if(a.id==='sail'){a.towed=true;a.prev=undefined}
     else a.linked=true;
     a.goal=null;a.manual=false;a.climb=a.throttle=0;a.bank=0;a.trim=0;a.rudder=0;
     if(a.id==='mail')this.fleet.mayo.payload=a.mass;
-    if(a.id==='besson')this.launch=false;
     this.log('Принят на борт · '+a.title,true);
   }
   command(k){
     const a=this.a,id=a.id,plane=airborne(id);
     this.until=0;
+    if(order(this,a,k))return;
     if(k==='work')return this.work();
     if(k==='lamp'){if(rail(id)||plane||id==='covert')return;a.lamp=a.charge>0&&!a.lamp;return}
     if(k==='home'||k==='route'||k==='fuel'){
@@ -225,7 +235,6 @@ export class Expedition{
       if(k==='home'&&id==='dock')return;
       if(k==='fuel'&&!this.fleet.tanker.open)return this.log('Сначала выпустите рукав на «Водолее»');
       if(!plane&&id!=='covert'&&k==='route'&&!this.fix&&['diver','rescue'].includes(id))return this.log('Сначала возьмите пеленг');
-      if(id==='hook'&&k==='home')this.fleet.covert.open=true;
       a.manual=false;a.goal=k==='home'&&!plane?station(this.fleet.dock,0,6,25):k==='route'&&!plane?this.target:k;
       return;
     }
@@ -300,6 +309,7 @@ export class Expedition{
       a.throttle=0;
       flyWing(a,this.wind,h,register[id][5],pull);return;
     }
+    if(handleLanding(this,a,h))return;
     if(a.goal==='circle'&&a.charge){
       a.leg+=h*.28;
       const t=a.leg;
@@ -307,7 +317,6 @@ export class Expedition{
       return;
     }
     if(a.goal&&a.charge){
-      if(id==='hook'&&a.goal==='home')f.covert.open=true;
       const b=a.goal==='route'?{...this.wreck,y:-68,speed:30}:this.pad(a.goal==='fuel'?'fuel':id);
       this.guide(a,b,h);
       const q=approach(a,b,this.wind);
@@ -320,15 +329,18 @@ export class Expedition{
         if(q.ready){
           const kg=Math.min(h*16,f.tanker.payload);f.tanker.payload-=kg;a.charge=Math.min(100,a.charge+kg*.5);
         }
-      }else if(q.ready&&(id!=='hook'||f.covert.level>=.99))this.capture(a);
+      }else if(q.ready)this.capture(a);
     }else if(!a.manual&&lanes[id])this.orbit(a,h);
     else{
       if(id==='sail')a.throttle=0;
+      const prev=a.y;
       flyWing(a,this.wind,h,register[id][5],0);
+      manualContact(this,a,prev);
 
       if(a.y< -337){
         a.health=.4;a.charge=15;
-        if(cradle[id])a.goal='home';
+        if(id==='hook'||id==='besson')order(this,a,'land');
+        else if(cradle[id])a.goal='home';
         else{a.manual=false;a.goal=null;a.speed=a.cruise;a.climb=0}
         this.log('Ниже границы · аварийная эвакуация');
       }
@@ -336,11 +348,13 @@ export class Expedition{
   }
   step(h){
     this.time+=h;
-    const f=this.fleet,w=this.wind;
+    const f=this.fleet,w=this.background;
     this.wreck.x+=h*w.x*.037;this.wreck.z+=h*w.z*.037;
     this.whale.x=-203+84*Math.cos(this.time*.042);this.whale.z=193+67*Math.sin(this.time*.042);
     this.whale.yaw=pi/2-this.time*.042;this.whale.y=-226+16*Math.sin(this.time*.1);
     for(const a of this.boats){
+      this.simBoat=a;
+      const w=this.wind,top=a.top??this.top;
       if(rail(a.id)){
         if(a.id==='shed'||a.speed||a.throttle)this.railStep(a,h);
       }
@@ -358,11 +372,11 @@ export class Expedition{
       else if(a.id==='covert'){
         a.level=clip(a.level+h*(a.open?1:-1)*.25,0,1);
         if(!a.manual)this.orbit(a,h);
-        else navigate(a,w,h,this.top,false);
+        else navigate(a,w,h,top,false);
       }else if(!airborne(a.id)){
-        if(a.goal)pilot(a,a.goal,this.top,w);
+        if(a.goal)pilot(a,a.goal,top,w);
         if(a.manual||a.goal){
-          navigate(a,w,h,this.top,dive(a.id));
+          navigate(a,w,h,top,dive(a.id));
           if(a.goal&&range(a,a.goal)<15&&Math.abs(a.y-a.goal.y)<5&&Math.abs(a.speed)<2){
             a.goal=null;a.manual=false;a.speed=a.climb=a.rudder=a.throttle=a.trim=a.turn=a.bank=a.pitch=0;
           }
@@ -381,7 +395,9 @@ export class Expedition{
         }
       }
     }
-    for(const id of Object.keys(cradle))this.flight(f[id],h);
+    for(const a of this.dependents){this.simBoat=a;this.flight(a,h)}
+    this.simBoat=null;
+    this.traffic.step(this,h);
   }
   update(dt){
     const n=Math.ceil(dt*30);

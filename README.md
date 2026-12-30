@@ -18,7 +18,9 @@
 
 [Short Mayo](https://locia.work/nomad/?observe=1&view=ocean&craft=mayo) · [Лайнер Бел Геддеса](https://locia.work/nomad/?observe=1&view=ocean&craft=geddes) · [Шаропоезд](https://locia.work/nomad/?observe=1&view=ocean&craft=ball) · [Эллинг Крелля](https://locia.work/nomad/?observe=1&view=ocean&craft=shed) · [Маяк с автомобильной спиралью](https://locia.work/nomad/?observe=1&view=ocean&craft=phare)
 
-Посты используют общий комплект приборов. Рабочие механизмы, компоновка, задачи и физические ограничения различаются. Автоматический заход и полёт по дежурному кругу упрощены. Исторические основания, игровые допущения и порядок проверки описаны в [руководстве](workshop/OCEAN.md).
+[Обход «Нереиды»](https://locia.work/nomad/?observe=1&view=ocean&walk=1) · [Заход на полосу](https://locia.work/nomad/?observe=1&view=ocean&craft=tanker&first=1) · [Внутри «Сестры»](https://locia.work/nomad/?observe=1&view=ocean&craft=hospital&walk=1)
+
+Нажимайте кнопки прямо под шкалами. На 19 постах можно выйти из кресла клавишей **I**, пройти по отсекам на **WASD**, открыть дверь или поработать у оборудования через **E**. **C** в проходе позволяет пригнуться. У малых машин остаются кабина и разрез. На «Чиже» следите за высотой над движущейся палубой, выпуском гака и тросами. На Besson оставьте место для пробега на поплавках. [Порядок посадки, устройство отсеков и границы модели](workshop/OCEAN.md).
 
 ## Снять груз и спасти команду
 

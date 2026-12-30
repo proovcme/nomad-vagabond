@@ -1,5 +1,5 @@
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
-import {node,kit,engine,rail,loft,consoleDesk,ink,iron,red,sand,gold,sea,glass,rust} from '../park/eastKit.js';
+import {node,kit,rail,loft,ink,iron,red,sand,gold,sea,glass,rust} from '../park/eastKit.js';
 import {airborne} from './register.js';
 import {pi} from './expedition.js';
 
@@ -42,40 +42,43 @@ function crane(k,x,y,z,l){
   k.box(x,y+5,z,.24,6,.24,iron);
   k.pipe([x-l,y+8,z],[x-l,y+3,z],.04,ink);k.hoop(x-l,y+3,z,.53,.1,red,'z');
 }
-function saloon(k,x,y,z,n){
-  for(let i=0;i<n;i++){
-    const u=x+i*2.6;
-    k.box(u,y+.8,z,1.3,.09,1.25,ivory);
-    k.pipe([u,y,z],[u,y+.8,z],.076,gold);
-    for(const s of sides){
-      k.box(u+s*.85,y+.42,z,.54,.2,.83,red);
-      k.box(u+s*1.1,y+.69,z,.1,.76,.82,rust);
+function cockpit(c,id,l,r){
+  const u=id==='phare'?-.56:-l*.132;
+  const floor=-r*.41,road=id==='phare';
+  c.box(0,floor,0,.7*l,.084,r,iron);
+  for(let i=0;i<2;i++){
+    const x=u+1.05*i;
+    c.box(x,.13,0,.56,.14,.56,rust);
+    c.box(x+.26,.41,0,.095,.64,.56,rust);
+    for(const z of [-.16,.16]){
+      c.bar([x+.18,.72,z],[x+.22,.21,z*.6],.052,sand);
+      c.bar([x+.09,.11,z],[x+.09,floor,z],.05,ink);
+      c.bar([x-.51,floor,z],[x-.58,.02,z],.04,iron);
+      c.box(x-.58,.035,z,.09,.04,.16,gold);
     }
-    k.pipe([u,y+.85,z],[u,y+1.23,z],.063,sea);
-    k.oval(u,y+1.27,z,.31,.16,.28,orange);
-  }
-}
-function cabins(k,id,l,r){
-  const n=Math.floor(l*.68/2.5),x=-n*1.25;
-  k.box(0,0,-.4,l*.77,.19,r,rust);
-  for(let i=0;i<=n;i++){
-    const a=x+i*2.5;
-    k.pipe([a,-r*.68,0],[a,r*.73,0],.065,gold);
-    if(!(i%4))k.box(a,0,-r*.24,.12,r*1.44,.55*r,iron);
-    if(id==='hospital'){
-      k.box(a+1.21,.67,-.59,2.2,.36,1.25,ivory);k.oval(a+.55,.94,-.59,.67,.29,.88,sand);
-      k.box(a+1.4,.93,-.59,1.29,.21,1.2,mint);
-    }else if(!['liner','geddes'].includes(id)){
-      k.box(a+.98,-r*.38,-.34,1.66,r*.42,.97,i%3?sea:iron);
-      for(const j of [-.6,.6])k.box(a+.98+j,-r*.38,.17,.1,r*.42,.061,gold);
+    if(!i||!road){
+      c.bar([x-.31,floor,0],[x-.35,.42,0],.042,iron);
+      if(road)c.hoop(x-.37,.52,0,.44,.03,black);
+      else c.oval(x-.35,.46,0,.07,.17,.078,black);
+      c.box(x-.6,.45,0,.063,.29,.45,ink);
+      for(const z of [-.12,0,.12])c.pipe([x-.57,.49,z],[x-.54,.49,z],.05,sand);
     }
   }
-  if(['liner','geddes'].includes(id))saloon(k,x,.1,-.38,n-1);
-  else if(id!=='hospital'){
-    for(let i=0;i<Math.floor(l*.37/4);i++)engine(k,i*4,.09,-.36,3.55);
-    for(let i=0;i<4;i++)k.pipe([x,.32+i*.43,-.35],[-2,.32+i*.43,-.35],.16,i%2?gold:red);
+  for(const z of [-.16,.16])c.pipe([u+.22,floor+.09,z],[l*.4,r*.06,z*.3],.019,gold);
+  if(id==='sail'){
+    for(let i=0;i<3;i++)c.box(.34+i*.91,0,0,.86,.61,.8,i%2?sea:rust);
+    c.hoop(-l*.42,0,0,.37,.036,iron,'z');
+  }else{
+    c.pipe([-l*.49,0,0],[u-.75,0,0],.108,iron);
+    for(let j=0;j<5;j++){
+      const x=-l*.363+j*.042*l;
+      c.pipe([x,-.12,0],[x,r*.58,0],.082,ink);
+      for(let i=0;i<4;i++)c.pipe([x,.11+i*.057,0],[x,.14+i*.057,0],.098,iron);
+      c.pipe([x,.19,.09],[x,-.08,.14],.023,gold);
+    }
+    c.box(.26*l,0,0,l*.14,r*.74,r*.8,sea);
+    c.bar([.25*l,-.17,.23],[-.34*l,-.145,.23],.038,red);
   }
-  k.pipe([x,-.3,0],[l*.44,-.3,0],.116,gold);
 }
 function boat(a,k,p,c,anim,detail){
   const {len:l,id}=a,sub=['diver','runner'].includes(id),liner=['liner','hospital'].includes(id);
@@ -122,6 +125,29 @@ function boat(a,k,p,c,anim,detail){
         f.box(0,y+1.31,side*w*.4,l*.71,.16,w*.8,iron);
         for(let x=-l*.32;x<l*.33;x+=2.05)f.box(x,y+.24,side*w*.77,1.36,1,.15,glass);
         if(detail&&id==='hospital')cross(f,-.2*l,y,side*(w*.77+.15),2.3);
+      }
+    }
+  }
+  if(detail){
+    const keel=-r*(sub?.78:.91);
+    c.box(0,keel,0,.68*l,.21,w*.61,iron);
+    for(let x=-l*.306;x<l*.31;x+=3.2){
+      c.bar([x,keel,.064],[x,-1.34,.064],.121,gold);
+      c.pipe([x+.14,keel+.55,-.15],[x+2.92,keel+.55,-.15],Math.min(.62,(-1.3-keel)*.37),sea);
+      c.pipe([x+.3,keel+.63,.39],[x+.36,-1.21,.39],.071,red);
+    }
+    c.pipe([l*.23,-1.6,.09],[l*.46,-.2,.09],.16,iron);
+    if(liner)for(let i=0;i<3;i++){
+      const y=r-.76+i*2.65;
+      c.box(0,y,1,.69*l,.14,2,rust);
+      for(let j=-5;j<=5;j++){
+        const x=j*l*.059;
+        c.box(x-2.21,y+1.34,1,.11,2.52,2,iron);
+        c.box(x,y+.52,1,2.6,.5,1.43,id==='hospital'?sea:rust);
+        c.box(x,y+.84,1,2.61,.19,1.46,ivory);
+        c.box(x-.96,y+1.03,1,.54,.19,1.32,sand);
+        c.box(x+1.72,y+.62,1,.64,1.24,1,blue);
+        if(id==='hospital')cross(c,x+1.72,y+.85,1.51,.44);
       }
     }
   }
@@ -230,11 +256,13 @@ function boat(a,k,p,c,anim,detail){
     k.cloth([mid+1.83,floor+8,0],[mid+4.45,floor+7.8,.34],1.4,red);
     k.pipe([l*.44,0,0],[l*.52,0,0],.33,iron);
     anim.push(screw(k.root,l*.514,0,0,r*.75));
-    cabins(c,id,l,r);
-    if(liner)for(let j=0;j<3;j++)saloon(c,-l*.3,r-.63+2.65*j,-.45,Math.floor(l*.23));
+
+
   }
   return [mid,floor,0];
 }
+import {wheelHeight} from './airfield.js';
+
 function wing(a,k,p,c,anim,detail){
   const {len:l,id}=a,giant=id==='geddes',blimp=id==='covert',train=id==='ball',car=id==='phare';
   const w=blimp?18:giant?6:train?1.66:car?1:l*.073,r=blimp?17:w;
@@ -294,6 +322,18 @@ function wing(a,k,p,c,anim,detail){
           f.bar([x+chord*.36,y+.02,s*.67],[x+chord*.38,y+span*.029,s*span*.44],.027,rust);
         }
       }
+      if(wheelHeight[id]){
+        const ground=-wheelHeight[id],pontoon=['mayo','geddes','mail'].includes(id);
+        const d=pontoon?(giant?15:span*.155):span*.078;
+        const rad=pontoon?(giant?.65:.23):.324;
+        for(const u of [-.11,pontoon?.16:.29]){
+          const ax=u*l,z=pontoon||u<0?s*d:s*.115;
+          f.bar([ax,ground+rad,z],[ax,pontoon?-1.8*r:-r*.44,pontoon?z:s*.31],.11,iron);
+          f.bar([ax,ground+rad,z],[ax+.074*l,pontoon?-1.77*r:-r*.45,pontoon?z:s*.31],.085,gold);
+          f.oval(ax,ground+rad,z,2*rad,2*rad,rad*.81,black);
+          f.pipe([ax,ground+rad,z],[ax,ground+rad,z+s*.5*rad],rad*.48,iron);
+        }
+      }
       if(id==='besson'){
         for(const x of [-1.52,.38])f.bar([x,-.31,s*.36],[x,-1.21,s*.17],.068,iron);
         f.oval(-.33,-1.36,s*.05,6.11,.53,.58,sea);
@@ -313,9 +353,18 @@ function wing(a,k,p,c,anim,detail){
       }
     }
   }
+  if(id==='hook'&&detail){
+    const arm=node(k.root,'Гак',1.04,-.23,0),gear=kit(arm,'Пята');
+    gear.pipe([0,0,0],[1.84,0,0],.035,iron);
+    gear.bar([1.84,0,0],[1.74,-.12,0],.056,gold);
+    gear.finish();anim.push((t,b)=>arm.rotation.z=b.landing.armed?-.72:.04);
+  }
   if(blimp){
     const lift=node(k.root,'Лифт'),g=kit(lift,'Площадка');
-    g.box(6,0,0,17.9,1,17.8,gold);g.finish();
+    g.box(6,0,0,17.9,1,17.8,gold);
+    for(const x of [3,8,13])g.pipe([x,.58,-7],[x,.58,7],.064,ink);
+    k.pipe([18,17.58,-7],[18,17.58,7],.064,ink);
+    g.finish();
     anim.push((t,b)=>lift.position.y=10.95+b.level*6);
     k.box(-31,-16,0,26,6,6,ink);
     for(const side of sides){
@@ -349,7 +398,7 @@ function wing(a,k,p,c,anim,detail){
       b.box(0,0,.92,1.66,.14,.09,gold);b.hoop(0,0,.81,.95,.18,red,'z');b.finish();
       anim.push((t,a)=>wheel.rotation.z=a.travel/1.2);
     }
-    saloon(c,-3.6,-.83,0,4);
+
   }else if(car){
     c.box(0,-.46,0,3.6,.38,1.72,rust);
     for(let j=0;j<4;j++)c.box(-1.78+j*.26,.08,.08,.18,.72,.72,iron);
@@ -370,15 +419,7 @@ function wing(a,k,p,c,anim,detail){
         k.bar([d,1.33,s*1.15],[-1,3.45,s*.49],.076,iron);
       }
     }
-    if(giant)cabins(c,id,l,r);
-    else{
-      c.box(0,-r*.38,0,.69*l,.13,r,iron);
-      for(let i=-2;i<3;i++){
-        c.box(i*.115*l,0,-.04,.084*l,.63*r,.55*r,i===0?red:sea);
-        c.pipe([i*.115*l,-r*.63,.11],[i*.115*l,r*.64,.11],.042,gold);
-      }
-      c.pipe([-l*.4,r*.35,.1],[l*.29,r*.35,.1],.043,red);
-    }
+    if(l<14&&detail) cockpit(c,id,l,r);
   }
   const x=train?-6.65:car?-.56:l<16?-l*.132:-l*.24;
   if(!train&&!car&&l<16){
@@ -430,31 +471,15 @@ function shed(a,k,p,c,anim){
   return [-54,18,8];
 }
 export function machine(root,a,detail){
-  const skinNode=node(root,'Обшивка правого борта'),inside=node(root,'Продольный разрез');
-  const k=kit(root,'Набор и левый борт'),p=kit(skinNode,'Правый борт'),c=kit(inside,'Оборудование'),anim=[];
+  const outer=node(root,'Корпус');
+  const skinNode=node(outer,'Обшивка правого борта'),inside=node(outer,'Продольный разрез');
+  const k=kit(outer,'Набор и левый борт'),p=kit(skinNode,'Правый борт'),c=kit(inside,'Оборудование'),anim=[];
   const build=a.id==='shed'?shed:airborne(a.id)||['ball','phare','covert'].includes(a.id)?wing:boat;
   const eye=build(a,k,p,c,anim,detail);
-  k.finish();p.finish();if(detail)c.finish();
-  return {eye,update(t,cut,close){
+  k.finish();p.finish();if(detail&&(!airborne(a.id)||['sail','besson','hook'].includes(a.id)))c.finish();
+  return {eye,outer,update(t,cut,close){
     if(skinNode.isEnabled(false)===cut)skinNode.setEnabled(!cut);
     if(inside.isEnabled(false)!==cut)inside.setEnabled(cut);
     for(const fn of anim)fn(t*(a.speed*.33+4),a,t,close);
   }};
-}
-export function bridge(root){
-  const f=kit(root,'Штурманская рубка'),desk=consoleDesk(f,0,0,-1.18,['ХОД','ВЫСОТА','ЗАПАС'],['× 10 м/с','−340 … 660 м','× 10 %']);
-  f.box(0,.98,-1.39,3,.54,.27,ink);
-  for(const s of sides){
-    f.bar([s*.91,1.09,-1.33],[s*.76,2.45,-1.2],.062,gold);
-    f.box(1.09*s,.77,-.7,.28,.16,1,rust);
-    for(let i=0;i<5;i++){
-      f.box(1.09*s,.88,-.99+i*.128,.16,.07,.07,ink);
-      f.oval(1.09*s,.94,-.99+i*.128,.094,.074,.09,i%2?red:ivory);
-    }
-  }
-  f.box(0,2.39,-1.21,2.26,.084,.085,ink);
-  f.hoop(0,.61,-.58,.51,.048,gold,'z');f.pipe([0,.61,-1],[0,.61,-.53],.057,ink);
-  for(const s of sides)f.bar([0,.61,-.58],[.25*s,.65,-.58],.026,iron);
-  f.finish();
-  return a=>desk(Math.abs(a.speed)*.01,(a.y+340)*.001,a.charge*.01);
 }

@@ -48,6 +48,7 @@ checks.push(['Combat sortie, tracer sweeps, return fire and landing roll','scrip
 checks.push(['Escorts, bomb release and sector reconstruction','scripts/check_air_raid.mjs']);
 checks.push(['Civil defence, evacuation and transport closures','scripts/check_civil_defence.mjs']);
 checks.push(['Naval damage, rescue and district traffic holds','scripts/check_damage_control.mjs']);
+checks.push(['Port-Aval instruments, decks, collisions and landings','scripts/check_ocean_decks.mjs']);
 checks.push(['Cloud Ocean expedition, aircraft and test range','scripts/check_ocean.mjs']);
 checks.push(["Freight salvage and outworks","scripts/check_salvage.mjs"]);
 checks.push(['I-16 manual flight, simultaneous raids and sector handover','scripts/check_sortie.mjs']);

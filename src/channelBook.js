@@ -392,7 +392,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   }
   function issueOcean(k){
     abyss.command(k);stamp=-1;
-    if(k==='cut'||k==='cab'||k.startsWith('pick-')){zoom=1;azimuth=elevation=0}
+    if(k==='cut'||k==='cab'||k==='walk'||k.startsWith('pick-')){zoom=1;azimuth=elevation=0}
   }
   host.addEventListener('change',e=>{
     if(e.target.matches('[data-ocean]')){issueOcean('pick-'+e.target.value);e.target.blur()}
@@ -581,6 +581,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     }
     if(button.id==='obsExit')exit();
   };
+  window.addEventListener('keyup',e=>abyss.release(e.code),{signal:controller.signal});
+  window.addEventListener('blur',abyss.reset,{signal:controller.signal});
   window.addEventListener('keydown',e=>{
     if(edition.open)return;
     if(drawings.active){e.stopImmediatePropagation();if(e.code==='Escape')host.querySelector('#drawings').close();return}
@@ -658,6 +660,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   surface.onpointerup=e=>{
     guard.stick.release(e.pointerId);
     if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)<4){
+      if(selected==='ocean'&&!flight.active){
+        const k=abyss.tap(e);if(k)issueOcean(k);
+      }
       if(guard.has(selected)&&!flight.active&&!host.classList.contains('clear-frame')){
         const action=guard.tap?.(e,selected);
         if(guard.has(action))select(action);
@@ -982,7 +987,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(!park.active&&new URLSearchParams(location.search).get('paper')==='1')togglePaper();
   return {
     focus,life,
-    get sheltered(){return !flight.active&&(factory.indoors||renewal.indoors||east.inside||park.enclosed||selected==='hangar'||selected==='boatswain'||selected==='wheelhouse'||((selected==='winch'||selected==='balloon')&&carriage.position.y<5.53))},
+    get sheltered(){return !flight.active&&(selected==='ocean'&&abyss.inside||factory.indoors||renewal.indoors||east.inside||park.enclosed||selected==='hangar'||selected==='boatswain'||selected==='wheelhouse'||((selected==='winch'||selected==='balloon')&&carriage.position.y<5.53))},
     update(dt){
       life.civil.unpose();
       helm.restore();
@@ -1026,6 +1031,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       factory.frame(elapsed,dt,camera.position,flight.active);
       east.frame(elapsed,flight.active);
       service.frame(elapsed,selected);
+      abyss.move(dt,azimuth,selected==='ocean'&&!flight.active&&!radio.open&&!host.classList.contains('reading'));
       abyss.update(elapsed,flight.active?'':selected);
       network.update(elapsed,selected,camera.position);
       watchDesk.update(elapsed);

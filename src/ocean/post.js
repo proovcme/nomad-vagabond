@@ -1,3 +1,5 @@
+import {hasPassage} from './layout.js';
+import {landingNote} from './airfield.js';
 import {register,groups,airborne,rail,dive} from './register.js';
 import {range,bearing,wrap,approach} from '../sim/cloudOcean.js';
 import {cradle,pi} from './expedition.js';
@@ -6,7 +8,7 @@ const b=(key,title,on=false)=>'<button data-abyss="'+key+'" aria-pressed="'+on+'
 const deg=x=>Math.round(x*180/pi),n=Math.round;
 const pick=groups.map(([name,ids])=>'<optgroup label="'+name+'">'+ids.split(' ').map(id=>'<option value="'+id+'">'+register[id][0]+'</option>').join('')+'</optgroup>').join('');
 const relay={hook:'covert',covert:'hook',tanker:'hook',mail:'mayo',mayo:'mail',tug:'sail',sail:'tug',hospital:'rescue',dock:'fitter'};
-export function watch(s,view,el){
+export function watch(s,view,el,tour){
   const a=s.a,id=a.id,plane=airborne(id),train=rail(id),shed=id==='shed',tied=a.linked||a.towed;
   let selector=el.querySelector('[data-ocean]');
   if(!selector){
@@ -17,19 +19,27 @@ export function watch(s,view,el){
   const controls=el.lastChild;
   const ship=!plane&&!train&&id!=='covert';
   const mate=s.patients&&['diver','rescue'].includes(id)?'hospital':relay[id];
-  const html=b('cab','Из кабины',view==='cab')+b('cut','Разрез',view==='cut')+
+  const door=tour?.door,room=tour?.room;
+  const html=tour?
+    b('walk','К управлению',true)+b('cut','Разрез')+b('step-down','Шаг назад')+b('step-up','Вперёд')+
+    b('use',door?(door.open?'Задраить':'Открыть дверь'):room.job==='work'?s.action:({stop:'Стоп машин',fill:'Балласт +',empty:'Осушить'})[room.job]||'Осмотреть',!!door)+
+    b('low','Пригнуться',tour.crouch):
+    (hasPassage(id)?b('walk','Внутрь'):'')+b('cab','Из кабины',view==='cab')+b('cut','Разрез',view==='cut')+
     b('work',s.action,a.open||id==='besson'&&s.launch)+
     (mate?b('pick-'+mate,'К борту · '+register[mate][0].split(' · ')[0]):'')+
     (ship?(id==='dock'?'':b('route',a.load&&['diver','rescue'].includes(id)?'К госпиталю':'По курсу',!!a.goal))+b('lamp','Свет',a.lamp)+
       (id!=='dock'?b('home','В док'):''):'')+
     (dive(id)?b('fill','Балласт +')+b('empty','−')+b('blow','Продуть'):'')+
     (!tied&&cradle[id]?b('home','Заход',a.goal==='home')+(id!=='sail'?b('fuel','Заправка',a.goal==='fuel'):''):'')+
+    (plane&&!tied&&a.landing.phase!=='park'?(a.landing.kind==='strip'?b('land','На полосу',a.goal==='land'):'')+b('brake','Тормоз',a.landing.brake)+(['join','final','roll'].includes(a.landing.phase)?b('go','На второй круг'):''):'')+
     (id==='besson'&&!tied?b('route','К сигналу'):'')+(id==='geddes'?b('balance','Перекачать'):'')+
     (!tied?(!shed&&id!=='sail'?b('less','− ход')+b('more','+ ход'):'')+
     (!train||shed?b('left','←')+b('right','→'):'')+
     (!train?b('down','↓')+b('up','↑'):'')+
     (shed||id==='covert'?b('auto','Автомат',!a.manual):'')+b('stop','Нейтраль'):'');
   if(controls.dataset.last!==html){controls.innerHTML=html;controls.dataset.last=html}
+  if(tour)return [a.title,room.name+' · '+(tour.d.rooms.indexOf(room)+1)+' / '+tour.d.rooms.length+' · '+(tour.x-tour.d.lo).toFixed(1)+' м',
+    s.time<s.until?s.notice:door?'E · '+(door.open?'Задраить':'Открыть'):'WASD · идти   E · действие   I · к управлению'];
   let status=n(a.speed*3.6)+' км/ч · '+n(a.y)+' м · тяга '+n(a.throttle*100)+' % · руль '+n((plane?-1:1)*a.rudder*100)+' % · ↑ '+a.climb.toFixed(1);
   let note='Запас '+n(a.charge)+' % · корпус '+n(a.health*100)+' %';
   if(ship){
@@ -39,7 +49,7 @@ export function watch(s,view,el){
     if(id==='hospital')note='На палубе '+s.patients+' · спасено '+s.saved+' из 12 · пища '+s.life.sites.dover.food;
     if(id==='dock')note=(s.power?'Мол под током':'Мол обесточен')+' · узлы '+s.store.parts+' · топливо '+s.store.fuel;
     if(['diver','rescue'].includes(id)){
-      if(!s.fix)note='SOS · «Ландыш» · сигнал '+n(s.radio.strength*100)+' % · возьмите пеленг';
+      if(!s.fix)note='SOS · «Ландыш» · сигнал '+n(s.radio.strength*100)+' % · '+(a.ballast?'балласт '+(a.ballast/1000).toFixed(1)+' т':'возьмите пеленг');
       else if(s.saved===12)note='12 из 12 спасены. Сигнал всё ещё идёт.';
       else note=(a.load?'На борту '+a.load:s.near&&!a.lamp?'Дайте свет':'SOS')+' · '+note;
     }
@@ -62,5 +72,6 @@ export function watch(s,view,el){
     note=shed?'Остановите эллинг в створе ветра, затем откройте ворота':(a.open?'Тормоз · ':'')+(id==='ball'?'Крен '+deg(-a.bank)+'° · '+(a.speed*a.speed/123).toFixed(2)+' м/с²':'До площадки '+n(38*12*pi-a.travel)+' м');
     if(id!=='phare'&&!s.power)note='Нет питания с мола';
   }
+  if(plane&&!tied)note=landingNote(s,a)||note;
   return [a.title,status,s.time<s.until?s.notice:note];
 }

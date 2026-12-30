@@ -1,7 +1,38 @@
 import {node,kit,ink,iron,red,sand,gold,sea,glass,rust} from '../park/eastKit.js';
 import {trackCentre,tower,hangar,pi} from './expedition.js';
 
+import {strip} from './airfield.js';
+
+function aerodrome(root){
+  const runway=node(root,'Рейд · посадочная полоса',strip.x,strip.y,strip.z);
+  const k=kit(runway,'Палуба · лебёдка · траверсы');
+  k.box(0,-1.4,0,920,2.8,64,ink);
+  for(let i=-22;i<=22;i++)k.box(i*20,.047,0,10,.086,.76,sand);
+  for(const s of [-1,1]){
+    k.box(0,.044,s*27,916,.08,.54,sand);
+    k.box(0,-2.62,s*31.7,920,1.3,1.3,red);
+    k.box(0,-12,s*25,920,1.4,1.1,iron);
+    for(let i=-460;i<460;i+=20){
+      k.bar([i,-2,s*31],[i+10,-12,s*25],.81,gold);
+      k.bar([i+10,-12,s*25],[i+20,-2,s*31],.81,iron);
+      k.box(i+10,.24,s*31,1.5,.6,1.5,gold);
+      if(i%80===0){
+        k.hoop(i,-9,s*16,22,1.4,sea,'y');
+        k.pipe([i,-4,s*16],[i,-12,s*16],1.6,iron);
+        k.box(i,-10,s*16,21,.58,1.7,rust);
+      }
+    }
+    for(const t of [-1,1])for(let i=0;i<6;i++)k.box(t*438,.07,s*(4+i*3.4),25,.13,1.87,sand);
+    for(const x of [295,325])k.box(x,.076,s*11,14,.14,4.7,sand);
+  }
+  for(const x of [-448,448]){
+    k.box(x,1,0,12,2,7,iron);
+    k.pipe([x,1,-2.6],[x,1,2.6],1.14,rust);
+  }
+  k.finish();
+}
 export function grounds(root){
+  aerodrome(root);
   const k=kit(root,'Опытная дорога · лоток и эстакада');
   for(const [c,r,n,slope,d] of [[trackCentre,123,128,0,2.77],[tower,38,432,.083,1.32]]){
     const step=(slope?12:2)*pi/n;

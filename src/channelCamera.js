@@ -111,6 +111,16 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
         camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
       }
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
+      if(selected==='ocean'){
+        // Keep the eye on the moving deck. Apply head angles in its local
+        // basis so a bank or a pitching hull cannot push the eye outside.
+        const [mount,to,from]=views.ocean,m=mount.computeWorldMatrix();
+        const head=azimuth+Math.atan2(from[2]-to[2],from[0]-to[0]);
+        const pitch=Math.max(-1.39,Math.min(1.39,elevation+Math.atan2(from[1]-to[1],Math.hypot(from[0]-to[0],from[2]-to[2]))));
+        aim.set(-Math.cos(head)*Math.cos(pitch),-Math.sin(pitch),-Math.sin(head)*Math.cos(pitch));
+        V.TransformNormalToRef(aim,m,aim);aim.normalize().addInPlace(camera.position);
+        V.TransformNormalToRef(V.Up(),m,camera.upVector);camera.upVector.normalize();
+      }
       if(selected==='nightCab'&&sight>.0001){
         const m=views.nightCab[0].computeWorldMatrix(true).m;
         const eye=camera.position;

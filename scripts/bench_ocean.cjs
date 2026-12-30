@@ -35,6 +35,7 @@ const {chromium}=require('playwright');
     await p.click('[data-abyss=work]');await p.click('[data-abyss=route]');
     await sample('dive');
     await p.click('[data-abyss=cab]');await sample('instruments');
+    await p.click('[data-abyss=walk]');await p.waitForTimeout(800);await sample('inside');
     await p.locator('[data-ocean]').selectOption('covert');
     await p.click('[data-abyss=cut]');await p.waitForTimeout(1400);await sample('carrier');
     if(errors.length)throw Error(errors.join('\n'));

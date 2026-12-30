@@ -47,7 +47,8 @@ for(const id of Object.keys(register)){
 for(const wind of [-12,0,12]){
   const s=sortie();s.wind.x=wind;s.home.z=-1630;s.ready=true;
   s.select('besson');s.work();s.command('route');s.update(42);s.work();assert(s.survey);
-  s.command('home');s.update(55);assert(s.a.linked);
+  s.command('home');s.update(55);assert(['roll','taxi','free'].includes(s.a.landing.phase));
+  s.update(35);assert(s.a.linked&&s.a.landing.dist>20);
 }
 {
   const s=sortie();s.select('covert');s.work();s.update(5);
