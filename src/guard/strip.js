@@ -60,12 +60,12 @@ export function touchdown(a,f,prev){
 export function landingOrder(a,f,leg){
   const {side,d}=approach(a,f);
   if(!leg)leg=d>975&&Math.abs(side)<540?'заход':'круг';
-  if(leg==='круг'&&d>1500)leg='заход';
+  if(leg==='круг'&&d>2120)leg='заход';
   if(leg==='заход'&&d<1250&&d>700&&Math.abs(side)<175&&Math.abs(signed(a.heading-f.heading-180))<39)leg='прямая';
   if(leg==='прямая'&&d< -35)leg='круг';
-  if(leg==='заход'&&d<660)leg='круг';
+  if(leg==='заход'&&d<850)leg='круг';
   const base=f.y+strip.axle;
-  const target=leg==='круг'?along(f,1850,440):leg==='заход'?along(f,900):along(f,d-150);
+  const target=leg==='круг'?along(f,2460,660):leg==='заход'?along(f,d-380):along(f,d-150);
   const course=azimuth(a,target);
   // Intercept the centreline using wind at the aeroplane. A moving
   // squall may already have cleared the aerodrome a kilometre ahead.

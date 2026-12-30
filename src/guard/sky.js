@@ -74,12 +74,16 @@ export function scramble(root,zveno,views,owned){
   const targets=Array.from({length:3},()=>raider(scene)),point={};
   // Dim exhausts remain legible as a pair when the wing itself is a silhouette.
   function exhaust(m){
-    const g=kit(m.root,'Срезы выхлопа');
-    for(const z of [-4,4])g.pipe([2.49,.18,z],[2.22,.18,z],.31,'#ffb27b');
-    const lights=g.finish();
-    lights.material=null;
-    shine(lights,'Жар патрубков',2.4,.74,.19,owned);
-    m.lights=lights;
+    m.lights=sides.map(side=>{
+      const g=kit(m.root,'Срез выхлопа'),z=side*4;
+      g.pipe([2.49,.18,z],[2.22,.18,z],.31,'#ffb27b');
+      const light=g.finish();
+      shine(light,'Жар патрубка',2.4,.74,.19,owned);
+      return light;
+    });
+    const flare=kit(m.turret,'Огонь турели');
+    for(const d of sides)flare.oval(.18*d,0,2.1,.18,.18,.83,sand);
+    m.flash=flare.finish();shine(m.flash,'Очередь стрелка',6,1.6,.24,owned);
   }
   targets.forEach(m=>{m.root.parent=root;m.root.setEnabled(false);owned.push(m.mat)});
   const pilots=model.wingmen.map(({p})=>({p,home:p.position.clone(),here:new V(),target:new V()}));
@@ -99,7 +103,7 @@ export function scramble(root,zveno,views,owned){
     }
   };
   return {restore,update(s,id,t){
-    const active=s.active;
+    const active=s.active,night=s.life.grid.night||s.life.grid.nightTest;
     while(targets.length<s.flight.length){
       const m=raider(scene);m.root.parent=root;owned.push(m.mat);targets.push(m);
     }
@@ -108,7 +112,7 @@ export function scramble(root,zveno,views,owned){
     for(const [i,m] of targets.entries()){
       const group=s.wave?.groups[i>>1];
       const b=s.wave?.combat?.planes[i];
-      const live=active&&i<s.flight.length&&!b?.gone&&(!group?.outcome||s.age-group.turn<18);
+      const live=active&&i<s.flight.length&&!b?.gone&&(!group?.outcome||b?.exit||s.age-group.turn<18);
       const approaching=!active&&s.distant(i,point,t-s.life.origin);
       m.root.setEnabled(live||approaching);
       if(!live&&!approaching)continue;
@@ -117,14 +121,23 @@ export function scramble(root,zveno,views,owned){
       m.root.rotation.set(point.bank,point.yaw,point.pitch??(.025*Math.sin(t+i)));
       m.turret.rotation.set(b?-b.gunPitch:0,b?b.gunYaw-point.yaw:Math.PI/2,0);
       m.turret.setEnabled(!b?.damage.turret);
-      if(s.night&&!m.lights)exhaust(m);
-      m.lights?.setEnabled(s.night);
-      m.mat.emissiveColor.set(s.night?.17:0,s.night?.14:0,s.night?.11:0);
+      if((night||b)&&!m.lights)exhaust(m);
+      m.flash?.setEnabled(!b?.down&&s.age<b?.flashUntil);
+      m.mat.emissiveColor.set(night?.17:0,night?.14:0,night?.11:0);
       m.tick(t);
+      if(m.lights)for(let j=0;j<sides.length;j++){
+        const stopped=b?.engineSide===sides[j]||b?.damage.motor>=2;
+        m.lights[j].setEnabled(night&&!stopped&&!b?.down);
+        if(stopped){
+          const elapsed=Math.max(0,s.age-b.stopped),prop=m.props[j];
+          prop.rotation.x-=prop.sign*(elapsed-.72*(1-Math.exp(-elapsed/.72)))*(8+.07*j);
+        }
+      }
     }
     combat(s,id);
     const lead=s.flight.findIndex(f=>f.turn===null);
-    views.bombers[0]=s.wave?targets[s.wave.selected*2].root:active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
+    const focus=s.wave?.combat?.leader(s.wave.chosen);
+    views.bombers[0]=s.wave?targets[focus?.i??s.wave.selected*2].root:active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
     const a=s.watch.pilot;
     fighter.seat.setEnabled(id!=='nightCab');
     const parked=!a||a.loss&&id==='apron';

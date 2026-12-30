@@ -1,3 +1,4 @@
+import {abortDelay,breakAway,withdraw,evade} from '../sim/formation.js';
 import {belt} from '../sim/turnaround.js';
 import {advanceRound,strike} from '../sim/gunnery.js';
 import {signed,azimuth,shadow} from '../sim/sight.js';
@@ -6,6 +7,7 @@ import {approach,along,strip,park,roll,landingOrder,touchdown} from './strip.js'
 import {course} from './listening.js';
 
 const rad=Math.PI/180,unit=x=>clamp(x,-1,1);
+const attacking=b=>!b.down&&!b.exit;
 const xyz=({x,y,z})=>({x,y,z});
 const airframe=()=>({hits:0,motor:0,tank:0,wing:0,tail:0,turret:0});
 function damage(body,part){
@@ -26,9 +28,9 @@ export class Combat{
     this.a.damage=airframe();park(this.a,field);
     this.ammo=belt;this.heat=0;this.next=0;this.trigger=false;this.jammed=false;
     this.rounds=[];this.impacts=[];this.returning=false;this.down=0;this.lastCall=0;
-    this.shots=0;this.incoming=0;this.hits=0;this.seed=451;
+    this.sighting=false;this.diverted=0;this.shots=0;this.incoming=0;this.hits=0;this.seed=451;
     this.planes=wave.s.flight.map((_,i)=>({i,group:wave.groups[i>>1],pose:{},last:{},damage:airframe(),
-      ammo:125,gun:0,track:0,burst:0,gunYaw:0,gunPitch:0}));
+      abortAt:Infinity,engineSide:0,ammo:125,gun:0,track:0,burst:0,gunYaw:0,gunPitch:0}));
     this.notice='';this.until=0;
   }
   random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296-.5}
@@ -43,6 +45,21 @@ export class Combat{
     if(!this.a.airborne||this.a.ground)return;
     this.returning=true;this.wave.w.due=null;this.lastCall=0;
   }
+  get tally(){return 'сбито '+this.down+(this.diverted?' · отвернули '+this.diverted:'')}
+  leader(group){return this.planes.find(b=>b.group===group&&attacking(b))}
+  leave(b,t){
+    const g=b.group;
+    const survivor=this.leader(g);
+    if(survivor){
+      if(g.end-t>15)survivor.evadeAt=t+.8;
+      // Do not infer the wingman's velocity from a fix of the leader.
+      if(!(b.i%2)){
+        g.fix=g.blip=null;g.history.length=0;g.last=g.scan=-20;g.next=t;
+        if(g===this.wave.chosen){this.wave.w.due=null;this.wave.w.nextCall=t}
+        this.wave.log(g,g.goal,'Ведомый продолжает заход');
+      }
+    }else this.wave.finish(g,false);
+  }
   setBodies(t,position){
     for(const b of this.planes){
       const p=b.pose;
@@ -54,11 +71,22 @@ export class Combat{
         p.y=start.y-3*dt*dt;p.bank=dt*1.6;p.pitch=Math.min(1.2,dt*.27);
         b.gone=p.y< -45;continue;
       }
+      if(!b.exit&&!b.group.outcome&&t>=b.abortAt){
+        // The wingman is offset to the right of track. Break outwards.
+        b.exit=breakAway(b.group.speed,b.i%2?1:-1,b.abortAt);
+        this.diverted++;
+        this.wave.s.flight[b.i].turn=t;
+        this.wave.log(b.group,b.group.goal,'Борт '+(b.i%2+1)+' вышел из боя · '+b.fault);
+        this.say(b.group.id+' / '+(b.i%2+1)+' отвернул · '+b.fault);
+        this.leave(b,t);
+      }
+      if(b.exit){withdraw(p,b.exit,b.damage,t);continue}
       position(b.group,t,p,b.i%2);
+      if(b.evadeAt&&!b.group.outcome)evade(p,b.group.speed,b.i%2?1:-1,t-b.evadeAt);
       if(b.last.x===undefined)Object.assign(b.last,p);
     }
     for(const g of this.wave.open){
-      const lead=this.planes.find(b=>b.group===g&&!b.down);
+      const lead=this.leader(g);
       if(lead)Object.assign(g.actual,lead.pose);
     }
   }
@@ -68,10 +96,10 @@ export class Combat{
     // Keep the stick back until clear, even after the ground station retargets.
     if(t<this.breakUntil)return true;
     for(const b of this.planes){
-      if(b.down||b.group.outcome)continue;
+      if(b.down||!b.exit&&b.group.outcome)continue;
       const p=b.pose,x=p.x-a.x,z=p.z-a.z;
       if(x*x+z*z>155**2)continue;
-      const v=b.group.speed,theta=p.yaw-Math.PI/2;
+      const v=b.exit?.speed??b.group.speed,theta=p.yaw-Math.PI/2;
       const dx=v*Math.sin(theta)-a.speed*Math.sin(a.heading*rad)-(wind?.x||0);
       const dz=v*Math.cos(theta)-a.speed*Math.cos(a.heading*rad)-(wind?.z||0);
       const dt=-(x*dx+z*dz)/(dx*dx+dz*dz||1);
@@ -89,6 +117,10 @@ export class Combat{
       }
       return;
     }
+    if(!a.manual&&t<this.diveUntil&&a.y>this.field.y+58&&this.leg!=='прямая'){
+      // Break down through the lower blind arc, never pull into the pair.
+      a.controls.power=1;a.controls.pitch=-.8;a.controls.roll=0;this.trigger=false;return;
+    }
     if(this.returning){
       const f=this.field,q=landingOrder(a,f,this.leg);
       this.leg=q.leg;this.side=q.side;
@@ -105,7 +137,7 @@ export class Combat{
     }else if(!a.manual){
       a.gear=false;moveInto(a,{heading:a.order,height:a.height});
       a.controls.power=unit((.76-a.throttle)*5);
-      const b=this.planes.find(b=>b.group===this.wave.chosen&&!b.down);
+      const b=this.leader(this.wave.chosen);
       this.trigger=false;
       if(this.separate(t)){a.controls.pitch=1;a.controls.roll=0;return}
       if(!b||!this.wave.connected||a.assigned!==b.group.id)return;
@@ -141,37 +173,64 @@ export class Combat{
     for(const d of [-1,1])this.shot({x:a.x+d*.39*c,y:a.y+.47,z:a.z-d*.39*s},{...dir,y:dir.y+.003},530,vel,false);
   }
   gunner(b,t,h){
-    if(b.down||b.group.outcome||b.damage.turret||!b.ammo)return;
+    if(b.down||b.group.outcome&&!b.exit||b.damage.turret||!b.ammo)return;
+    const speed=b.exit?.speed??b.group.speed;
     const a=this.a,p=b.pose,u=p.yaw-Math.PI/2,s=Math.sin(u),c=Math.cos(u);
     const o={x:p.x-10*s,y:p.y+1.5,z:p.z-10*c};
     const r=Math.hypot(o.x-a.x,o.y-a.y,o.z-a.z);
+    if(r>390){b.track=0;return}
     const dt=r/430,wind=this.field.air;
-    const x=a.x-o.x+dt*(a.speed*Math.sin(a.heading*rad)+(wind?.x||0)-b.group.speed*s);
-    const y=a.y-o.y+dt*(a.climb+4.9*dt),z=a.z-o.z+dt*(a.speed*Math.cos(a.heading*rad)+(wind?.z||0)-b.group.speed*c);
+    const x=a.x-o.x+dt*(a.speed*Math.sin(a.heading*rad)+(wind?.x||0)-speed*s);
+    const y=a.y-o.y+dt*(a.climb+4.9*dt),z=a.z-o.z+dt*(a.speed*Math.cos(a.heading*rad)+(wind?.z||0)-speed*c);
     const yaw=Math.atan2(x,z),pitch=Math.atan2(y,Math.hypot(x,z));
     const turn=signed((yaw-b.gunYaw)/rad)*rad;
     b.gunYaw+=clamp(turn,-h*2.7,h*2.7);b.gunPitch=clamp(pitch,-.25,1.22);
     const blind=Math.cos(yaw-u)>.36||pitch<-.25||pitch>1.22;
-    if(blind||r>390||Math.abs(turn)>.15||shadow(o,a,this.wave.w.islands)){b.track=0;return}
+    if(blind||Math.abs(turn)>.15||shadow(o,a,this.wave.w.islands)){b.track=0;return}
     b.track+=h;
     if(b.track<.42||t<b.gun)return;
+    // Check friendly masking only on a firing opportunity, not per frame.
+    const mate=this.planes[b.i^1];
+    if(!mate.down&&strike(o,{x:o.x+x,y:o.y+y,z:o.z+z},mate.pose,mate.pose,false)){
+      b.track=0;return;
+    }
+    if(!a.manual&&a.damage.hits&&t>=(this.diveUntil??-10)+3&&a.y>this.field.y+72&&this.leg!=='прямая'){
+      this.diveUntil=t+1.7;
+      this.say('Стрелок · ухожу под брюхо');
+    }
+    b.flashUntil=t+.065;
     b.gun=t+(++b.burst%6?.12:1.55);b.ammo--;this.incoming++;
     const len=Math.hypot(x,y,z)||1;
-    this.shot(o,{x:x/len,y:y/len,z:z/len},430,{x:s*b.group.speed,y:0,z:c*b.group.speed},true);
+    this.shot(o,{x:x/len,y:y/len,z:z/len},430,{x:s*speed,y:0,z:c*speed},true);
   }
-  impact(b,part,t){
+  impact(b,part,t,side=0){
     damage(b.damage,part);
     const d=b.damage,a=this.a;
     if(b===a){
       this.say('Попадание · '+part);
       if(d.hits>=8||d.motor>=3||d.tank>=3||d.wing>=4||d.tail>=3)a.loss='И-16 потерян · '+part;
+      else if(!a.manual&&!this.returning&&(d.hits>=3||d.motor>=2||d.tank>=2||d.tail>=2||d.wing>=2)){
+        this.home();
+        // Keep the wheels up if a damaged wing still needs a steep turn.
+        if(Math.abs(signed(a.heading-this.field.heading-180))>60)this.leg='круг';
+        this.say('Сова повреждена · экипаж уходит домой');
+      }
       return;
     }
-    this.hits++;this.say('Ворон · '+(part==='стрелок'?'турель замолчала':part));
+    if(part==='мотор'){
+      // Repeated strikes on the stopped engine do not disable its twin.
+      if(b.engineSide&&side===b.engineSide)d.motor--;
+      else {b.engineSide=side;b.stopped=t}
+    }
+    this.hits++;
+    const fault=part==='стрелок'?'турель замолчала':part==='мотор'&&side?(side>0?'правый мотор':'левый мотор'):part;
+    this.say('Ворон · '+fault);
+    const abortAt=t+abortDelay(d);
+    if(abortAt<b.abortAt){b.abortAt=abortAt;b.fault=fault}
     if(d.hits<5&&d.motor<2&&d.tank<2&&d.wing<3&&d.tail<2)return;
     this.down++;b.down=t;b.fall={...b.pose};this.say('Сбит · '+b.group.id+' / '+(b.i%2+1));
     this.wave.log(b.group,b.group.goal,'Сбит борт '+(b.i%2+1)+' · '+part);
-    if(!this.planes.some(q=>q.group===b.group&&!q.down))this.wave.finish(b.group,false);
+    if(b.exit)this.diverted--;else this.leave(b,t);
   }
   ballistics(t,h,prev){
     const a=this.a;
@@ -182,13 +241,13 @@ export class Combat{
       let hit=null,victim=null;
       if(p.enemy){hit=strike(start,p,prev,a,true);victim=a}
       else for(const b of this.planes){
-        if(b.down||b.group.outcome)continue;
+        if(b.down||!b.exit&&b.group.outcome)continue;
         const q=strike(start,p,b.last,b.pose,false);
         if(q&&(!hit||q.t<hit.t)){hit=q;victim=b}
       }
       const end=hit?{x:start.x+(p.x-start.x)*hit.t,y:start.y+(p.y-start.y)*hit.t,z:start.z+(p.z-start.z)*hit.t}:p;
       const blocked=shadow(start,end,this.wave.w.islands);
-      if(hit&&!blocked){this.impacts.push({...end,at:t});this.impact(victim,hit.part,t)}
+      if(hit&&!blocked){this.impacts.push({...end,at:t});this.impact(victim,hit.part,t,hit.side)}
       if(blocked||hit||p.time>1.65)this.rounds.splice(i,1);
     }
   }
@@ -218,7 +277,7 @@ export class Combat{
     if(!a.ground&&!a.loss){
       this.fire(t,h);
       for(const b of this.planes){
-        if(!b.down&&!b.group.outcome&&Math.hypot(a.x-b.pose.x,a.y-b.pose.y,a.z-b.pose.z)<7)a.loss='Столкновение с «Вороном»';
+        if(!b.down&&(!b.group.outcome||b.exit)&&Math.hypot(a.x-b.pose.x,a.y-b.pose.y,a.z-b.pose.z)<7)a.loss='Столкновение с «Вороном»';
         this.gunner(b,t,h);
       }
     }

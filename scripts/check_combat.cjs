@@ -22,6 +22,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await p.waitForSelector('.watch [data-war=sortie]',{state:'attached',timeout:loadTimeout});
   console.log('Cold start ms',Date.now()-start);await shot('start');
   await press('Enter');await wait('Разбег');await shot('strip');
+  assert.equal(await p.locator('#obsNight').getAttribute('aria-pressed'),'false');
   await p.keyboard.down('e');await wait('Отрыв');await p.keyboard.up('e');await p.keyboard.down('ArrowUp');
   await wait(' (4[5-9]|5[0-9]) м ·');await press('g');await wait('шасси убраны');await shot('lifting');
   await wait(' (10[4-9]|11[0-9]) м ·');await p.keyboard.up('ArrowUp');
@@ -30,13 +31,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     const frame=()=>{const t=performance.now();window.flightFrames.push(t-last);last=t;requestAnimationFrame(frame)};
     requestAnimationFrame(frame);
   });
+  const fov=()=>p.evaluate(()=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov);
+  const wide=await fov();
+  await p.keyboard.down('z');
+  await p.waitForFunction(w=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov<w*.53,wide,{timeout:3000});
   await p.keyboard.down('f');await wait('БК 47');await shot('guns');await p.keyboard.up('f');
   await press('p');await speed(1);
-  await wait('сбито [1-6]',45000);await shot('hit');
-  console.log('Frame ms to first kill',await p.evaluate(()=>{
+  // A damaged bomber can now abandon the run before the second pass.
+  await wait('(сбито|отвернули) [1-6]',45000);await shot('hit');
+  console.log('Frame ms to first kill or withdrawal',await p.evaluate(()=>{
     const frames=window.flightFrames.slice().sort((a,b)=>a-b);
     return {frames:frames.length,median:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)]};
   }));
+  await p.keyboard.up('z');
+  await p.waitForFunction(w=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov>w*.97,wide,{timeout:3000});
   // Recall after the first engagement so the field must turn the aircraft
   // around while other groups are still crossing sector boundaries.
   await press('h');await speed(4);await wait('Булонь · (круг|заход|прямая)',135000);await shot('home');

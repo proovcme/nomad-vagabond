@@ -7,8 +7,10 @@ export const railDesks=Object.freeze(['trimDesk','signalbox','goodsbook','statio
 export function channelCamera({world,camera,focus,service,views,renewal,factory,seat,east,park,escort,ocean,cruiser,fleet,shore}){
   const V=BABYLON.Vector3,line=world.airLine,{traffic,tower}=world.channel;
   const {life,atlantic,homes,patrol}=traffic,{carriage,balloon}=traffic.fleet,{halls}=traffic.pier;
+  let sight=0;
   return function track(selected,room,person,survey,courierGround,pierCut,zoom,azimuth,elevation){
     camera.upVector.set(0,1,0);
+    if(selected!=='nightCab')sight=0;
     const incident=service.ops.watch;
     if(selected==='pby'&&incident.stage==='scan'&&incident.age>=6&&!seat.active&&!service.open){
       const o=service.air.pby.root.position;
@@ -91,7 +93,15 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
       }
       if(['chlDesk','earDesk','filterRoom','vectorDesk'].includes(selected))camera.fov=Math.max(.56,Math.min(2.27,2*Math.atan(Math.max(.50,.83/aspect))*zoom));
       if(selected==='radar')camera.fov=Math.max(.56,Math.min(2.2,2*Math.atan(Math.max(.525,.78/aspect))*zoom));
-      if(selected==='nightCab')camera.fov=Math.min(2.24,2*Math.atan(Math.max(.76,.80/aspect))*zoom);
+      if(selected==='nightCab'){
+        const c=life.raid?.wave?.combat;
+        const held=c?.sighting&&!c.a.loss&&!c.a.ground;
+        // Tighten by focal length. The ring and target keep their angular ratio.
+        const ms=Math.min(60,camera.getEngine().getDeltaTime());
+        sight+=(Number(!!held)-sight)*(1-Math.exp(-ms/75));
+        const wide=Math.min(2.24,2*Math.atan(Math.max(.76,.80/aspect))*zoom);
+        camera.fov=2*Math.atan(Math.tan(wide/2)/(1+1.6*sight));
+      }
       if(selected==='trimScope')camera.fov=Math.max(.086,.23*zoom);
       if(selected==='trimDesk'&&aspect<1.38){
         camera.fov=Math.max(.73,Math.min(2.24,2*Math.atan(1.01/aspect)*zoom));
@@ -100,6 +110,13 @@ export function channelCamera({world,camera,focus,service,views,renewal,factory,
         camera.position.addInPlace(offset.scale(Math.min(1.04,Math.max(0,.95/aspect-1))));
       }
       aim.copyFrom(camera.position).addInPlaceFromFloats(-Math.cos(b)*Math.cos(a),-Math.sin(b),-Math.cos(b)*Math.sin(a));
+      if(selected==='nightCab'&&sight>.0001){
+        const m=views.nightCab[0].computeWorldMatrix(true).m;
+        const eye=camera.position;
+        aim.x+=(eye.x-m[0]-aim.x)*sight;
+        aim.y+=(eye.y-m[1]-aim.y)*sight;
+        aim.z+=(eye.z-m[2]-aim.z)*sight;
+      }
       focus.copyFrom(aim);camera.setTarget(aim);
       if(selected==='nightCab'){
         const m=views.nightCab[0].computeWorldMatrix(true);

@@ -32,6 +32,7 @@ const fs=require('node:fs');
     await p.click('.watch [data-view=nightCab]');
     await button('sortie').waitFor({state:'attached'});
     await p.keyboard.press('Enter');await wait('Разбег');await shot('runway');
+    assert.equal(await p.locator('#obsNight').getAttribute('aria-pressed'),'true');
     assert.deepEqual(errors,[]);
     console.log('PASS deck lamps, hand pump, sound report, blackout, telephone clearance and cockpit');
   }catch(e){console.error(errors,await p.locator('.focus').textContent({timeout:1000}).catch(()=>''));await shot('error');throw e}

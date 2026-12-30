@@ -83,7 +83,9 @@ export class Raid{
     this.darken=warned;
     this.watch.clear();this.night=night;
     this.watch.message='Отметки идут по телефону';
-    this.restoreClock=night&&!this.life.grid.nightTest;
+    // A multi-sector sortie uses radio control at any hour. Only the
+    // explicitly requested night-watch exercise owns the clock override.
+    this.restoreClock=night&&!wave&&!this.life.grid.nightTest;
     if(this.restoreClock)this.life.grid.command('night');
     this.contact=null;this.plots=[];this.age=0;this.low=low;this.sequence++;this.strike=night?100:low?51:72;
     this.tracked=this.known=this.alert=this.damage=false;this.launch=null;this.bursts=[];

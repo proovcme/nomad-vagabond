@@ -70,3 +70,64 @@ for(const dt of [.016,.05,.115,.2]){
   touchdown(a,s.field,{y:s.field.y+2});assert.match(a.loss,/без шасси/);
 }
 console.log('PASS manual takeoff and kill at four time steps, gunner arc, heat, damage, misses, overruns and recovery')
+
+// A hit on one nacelle forces a withdrawal, not a kill. The other aircraft
+// stays on the board under the same raid number and has to be stopped too.
+for(const dt of [.025,.4,1.3]){
+  const {s,wave,messages}=setup(2,true),c=wave.combat;
+  const [lead,wing]=c.planes,g=wave.chosen;
+  s.step(3);
+  const old=g.fix;
+  c.impact(lead,'мотор',s.age,1);c.impact(lead,'мотор',s.age,1);
+  assert.equal(lead.damage.motor,1);
+  assert.equal(c.down,0);assert.equal(c.diverted,0);
+  for(let n=0;n<10/dt;n++)s.step(dt);
+  assert.equal(c.leader(g),wing);assert.equal(wave.chosen,g);
+  assert.ok(lead.exit.speed<g.speed&&lead.pose.y<g.y);
+  assert.ok(g.fix&&g.fix.at>old.at&&g.actual.x===wing.pose.x);
+  assert.ok(Math.abs(wing.pose.bank)>.01);
+  assert.equal(c.diverted,1);assert.equal(c.down,0);
+  assert.ok(messages.some(row=>row[3].includes('Ведомый')));
+  c.impact(wing,'бак',s.age);s.step(3);
+  assert.equal(g.outcome,'отбой');assert.notEqual(wave.chosen,g);
+  assert.equal(c.diverted,2);assert.equal(c.down,0);
+  assert.equal(g.goal.row.damage,0);
+  c.impact(lead,'мотор',s.age,-1);
+  assert.equal(c.diverted,1);assert.equal(c.down,1);
+  assert.equal(wave.events.filter(e=>e.id===g.id&&e.body.startsWith('Отбой')).length,1);
+}
+{
+  const {s,a,wave}=setup(2,true),c=wave.combat;
+  const [lead,wing]=c.planes;
+  s.step(.05);
+  Object.assign(lead.pose,{x:0,y:110,z:0,yaw:Math.PI/2});
+  Object.assign(wing.pose,{x:0,y:112,z:-60,yaw:Math.PI/2});
+  Object.assign(a,{x:0,y:113,z:-145,speed:0,climb:0});
+  lead.gunYaw=Math.PI;
+  for(let t=0;t<3;t+=.05)c.gunner(lead,t,.05);
+  assert.equal(c.incoming,0);
+  wing.pose.x=50;
+  for(let t=3;t<5;t+=.05)c.gunner(lead,t,.05);
+  assert.ok(c.incoming>0);
+}
+console.log('PASS individual engines, breakaway and replot, outward weave, masked turret, diversion versus loss')
+
+{
+  const v={x:0,y:0,z:0,yaw:0};
+  const through=(y,z,pose)=>strike({x:-10,y,z},{x:22,y,z},v,pose,false);
+  const bank={...v,bank:Math.PI/2};
+  assert.equal(through(-4,.1,bank)?.side,1);
+  assert.equal(through(4,.1,bank)?.side,-1);
+  assert.equal(through(-4,.1,v),null);
+  const pitched={...v,pitch:Math.PI/2};
+  assert.equal(through(5,-4,pitched)?.part,'мотор');
+  for(const night of [true,false]){
+    const {s,life}=setup(0,true);
+    life.grid.nightTest=night;
+    life.grid.command=k=>assert.notEqual(k,'night');
+    life.sites.boulogne.fuel=1;s.command('sortie');
+    assert.ok(s.wave?.combat);assert.equal(life.grid.nightTest,night);
+    s.step(240);assert.ok(!s.active);assert.equal(life.grid.nightTest,night);
+  }
+}
+console.log('PASS banked and pitched nacelles, time of day persists through combat and handover')

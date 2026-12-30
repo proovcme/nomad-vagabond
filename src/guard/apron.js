@@ -82,7 +82,7 @@ export function apron(deck,s,views){
     if(refuel){hose.position.set(x,0,z);hose.scaling.set(side,1,nose)}
     const atPlane=c.busy&&u>.93;
     const here=id==='apron'||id==='nightCab'||BABYLON.Vector3.DistanceSquared(deck.getScene().activeCamera.position,deck.getAbsolutePosition())<180**2;
-    const working=atPlane&&here;
+    const working=atPlane&&here&&(s.life.grid.night||s.life.grid.nightTest);
     if(working&&!lamp)lamp=workLamp(deck,views,truck,attendant,hose);
     if(lamp){
       if(lamp.isEnabled(false)!==working)lamp.setEnabled(working);

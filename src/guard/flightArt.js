@@ -96,6 +96,11 @@ export function combatArt(root,fighter,owned){
     sight.bar([1.42,1.29,.025*d],[1.42,1.29,.05*d],.002,gold);
     sight.bar([1.42,1.29+.025*d,0],[1.42,1.29+.05*d,0],.002,gold);
   }
+  // 27.24 m span at 250 and 150 m, eye 1.10 m behind the bead.
+  for(const distance of [250,150])for(const side of [-1,1]){
+    const z=side*1.10*13.62/distance;
+    sight.bar([1.42,1.284,z],[1.42,1.296,z],.0016,gold);
+  }
   const ring=sight.finish();ring.useVertexColors=false;shine(ring,'Янтарная сетка',2.2,1.15,.22,owned);
   const flare=kit(fighter.root,'Выхлоп пулемётов');
   for(const side of [-.39,.39])flare.oval(-.48,.5,side,.73,.081,.087,sand);
@@ -142,11 +147,12 @@ export function combatArt(root,fighter,owned){
     });
     haze.forEach((m,i)=>{
       const b=i===6?c.a:c.planes[i],p=b.pose||b;
-      m.setEnabled(!b.gone&&!b.landed&&!!(b.down||(!b.group?.outcome&&(b.damage.motor||b.damage.tank))));
+      m.setEnabled(!b.gone&&!b.landed&&!!(b.down||((!b.group?.outcome||b.exit)&&(b.damage.motor||b.damage.tank))));
       if(!m.isEnabled())return;
       const yaw=p.yaw+Math.PI/2;
       m.rotation.y=yaw;m.rotation.x=b.down?-.53:-.09;
-      m.position.set(p.x+Math.sin(yaw)*6,p.y+Math.sin(s.age*10)*.34,p.z+Math.cos(yaw)*6);
+      const side=b.engineSide||0;
+      m.position.set(p.x+Math.sin(yaw)*6-Math.cos(yaw)*4*side,p.y+Math.sin(s.age*10)*.34,p.z+Math.cos(yaw)*6+Math.sin(yaw)*4*side);
       m.scaling.setAll(b.down?1.38:.6);
     });
   };

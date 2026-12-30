@@ -72,7 +72,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
           (wave.chosen.pending?b('takeRaid','Принять цель'):'')+nightLinks+air+v('sectors','Сектора')+v('hqBoard','Штаб');
         if(old!==html||!watch.querySelector('[data-war=nextRaid]'))watch.innerHTML=old=html;
         const msg=s.result?s.note:wave.combat?.report||pilot.loss||(!w.channel?'Приёмник выключен':!wave.connected?'Нет связи с КП':w.radio||w.message);
-        return [nightViews[id]||'Ночной перехват',msg,wave.status+(wave.combat?' · БК '+wave.combat.ammo+' · сбито '+wave.combat.down+' · попаданий по нам '+pilot.damage.hits+' · '+(pilot.gear?'шасси выпущены':'шасси убраны'):'')+' · '+Math.round(pilot.y)+' м · '+Math.round(pilot.speed*3.6)+' км/ч'];
+        return [nightViews[id]||'Ночной перехват',msg,wave.status+(wave.combat?' · БК '+wave.combat.ammo+' · '+wave.combat.tally+' · попаданий по нам '+pilot.damage.hits+' · '+(pilot.gear?'шасси выпущены':'шасси убраны'):'')+' · '+Math.round(pilot.y)+' м · '+Math.round(pilot.speed*3.6)+' км/ч'];
       }
       const ops=(!s.active?b('nightRaid','Ночной рейд'):s.result?'':b('mergePlot','Свести',w.joined,!w.pair||w.joined)+
         (s.night?b('guide','Навести',w.guide,!w.joined||!w.link)+b('holdCourse','Вручную',!w.guide,!w.pilot)+(w.pilot&&!w.guide?b('port10','−10°')+b('star10','+10°'):'')+b('auto','Дежурный',s.auto):''))+

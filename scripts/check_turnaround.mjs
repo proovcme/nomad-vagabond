@@ -69,10 +69,14 @@ for(const x of [-9,-7,-5,-3,0,3,5,7,9]){
   a.controls.power=0;a.controls.pitch=1;
   while(a.y<104&&!a.loss&&s.age<30)s.step(.05);
   a.release();s.command('gear');s.command('controls');
-  while(!s.result&&s.age<390&&!a.loss)s.step(.05);
+  while(!a.landed&&s.age<390&&!a.loss)s.step(.05);
   assert.ok(a.landed&&c.down>0,x+' m/s: '+a.loss);
-  s.step(28);assert.ok(!s.active&&s.service.busy);
-  s.command('sortie');assert.ok(!s.active);
+  s.step(.05);assert.ok(s.service.busy);
+  s.command('sortie');assert.equal(s.watch.pilot,a);
+  // A damaged fighter can land long before the remaining groups turn.
+  while(!s.result&&s.age<390)s.step(.05);
+  assert.ok(s.result);s.step(28);assert.ok(!s.active);
+  if(s.service.busy){s.command('sortie');assert.ok(!s.active)}
   s.step(180);
   assert.ok(s.service.filled&&s.service.completed===1);
   assert.equal(s.stores.bins[0],0);assert.equal(s.stores.bins[3],Number(!a.damage.hits));

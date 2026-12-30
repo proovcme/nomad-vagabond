@@ -5,7 +5,7 @@ import {node,kit,sand,gold,iron,ink} from '../park/eastKit.js';
 import {course} from './listening.js';
 import {signed} from '../sim/sight.js';
 
-const axes={ShiftLeft:'fine',ShiftRight:'fine',KeyF:'shoot',KeyB:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyQ:'less',KeyE:'more'};
+const axes={KeyZ:'sight',ShiftLeft:'fine',ShiftRight:'fine',KeyF:'shoot',KeyB:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyQ:'less',KeyE:'more'};
 const commands={KeyO:'runwayLights',KeyT:'nextRaid',KeyP:'controls',KeyR:'repeatCall',KeyL:'radioLink',KeyG:'gear',KeyH:'return',Enter:'sortie'};
 const held=new Set(Object.values(axes));
 
@@ -13,8 +13,9 @@ export function flightInput(s,command){
   const down=new Map(),controller=new AbortController(),signal=controller.signal;
   function refresh(){
     const a=s.watch.pilot;
-    if(!a?.manual)return;
     const keys=new Set(down.values());
+    if(s.wave?.combat)s.wave.combat.sighting=keys.has('sight');
+    if(!a?.manual)return;
     const gain=keys.has('fine')?.22:1;
     a.controls.roll=gain*(keys.has('right')-keys.has('left'));
     a.controls.pitch=gain*(keys.has('up')-keys.has('down'));
@@ -73,7 +74,7 @@ function draw(c,s){
   if(!a){
     print(720,42,s.active?'Вызовите дозор с пульта наведения':s.horizon.text||'И–16    /    «СОВА»    ·    '+windReport(s.field),36);
     print(720,136,'←   →    крен       ↑   ↓    высота       Q   E    газ',46,green);
-    print(720,219,'F   огонь     G   шасси     H   домой     P   экипаж',39);
+    print(720,219,'Z   прицел    F   огонь    G   шасси    H   домой    P   экипаж',39);
     print(720,312,s.active?'Идёт налёт · к пульту':s.lineStatus!=='Борт готов'?s.lineStatus:'Enter   ·   Боевой вылет из Булони',42,amber);
     return;
   }
@@ -106,7 +107,7 @@ function draw(c,s){
   if(cbt){
     const d=a.damage;
     const fault=[d.motor?'МОТОР':'',d.tank?'ТЕЧЬ':'',d.wing?'КРЫЛО':'',d.tail?'РУЛИ':''].filter(Boolean).join(' ');
-    print(720,359,'БК '+cbt.ammo+'  •  '+(cbt.jammed?'ПЕРЕГРЕВ':Math.round(cbt.heat*100)+'% НАГРЕВ')+'  •  '+(a.gear?'ШАССИ ↓':'ШАССИ ↑')+'  •  '+(fault||'СБИТО '+cbt.down),28,fault||cbt.jammed?red:green,938);
+    print(720,359,'БК '+cbt.ammo+'  •  '+(cbt.jammed?'ПЕРЕГРЕВ':Math.round(cbt.heat*100)+'% НАГРЕВ')+'  •  '+(a.gear?'ШАССИ ↓':'ШАССИ ↑')+'  •  '+(fault||cbt.tally.toUpperCase()),28,fault||cbt.jammed?red:green,938);
     if(valid&&a.range!=null)print(112,370,'≈ '+a.range+' м',25,amber,206);
     print(1327,370,'ТОПЛ. '+Math.ceil(a.fuel)+' с',24,green,208);
     return;

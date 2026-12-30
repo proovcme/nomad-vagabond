@@ -4,6 +4,14 @@
 
 [Играть](https://locia.work/nomad/) · [Сразу в кабину поезда](https://locia.work/nomad/?observe=1&view=driver) · [Открыть схемы](https://locia.work/nomad/?observe=1&view=waterworks&plans=1) · [Инструкция дежурного](workshop/WATCH.md)
 
+## Перехват над Булонью
+
+[Сесть в И-16](https://locia.work/nomad/?observe=1&view=nightCab) · [Как взлететь, открыть огонь и вернуться](workshop/SOVA.md)
+
+Новый день начинается в восемь утра. **Enter** поднимает тревогу при текущем освещении. В воздухе удерживайте **Z**, чтобы приникнуть к прицелу, и давайте короткие очереди **F**. Если ведущий задымил и уходит, переведите взгляд на ведомого. Пока он идёт к заводу, опасность сохраняется.
+
+![Встречный бой над облаками](workshop/goods/sova-day.jpg)
+
 ## Моторы за облаками
 
 [Стоянка И-16 в Булони](https://locia.work/nomad/?observe=1&view=apron) · [Место лётчика](https://locia.work/nomad/?observe=1&view=nightCab) · [Как пройти смену](workshop/SOVA.md)
