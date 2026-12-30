@@ -58,8 +58,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       const html=v('nightCab','В кабину')+b('runwayLights',s.lights?'Погасить огни':'Дать огни',!!s.lights,!s.stores?.live)+
         b('handPump',c.hand?'Электронасос':'Ручной насос',c.hand)+v('filterRoom','К ПВО')+v('fuel','К «Фитилю»');
       if(old!==html||!watch.querySelector('[data-war=handPump]'))watch.innerHTML=old=html;
-      const status=c.busy?s.lineStatus:s.wave?.combat&&!s.result?'И-16 на задании':s.lineStatus;
-      return [nightViews[id],status+' · '+(!s.stores?.live?'Нет тока':s.lights?'Огни горят':'Полоса погашена')+' · горючее '+life.sites.boulogne.fuel,
+      return [nightViews[id],s.lineStatus+' · '+(!s.stores?.live?'Нет тока':s.lights?'Огни горят':'Полоса погашена')+' · горючее '+life.sites.boulogne.fuel,
         s.horizon.text||windReport(s.field)+(c.hand?' · ручной насос':'')];
     }
     const nightLinks=v('nightCab','И-16 · вылет')+v('apron','Стоянка')+v('chlDesk','CHL')+v('earDesk','Слух')+v('filterRoom','Фильтр')+v('vectorDesk','Наведение');

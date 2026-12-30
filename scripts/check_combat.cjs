@@ -37,11 +37,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     const frames=window.flightFrames.slice().sort((a,b)=>a-b);
     return {frames:frames.length,median:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)]};
   }));
-  await speed(4);await wait('Булонь · (круг|заход|прямая)',135000);await shot('home');
+  // Recall after the first engagement so the field must turn the aircraft
+  // around while other groups are still crossing sector boundaries.
+  await press('h');await speed(4);await wait('Булонь · (круг|заход|прямая)',135000);await shot('home');
   await wait('Булонь · прямая',65000);await shot('final');
   await wait(' (5[0-5]) м ·',30000);await speed(1);
   // Take back control just above the threshold. Trim down, then brake by hand.
-  await wait(' 3[78] м ·');await shot('threshold');await press('p');
+  await wait(' 3[78] м ·');await press('p');
   await p.keyboard.down('ShiftLeft');await p.keyboard.down('ArrowDown');
   await wait('Пробег',25000);await p.keyboard.up('ArrowDown');await p.keyboard.up('ShiftLeft');
   await p.keyboard.down('q');await p.keyboard.down('b');await shot('touch');

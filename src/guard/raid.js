@@ -7,6 +7,8 @@ import {plot} from './plot.js';
 import {Lookout} from './helicopter.js';
 import {Service,clamp,smooth} from '../rail/dispatch.js';
 
+const handoverSeconds=27;
+
 // All times are on the same clock as the chalk train and port weather.
 export class Raid{
   constructor(life){
@@ -24,7 +26,13 @@ export class Raid{
   get lights(){return this.stores?.live&&this.service.lamps&&(!this.dim||this.lightUntil>this.life.now)}
   get lineStatus(){
     const crew=this.service;
-    return !crew.busy&&!crew.filled&&!this.life.sites?.boulogne.fuel?'Ждём горючее · «Фитиль»':crew.status;
+    if(crew.busy)return crew.status;
+    if(this.active){
+      if(this.result)return 'Смена сдаёт пост · '+Math.ceil(handoverSeconds-(this.age-this.result))+' с';
+      const a=this.wave?.combat?.a;
+      return a&&!a.landed&&!a.loss?'И-16 на задании':'Ждём отбоя';
+    }
+    return !crew.filled&&!this.life.sites?.boulogne.fuel?'Ждём горючее · «Фитиль»':crew.status;
   }
   serviceStep(dt){
     const c=this.wave?.combat,crew=this.service;
@@ -212,7 +220,7 @@ export class Raid{
           a.bank*=Math.exp(-h*2);a.pitch*=Math.exp(-h*2);
           a.x+=a.speed*h*Math.sin(a.heading*Math.PI/180);a.z+=a.speed*h*Math.cos(a.heading*Math.PI/180);
         }
-        if(this.result&&this.age-this.result>=27){
+        if(this.result&&this.age-this.result>=handoverSeconds){
           this.wave.clear();this.wave=null;
         }else{
           const fix=this.watch.track;
@@ -250,7 +258,7 @@ export class Raid{
         }else this.post('Отбой. Мост цел. Пропускайте состав с консервами.');
         this.branch.d.alarm=false;this.darken=false;
       }
-      if(this.result&&this.age-this.result>=27){
+      if(this.result&&this.age-this.result>=handoverSeconds){
         if(this.auto)this.command('home');
         if(this.restoreClock&&this.life.grid.nightTest)this.life.grid.command('night');
         this.night=false;this.watch.clear();

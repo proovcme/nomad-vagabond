@@ -74,7 +74,7 @@ function draw(c,s){
     print(720,42,s.active?'Вызовите дозор с пульта наведения':s.horizon.text||'И–16    /    «СОВА»    ·    '+windReport(s.field),36);
     print(720,136,'←   →    крен       ↑   ↓    высота       Q   E    газ',46,green);
     print(720,219,'F   огонь     G   шасси     H   домой     P   экипаж',39);
-    print(720,312,s.lineStatus!=='Борт готов'?s.lineStatus:s.active?'Идёт налёт · к пульту':'Enter   ·   Боевой вылет из Булони',42,amber);
+    print(720,312,s.active?'Идёт налёт · к пульту':s.lineStatus!=='Борт готов'?s.lineStatus:'Enter   ·   Боевой вылет из Булони',42,amber);
     return;
   }
   const g=wave?.chosen,connected=wave?wave.connected:w.link;

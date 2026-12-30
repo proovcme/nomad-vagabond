@@ -53,6 +53,13 @@ for(const step of [.016,.33,1.5]){
   const position={};assert.ok(s.distant(0,position));assert.ok(position.z>2400);
   at(s.next);assert.ok(s.active&&s.darken);
 }
+{
+  const {s,a}=setup(2,true);
+  assert.match(s.lineStatus,/задании/);
+  a.landed=true;assert.match(s.lineStatus,/отбоя/);
+  s.result=s.age=20;assert.match(s.lineStatus,/пост/);
+  s.command('sortie');assert.equal(s.watch.pilot,a);
+}
 for(const x of [-9,-7,-5,-3,0,3,5,7,9]){
   const {s,a,wave,life,messages}=setup(3,true),c=wave.combat;
   Object.assign(s.stores,{live:true,bins:[1,0,0,1]});

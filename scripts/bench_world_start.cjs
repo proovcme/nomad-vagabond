@@ -55,9 +55,15 @@ const url=new URL(fromMenu?'?quality=medium':'?observe=1&quality=medium&view='+v
     await p.waitForSelector('#observer [data-rate="0"][aria-pressed=true]',{state:'attached'});
     const result=await p.evaluate(()=>{
       const s=BABYLON.EngineStore.LastCreatedScene,nav=performance.getEntriesByType('navigation')[0];
+      // Same-origin entries only. These requests overlap, so never sum durations.
+      const resources=performance.getEntriesByType('resource');
+      const scripts=resources.filter(e=>new URL(e.name).origin===location.origin&&
+        /\/(?:babylon|babylonjs\.loaders\.min|client|main)\.js$/.test(new URL(e.name).pathname))
+        .map(e=>({file:new URL(e.name).pathname.split('/').pop(),bytes:e.encodedBodySize,
+          startMs:Math.round(e.startTime),firstByteMs:Math.round(e.responseStart),endMs:Math.round(e.responseEnd)}));
       return {...window.worldRun,domMs:Math.round(nav.domContentLoadedEventEnd),
         blocked:s.blockMaterialDirtyMechanism,materials:s.materials.length,
-        resources:performance.getEntriesByType('resource').length,clock:document.querySelector('#obsTime').textContent};
+        resources:resources.length,scripts,clock:document.querySelector('#obsTime').textContent};
     });
     console.log(JSON.stringify({version:browser.version(),view,tag,...result}));
     await p.screenshot({path:path.join(out,tag+'-'+view+'.jpg'),quality:90});
