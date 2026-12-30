@@ -19,6 +19,7 @@ import {channelCamera,railDesks} from './channelCamera.js';
 import {railNetwork,networkViews} from './rail/network.js';
 import {railViews} from './flight17/freight.js';
 import {specialView,opsPanel} from './flight17/panel.js';
+import {lastRepair} from './refit/repair.js';
 import {repairYard,yardKeys} from './repairYard/yard.js';
 import {rotorWorks} from './rotorWorks/factory.js';
 import {eastPier} from './park/eastPier.js';
@@ -63,6 +64,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const fourth=fourthHistory(world);
   if(fourth)ocean.fourth='Светляк';
   const {atlantic,sky}=traffic;
+  const refit=lastRepair();
   const cruiser={cruiser:'Бродяга',hangar:'Ангар',winch:'Подъёмник',balloon:'Зонд',boatswain:'Боцман'};
   const fleet={carrier:'Авианосец',deck:'Палуба',patrol:'Патруль',cockpit:'Экипаж',duty:'Вахта',colossus:'Линкор',flotilla:'Эскадра'};
   const service=channelCraft(world);
@@ -830,7 +832,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       $('.focus span').textContent=selected==='boatswain'?'У трапа дежурит Боцман. Сменщика пока не признал.':
         selected==='hangar'?'Вахта механиков · у трапа выход на полётную палубу':
         phase+(line?' · '+Math.round(68*line)+' м над палубой':'');
-      $('.purse').textContent=selected==='boatswain'?'':r?clock(r.time)+' · '+r.text:'Первый промер ветра в 09:36';
+      $('.purse').textContent=selected==='boatswain'?(refit==='hand'?'В каюте Алисы до сих пор лежит рукоятка динамо.':refit==='radio'?'Вместо батареи в приёмнике билет до Кале.':''):r?clock(r.time)+' · '+r.text:'Первый промер ветра в 09:36';
     }
     if(fleet[selected]){
       const w=patrol.watch,r=w.log[0];

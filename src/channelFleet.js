@@ -1,3 +1,4 @@
+import {lastRepair,collars} from './refit/repair.js';
 import {buildHeavyBattleship} from './props/heavyBattleship.js';
 import {deck,hangar,cargoX,cargoZ} from './content/cruiserHull.js';
 import {fittings} from './props/shipInteriors.js';
@@ -25,6 +26,7 @@ export function formationOffset(t,position){
 
 export function channelFleet(world,life,stops){
   const B=BABYLON,V=B.Vector3,scene=world.scene,base=world.vagabondBase,root=base.exterior.root;
+  if(!world.refitting&&lastRepair()&&!base.repairCollars)base.repairCollars=collars(scene,root);
   const colossus=buildHeavyBattleship(scene);
   colossus.parent=world.airLine.carrierGroup.root;
   formationOffset(0,colossus.position);

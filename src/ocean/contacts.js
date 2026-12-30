@@ -24,7 +24,7 @@ export class Traffic{
   // Railway bounds are precomputed in the station's frame. Sources retain
   // their moving roots so a drifting island cannot leave its collider behind.
   locate(world,root){
-    this.origin=root.position;
+    this.origin=root.position;this.watch=world.railAirspace?.watch;
     for(const v of world.islands||[]){
       if(v.group&&v.generated)this.obstacles.push({root:v.group,radius:v.radius||120,height:34,bottom:112});
     }
@@ -61,10 +61,18 @@ export class Traffic{
   }
   step(s,h){
     if(!h)return;
+    if(this.watch&&!(this.nextReport>s.time)){
+      this.nextReport=s.time+.2;
+      for(const a of this.boats)if(!a.linked){
+        const p=this.plot??={};
+        p.x=a.x+this.origin.x;p.z=a.z+this.origin.z;p.y=a.y;
+        this.watch.track(a,p,a.hull.extent,a.hull.radius+4,3);
+      }
+    }
     for(const a of this.boats){
       if(rail(a.id)||a.linked||a.towed||!a.manual&&!a.goal)continue;
       const plane=airborne(a.id);
-      if(plane&&['taxi','roll','launch','park'].includes(a.landing.phase))continue;
+      if(plane&&['taxi','backtrack','roll','launch','park'].includes(a.landing.phase))continue;
       const model=a.hull;
       pose(model,a);
       let normal,other;

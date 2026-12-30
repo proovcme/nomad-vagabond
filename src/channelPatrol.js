@@ -231,7 +231,7 @@ export function installPatrol(line,life,stops,air){
     V.TransformCoordinatesToRef(point,inv,result);
   };
   let prior=null;
-  function update(time,camera){
+  function update(time,camera,space){
     const matrix=carrier.computeWorldMatrix(true);
     V.TransformCoordinatesFromFloatsToRef(0,deck,0,matrix,deckPoint);
     const near=!camera||V.DistanceSquared(camera,deckPoint)<175**2;
@@ -253,7 +253,8 @@ export function installPatrol(line,life,stops,air){
     bay.root.rotation.set(Math.max(-.35,Math.min(.35,Math.atan2(dy,Math.hypot(dx,dz)))),
       Math.hypot(dx,dz)>.0001?Math.atan2(-dx,-dz):pi/2,Math.max(-.43,Math.min(.43,bank*3.1)));
     if(age)for(const prop of bay.props)prop.rotation.z=age*34;
-    V.TransformCoordinatesToRef(p,matrix,aircraft);
+    space?.route(bay.root,11,7,Math.max(0,Math.min(1,(age-21)/8,(94-age)/9)));
+    V.TransformCoordinatesToRef(bay.root.position,matrix,aircraft);
     crew(bay,time,age,!camera||V.DistanceSquared(camera,aircraft)<76**2);
     if(near){
       cat.update(time);

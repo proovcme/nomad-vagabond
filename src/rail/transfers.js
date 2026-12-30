@@ -3,7 +3,7 @@ import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {node,kit,sand,sea,iron,ink,red,gold,rust} from '../park/eastKit.js';
 import {smooth} from './dispatch.js';
 
-export function factoryCart(works,views){
+export function factoryCart(works,views,watch){
   const tow=buildTowTractor(works,'Сент-Клер · подача на мол',red);
   const driver=buildGroundCrew(tow.root,'Шофёр тягача',2,'driver',{seated:true});
   driver.root.position.set(0,.5,-.74);
@@ -32,6 +32,7 @@ export function factoryCart(works,views){
     const run=l.truck,now=t-l.life.origin;
     const u=run?smooth(run.loaded?(now-run.start)/(run.arrive-run.start):(run.back-now)/(run.back-run.arrive)):0;
     tow.root.position.set(4.5,.034,14.2+18.1*u);
+    l.crossing=!!run&&watch?.blocked(tow.root,tow.root.computeWorldMatrix().getTranslation(),3,2);
     rack.setEnabled(!!run?.loaded);
     const near=id==='cart'||id==='cartseat'||BABYLON.Vector3.DistanceSquared(eye,works.position)<90**2;
     driver.root.setEnabled(near&&id!=='cartseat');

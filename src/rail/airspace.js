@@ -1,3 +1,4 @@
+import {LaneWatch} from './traffic.js';
 // Sweep the full hull, including overhang at the bow and tail. The
 // reserved strip includes maximum island drift and the train loading
 // gauge. Its rising approaches give automatic traffic time to climb.
@@ -9,7 +10,7 @@ const hulls={
 };
 export class RailAirspace{
   constructor(railways=[]){
-    this.spans=[];
+    this.spans=[];this.watch=new LaneWatch();
     for(const r of railways)this.line(r.line,r.length,Math.max(0,r.length*r.grade)+16);
   }
   horizon({trains,staticTracks}){
@@ -46,8 +47,27 @@ export class RailAirspace{
     const {x,y,z}=root.computeWorldMatrix(true).getTranslation();
     this.reserve(x,y+height,z,x,y+height,z,radius);
   }
-  guide(p,yaw,id){
-    const [aft,bow,width,keel,axisZ]=hulls[id];
+  crossing(a,b,r,h){
+    const ux=b.x-a.x,uz=b.z-a.z;
+    for(const span of this.spans){
+      const bottom=span.dx||span.dz?span.top-32:span.top-span.radius*2.4;
+      if(Math.min(a.y,b.y)>span.top+h||Math.max(a.y,b.y)<bottom-h)continue;
+      const radius=span.radius+r;
+      if(Math.abs(a.x-span.x)>radius+Math.abs(ux)+Math.abs(span.dx)||
+          Math.abs(a.z-span.z)>radius+Math.abs(uz)+Math.abs(span.dz))continue;
+      const count=Math.ceil(Math.hypot(ux,uz)/Math.max(1,radius))||1;
+      for(let i=0;i<=count;i++){
+        const x=a.x-span.x+ux*i/count,z=a.z-span.z+uz*i/count;
+        const t=Math.max(0,Math.min(1,(x*span.dx+z*span.dz)*span.inv));
+        if((x-t*span.dx)**2+(z-t*span.dz)**2<radius*radius)return span;
+      }
+    }
+  }
+  route(root,r,h,gate,priority,deep){
+    this.watch.route(root,this,r,h,gate,priority,deep);
+  }
+  guide(p,yaw,id,r=12,h=10){
+    const [aft,bow,width,keel,axisZ]=hulls[id]||[0,0,r,h,false];
     const ux=axisZ?Math.sin(yaw):Math.cos(yaw),uz=axisZ?Math.cos(yaw):-Math.sin(yaw);
     let floor=p.y;
     for(const b of this.spans){

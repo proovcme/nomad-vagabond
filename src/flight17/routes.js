@@ -18,7 +18,7 @@ export function routes(world,air,own,views,ships,courier,scout){
   const base=root('Дувр · санитарный перрон');base.position.copyFrom(local(field,0,0,0));base.rotation.y=field.rotation.y;
   const ramp=apron(base),works=root('Сент-Клер'),yard=world.channel.yard.root;
   works.position.copyFrom(local(yard,-111,0,-46));works.rotation.y=yard.rotation.y;
-  const transfer=factoryCart(works,views);
+  const transfer=factoryCart(works,views,world.railAirspace?.watch);
   const hr=personnel(works),factory=glassworks(works),lower=root('Нижний пост');
   lower.position.copyFrom(local(yard,-534,0,282));lower.position.y=-186;
   life.glassRun=factory.run;factory.run.team=hr.team;
@@ -200,6 +200,8 @@ export function routes(world,air,own,views,ships,courier,scout){
         if(s.transfer)V.LerpToRef(s.transfer,pos,ease((t-s.departure)/24),pos);
         root.rotation.y=endpoint.rotation.y+u+Math.PI;
       }
+      const gate=id==='walrus'?(s.catapult?ease((t-departure-5)/25):0):1;
+      world.railAirspace?.route(root,Math.max(v.length,v.span*.55),8,gate,1,pos.y< -40);
       if(near){
         model.tick(t);
         if(model.sling){model.sling.rotation.z=s.swing;model.sling.rotation.x=s.roll*.52}

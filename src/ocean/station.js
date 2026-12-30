@@ -1,3 +1,4 @@
+import {dispatch} from './logbook.js';
 import {node,kit,sand} from '../park/eastKit.js';
 import {cloudTop} from '../park/cloudDeck.js';
 import {Passage,shipPlans} from './decks.js';
@@ -85,6 +86,7 @@ export function oceanStation(world,views,life,service,audio){
     tour.tick(dt,viewYaw);
   }
   function key(e){
+    if(!e.repeat&&e.code==='KeyJ')return 'book';
     if(mode==='walk'&&tour){
       if(['KeyW','KeyS','KeyA','KeyD','ShiftLeft'].includes(e.code))return 'held-'+e.code;
       if(!e.repeat&&e.code==='KeyE')return 'use';
@@ -226,6 +228,9 @@ export function oceanStation(world,views,life,service,audio){
     }
   }
   function command(k){
+    if(k==='book'){s.book=!s.book;reset();return}
+    if(dispatch(s,k))return;
+    if(k.startsWith('pick-'))s.book=false;
     if(k.startsWith('held-')){tour?.keys.add(k.slice(5));return}
     if(k.startsWith('step-')&&tour){
       const sign=k==='step-up'?1:-1;

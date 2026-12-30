@@ -74,7 +74,7 @@ export class Victuals{
     }
     this.fish.step(t,l);this.wine.step(t,l);
     if(this.onTap)this.onTap--;
-    if(!this.stop){
+    if(!this.stop&&!this.crossing){
       if(!this.trip&&!this.trailer){
         this.trailer=Math.min(3,this.farm);this.farm-=this.trailer;
       }

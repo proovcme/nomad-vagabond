@@ -1,3 +1,6 @@
+import {orders,watchAt} from './duty.js';
+import {sample,setPressure} from './capsule.js';
+import {steer,crab} from '../sim/autopilot.js';
 import {avoid} from './lookout.js';
 import {Traffic} from './contacts.js';
 import {equip,order,handleLanding,manualContact,clearance} from './airfield.js';
@@ -23,7 +26,7 @@ export class Expedition{
       liner:[150,-24,96],whale:[-26,-160,231],fitter:[-92,-28,8]};
     for(const [id,[title,len,m,speed]] of Object.entries(register)){
       const a=this.fleet[id]={...hullState(point(...(berths[id]||[0,0,0])),m,speed),id,title,len,
-        goal:null,linked:!!cradle[id],travel:0,open:false,level:0,load:0,manual:false,leg:0,trimLoad:0,transfer:0,rollRate:0};
+        sector:0,answer:0,accepted:0,goal:null,linked:!!cradle[id],travel:0,open:false,level:0,load:0,manual:false,leg:0,trimLoad:0,transfer:0,rollRate:0};
       if(airborne(id))equip(a);
       if(lanes[id]){a.speed=speed;a.throttle=.72;this.orbit(a,0)}
       if(rail(id))this.railStep(a,0);
@@ -42,13 +45,27 @@ export class Expedition{
   get wind(){return this.simBoat?.air||this.a?.air||this.background}
   get power(){return this.life.grid.power('yard','works','repair')!==false&&!this.life.closed?.('yard',this.life.now)}
   get store(){return this.life.renewal.store}
-  select(id){this.id=id;this.a=this.fleet[id];this.until=0}
+  select(id){
+    if(this.id!==id)this.fleet[id].capsule=null;
+    this.id=id;this.a=this.fleet[id];this.until=0;
+  }
   log(msg,report=false){
     this.notice=msg;this.until=this.time+4;
     if(report){this.life.event('Глубинная служба · '+msg);this.life.meridian?.post(this.life.now,'Нижний рейд',msg)}
   }
   orbit(a,h){
     const [r,y]=lanes[a.id];
+    if(h&&airborne(a.id)){
+      const hold=a.id==='tanker'?a.open:a.id==='mayo'?this.fleet.mail.goal==='home':a.id==='tug'&&this.fleet.sail.goal==='home';
+      if(hold){
+        a.steady??=a.yaw;
+        steer(a,this.wind,h,register[a.id][5],wings[a.id],false,a.steady,y,a.cruise);
+      }else{
+        a.steady=null;
+        this.circle(a,0,0,r,y,a.cruise,h);
+      }
+      return;
+    }
     a.leg+=a.speed*h/r;
     const u=a.leg+y;
     Object.assign(a,point((a.cx||0)-r*Math.sin(u),a.alt??y,(a.cz||0)-r*Math.cos(u),wrap(u),a.speed));
@@ -151,6 +168,11 @@ export class Expedition{
         if(!this.near)return slow();
         if(a.load){
           this.patients+=a.load;a.load=0;a.payload=0;
+          // The receiving crew takes a line. Release the old pilot order
+          // and extinguish the search light once the stretchers are off.
+          a.goal=null;a.manual=false;a.lamp=false;a.detour=null;
+          a.speed=a.climb=a.throttle=a.rpm=a.trim=a.turn=a.rudder=0;
+          a.answer=a.sector=a.accepted=0;
           return this.log('Люди на «Сестре». Перейдите в госпиталь.',true);
         }
         if(!this.crew)return this.log('Шлюпки пусты. На передатчике по-прежнему тёплые лампы.');
@@ -238,6 +260,18 @@ export class Expedition{
   command(k){
     const a=this.a,id=a.id,plane=airborne(id);
     this.until=0;
+    if(plane&&['baro','baro+','baro-'].includes(k)){setPressure(a,this.wind,k);return}
+    if(plane&&k==='hold'&&!a.linked&&!a.towed&&a.landing.phase==='free'){
+      if(a.goal==='hold'){a.goal=null;a.manual=true;return}
+      a.manual=false;a.goal='hold';a.course=a.yaw;a.levelOff=a.y;a.setSpeed=a.speed;a.servo=0;
+      return;
+    }
+    if(a.goal==='hold'&&['port','starboard','higher','lower','fast','slow'].includes(k)){
+      if(k==='port'||k==='starboard')a.course=wrap(a.course+(k==='port'?-1:1)*pi/18);
+      if(k==='higher'||k==='lower')a.levelOff=clip(a.levelOff+(k==='higher'?25:-25),-310,1200);
+      if(k==='fast'||k==='slow')a.setSpeed=clip(a.setSpeed+(k==='fast'?5:-5),20,a.cruise*1.35);
+      return;
+    }
     if(order(this,a,k))return;
     if(k==='work')return this.work();
     if(k==='lamp'){if(rail(id)||plane||id==='covert')return;a.lamp=a.charge>0&&!a.lamp;return}
@@ -274,30 +308,29 @@ export class Expedition{
     else if(k==='fill'||k==='empty')a.ballast=clip(a.ballast+(k==='fill'?1:-1)*.05*a.mass,-.18*a.mass,.24*a.mass);
     else if(k==='up'||k==='down')a.trim=clip(a.trim+sign*.2,-1,1);
   }
-  // Final approach uses ground-relative velocity feedback. The pilot can
-  // take the controls back with any trim, rudder or throttle order.
+  circle(a,x,z,r,y,speed,h){
+    const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);
+    const course=Math.atan2(dx,dz)+Math.atan2(d-r,r*.27);
+    const w=this.wind,heading=crab(course,speed,w);
+    const v=speed*Math.cos(heading-course)-w.x*Math.cos(course)+w.z*Math.sin(course);
+    const ahead=station({...a,yaw:course},-v*6,y-a.y,0);
+    const dest=avoid(this.traffic,a,ahead,this.time,true);
+    steer(a,w,h,register[a.id][5],wings[a.id],false,heading,dest.y,speed,v*v/(r*speed));
+  }
   guide(a,b,h){
-    if(a.goal!=='land'||a.landing.phase==='join'&&range(a,b)>210)b=avoid(this.traffic,a,b,this.time);
-    const w=this.wind;
-    const dx=b.x-a.x,dz=b.z-a.z;
-    // Limit closing speed by remaining braking distance, including
-    // turns. A proportional command alone overshoots a stationary float.
-    const d=Math.max(1,Math.hypot(dx,dz));
-    const gain=Math.min(.59,72/d,Math.sqrt(9/d));
-    const vx=-b.speed*Math.cos(b.yaw)-w.x+dx*gain;
-    const vz=b.speed*Math.sin(b.yaw)-w.z+dz*gain;
-    const stopped=b.speed<1&&range(a,b)<32;
-    const angle=stopped&&Math.hypot(vz,vx)<.8?a.yaw:Math.atan2(vz,-vx);
-    const delta=wrap(angle-a.yaw);
-    a.turn=clip(delta/Math.max(h,.001),-.64,.64);
-    a.yaw=wrap(a.yaw+h*a.turn);
-    a.bank+=h*3*(clip(-delta,-.82,.82)-a.bank);
-    a.speed+=clip(Math.hypot(vx,vz)-a.speed,-h*9,h*6);
-    a.climb+=clip(clip((b.y-a.y)*.65,-19,19)-a.climb,-h*6,h*6);
-    a.x+=h*(w.x-a.speed*Math.cos(a.yaw));a.z+=h*(w.z+a.speed*Math.sin(a.yaw));a.y+=h*a.climb;
-    a.pitch=-Math.atan2(a.climb,Math.max(14,a.speed));
-    if(stopped)a.bank*=Math.exp(-h*4);
-    a.charge=Math.max(0,a.charge-.23*h);
+    const w=this.wind,area=register[a.id][5],span=wings[a.id];
+    const dest=avoid(this.traffic,a,b,this.time);
+    const host=a.goal==='fuel'?this.fleet.tanker:a.goal==='home'?this.fleet[cradle[a.id]]:null;
+    let heading=crab(bearing(a,dest),a.cruise,w),speed=a.cruise,lead=0;
+    if(host&&dest===b){
+      // Pursue a moving station in its air mass. A host on a banked
+      // orbit rolls out before contact and holds straight while pumping.
+      const k=Math.min(.34,21/Math.max(1,range(a,b)));
+      const vx=-b.speed*Math.cos(b.yaw)+(b.x-a.x)*k;
+      const vz=b.speed*Math.sin(b.yaw)+(b.z-a.z)*k;
+      heading=Math.atan2(vz,-vx);speed=Math.hypot(vx,vz);lead=host.turn;
+    }
+    steer(a,w,h,area,span,a.id==='sail',heading,dest.y,speed,lead);
   }
   flight(a,h){
     const f=this.fleet,id=a.id;
@@ -323,10 +356,15 @@ export class Expedition{
       flyWing(a,this.wind,h,register[id][5],pull,wings[id],true);return;
     }
     if(handleLanding(this,a,h))return;
+    if(a.goal==='hold'&&a.charge){
+      const look=station({...a,yaw:a.course},-a.speed*7,a.levelOff-a.y,0);
+      const safe=avoid(this.traffic,a,look,this.time,true);
+      const prev=a.y;
+      steer(a,this.wind,h,register[id][5],wings[id],id==='sail',crab(a.course,a.setSpeed,this.wind),safe.y,a.setSpeed);
+      manualContact(this,a,prev);return;
+    }
     if(a.goal==='circle'&&a.charge){
-      a.leg+=h*.28;
-      const t=a.leg;
-      this.guide(a,point(this.wreck.x-128*Math.cos(t),-68,this.wreck.z+128*Math.sin(t),t+pi/2,36),h);
+      this.circle(a,this.wreck.x,this.wreck.z,168,-68,37,h);
       return;
     }
     if(a.goal&&a.charge){
@@ -334,8 +372,8 @@ export class Expedition{
       this.guide(a,b,h);
       const q=approach(a,b,this.wind);
       if(a.goal==='route'){
-        if(q.distance<125&&q.height<62){
-          a.goal='circle';a.manual=true;a.leg=bearing(this.wreck,a);this.log('Вижу шлюпки · снимайте!');
+        if(q.distance<200&&q.height<75){
+          a.goal='circle';a.manual=false;a.leg=bearing(this.wreck,a);this.log('Вижу шлюпки · снимайте!');
         }
       }else if(a.goal==='fuel'){
         if(!f.tanker.open||!f.tanker.payload||a.charge>=99){a.goal=null;a.manual=true;return}
@@ -361,6 +399,10 @@ export class Expedition{
   }
   step(h){
     this.time+=h;
+    const minute=Math.floor((this.life.now??this.time)*2);
+    if(this.minute!==minute){
+      this.minute=minute;this.duty=watchAt(minute/2);
+    }
     const f=this.fleet,w=this.background;
     this.wreck.x+=h*w.x*.037;this.wreck.z+=h*w.z*.037;
     this.whale.x=-203+84*Math.cos(this.time*.042);this.whale.z=193+67*Math.sin(this.time*.042);
@@ -368,6 +410,10 @@ export class Expedition{
     for(const a of this.boats){
       this.simBoat=a;
       const w=this.wind,top=a.top??this.top;
+      if(a.landing){
+        if(a.linked||a.landing.phase==='park')a.sortie=null;
+        else a.sortie??=this.duty.team;
+      }
       if(rail(a.id)){
         if(a.id==='shed'||a.speed||a.throttle)this.railStep(a,h);
       }
@@ -378,8 +424,8 @@ export class Expedition{
           // mass over time, including while the helmsman holds the circle.
           const offset=(1-a.payload/24000)-a.trimLoad;
           a.trimLoad+=clip(a.transfer-a.trimLoad,-h*.19,h*.19);
-          a.rollRate+=h*(.56*offset-1.6*a.rollRate);
-          a.bank+=a.rollRate*(a.manual?h:.6);
+          a.rollRate+=h*(1.45*offset-1.6*a.rollRate);
+          a.bank+=a.rollRate*h;
         }
       }
       else if(a.id==='covert'){
@@ -390,11 +436,11 @@ export class Expedition{
           a.turn=0;a.x-=Math.cos(a.yaw)*h*a.speed;a.z+=Math.sin(a.yaw)*h*a.speed;
           a.cx=a.x+lanes.covert[0]*Math.sin(a.yaw);a.cz=a.z+lanes.covert[0]*Math.cos(a.yaw);
         }else if(!a.manual)this.orbit(a,h);
-        else navigate(a,w,h,top,false);
+        else navigate(a,w,h,top,false,orders(a,h,this.duty));
       }else if(!airborne(a.id)){
         if(a.goal)pilot(a,avoid(this.traffic,a,a.goal,this.time),top,w);
         if(a.manual||a.goal){
-          navigate(a,w,h,top,dive(a.id));
+          navigate(a,w,h,top,dive(a.id),orders(a,h,this.duty));
           if(a.goal&&range(a,a.goal)<15&&Math.abs(a.y-a.goal.y)<5&&Math.abs(a.speed)<2){
             a.goal=null;a.manual=false;a.speed=a.climb=a.rudder=a.throttle=a.trim=a.turn=a.bank=a.pitch=0;
           }
@@ -416,6 +462,7 @@ export class Expedition{
     for(const a of this.dependents){this.simBoat=a;this.flight(a,h)}
     this.simBoat=null;
     this.traffic.step(this,h);
+    if(airborne(this.id)&&h)sample(this.a,this.wind,h);
   }
   update(dt){
     const n=Math.ceil(dt*30);

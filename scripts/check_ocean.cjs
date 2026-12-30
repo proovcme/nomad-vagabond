@@ -19,7 +19,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
     const click=k=>p.locator('[data-abyss="'+k+'"]').click({timeout:5000});
     const rate=n=>p.locator('[data-rate="'+n+'"]').first().evaluate(e=>e.click());
     const wait=async text=>{
-      try{await p.waitForFunction(t=>document.querySelector('.focus')?.innerText.includes(t),text,{timeout:55000})}
+      try{await p.waitForFunction(t=>document.querySelector('.focus')?.innerText.includes(t),text,{timeout:130000})}
       catch(e){await shot('failed');throw Error('Missing '+text+' '+e.message)}
     };
     async function shot(n){
@@ -28,7 +28,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
       await p.screenshot({path:dir+n+'.jpg',quality:92,timeout:14000});
     }
     const check=async (key)=>{await pick.selectOption(key);await p.waitForTimeout(110);assert.equal(await pick.inputValue(),key)};
-    await shot('diver');await p.keyboard.press('v');await p.waitForTimeout(1400);await shot('cut');await click('cab');await shot('bridge');
+    await shot('diver');await p.keyboard.press('v');await p.waitForTimeout(1400);await shot('cut');await click('cab');await shot('bridge');await click('book');await wait('Чужая вахта');await shot('logbook');await click('book');
     await p.keyboard.press('i');await wait('Радиорубка');await shot('walk');
     await p.keyboard.down('w');await p.waitForTimeout(2950);await p.keyboard.up('w');
     await wait('Открыть дверь');await wait('Радиорубка');

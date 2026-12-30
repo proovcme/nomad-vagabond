@@ -204,6 +204,7 @@ export function buildIslandPacketRoutes(scene, islands) {
       t=Math.max(0,t-7);
       while(leg<2&&t>=times[leg])t-=times[leg++];
       const from=points[leg],to=points[leg+1],u=Math.min(1,t/times[leg]);
+      service.clear=leg===1?1:leg===0?u*u:(1-u)**2;
       B.Vector3.LerpToRef(from,to,u,boat.position);
       boat.rotation.y=Math.atan2(to.z-from.z,from.x-to.x);
       boat.liftDrive.power=t===0?.27:.76;

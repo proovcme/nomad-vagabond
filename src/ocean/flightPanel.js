@@ -1,3 +1,4 @@
+import {altitude,sample} from './capsule.js';
 import {clip} from '../sim/cloudOcean.js';
 
 const tau=Math.PI*2,brass='#a67b4a',paper='#f6edd0',coal='#11191b';
@@ -14,14 +15,15 @@ function hand(c,turn,length,width,col){
   c.restore();
 }
 export function flyingReadings(a,s){
+  const setting=a.setting??1013.25,capsule=sample(a,s.wind,0);
   const r=a.landing;
   const ground=a.linked||['park','roll','launch'].includes(r.phase);
   const c=Math.cos(a.yaw),z=Math.sin(a.yaw);
   const u=ground?a.speed+s.wind.x*c-s.wind.z*z:a.speed;
-  const ias=Math.hypot(Math.max(0,u),a.climb-s.wind.y)*Math.exp(-a.y/17000);
-  const ft=a.y/.3048,rate=a.turn*180/Math.PI;
+  const ias=Math.sqrt(capsule.impact/.6125);
+  const ft=altitude(capsule.p,setting)/.3048,rate=a.turn*180/Math.PI;
   const slip=Math.sin(a.bank)+Math.cos(a.bank)*u*a.turn/9.81;
-  return [ias/.44704,a.pitch,a.bank,a.climb*196.85,ft,a.yaw,rate,slip];
+  return [ias/.44704,a.pitch,a.bank,(ft-altitude(capsule.leak,setting)/.3048)*15,ft,a.yaw,rate,slip,setting];
 }
 function instrument(c,x,y){
   c.save();c.translate(x,y);
@@ -41,7 +43,7 @@ function scale(c,n,max,arc=1,start=0){
 }
 // Air Ministry six-instrument grouping, with station-specific dials on the wings.
 export function flightPanel(c,readings){
-  const [mph,pitch,bank,fpm,ft,course,rate,slip]=readings;
+  const [mph,pitch,bank,fpm,ft,course,rate,slip,setting]=readings;
   instrument(c,429,86);
   scale(c,6,300,.87,-.3);text(c,'M.P.H.',0,18,14);
   hand(c,clip(mph/300,0,1)*tau*.87-.3,59,3,paper);disk(c,0,0,6,brass);c.restore();
@@ -62,7 +64,13 @@ export function flightPanel(c,readings){
   text(c,'UP',0,-20,12);text(c,'1000',0,17,11);text(c,'FT/MIN',0,27,10);
   hand(c,-Math.PI/2+clip(fpm/1000,-5,5)*.544,57,3,paper);disk(c,0,0,6,brass);c.restore();
   instrument(c,429,238);scale(c,10,10);
-  text(c,'FEET',0,18,13);
+  text(c,'FT',0,-19,12);
+  c.fillStyle=paper;c.fillRect(-21,13,42,16);
+  text(c,setting.toFixed(0),0,21,14,coal);
+  hand(c,ft*tau/100000,62,1.3,'#ea8853');
+  for(const sign of [-1,1]){
+    disk(c,sign*57,53,15,brass);text(c,sign>0?'+':'−',sign*57,53,22,coal);
+  }
   hand(c,ft*tau/10000,34,6,'#cfb37a');hand(c,ft*tau/1000,58,3,paper);
   disk(c,0,0,6,brass);c.restore();
   instrument(c,640,238);
@@ -82,7 +90,7 @@ export function flightPanel(c,readings){
   disk(c,clip(slip*42,-34,34),33,7,'#231d14');c.restore();
 }
 
-export function telegraph(c,x,y,u,rpm){
+export function telegraph(c,x,y,u,reply){
   c.save();c.translate(x,y);disk(c,0,0,106,brass);disk(c,0,0,100,paper);
   for(let i=-3;i<=3;i++){
     c.save();c.rotate(i*.68);
@@ -92,7 +100,7 @@ export function telegraph(c,x,y,u,rpm){
   }
   text(c,'НАЗАД       ВПЕРЁД',0,36,13,coal);
   text(c,'МАШИНА',0,59,13,coal);
-  const arc=v=>clip(v<0?v/.6:v,-1,1)*2.04;
-  hand(c,arc(u),86,4,'#be4a20');hand(c,arc(rpm),61,5,coal);disk(c,0,0,10,brass);
+  const arc=v=>v*.68;
+  hand(c,arc(u),86,4,'#be4a20');hand(c,arc(reply),61,5,coal);disk(c,0,0,10,brass);
   c.restore();
 }

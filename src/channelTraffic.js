@@ -134,12 +134,14 @@ export function startChannelLife(world){
   function update(time,dt,camera){
     const t=time-life.origin;
     pier.update(t);
-    patrol.update(t,camera);
+    patrol.update(t,camera,world.railAirspace);
     fleet.update(t,camera);
     atlantic.update(t,camera);
     sky.update(t,camera);
     pit?.update(t);
     ferry.update(t,camera);news.update(t);
+    const space=world.railAirspace;
+    for(const ship of [news.boat,ferry.boat])space?.route(ship,19,12,smooth(Math.max(0,Math.min(1,(ship.position.y-190)/85))));
     rock(fleet.colossus,time,dt,3.8);
     for(const ship of atlantic.escorts)rock(ship,time,dt,1.9);
     for(const ship of atlantic.vessels)rock(ship,time,dt,ship.liftDrive ? .59 : 1.55,
@@ -159,6 +161,7 @@ export function startChannelLife(world){
       const yaw=Math.atan2(b.z-a.z,a.x-b.x);
       const turn=(from,to,f)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*smooth(Math.max(0,Math.min(1,f)));
       if(!v.disabled)boat.rotation.y=u<.5?turn(quay.yaw,yaw,(u-.1)/.18):turn(yaw,dest.yaw,(u-.72)/.18);
+      if(!v.disabled)space?.route(boat,16,12,smooth(Math.max(0,Math.min(1,(Math.min(u,1-u)-.09)/.09))));
       const elapsed=leg.elapsed;
       dest.lines(false);quay.lines(!v.disabled&&(elapsed<7.5||!!v.waiting));
       dest.ramp.rotation.z=-Math.PI/2;

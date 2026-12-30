@@ -1,5 +1,6 @@
 // Coordinates in the moving landing frame. X increases astern, Z to starboard.
 // Lengths in metres, velocities in m/s, forces integrated per kilogram.
+import {steer,crab} from './autopilot.js';
 import {clip,wrap,station,flyWing} from './cloudOcean.js';
 /** @typedef {import('./cloudOcean.js').Hull} Wing */
 /** @typedef {import('./cloudOcean.js').Track & {omega?:number, heave?:number}} Base */
@@ -13,7 +14,7 @@ export const fields={
 /** @param {Site} kind */
 export function recovery(kind,gear=fields[kind].gear){
   return {kind,gear,phase:'free',run:0,cross:0,forward:0,slip:0,compression:0,normal:0,vertical:0,roll:0,
-    brake:false,armed:false,caught:false,elapsed:0,dist:0,impact:0,g:0,attempts:0,failed:'',auto:false};
+    brake:false,armed:false,caught:false,elapsed:0,dist:0,impact:0,g:0,attempts:0,failed:'',auto:false,outbound:false,side:0};
 }
 /** @typedef {ReturnType<typeof recovery>} Recovery */
 /** @param {Wing} a @param {Base} b @param {Air} w @param {number} gear */
@@ -27,7 +28,7 @@ export function relative(a,b,w,gear){
 }
 /** @param {Recovery} r @param {boolean} auto */
 export function circuit(r,auto=true){
-  r.auto=auto;r.phase='join';r.caught=false;r.armed=auto;r.brake=auto;r.elapsed=0;r.failed='';
+  r.outbound=false;r.side=0;r.auto=auto;r.phase='join';r.caught=false;r.armed=auto;r.brake=auto;r.elapsed=0;r.failed='';
 }
 /** @param {Recovery} r @param {string} why */
 export function waveOff(r,why){
@@ -43,36 +44,35 @@ export function approachPath(a,r,b,wind,h,area,span,glider){
   const head=wind.x*c-wind.z*s,cross=wind.x*s+wind.z*c;
   const level=deck?11:strip?37:17;
   const minimum=Math.sqrt(2*mass*9.81/(rho*area*1.04));
-  const targetSpeed=Math.max(minimum,b.speed+f.approach+head);
+  const targetSpeed=Math.max(minimum,b.speed+(glider?19:f.approach)+head);
   const side=clip(-track.z*.52,-6,6)-omega*x-cross;
   const desired=b.yaw+Math.atan2(side,targetSpeed);
   const delta=wrap(desired-a.yaw);
-  if(r.phase==='join'){
-    const entry=f.entry+(deck?0:strip?135:97);
-    const target=station(b,entry,r.gear+level,0);
-    target.y+=clip((Math.abs(track.z)+Math.abs(x-entry)-55)*.17,0,42);
-    target.speed=Math.hypot(b.speed,omega*entry);
-    target.yaw=b.yaw-Math.atan2(omega*f.entry,b.speed);
-    if(Math.abs(x-entry)<19&&Math.abs(track.z)<10&&Math.abs(track.y-level)<6&&Math.abs(track.slip)<6){
-      r.phase='align';r.elapsed=0;
+  if(r.phase==='join'||r.phase==='align'){
+    // Build separation astern before turning onto a wind-corrected localizer.
+    // The deck continues to overtake us during that turn.
+    const extra=deck?80:glider?100:560;
+    const entry=f.entry+extra;
+    if(!r.side){
+      r.side=Math.sign(track.z)||1;
+      r.outbound=x<entry;
     }
-    return target;
-  }
-  if(r.phase==='align'){
-    // The circuit pilot finishes the turn and builds airspeed before release.
-    // Lead the rotating stern. Never engage the glide controller below flying speed.
-    a.yaw=wrap(a.yaw+clip(delta,-h*.85,h*.85));
-    a.bank+=h*3*(clip(-delta*.56,-.52,.52)-a.bank);
-    a.speed+=clip((Math.abs(delta)>.38?Math.min(11,a.speed):Math.hypot(targetSpeed,side))-a.speed,-h*9,h*6);
-    a.climb+=clip((b.heave||0)+clip((level-track.y)*.8,-3,3)-a.climb,-h*5,h*5);
-    a.pitch=-Math.atan2(a.climb,a.speed);
-    a.x+=h*(wind.x-a.speed*Math.cos(a.yaw));a.z+=h*(wind.z+a.speed*Math.sin(a.yaw));a.y+=a.climb*h;
+    const turnSpeed=Math.max(minimum*1.27,glider?24:deck?38:41);
+    if(x>entry)r.outbound=false;
+    const straight=!r.outbound&&Math.abs(track.z)<100&&Math.abs(delta)<.68;
+    if(straight)r.phase='align';
+    const target=straight?targetSpeed:turnSpeed;
+    const lateral=clip(-track.z*.27,-target*.85,target*.85);
+    const inbound=b.yaw+Math.asin(clip((lateral-cross)/target,-.94,.94));
+    const course=r.outbound?crab(b.yaw+r.side*(deck?1.12:glider?3.12:2.85),target,wind):inbound;
+    const reserve=glider?Math.max(0,(x-f.entry)*.082)+Math.abs(track.z)*.068+(r.outbound?66:0):0;
+    steer(a,wind,h,area,span,glider,course,b.y+r.gear+level+reserve,target);
     r.elapsed+=h;
-    if(Math.abs(delta)<.09&&a.speed>targetSpeed*.96&&Math.abs(track.slip)<4){
-      r.phase='final';r.elapsed=0;
-      a.alpha=clip((2*mass*9.81/(rho*area*a.speed*a.speed)-.31)/4.4,-.14,.21);
-      a.rpm=glider?0:.32;
-    }else if(r.elapsed>22)waveOff(r,'Не вышли на створ');
+    if(!r.outbound&&x<=f.entry+Math.max(1,track.speed*h)){
+      if(Math.abs(track.z)<f.half*.86&&Math.abs(track.slip)<f.side&&Math.abs(track.y-level)<9&&Math.abs(delta)<.33){
+        r.phase='final';r.elapsed=0;
+      }else if(!glider){waveOff(r,'Не вышли на створ');r.side=0}
+    }
     return null;
   }
   const climb=r.phase==='climb';

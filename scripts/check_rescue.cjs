@@ -49,7 +49,7 @@ const port=process.argv[3]||'dock';
   if(campaign){
     await button('post').click();
     await p.waitForSelector('#inside');
-    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v1')).step),3);
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v2')).step),4);
     const hold=async(key,ms)=>{
       await p.keyboard.down(key);await p.waitForTimeout(ms);await p.keyboard.up(key);
     };
@@ -60,7 +60,7 @@ const port=process.argv[3]||'dock';
     await p.click('[data-op=next]');
     await p.waitForSelector('#calais');
     assert.match(await p.locator('#calais').innerText(),port==='light'?/песенка/:/восемь минут/);
-    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v1')).step),4);
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v2')).step),5);
     await shot('train');
     assert.deepEqual(errors,[]);
     return;

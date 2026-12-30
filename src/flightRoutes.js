@@ -97,14 +97,14 @@ export class ArchipelagoFlightRoutes {
       const sample=phase*segments,i=Math.min(segments-1,Math.floor(sample));
       B.Vector3.LerpToRef(points[i],points[i+1],sample-i,result);return result;
     };
-    return {name,radius,clearance,segments,points,at,floorRange:[Math.min(...points.map(p=>p.y)),Math.max(...points.map(p=>p.y))]};
+    return {name,radius,clearance,loop,segments,points,at,floorRange:[Math.min(...points.map(p=>p.y)),Math.max(...points.map(p=>p.y))]};
   }
 
   pose(route,phase,root,pitchLimit=.40){
     const B=BABYLON;
     const p=route.at(phase,root.position);
-    const a=route.at(phase-.003,B.Vector3.Zero()),b=route.at(phase+.003,B.Vector3.Zero());
-    const tangent=b.subtract(a);
+    const a=route.at(phase-.003,this.prev??=B.Vector3.Zero()),b=route.at(phase+.003,this.next??=B.Vector3.Zero());
+    const tangent=b.subtractToRef(a,this.tangent??=B.Vector3.Zero());
     // The archipelago's carrier can move into a reserved lane after departure.
     // Start the climb ahead of its hull instead of letting an NPC cross it.
     for(const obstacle of this.dynamic){
@@ -114,13 +114,15 @@ export class ArchipelagoFlightRoutes {
         p.y+=(obstacle.top+route.clearance-p.y)*u*u*(3-2*u);
       }
     }
+    const gate=route.loop?1:Math.min(1,phase*9,(1-phase)*9);
+    this.world.railAirspace?.route(root,route.radius,route.clearance,Math.max(0,gate));
     const angle=Math.atan2(tangent.y,Math.hypot(tangent.x,tangent.z));
     root.rotation.x=Math.max(-pitchLimit,Math.min(pitchLimit,angle));
     root.rotation.y=Math.atan2(-tangent.x,-tangent.z);
   }
 
   blocking(a,b,radius=6,clearance=4){
-    return this.dynamic.find(box=>crosses(a,b,box,radius,clearance))||this.terrain.find(box=>crosses(a,b,box,radius,clearance));
+    return this.world.railAirspace?.crossing(a,b,radius,clearance)||this.dynamic.find(box=>crosses(a,b,box,radius,clearance))||this.terrain.find(box=>crosses(a,b,box,radius,clearance));
   }
 
   steer(position,heading,radius=7){

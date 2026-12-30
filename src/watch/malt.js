@@ -6,7 +6,7 @@ import {kit,node,rail,iron,sand,sea,rust,red,ink,gold} from '../park/eastKit.js'
 import {setWheelTravel} from '../props/groundVehicles.js';
 import {plaque} from '../props/shipInteriors.js';
 
-function delivery(farm,stock,views,life){
+function delivery(farm,stock,views,life,watch){
   const vehicle=farm.fieldTractor,root=vehicle.root;
   const road=[[44,-13.36],[36,-14.35],[30,-15],[27,-13],...portRoad];
   let length=0;
@@ -44,9 +44,10 @@ function delivery(farm,stock,views,life){
     n.position.set(...p);n.rotation.set(Math.atan2(a[1]-b[1],2.22),Math.atan2(b[0]-a[0],b[2]-a[2]),0);
   }
   farm.farmRoute=time=>{
-    const u=stock.trip+(stock.stop||stock.trip===25&&stock.trailer?0:time-life.origin-life.now);
+    const u=stock.trip+(stock.stop||stock.crossing||stock.trip===25&&stock.trailer?0:time-life.origin-life.now);
     const d=length*(1-Math.cos(u*Math.PI/25))*.5;
     place(root,d);setWheelTravel(vehicle,d);
+    stock.crossing=watch?.blocked(root,root.computeWorldMatrix().getTranslation(),3,2);
     place(cart,d-3.68);
     sacks.forEach((s,i)=>s.setEnabled(i<stock.trailer));
   };
@@ -118,7 +119,7 @@ function hall(base){
 export function provision(world,views,life){
   const stocks=life.victuals=new Victuals(life),{yard,traffic}=world.channel;
   const base=node(traffic.ferry.mill,'Булонь · солодовня',-4.81,0,-15.31);
-  const detach=delivery(world.forestIsland,stocks,views,life),wall=hall(base);
+  const detach=delivery(world.forestIsland,stocks,views,life,world.railAirspace?.watch),wall=hall(base);
   const barrels=casks(base,1.53,.16,2.85,6);
   const boat=casks(traffic.ferry.boat,2.6,.11,-1.64,2),terrace=casks(yard.root,7.18,.79,35,4);
   const food=node(yard.root,'Ланч',10.82,1.68,31.95),f=kit(food,'Поднос');
@@ -162,7 +163,7 @@ export function provision(world,views,life){
       'Улов '+f.hold+'/3 · на льду '+f.stock+' · выпущено консервов '+f.tins+' · испорчено '+f.spoiled];
     if(vi.includes(id))return ['Этрета · сухое',w.status+' · виноград '+w.fruit+' · погреб '+w.cellar,
       'На линии '+w.freight+' · Дьеп '+w.dieppe+' · в вагоне '+w.picardy+' · Булонь '+w.pier+' · паром '+w.boat+' · кафе '+w.cafe];
-    if(id==='harvest')return ['Булонь · поле',s.stop?'Подача остановлена':s.trip===25&&s.trailer?'Разгрузка · ждём тока или места':s.trailer?'Везём зерно к элеватору':'Возврат за зерном',
+    if(id==='harvest')return ['Булонь · поле',s.crossing?'Уступаем дорогу':s.stop?'Подача остановлена':s.trip===25&&s.trailer?'Разгрузка · ждём тока или места':s.trailer?'Везём зерно к элеватору':'Возврат за зерном',
       'В амбаре '+s.farm+' · на телеге '+s.trailer+' · в элеваторе '+l.grain+' · мука '+l.flour+' · хлеб '+life.sites.boulogne.food];
     if(id==='canteen')return ['«Синяя птица»',s.onTap?'Открыта бочка № '+s.poured:s.cellar?'Привезли ржаное · можно разливать':'Ждём «Чайку» из Булони',
       'Хлеб '+s.pantry+' · сухое '+w.cafe+' · пиво '+s.cellar+' · пустых '+s.used+' · обедов '+s.meals+' · пропустили '+s.missed];

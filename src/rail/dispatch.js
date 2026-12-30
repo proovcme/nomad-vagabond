@@ -27,6 +27,7 @@ export class Service {
   get stopping(){return this.speed**2/(2*this.decel)}
   get status(){
     if(this.section?.closure)return this.section.closure.name;
+    if(Number.isFinite(this.obstruction))return 'Препятствие на пути · '+Math.round(this.obstruction)+' м';
     if(this.pathFault)return this.pathFault;
     if(this.warning)return this.warning;
     if(this.at&&this.frozen)return 'Состав на обогреве · прогрейте депо до 14 °C';
@@ -90,7 +91,7 @@ export class Service {
     const ferryStop=this.ferry?.protect(this)??Infinity;
     if(!ferryStop){this.ferry.stop(this);return}
     // Keep the staff aboard. No arrival or transfer at the emergency stop.
-    let barrier=Infinity;
+    let barrier=this.obstruction??Infinity;
     if(this.section?.closure)for(const fault of this.section.closures){
       const distance=(fault.x-this.x)*this.dir;
       if(distance>=-fault.radius)barrier=Math.min(barrier,Math.max(0,distance-fault.radius-12));

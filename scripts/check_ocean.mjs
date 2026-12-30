@@ -3,6 +3,11 @@ import {Expedition} from '../src/ocean/expedition.js';
 import {register} from '../src/ocean/register.js';
 import {approach,range,tension} from '../src/sim/cloudOcean.js';
 
+// A circuit can include a missed approach. Wait for the physical event.
+function until(s,ready,seconds=240){
+  for(let i=0;i<seconds*5&&!ready();i++)s.update(.2);
+  assert(ready(),s.id+' '+s.a.landing.phase+' '+s.a.landing.failed);
+}
 function sortie(){
   const log=[],store={parts:3,fuel:1};
   const s=new Expedition({grid:{power:()=>true},renewal:{store},sites:{dover:{food:3}},
@@ -46,19 +51,19 @@ for(const id of Object.keys(register)){
 }
 for(const wind of [-12,0,12]){
   const s=sortie();s.wind.x=wind;s.home.z=-1630;s.ready=true;
-  s.select('besson');s.work();s.command('route');s.update(42);s.work();assert(s.survey);
-  s.command('home');s.update(55);assert(['roll','taxi','free'].includes(s.a.landing.phase));
-  s.update(35);assert(s.a.linked&&s.a.landing.dist>20);
+  s.select('besson');s.work();s.command('route');until(s,()=>s.a.goal==='circle');s.work();assert(s.survey);
+  s.command('home');until(s,()=>s.a.landing.phase==='roll');
+  until(s,()=>s.a.linked);assert(s.a.linked&&s.a.landing.dist>20);
 }
 {
   const s=sortie();s.select('covert');s.work();s.update(5);
   s.select('hook');s.work();s.update(5);assert(!s.a.linked);
   s.work();assert(!s.a.linked,'cannot catch outside envelope');
-  s.command('home');s.update(40);assert(s.a.linked);
+  s.command('home');until(s,()=>s.a.linked);assert(s.a.landing.caught);
   const a={...s.a,climb:-9};assert(!approach(a,s.pad('hook'),s.wind).ready);
   s.select('mayo');const m=s.a.payload;s.work();assert(!s.a.linked);assert.equal(s.fleet.mayo.payload+m,s.a.mass);
   s.select('tanker');s.work();s.select('mail');s.a.charge=35;s.command('fuel');
-  s.update(60);assert(s.fleet.tanker.payload<1800&&s.a.charge>65);
+  until(s,()=>s.a.charge>65);assert(s.fleet.tanker.payload<1800&&s.a.charge>65);
   assert.equal(tension(35,40,8),0);assert(tension(48,40,8)>0);
   const p=sortie();p.select('sail');p.update(10);assert(p.a.towed&&range(p.a,p.fleet.tug)>25);p.work();assert(!p.a.towed);
 }
@@ -73,7 +78,9 @@ for(const wind of [-12,0,12]){
   assert(s.tags);
   s.select('geddes');const bank=s.a.bank;s.work();s.update(6);
   assert(Math.abs(bank-s.a.bank)>.13);s.command('balance');s.update(10);
-  assert(Math.abs(s.a.bank-bank)<.01);
+  assert.equal(s.a.trimLoad,1);assert(Math.abs(s.a.rollRate)<.001);
+  // A displaced aircraft must turn back onto its route after levelling.
+  s.update(18);assert(Math.abs(s.a.bank-bank)<.09);
 }
 {
   const a=sortie(),b=sortie();

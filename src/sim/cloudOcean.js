@@ -18,15 +18,15 @@ export function station(a,x,y,z){
 /** @param {Track} p @param {number} mass @param {number} cruise */
 export function hullState(p,mass,cruise){
   return {...p,mass,cruise,payload:0,ballast:0,throttle:0,rudder:0,turn:0,climb:0,bank:0,
-    pitch:0,alpha:.054,rpm:0,charge:100,health:1,lamp:false,blows:2,trim:0,stress:0};
+    servo:0,pitch:0,alpha:.054,rpm:0,charge:100,health:1,lamp:false,blows:2,trim:0,stress:0};
 }
 /** @typedef {ReturnType<typeof hullState>} Hull */
 /** @param {Hull} a @param {Air} w @param {number} h @param {number} top @param {boolean} diving */
-export function navigate(a,w,h,top,diving){
+export function navigate(a,w,h,top,diving,command=a.throttle){
   const mass=a.mass+a.payload+a.ballast,ratio=a.mass/mass;
   const depth=Math.max(0,top-a.y),shear=1+depth/180;
   const live=a.charge>0?a.health:0;
-  a.rpm+=(a.throttle*live-a.rpm)*(1-Math.exp(-h*.68));
+  a.rpm+=(command*live-a.rpm)*(1-Math.exp(-h*.68));
   const cross=w.x*Math.sin(a.yaw)+w.z*Math.cos(a.yaw);
   a.turn+=(a.rudder*(.12+Math.abs(a.speed)*.011)*ratio-a.turn)*h*1.35;
   a.yaw=wrap(a.yaw+a.turn*h);
@@ -85,7 +85,7 @@ export function flyWing(a,w,h,wing,pull,span=Math.sqrt(wing*6),glider=false,agl=
   a.yaw=wrap(a.yaw+h*a.turn);
   a.pitch=-Math.atan2(v,u)-a.alpha;
   a.x+=h*(w.x-a.speed*Math.cos(a.yaw));a.z+=h*(w.z+a.speed*Math.sin(a.yaw));a.y+=h*a.climb;
-  a.charge=Math.max(0,a.charge-h*thrust/mass*.16);
+  a.charge=Math.max(0,a.charge-h*thrust/mass*.042);
   a.stress=stall;
 }
 /** @param {Hull} a @param {Track} b @param {Air} w */

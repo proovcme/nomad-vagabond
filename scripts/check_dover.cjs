@@ -39,7 +39,7 @@ async function main() {
     assert.equal(await page.locator('#victory-title').textContent(), 'Перехват у Дувра завершён');
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('nomad_rec_dover_convoy'))?.time > 0));
     assert.equal(await page.locator('#victory-next').innerText().then(s=>s.toLowerCase()),'четвёртый огонь →');
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v1')).step),2);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v2')).step),3);
     assert.deepEqual(errors, []);
     console.log(await page.locator('#victory-stats').textContent());
   } finally {

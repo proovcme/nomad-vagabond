@@ -3,7 +3,7 @@ import {clip,station} from '../sim/cloudOcean.js';
 import {recovery,fields,relative,circuit,approachPath,touchdown,rollout,waveOff} from '../sim/landing.js';
 
 export const strip={x:70,y:104,z:-438,yaw:0,speed:0};
-export const phases={join:'К четвёртому',align:'Выход на створ',final:'Глиссада',roll:'Пробег',climb:'Второй круг',taxi:'Руление',park:'На стоянке',launch:'Разбег'};
+export const phases={join:'К четвёртому',align:'Выход на створ',final:'Глиссада',roll:'Пробег',climb:'Второй круг',taxi:'Руление',park:'На стоянке',backtrack:'Буксировка к старту',launch:'Разбег'};
 // Wheel contact measured from the fuselage axis. Float carriers use
 // beaching dollies under their twin pontoons on the high station.
 export const wheelHeight={mail:2.86,mayo:4.48,geddes:13.6,tug:1.88,sail:1.35,tanker:2.54};
@@ -20,7 +20,7 @@ export function base(s,a){
     const b=s.home,w=s.wind;
     // Land into the prevailing current. Keep the final track parallel to the
     // crane approach once committed, even if the wind veers during the flare.
-    if(r.phase==='join'||r.heading===undefined)r.heading=Math.hypot(w.x,w.z)>1?Math.atan2(-w.z,w.x):b.yaw;
+    if(r.phase==='join'&&!r.elapsed||r.heading===undefined)r.heading=Math.hypot(w.x,w.z)>1?Math.atan2(-w.z,w.x):b.yaw;
     return {...b,yaw:r.heading,heave:b.heave||0};
   }
   if(r.reverse===undefined)r.reverse=s.wind.x<0;
@@ -42,17 +42,28 @@ export function order(s,a,k){
     return true;
   }
   if(r.phase==='park'){
-    if(k==='more'||k==='work'){r.phase='launch';r.brake=false;a.throttle=a.id==='sail'?0:1}
+    if(k==='more'||k==='work'){
+      const sign=r.reverse?-1:1;
+      const rotation=Math.sqrt(2*(a.mass+a.payload)*9.81*Math.exp(a.y/8500)/(1.225*register[a.id][5]*1.08));
+      const run=(rotation-sign*s.wind.x)**2/(5.1*a.health);
+      r.phase=run>r.run+fields.strip.aft-18?'backtrack':'launch';
+      r.brake=false;a.throttle=r.phase==='launch'&&a.id!=='sail'?1:0;
+    }
     return true;
   }
   if(r.phase==='roll'&&['left','right'].includes(k)){
     r.auto=false;a.rudder=clip(a.rudder+(k==='left'?.2:-.2),-1,1);return true;
   }
-  if(['roll','taxi','launch'].includes(r.phase))return true;
+  if(['roll','taxi','launch','backtrack'].includes(r.phase))return true;
   if(k==='land'||k==='home'&&r.kind!=='strip'){
     if(a.linked||a.towed){s.log('Сначала отделитесь от носителя');return true}
     if(r.kind==='strip'&&s.boats.some(b=>b!==a&&b.landing?.kind==='strip'&&b.landing.phase!=='free')){
       s.log('Полоса занята · дождитесь освобождения');return true;
+    }
+    if(a.id==='tug'&&s.fleet.sail.towed){
+      const sail=s.fleet.sail;
+      sail.towed=false;sail.manual=true;sail.rudder=0;sail.trim=-.32;
+      s.log('Трос сброшен перед заходом');
     }
     if(r.kind==='deck')s.fleet.covert.open=true;
     if(r.kind==='strip')r.reverse=s.wind.x<0;
@@ -68,6 +79,12 @@ export function handleLanding(s,a,h){
   if(!r||r.phase==='free')return false;
   const b=base(s,a),f=fields[r.kind],w=s.wind;
   if(r.phase==='park')return true;
+  if(r.phase==='backtrack'){
+    r.run=Math.min(f.aft-42,r.run+h*8);
+    Object.assign(a,station(b,r.run,r.gear-r.compression,r.cross));
+    if(r.run>=f.aft-42){r.phase='launch';a.throttle=a.id==='sail'?0:1}
+    return true;
+  }
   if(r.phase==='launch'){
     const v=a.speed,sign=r.reverse?-1:1;
     const winch=a.id==='sail';
@@ -105,9 +122,11 @@ export function handleLanding(s,a,h){
     if(r.phase==='park'){a.speed=a.climb=a.throttle=0;a.goal=null;a.manual=false;s.log('Посадка · пробег '+Math.round(r.dist)+' м',true)}
     return true;
   }
-  const prev=a.y-b.y-r.gear,phase=r.phase;
-  const p=approachPath(a,r,b,w,h,register[a.id][5],wings[a.id],a.id==='sail');
-  if(p)s.guide(a,p,h);
+  const phase=r.phase,prev=r.clearance??a.y-b.y-r.gear;
+  approachPath(a,r,b,w,h,register[a.id][5],wings[a.id],a.id==='sail');
+
+  // A heaving surface can cross the wheels between world frames.
+  r.clearance=r.phase==='final'?a.y-b.y-r.gear:null;
   if(phase==='final'&&r.phase==='final'){
     if(r.kind==='deck'&&s.fleet.covert.level<.99)waveOff(r,'Лифт не поднят');
     else touchdown(a,r,b,w,prev);

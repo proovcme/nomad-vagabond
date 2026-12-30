@@ -116,13 +116,13 @@ export function bridge(root){
     const values=p.gauges.map(q=>Math.round(clip((q.get(a,s)-q.low)/(q.high-q.low),0,1)*490));
     const lights=p.keys.map(k=>({lamp:a.lamp,brake:a.landing?.brake,hook:a.landing?.armed,route:a.goal,land:a.goal==='land',work:a.open,home:a.goal==='land'||a.goal==='home',auto:!a.manual,more:a.throttle>0,less:a.throttle<0})[k]?1:0);
     const flight=airborne(a.id)?flyingReadings(a,s):null;
-    const extra=flight?flight.map((v,j)=>Math.round(v*[1,101,80,.02,1,80,10,50][j])).join(','):
-      plate.orders?Math.round(a.rpm*100)+'/'+Math.round(a.throttle*100):'';
+    const extra=flight?flight.map((v,j)=>Math.round(v*[1,101,80,.02,1,80,10,50,10][j])).join(','):
+      plate.orders?a.answer+'/'+a.sector:'';
     const state=extra+'/'+values.join('/')+':'+lights.join('');
     if(prev===state)return;prev=state;
     c.drawImage(plate.sheet,0,0);
     if(flight)flightPanel(c,flight);
-    if(plate.orders)telegraph(c,plate.orders,177,a.throttle,a.rpm);
+    if(plate.orders)telegraph(c,plate.orders,177,a.sector,a.answer);
     plate.centres.forEach(([x,y,r,i])=>{
       c.save();c.translate(x,y);
       c.rotate(angle(values[i]/490));
@@ -139,7 +139,10 @@ export function bridge(root){
     const engine=scene.getEngine(),r=engine.getRenderingCanvas().getBoundingClientRect();
     const pick=scene.pick(e.clientX-r.left,e.clientY-r.top,m=>m===board);
     const uv=pick?.hit&&pick.getTextureCoordinates();
-    if(!uv||uv.y<.74)return;
+    if(!uv)return;
+    if(airborne(id)&&uv.y*height>242&&uv.y*height<319&&Math.abs(uv.x*width-429)<88)
+      return uv.x*width>429?'baro+':'baro-';
+    if(uv.y<.74)return;
     return plate.commands.find(([,x])=>uv.x*width>=x&&uv.x*width<=x+277)?.[0];
   },dispose(){board.dispose();enamel.dispose();map.dispose()}};
 }

@@ -283,6 +283,10 @@ export function buildAtlanticWharf(world,life,stops,materials){
         packets[j].update(age);
         escorts[j].pose(age);
         for(const m of ships[j])m.pose(age,t);
+        for(const ship of [packets[j].boat,escorts[j].ship,...ships[j].map(m=>m.ship)]){
+          if(ship.disabled||ship.position.y<16)continue;
+          world.railAirspace?.route(ship,ship.liftDrive?21:53,23,ease((ship.position.y-16)/55),2);
+        }
       }
       for(const [i,m] of ships[j].entries())enable(m.ship,visible&&!g.hulls[i].lost);
       if(g===v){
@@ -297,6 +301,7 @@ export function buildAtlanticWharf(world,life,stops,materials){
     tug.position.copyFrom(local);
     if(V.DistanceSquared(previous,forward)>1e-6)lastYaw=Math.atan2(forward.z-previous.z,previous.x-forward.x);
     tug.rotation.y=lastYaw;
+    world.railAirspace?.route(tug,16,9,ease((local.y-16)/58));
     const near=!camera||V.DistanceSquared(camera,pier)<220**2;
     for(const crane of cranes)crane(v,p,t,near);
   }

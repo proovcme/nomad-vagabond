@@ -14,19 +14,20 @@ for(const light of ['dock','light']){
   for(const ending of ['ferry','bridge','secret']){
     const s=readCampaign(storage({}),blank);
     assert.ok(!advance(s,'dover'));
-    for(const id of ['prologue','dover'])assert.ok(advance(s,id));
+    for(const id of ['prologue','refit','dover'])assert.ok(advance(s,id));
     assert.ok(!advance(s,'rescue','error'));
     assert.ok(advance(s,'rescue',light));
     assert.ok(advance(s,'post'));
     assert.match(postmark(s.light),light==='light'?/билет/:/восемь/);
     assert.ok(advance(s,'calais',ending));
     assert.ok(!advance(s,'rescue','dock'));
-    assert.deepEqual(readCampaign(storage({'nomad.return.v1':JSON.stringify(s)}),blank),{step:5,light,ending});
+    assert.deepEqual(readCampaign(storage({'nomad.return.v2':JSON.stringify(s)}),blank),{step:6,light,ending});
   }
 }
-assert.equal(readCampaign(storage({[slot]:JSON.stringify({...fresh(),log:['voice']})}),blank).step,4);
-assert.equal(readCampaign(storage({'nomad.fourth.v1':'dock'}),blank).step,3);
-assert.equal(readCampaign(storage({}),id=>id==='prologue'?{}:null).step,1);
+assert.equal(readCampaign(storage({[slot]:JSON.stringify({...fresh(),log:['voice']})}),blank).step,5);
+assert.equal(readCampaign(storage({'nomad.fourth.v1':'dock'}),blank).step,4);
+assert.equal(readCampaign(storage({}),id=>id==='prologue'?{}:null).step,2);
+assert.equal(readCampaign(storage({'nomad.return.v1':'{"step":3,"light":"dock"}'}),blank).step,4);
 for(const fps of [20,30,60,120,144]){
   const h=new Hoist(),run=(seconds,x,y,b=false)=>{
     for(let i=0;i<seconds*fps;i++)h.update(1/fps,x,y,b);

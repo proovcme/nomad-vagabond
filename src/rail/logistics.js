@@ -256,6 +256,9 @@ export class Logistics{
     if(t%30===0&&q.hubs<2&&store.parts>(this.policy==='timber'?1:2)&&!life.renewal.ship.job){
       store.parts--;q.hubs+=2;this.record('Порт-Авал · из партии узлов собраны две втулки');
     }
+    if(this.truck&&this.crossing){
+      this.truck.start++;this.truck.arrive++;this.truck.back++;return;
+    }
     if(this.truck&&t>=this.truck.back)this.truck=null;
     if(this.truck&&this.truck.loaded&&t>=this.truck.arrive){
       store.parts++;this.received++;this.truck.loaded=false;
@@ -269,6 +272,7 @@ export class Logistics{
   }
   get cartStatus(){
     const t=this.truck;
+    if(t&&this.crossing)return 'Уступаем дорогу на переезде';
     return t?(t.loaded?'На мол · ещё '+(t.arrive-this.life.now)+' с':'Возврат · ещё '+(t.back-this.life.now)+' с'):
       this.truckHold?'Выезд задержан':this.quay.glass?'Ждём места у мола':'У стекольного цеха';
   }

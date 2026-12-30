@@ -19,31 +19,36 @@ export function watchCrew(root,low){
     const {walk,base}=deck,d=walk.d;
     if(last===d&&s.time<next)return;
     next=s.time+(low?.078:.041);last=d;
+    const shift=s.a.sortie??s.duty.team;
     const visible=new Set(),near=walk.room,number=d.rooms.indexOf(near);
     const count=cut?(low?1:3):1;
     for(let i=0;i<count;i++){
       const index=(number+i)%d.rooms.length;
       const room=d.rooms[index],duty=trades[room.type]||'porter';
-      if(visible.has(duty))continue;
+      const rest=room.type==='bunks'||room.type==='galley';
+      if(rest&&(s.duty.relief||room.type==='galley'&&s.duty.rest!=='камбуз'))continue;
+      const team=rest?1-shift:shift;
+      const key=duty+team;
+      if(visible.has(key))continue;
       if(d.compact&&d.h<1.6)continue;
       const w=(d.hi-d.lo)/d.rooms.length;
       const gap=Math.min(d.width-.37,...d.furniture.filter(b=>b.side>0&&Math.abs(b.x-room.x)<w*.5).map(b=>b.left));
       const lane=d.outside?(s.id==='covert'?7.66:d.width-.46):Math.min(1.7,gap-.33);
       if(!cut&&lane<.4&&Math.abs(room.x-walk.x)<1.65)continue;
-      const t=s.time+index*3.1+s.a.len*.31+d.index;
-      const active=room.type==='motor'&&Math.abs(s.a.rpm)>.1||room.type==='sick'&&s.patients>0||room.type==='radio'&&s.fix;
+      const t=s.time+team*8.34+index*3.1+s.a.len*.31+d.index;
+      const active=s.duty.relief||room.type==='motor'&&Math.abs(s.a.rpm)>.1||room.type==='sick'&&s.patients>0||room.type==='radio'&&s.fix;
       const length=Math.min(w-2.12,d.outside?6:4.7);
       const duration=length/1.05,wait=active?4.7:2.5;
       const phase=t%(2*(duration+wait)),back=phase>=duration+wait;
       const elapsed=phase%(duration+wait),u=clip(elapsed/duration,0,1);
       const x=(d.outside?d.lo+w*.29:room.x)+length*(back?.5-u:u-.5),speed=clip(Math.min(elapsed,duration-elapsed)*5,0,1);
       if(!cut&&Math.abs(x-walk.x)<.65&&Math.abs(walk.z-lane)<.55)continue;
-      let person=pool.get(duty);
+      let person=pool.get(key);
       if(!person){
-        person=buildGroundCrew(root,'Вахта · '+duty,pool.size,duty,{flags:false});
-        pool.set(duty,person);
+        person=buildGroundCrew(root,'Вахта · '+key,pool.size,duty,{flags:false});
+        pool.set(key,person);
       }
-      visible.add(duty);
+      visible.add(key);
       const figure=person.root;
       if(figure.parent!==base)figure.parent=base;
       if(!figure.isEnabled(false))figure.setEnabled(true);

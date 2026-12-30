@@ -466,3 +466,22 @@
 #observer .ocean-orders{display:contents}
 #observer .watch [data-abyss=work]{color:var(--paper);background:#17554c}
 #observer .watch [data-abyss=work]:hover{background:#753326}
+#observer .watch .ocean-sheet{
+  flex:1 0 90%;max-width:48em;min-width:0;padding:.58em .9em;
+  color:#28271e;background:repeating-linear-gradient(#efe3c3 0 calc(1.48em - 1px),#cfc7ab calc(1.48em - 1px) 1.48em);
+  font:italic 16px/1.48 Georgia,serif;text-transform:none;letter-spacing:normal;text-align:left;white-space:normal
+}
+#observer .ocean-sheet strong{color:#803a24;margin-right:.65em}
+#refit{position:fixed;inset:0;z-index:110;color:#fcecc4;pointer-events:none;font:17px/1.36 Georgia,serif}
+#refit header,#refit article{position:absolute;left:2.4vw;background:#102932ef;border:1px solid #a68e60;box-shadow:0 6px 21px #0f172344;pointer-events:auto}
+#refit header{top:3vh;display:flex;align-items:center;padding:5px 8px 5px 17px;font-size:15px;gap:15px}
+#refit article{bottom:3vh;padding:14px 19px;width:min(635px,95vw);box-sizing:border-box;max-height:53vh;overflow:auto}
+#refit small{font:600 13px/1.4 system-ui;color:#d9bd80;font-variant-numeric:tabular-nums}
+#refit h2{margin:4px 0;font:normal 26px/1.12 Georgia,serif}
+#refit p{margin:6px 0 11px}
+#refit button{cursor:pointer;border:1px solid #a68e60;color:inherit;background:transparent;font:600 14px/1.3 system-ui;padding:7px 10px;margin:2px}
+#refit nav button{background:#efd9a5;color:#182a2d}
+#refit aside{margin-top:8px}
+#refit aside button{border:0;font:italic 16px Georgia,serif}
+#refit button[aria-pressed=true],#refit button:hover{background:#9e462b;color:white}
+@media(max-width:680px){#refit{font-size:15px}#refit article{padding:10px;bottom:1vh}#refit h2{font-size:21px}#refit button,#refit aside button{font-size:13px;padding:7px}#refit header{font-size:12px;gap:4px}}

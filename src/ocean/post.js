@@ -1,3 +1,4 @@
+import {page} from './logbook.js';
 import {hasPassage} from './layout.js';
 import {landingNote} from './airfield.js';
 import {register,groups,airborne,rail,dive} from './register.js';
@@ -17,10 +18,15 @@ export function watch(s,view,el,tour){
   }
   if(selector.value!==id)selector.value=id;
   const controls=el.lastChild;
+  if(s.book){
+    const [title,status,note,leaf]=page(s,b);
+    if(controls.dataset.last!==leaf){controls.innerHTML=leaf;controls.dataset.last=leaf}
+    return [title,status,note];
+  }
   const ship=!plane&&!train&&id!=='covert';
   const mate=s.patients&&['diver','rescue'].includes(id)?'hospital':relay[id];
   const door=tour?.door,room=tour?.room;
-  const html=tour?
+  const html=b('book','Вахтенный журнал')+(tour?
     b('walk','К управлению',true)+b('cut','Разрез')+b('step-down','Шаг назад')+b('step-up','Вперёд')+
     (tour.d.up?b('ascend','↑ '+tour.d.up.high.label,!!tour.route&&tour.route.sign>0):'')+
     (tour.d.down?b('descend','↓ '+tour.d.down.low.label,!!tour.route&&tour.route.sign<0):'')+
@@ -39,7 +45,7 @@ export function watch(s,view,el,tour){
     (!tied?(!shed&&id!=='sail'?b('less','− ход')+b('more','+ ход'):'')+
     (!train||shed?b('left','←')+b('right','→'):'')+
     (!train?b('down','↓')+b('up','↑'):'')+
-    (shed||id==='covert'?b('auto','Автомат',!a.manual):'')+b('stop','Нейтраль'):'');
+    (shed||id==='covert'?b('auto','Автомат',!a.manual):'')+b('stop','Нейтраль'):''));
   if(controls.dataset.last!==html){controls.innerHTML=html;controls.dataset.last=html}
   if(tour)return [a.title,tour.label+' · '+room.name+' · '+(tour.d.rooms.indexOf(room)+1)+' / '+tour.d.rooms.length+' · '+(tour.x-tour.d.lo).toFixed(1)+' м',
     tour.route?(tour.route.stage==='walk'?'К трапу · ':'По трапу · ')+tour.route.target.label:s.time<s.until?s.notice:door?'E · '+(door.open?'Задраить':'Открыть'):'WASD · идти   E · действие   I · рубка'+(tour.levels.length>1?'   R/F · трап':'')+(tour.hatch?'   H · люк':'')];
@@ -75,6 +81,7 @@ export function watch(s,view,el,tour){
     note=shed?'Остановите эллинг в створе ветра, затем откройте ворота':(a.open?'Тормоз · ':'')+(id==='ball'?'Крен '+deg(-a.bank)+'° · '+(a.speed*a.speed/123).toFixed(2)+' м/с²':'До площадки '+n(38*12*pi-a.travel)+' м');
     if(id!=='phare'&&!s.power)note='Нет питания с мола';
   }
+  if(a.goal==='hold')note='Автопилот · '+((deg(a.course)+360)%360)+'° · '+n(a.levelOff)+' м · '+n(a.setSpeed)+' м/с · J настройки';
   if(plane&&!tied)note=landingNote(s,a)||note;
   if(a.detour&&(a.goal||!a.manual)&&!tied)status+=' · Обход';
   return [a.title,status,s.time<s.until?s.notice:note];

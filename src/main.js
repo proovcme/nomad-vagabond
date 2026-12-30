@@ -1,3 +1,4 @@
+import {refit} from './refit/episode.js';
 import {chapters,journey,checkpoint,delivery,epilogue} from './campaign.js';
 import {visitBuilding} from './shore/visit.js';
 import {rescueMission} from './rescue/mission.js';
@@ -1576,12 +1577,12 @@ const nextChapter=document.getElementById('victory-next');
 let interior=null;
 function refreshStory(){
   const done=journey.step===chapters.length;
-  const [id,title,where,desc]=chapters[done?4:journey.step];
+  const [id,title,where,desc]=chapters[done?chapters.length-1:journey.step];
   document.getElementById('start-btn').textContent=done?'После финала':journey.step?'Продолжить историю':'Начать историю';
   MENU_PREVIEW_INFO['start-btn']={
-    theme:'sunset',tag:'Обратный адрес · '+(done?'Эпилог':(journey.step+1)+' / 5'),title:done?'После рейса':title,
+    theme:'sunset',tag:'Обратный адрес · '+(done?'Эпилог':(journey.step+1)+' / '+chapters.length),title:done?'После рейса':title,
     desc:done?epilogue(journey.ending):id==='post'?delivery(journey.light):desc,
-    role:journey.volatile?'Запись недоступна · до закрытия страницы':'Обратный адрес　/　'+(done?'Эпилог':(journey.step+1)+' из 5 · '+where)
+    role:journey.volatile?'Запись недоступна · до закрытия страницы':'Обратный адрес　/　'+(done?'Эпилог':(journey.step+1)+' из '+chapters.length+' · '+where)
   };
   showMenuPage('');
 }
@@ -1592,6 +1593,7 @@ function startChapter(id){
   activeFlakRig=null;
   hideCombatOverlays();
   if(id==='prologue')return startRun(seedInput.value);
+  if(id==='refit')return startObserver(false,false,false,true);
   if(id==='dover')return startDoverConvoy(seedInput.value);
   if(id==='post')return enterBuilding('post',true);
   if(id==='world'){
@@ -1630,7 +1632,7 @@ function enterBuilding(id,story=false){
 document.getElementById('start-btn').onclick=()=>startChapter(chapters[journey.step]?.[0]||'world');
 document.getElementById('journal-close').onclick=()=>journal.close();
 document.getElementById('journal-btn').onclick=()=>{
-  const text=journey.step===5?epilogue(journey.ending):journey.step===3?delivery(journey.light):chapters[journey.step][3];
+  const text=journey.step===chapters.length?epilogue(journey.ending):chapters[journey.step][0]==='post'?delivery(journey.light):chapters[journey.step][3];
   document.getElementById('journal-text').textContent=text;
   const section=journal.querySelector('section');
   section.replaceChildren();
@@ -1643,13 +1645,13 @@ document.getElementById('journal-btn').onclick=()=>{
     section.append(b);
   });
   journal.showModal();
-  section.children[Math.min(4,journey.step)].focus();
+  section.children[Math.min(chapters.length-1,journey.step)].focus();
 };
 journal.onkeydown=e=>{
   if(!['ArrowDown','ArrowUp'].includes(e.code))return;
   e.preventDefault();
   const buttons=[...journal.querySelectorAll('section button')];
-  buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowUp'?4:1))%5].focus();
+  buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowUp'?buttons.length-1:1))%buttons.length].focus();
 };
 function takeCarrierHelm(){
   player.boardShip();
@@ -1661,7 +1663,7 @@ function takeCarrierHelm(){
 }
 
 let observer=null;
-async function startObserver(calais=false,rescue=false,park=false){
+async function startObserver(calais=false,rescue=false,park=false,repair=false){
   if(gameState!=='menu')return;
   hideCombatOverlays();
   const generation=runGeneration+1;
@@ -1677,7 +1679,7 @@ async function startObserver(calais=false,rescue=false,park=false){
   player.boardShip();
   ship.group.setEnabled(false);
   world.explosions=explosionEffects;
-  observer=(rescue?rescueMission:calais?expedition:observeChannel)(world,camera,(next)=>{
+  observer=(repair?refit:rescue?rescueMission:calais?expedition:observeChannel)(world,camera,(next)=>{
     observer.dispose();
     observer=null;
     gameState='menu';
@@ -1685,6 +1687,7 @@ async function startObserver(calais=false,rescue=false,park=false){
     audio.stopPassageRadio();
     const url=new URL(location.href);
     url.searchParams.delete('observe');
+    if(repair)url.searchParams.delete('refit');
     if(rescue)url.searchParams.delete('rescue');
     if(calais)url.searchParams.delete('calais');
     url.searchParams.delete('shop');url.searchParams.delete('section');
@@ -1692,7 +1695,7 @@ async function startObserver(calais=false,rescue=false,park=false){
     url.searchParams.delete('view');url.searchParams.delete('seat');
     if(url.href!==location.href)history.replaceState(null,'',url);
     refreshStory();
-    if(next==='post')startChapter('post');
+    if(next==='post'||next==='dover')startChapter(next);
   },audio,enterBuilding,park);
 }
 document.getElementById('train-btn').onclick=()=>startObserver(false,false,'driver');
@@ -1869,7 +1872,7 @@ const MENU_PREVIEW_INFO = Object.fromEntries(
 MENU_PREVIEW_INFO['journal-btn']={
   theme:'sunset',tag:'Судовой журнал',title:'Обратный адрес',
   desc:'Откройте записи о рейсе 36 и письмах из пропавшего вагона. Здесь можно вернуться к любому эпизоду.',
-  role:'Пять глав'
+  role:'Шесть глав'
 };
 MENU_PREVIEW_INFO['train-btn']={
   theme:'sunset',tag:'Северная дорога',title:'Управлять поездом',
@@ -1883,7 +1886,7 @@ MENU_PREVIEW_INFO['observe-btn']={
   title:'Исследовать мир',desc:'Выберите место на архипелаге. Можно облететь острова, выйти на улицу или заступить на смену.',role:'Ла-Манш · Свободный режим',
 };
 MENU_PREVIEW_INFO['vehicles-btn']={title:'Управлять техникой',desc:'Отправьте экспресс из Ла-Ага, поднимите самолёт в воздух или встаньте за штурвал крейсера.',role:'Своими руками'};
-MENU_PREVIEW_INFO['story-btn']={title:'Обратный адрес',desc:'Начните историю с первого рейса или откройте журнал, чтобы вернуться к пройденным главам.',role:'Кампания · Пять глав'};
+MENU_PREVIEW_INFO['story-btn']={title:'Обратный адрес',desc:'Найдите «Бродягу» на камнях, верните его в строй и узнайте, куда ушёл последний поезд на Кале.',role:'Кампания · Шесть глав'};
 MENU_PREVIEW_INFO['library-btn']={title:'Атлас и галереи',desc:'Рассмотрите машины со всех сторон, загляните под обшивку и найдите исторические прототипы.',role:'Справочник интербеллума'};
 MENU_PREVIEW_INFO['cutaway-btn']={title:'«Бродяга» в разрезе',desc:'Палубы, подъёмники и машинные отделения крейсера.'};
 MENU_PREVIEW_INFO['menu-back']={title:'Главное меню',desc:'Вернуться к выбору режима.',role:'Esc · Назад'};
@@ -2883,7 +2886,7 @@ function updateFogMission(dt) {
     saveMissionRecord('prologue',runTime,1);audio.playVictory();gameState='victory';ui.showHUD(false);
     document.getElementById('victory-title').textContent='«Бродяга» снова в строю';
     document.getElementById('victory-stats').textContent='Крейсер снялся с камней. Эсминец уничтожен одним залпом.';
-    debrief('prologue','Из обгоревшей сумки выпала телеграмма. «Рейсу 36. Верните шестой вагон. Подробности передаст „Вахта“ у белых скал». Алиса дважды вызвала маяк. На его частоте слышны тяжёлые орудия.');
+    debrief('prologue','Сквозь туман проступили буквы на борту. «Бродяга». Внизу торчат камни. Вера бросает с палубы конец. «Есть чем завести дизель?»');
     victoryModal.style.display='flex';
   }
 }
@@ -4757,7 +4760,8 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
   }, 400);
 }
 
-if(urlParams.get('rescue')==='1'&&!shotMode)startObserver(false,true);
+if(urlParams.get('refit')==='1'&&!shotMode)startObserver(false,false,false,true);
+else if(urlParams.get('rescue')==='1'&&!shotMode)startObserver(false,true);
 else if(urlParams.get('calais')==='1'&&!shotMode)startObserver(true);
 else if(urlParams.get('observe')==='1'&&!shotMode)startObserver();
 document.getElementById('menu-nav').dispatchEvent(new Event('menu-ready'));

@@ -3420,6 +3420,7 @@ export class SkyArchipelagoWorld {
 
   update(dt, _ship, cameraPos) {
     this.simTime += dt;
+    this.railAirspace?.watch.begin(this.simTime,this.flightRoutes,this.islands);
     animateLiftPropellers(this.scene,dt);
     for(const train of this.horizonRail.trains)if(!train.dispatched)train.update(this.simTime);
     // The menu preview builds only the horizon scenery.
@@ -3429,7 +3430,10 @@ export class SkyArchipelagoWorld {
       for (const train of this.channel.railways || []){
         if(!train.dispatched&&train!==this.channel.traffic?.train)train.update(this.simTime);
       }
-      for (const route of this.channel.packetRoutes || []) route.update(this.simTime);
+      for(const route of this.channel.packetRoutes||[]){
+        route.update(this.simTime);
+        this.railAirspace?.route(route.boat,17,12,route.clear);
+      }
       const ferry=this.channel.cableFerry;
       if(ferry)ferry.update(this.simTime,this.windAt(ferry.ends[0]),this.windAt(ferry.ends[1]));
     }
@@ -3439,7 +3443,7 @@ export class SkyArchipelagoWorld {
     if(traffic?.train)traffic.train.update(traffic.life.press.trainTime(this.simTime),traffic.life.press.drive?.x);
     traffic?.update(this.simTime,dt,cameraPos);
     this.channel?.yard?.update(this.simTime,cameraPos);
-    const wind=new BABYLON.Vector3();
+    const wind=this.generatorWind??=new BABYLON.Vector3();
     for(const island of this.islands){
       for(const generator of island.windGenerators||[]){
         generator.update(dt,this.windAt(generator.root.getAbsolutePosition(),wind));

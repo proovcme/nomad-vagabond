@@ -42,7 +42,7 @@ for(const id of Object.keys(register).filter(airborne)){
     if(a.linked||a.towed)s.work();
     s.update(5);s.command('land');
     const seen=new Set();
-    for(let i=0;i<540&&!a.linked&&r.phase!=='park';i++){s.update(.2);seen.add(r.phase)}
+    for(let i=0;i<1200&&!a.linked&&r.phase!=='park';i++){s.update(.2);seen.add(r.phase)}
     for(const phase of ['join','final','roll'])assert(seen.has(phase),id+' '+wind+' '+phase);
     assert(r.dist>5&&r.impact>0&&r.compression>0,id);
     if(r.kind==='strip'){
@@ -51,7 +51,7 @@ for(const id of Object.keys(register).filter(airborne)){
       const next=id==='tanker'?'tug':'tanker';
       s.select(next);s.command('land');assert.equal(s.a.landing.phase,'free');
       s.select(id);s.command('more');
-      for(let j=0;j<240&&r.phase==='launch';j++)s.update(.1);
+      for(let j=0;j<1400&&['launch','backtrack'].includes(r.phase);j++)s.update(.1);
       assert(a.climb>0);assert.equal(r.phase,'free',id+' '+wind+' '+r.failed);
     }else{
       assert(a.linked&&seen.has('taxi'),id);

@@ -124,6 +124,7 @@ export function channelCraft(world){
   function frame(dt,selected){
     time+=dt;
     orbit(scout,682,209,time*.023+3.1);
+    world.railAirspace?.route(scout,88,26,1,3);
     scout.hoist(.5-.5*Math.cos(time*.24),.83*Math.sin(time*.12));
     let i=0;
     for(const [id,m] of Object.entries(ships)){
@@ -146,6 +147,7 @@ export function channelCraft(world){
         m.root.position.y=top+5.5-m.run.depth;
         m.top=top;
       }
+      world.railAirspace?.route(m.root,craft[id].length*.53,18,rise,2,id==='surcouf'||id==='submarine');
       m.render(m.run);
     }
     courier.frame(dt);ops.frame(dt,selected);
@@ -156,6 +158,7 @@ export function channelCraft(world){
         orbit(a.root,a.r,255+a.i*39,time*a.speed/a.r+a.i*1.38,id==='akron'?0:Math.atan(a.speed*a.speed/(9.81*a.r)));
         buffet(a.root,id==='akron'?.38:.93);
         if(id==='akron')world.railAirspace?.guide(a.root.position,a.root.rotation.y,id);
+        world.railAirspace?.route(a.root,Math.max(a.v.span*.55,a.v.length),Math.max(6,a.v.height),1,id==='akron'?3:1);
       }
       const eye=scene.activeCamera?.position;
       const nearby=!eye||V.DistanceSquared(eye,a.root.position)<650**2;

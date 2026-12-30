@@ -101,6 +101,7 @@ export function courierTraffic(world,air,own){
       yaw=-arc;bank=.22;
     }
     root.rotation.set(bank+sample.cross*.008,yaw,-pitch);
+    world.railAirspace?.route(root,12,6,route?smooth(Math.min(t-16,38-t)/6):1);
     model.flight(visualTime*2.36,mail.cable,sample.cross*.016,mail.bag&&t<16);
     toggle(catcher,life.ledger.millParts>2&&!(route&&t>=12&&mail.bag));
     const drop=mail.phase==='drop';
@@ -170,6 +171,7 @@ export function courierTraffic(world,air,own){
     // Airframe origin is the nose. Anchor the runway track under the main gear.
     root.position.x+=dx*2.3;root.position.z+=dz*2.3;
     root.rotation.set(twin.bank,Math.atan2(dz,-dx)+twin.yaw,-pitch);
+    if(twin.phase==='cruise')world.railAirspace?.route(root,13,7,smooth(Math.min(u,1-u)*7));
     model.flight(twin.a,twin.b);
   }
   function frame(dt){
