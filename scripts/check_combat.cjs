@@ -37,8 +37,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await p.waitForFunction(w=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov<w*.53,wide,{timeout:3000});
   await p.keyboard.down('f');await wait('БК 47');await shot('guns');await p.keyboard.up('f');
   await press('p');await speed(1);
-  // A damaged bomber can now abandon the run before the second pass.
-  await wait('(сбито|отвернули) [1-6]',45000);await shot('hit');
+  // Either side may have to break off. Require a recorded combat result
+  // before accepting an emergency landing instead of a voluntary recall.
+  const leaving=/Сова повреждена|Булонь · (круг|заход|прямая)/;
+  await wait('(сбито|отвернули) [1-6]|'+leaving.source,65000);
+  const forced=leaving.test(await p.locator('.focus span').textContent());
+  if(forced)assert.match(await p.locator('.focus .purse').textContent(),/попаданий по нам [1-7]/);
+  await shot(forced?'damaged':'hit');
   console.log('Frame ms to first kill or withdrawal',await p.evaluate(()=>{
     const frames=window.flightFrames.slice().sort((a,b)=>a-b);
     return {frames:frames.length,median:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)]};
@@ -47,7 +52,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await p.waitForFunction(w=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov>w*.97,wide,{timeout:3000});
   // Recall after the first engagement so the field must turn the aircraft
   // around while other groups are still crossing sector boundaries.
-  await press('h');await speed(4);await wait('Булонь · (круг|заход|прямая)',135000);await shot('home');
+  // A second H would cancel the crew's damage-related return.
+  if(!forced&&!leaving.test(await p.locator('.focus span').textContent()))await press('h');
+  await speed(4);await wait('Булонь · (круг|заход|прямая)',135000);await shot('home');
   await wait('Булонь · прямая',65000);await shot('final');
   await wait(' (5[0-5]) м ·',30000);await speed(1);
   // Take back control just above the threshold. Trim down, then brake by hand.

@@ -131,3 +131,15 @@ console.log('PASS individual engines, breakaway and replot, outward weave, maske
   }
 }
 console.log('PASS banked and pitched nacelles, time of day persists through combat and handover')
+{
+  const {s,a,wave}=setup(2,true),c=wave.combat;
+  // A damaged crew breaks off. A human pilot retains the choice, even
+  // with the same damage and the same number of attackers still inbound.
+  Object.assign(a,{ground:false,airborne:true,speed:64,y:131});
+  c.impact(a,'крыло',1);c.impact(a,'крыло',2);
+  assert.ok(a.manual&&!c.returning&&!a.loss);
+  s.command('controls');c.impact(a,'корпус',3);
+  assert.ok(!a.manual&&c.returning&&!a.loss&&wave.open.length&&c.down===0);
+  s.command('return');assert.equal(c.returning,false);
+}
+console.log('PASS damaged crew recall and manual pilot authority')
