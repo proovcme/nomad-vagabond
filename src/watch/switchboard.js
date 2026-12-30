@@ -172,7 +172,7 @@ export function switchboard(world,life,views,host,audio){
     if(prev!==controls||!watch.querySelector('[data-grid]')){watch.innerHTML=controls;prev=controls}
     return [title,status,note];
   }
-  return {grid,low,open,command,panel,get current(){return current},has:id=>sites.keys.includes(id)||feederViews.includes(id),
+  return {wires:sites.wires.lines,grid,low,open,command,panel,get current(){return current},has:id=>sites.keys.includes(id)||feederViews.includes(id),
     update(dt,id){
       if(!box.hidden&&last!==life.now&&!box.matches(':active')){last=life.now;box.innerHTML=diagram(grid,current)}
       low.update(id);lights.update();sites.update(dt,world.simTime-life.origin,id,current);

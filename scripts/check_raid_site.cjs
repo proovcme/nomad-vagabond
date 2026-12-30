@@ -23,7 +23,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     await war('observe:boulogne');await wait('Булонь · пост');
     await wait('до цели (10|9|8) с');await speed(1);await view('bombCam');await wait('отсек');await shot('rack');
     await wait('Сброс');await p.waitForTimeout(1400);await shot('fall');
-    await view('raidSite');await wait('завалы|ремкомплект');await shot('crash');
+    await view('raidSite');await wait('пожар|завалы|ремкомплект');await shot('crash');
     await p.waitForTimeout(4700);await shot('ruins');
     await speed(4);await wait('восстановление');await shot('repair');
     await wait('Цех и КП целы');await speed(0);await shot('back');

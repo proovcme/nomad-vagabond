@@ -88,7 +88,7 @@ export function raidArt(root,views,owned){
         hook.position.set(p.x,p.y,p.z);hook.rotation.y=plane&&!bomb?p.yaw:Math.PI/2+Math.atan2(p.vx,p.vz);
         if(!bomb)hook.position.addInPlaceFromFloats(6*Math.cos(p.yaw),-1.23,-6*Math.sin(p.yaw));
         views.bombCam=[hook,[0,-.52,0],bomb?[5,4,4]:[4,-1.7,5]];
-      }else views.bombCam=views.raidSite;
+      }else views.bombCam=s.wave.groups[0].asset?views.civil:views.raidSite;
     }
     for(const b of c.planes){
       const m=racks[b.i],q=c.bombs.falling.find(o=>o.i===b.i);

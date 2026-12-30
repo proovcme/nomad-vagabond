@@ -125,12 +125,14 @@ export class Raid{
       if(battle?.spectator)this.wave.select(this.wave.groups.findIndex(g=>g.goal.row.n.id===this.siteId));
       return;
     }
-    if(k==='watchRaid'&&this.field&&!this.active&&this.stations.length){
+    if(k.startsWith('civil:')){this.life.civil?.command(k.slice(6));return}
+    if((k==='watchRaid'||k==='civilRaid'&&this.life.civil)&&this.field&&!this.active&&this.stations.length){
       this.start(true,true,true,true);
-      this.wave=new Wave(this,this.stations,this.field);
+      const plan=k==='civilRaid'?this.life.civil.plan():null;
+      this.wave=new Wave(this,this.stations,this.field,plan);
       const c=this.wave.combat;
       c.spectator=true;c.received=true;c.a.landed=true;
-      this.siteId='boulogne';return;
+      this.siteId=plan?.[0].target||'boulogne';return;
     }
     if(k==='sortie'&&battle?.spectator&&this.active&&!this.result){
       if(this.service.launch(this.life.sites.boulogne))battle.scramble();

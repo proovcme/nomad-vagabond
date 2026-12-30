@@ -92,6 +92,7 @@ export class ChannelLife {
     // Docking is a transfer, never a new source of stock. Reserve room in
     // the receiving store while the vessel is in transit.
     for(const v of this.vessels){
+      if(v.disabled){v.delay=(v.delay||0)+1;continue}
       const {elapsed,a,b,outward}=tenderPosition(v,t);
       if(elapsed===0&&v.mail?.length){
         for(const number of v.mail)this.atlantic.pouch(this,a,number);
@@ -161,6 +162,10 @@ export class ChannelLife {
         }
       }
       s.onShift=s.breakTime?0:s.fed?s.watch:Math.floor(s.watch/2);
+      if(s.evacuated){
+        s.onShift=Math.max(0,s.onShift-Math.ceil(s.evacuated/4));
+        if(t%30===0&&s.food){s.food--;s.reliefMeals=(s.reliefMeals||0)+1}
+      }
       if(city&&!this.grid?.byId?.[id]?.water?.starved&&(!this.grid||this.grid.power(id,'works',id==='dover'?'bakery':'flour'))&&s.food<=6&&this.space(id,'food')>=5&&t%30===0){
         const key=id==='dover'?'portFlour':'flour';
         // Keep a lot for the next factory shift or export.
@@ -184,6 +189,7 @@ export class ChannelLife {
   }
   reason(id){
     const l=this.ledger;
+    if(this.sites[id].evacuated&&this.now%40<20)return 'Часть смены в укрытии';
     if(!this.powered(id))return 'Нет питания · проверьте сеть';
     if(this.grid?.byId?.[id]?.heat?.cold)return 'Холодный цех · прогрейте до 14 °C';
     if(id==='dover'){
@@ -206,7 +212,7 @@ export class ChannelLife {
   }
   working(id){
     const s=this.sites[id];
-    return this.powered(id)&&!this.grid?.byId?.[id]?.heat?.cold&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
+    return (!s.evacuated||this.now%40>=20)&&this.powered(id)&&!this.grid?.byId?.[id]?.heat?.cold&&!s.stopped&&!s.breakTime&&(s.fed||Math.floor(this.now/45)%2===0);
   }
   status(id,reason){
     const s=this.sites[id];

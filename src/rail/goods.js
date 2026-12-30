@@ -140,6 +140,7 @@ export class Goods extends Service{
   }
   get block(){return this.section||this.line.block(this)}
   get fault(){
+    if(this.block.closure)return this.block.closure.name;
     if(this.pathFault)return this.pathFault;
     const b=this.block;
     if(this.noPower)return 'Нет питания';

@@ -90,6 +90,7 @@ export class RepairYard{
     return this.safe(id)?'В работе':'Ожидаем безопасный доступ';
   }
   get routeStatus(){
+    if(this.disabled)return 'Авария · рейс приостановлен';
     const v=this.voyage;
     if(v.mode==='stranded')return 'Потерян ход · послан буксир';
     if(v.mode==='tow')return 'Буксир ведёт к ремонтному молу';
@@ -189,11 +190,13 @@ export class RepairYard{
       const worn=this.ship.parts.find(p=>p.hp!==null&&p.hp<30);
       if(worn)this.request('ship',worn.id,life);
     }
-    this.move(life,weather);
+    if(this.disabled){
+      if(this.voyage.mode==='berth')this.voyage.docked++;
+    }else this.move(life,weather);
     this.ferry(life);
     if(life.grid?.power('yard','works','repair')===false||life.grid?.byId?.yard?.heat?.cold)return;
     this.work('house',life,weather.dock);
-    this.work('ship',life,weather.dock);
+    if(!this.disabled)this.work('ship',life,weather.dock);
   }
   move(life,weather){
     const v=this.voyage;

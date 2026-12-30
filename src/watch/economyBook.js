@@ -8,6 +8,7 @@ const clock=t=>portTime(t).clock;
 
 export function route(v,t){
   const leg=tenderPosition(v,t);
+  if(v.disabled)return 'Авария · груз на борту · ждём спасателей';
   if(v.waiting)return port(leg.a)+' · задержка из-за шквала';
   const cargo=v.hold?commodities[v.hold.kind]+' × '+v.hold.lots:'порожнем';
   return port(leg.a)+' → '+port(leg.b)+' · '+(leg.elapsed<8?'смена у трапа, ещё '+(2*(8-leg.elapsed))+' мин':cargo+' · ещё '+(2*leg.eta)+' мин');

@@ -28,19 +28,19 @@ function point(g,t,out,wing=false){
 }
 
 export class Wave{
-  constructor(s,stations,field){
+  constructor(s,stations,field,plan){
     this.s=s;this.w=s.watch;this.stations=stations;this.selected=0;
-    const pattern=field?[
+    const pattern=plan||(field?[
       {from:[0,0],target:'boulogne',level:110,speed:30},routes[1],
       {from:[-2320,2840],target:'dover',level:162,speed:24}
-    ]:routes;
-    this.groups=pattern.map(({from:[x,z],target,level:y,speed},i)=>{
-      const runway=field&&!i;
+    ]:routes);
+    this.groups=pattern.map(({from:[x,z],target,level:y,speed,asset,aim,end},i)=>{
+      const runway=field&&!i&&!asset;
       if(runway)({x,z}=along(field,2750));
       const goal=stations.find(b=>b.row.n.id===target);
       const number=++s.life.districts.serial;
-      return {id:'H'+number,x,z,y,speed,goal,heading:azimuth({x,z},runway?field:goal)*rad,
-        end:distance({x,z},runway?field:goal)/speed,actual:{},fix:null,owner:null,pending:null,history:[],
+      return {id:'H'+number,x,z,y,speed,goal,asset,aim,heading:azimuth({x,z},aim||(runway?field:goal))*rad,
+        end:end??distance({x,z},runway?field:goal)/speed,actual:{},fix:null,owner:null,pending:null,history:[],
         last:-20,scan:-20,next:0,turn:null,outcome:'',handoffs:0};
     });
     this.events=[];this.stamp=0;

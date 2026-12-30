@@ -1,3 +1,4 @@
+import {installCivil} from '../civil/post.js';
 import {windReport} from './strip.js';
 import {flightLine} from './flightArt.js';
 import {flightInput} from './cockpit.js';
@@ -11,7 +12,7 @@ import {skyhook} from './skyhook.js';
 import {scramble} from './sky.js';
 
 const ranges=['rocket','probeCut','fwCut','silk','fw61','fwCab','hook'];
-const keys=['airCover','raidSite','bombCam',...Object.keys(nightViews),...commandViews,...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
+const keys=['civil','airCover','raidSite','bombCam',...Object.keys(nightViews),...commandViews,...ranges,'defence','heli','heliCab','mbv','mbvCut','mbvCab','chainHome','vnos','skyhook','radar','plotRoom','bombers','wing','interceptor'];
 const has=id=>keys.includes(id);
 const v=(k,label)=>'<button data-view="'+k+'">'+label+'</button>';
 const b=(k,label,on=false,off=false)=>'<button data-war="'+k+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+label+'</button>';
@@ -61,17 +62,20 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       return [nightViews[id],s.lineStatus+' · '+(!s.stores?.live?'Нет тока':s.lights?'Огни горят':'Полоса погашена')+' · горючее '+life.sites.boulogne.fuel,
         s.horizon.text||windReport(s.field)+(c.hand?' · ручной насос':'')];
     }
+    if(id==='civil')return life.civil.panel(watch,b,v);
     if(id==='airCover'||id==='raidSite'||id==='bombCam'){
       const c=s.wave?.combat,air=id==='airCover',g=s.wave?.chosen,drop=id==='bombCam';
       const row=s.stations.find(b=>b.row.n.id===(s.siteId||'boulogne'))?.row;
       const key=b=>b.row.n.id;
       const places=s.stations.filter(b=>['dover','boulogne','yard'].includes(key(b)));
-      const links=drop?v('raidSite','На землю')+v('airCover','За эскортом'):air?b('nextRaid','Другая группа')+v('bombers','Вороны')+v('raidSite','На землю'):
+      const rescue=s.wave?.groups[0].asset;
+      const links=drop?v(rescue?'civil':'raidSite','На землю')+v('airCover','За эскортом'):air?b('nextRaid','Другая группа')+v('bombers','Вороны')+v(rescue?'civil':'raidSite','На землю'):
         places.map(p=>b('observe:'+key(p),p.row.n.name,p.row===row)).join('')+v('airCover','За эскортом');
       const html=(!s.active?b('watchRaid','Наблюдать налёт'):'')+links+(drop||air?'':v('bombCam','Подвеска'))+v('nightCab','И-16');
       if(old!==html||!watch.querySelector('[data-view=nightCab]'))watch.innerHTML=old=html;
       const flight=c?.opponent;
       const sector=s.wave?.groups.find(q=>q.goal.row===row);
+      if(drop&&sector?.asset)return ['Подвеска · '+sector.asset.name,sector.pendingBombs?'Сброс · в воздухе '+sector.pendingBombs:sector.outcome||'Группа '+sector.id,'Цель · '+row.n.name];
       const fromGround=sector?(sector.pendingBombs?'Сброс · в воздухе '+sector.pendingBombs:
         sector.outcome||sector.id+' · до цели '+Math.max(0,Math.ceil(sector.end-s.age))+' с'):'Дежурство';
       const report=row?.rebuild;
@@ -131,10 +135,14 @@ export function homeGuard(world,views,life,service,host,audio,pier){
   }
   const played=new WeakSet();
   const aloft={},pos=new BABYLON.Vector3();
-  return {has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
+  return {install({board,network,factory}){
+    life.civil=installCivil(world,root,views,board,network,factory,owned);
+  },has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
     rooms.coast.move(dt);strip(dt,id);
+    life.civil?.project(root,dt);
     s.step(dt,wind.storm,wind.x);
+    life.civil?.update(dt,id);
     const c=s.wave?.combat;
     if(c)for(const hit of c.bombs.impacts)if(!played.has(hit)){
       played.add(hit);
@@ -176,5 +184,5 @@ export function homeGuard(world,views,life,service,host,audio,pier){
     train.update(s,id);scope(s,world.simTime,id);air.update(s,id,world.simTime);
     const f=s.fort;
     if(s.active&&s.alert&&!s.result&&f.sweep)f.post.rotation.y=Math.atan2(-154,74+(s.strike-s.age)*34);
-  },dispose(){if(engine)audio?.setAircraftEngine?.(0,0,false,true);s.wave?.clear();air.restore();owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
+  },dispose(){if(engine)audio?.setAircraftEngine?.(0,0,false,true);s.wave?.clear();air.restore();life.civil?.dispose();delete life.civil;owned.forEach(m=>m.dispose());root.dispose();delete life.raid}};
 }

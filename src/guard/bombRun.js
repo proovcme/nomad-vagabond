@@ -17,7 +17,18 @@ export class BombRun{
     position(g,t-lag,p,second);
     if(u<=0)return;
     const sn=Math.sin(g.heading),cs=Math.cos(g.heading);
-    const target=roof(g.goal,buildings[second]);
+    const target=g.asset?roof(g.aim,g.asset.box):roof(g.goal,buildings[second]);
+    // The bombardier refines drift until the final straight. The actual gust at
+    // release and delays to the vessel still move the impact off the mark.
+    if(g.asset){
+      const f=this.wave.combat.field;
+      if(!b.sight||t<g.end-6&&t>=b.readAt){
+        b.sight=f.windAt?.(p)||f.air||{};b.readAt=t+.8;
+      }
+      const seconds=Math.sqrt(2*Math.max(0,g.y-drop-target.y)/9.81);
+      const drift=seconds-(1-Math.exp(-.044*seconds))/.044;
+      target.x-=drift*(b.sight.x||0);target.z-=drift*(b.sight.z||0);
+    }
     const length=g.speed*g.end-second*32;
     const x=target.x-g.x-sn*length-second*46*cs;
     const z=target.z-g.z-cs*length+second*46*sn;
@@ -31,11 +42,13 @@ export class BombRun{
     if(b.released||g.outcome)return;
     const time=Math.sqrt(2*Math.max(0,p.y-drop-target.y)/9.81);
     const delay=(1-Math.exp(-.044*time))/.044-bay/g.speed;
-    if(t<g.end+second*interval-delay)return;
+    const at=g.end+second*interval-delay;
+    if(t<at)return;
     b.released=true;g.pendingBombs++;this.released++;
-    this.falling.push({g,i:b.i,x:p.x-sn*bay,y:p.y-drop,z:p.z-cs*bay,
+    const offset=bay+(t-at)*g.speed;
+    this.falling.push({g,i:b.i,first:t-at,x:p.x-sn*offset,y:p.y-drop,z:p.z-cs*offset,
       vx:sn*g.speed,vy:0,vz:cs*g.speed,wind:this.wave.combat.field.windAt?.(p)||{...this.wave.combat.field.air}});
-    this.wave.log(g,g.goal,'Сброс · борт '+(second+1),'raidSite');
+    this.wave.log(g,g.goal,'Сброс · борт '+(second+1),g.asset?'civil':'raidSite');
   }
   settle(g){
     if(g.outcome||g.pendingBombs||this.wave.combat.planes.some(b=>b.group===g&&!b.down&&!b.exit&&!b.released))return;
@@ -46,7 +59,7 @@ export class BombRun{
     while(this.impacts.length&&t-this.impacts[0].at>7)this.impacts.shift();
     for(let i=this.falling.length-1;i>=0;i--){
       const q=this.falling[i],from=coords(q);
-      fall(q,h,q.wind);
+      fall(q,q.first??h,q.wind);q.first=undefined;
       let best=Infinity,site=null,part=null;
       for(const s of w.stations){
         if(Math.abs(q.x-s.x)>40||Math.abs(q.z-s.z)>40)continue;
@@ -61,18 +74,25 @@ export class BombRun{
           if(k<best&&Math.abs(x*c-z*sn)<32&&Math.abs(z*c+x*sn)<15.5){best=k;site=s;part=null}
         }
       }
-      if(!site&&q.y>q.g.goal.y-datum-75)continue;
+      const civil=w.s.life.civil;
+      const direct=civil?.firstHit(from,q,best,t,h);
+      if(direct)best=direct.k;
+      if(!direct&&!site&&q.y>(q.g.aim||q.g.goal).y-datum-75)continue;
       this.falling.splice(i,1);q.g.pendingBombs--;
-      if(site){
+      if(site||direct){
         const hit={at:t,x:from.x+(q.x-from.x)*best,y:from.y+(q.y-from.y)*best,z:from.z+(q.z-from.z)*best};
         this.impacts.push(hit);
-        if(part){
+        if(direct){
+          const a=direct.victim;
+          civil.strike(a.id);q.g.hits++;w.s.damage=true;
+          w.log(q.g,q.g.goal,a.name+' · прямое попадание','civil');
+        }else if(part){
           q.g.hits++;w.s.damage=true;
           site.row.hitBuilding(part.key);
           w.log(q.g,site,part.name+' · прямое попадание',part.key==='works'?'millCut-'+site.row.i:'sectorCut-'+site.row.i);
         }
       }
-      if(!part)w.log(q.g,site||q.g.goal,site?'Разрыв на настиле':'Мимо острова','raidSite');
+      if(!direct&&!part)w.log(q.g,site||q.g.goal,site?'Разрыв на настиле':'Мимо острова','raidSite');
     }
     for(const g of w.groups)if(!g.outcome)this.settle(g);
   }

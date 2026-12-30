@@ -46,6 +46,7 @@ checks.push(['Batched grove transforms on drifting islands','scripts/check_grove
 checks.push(['Wind, flight line stores and coastal watch','scripts/check_turnaround.mjs']);
 checks.push(['Combat sortie, tracer sweeps, return fire and landing roll','scripts/check_combat.mjs']);
 checks.push(['Escorts, bomb release and sector reconstruction','scripts/check_air_raid.mjs']);
+checks.push(['Civil defence, evacuation and transport closures','scripts/check_civil_defence.mjs']);
 checks.push(['I-16 manual flight, simultaneous raids and sector handover','scripts/check_sortie.mjs']);
 checks.push(['Dover promenade, mail and civil defence','scripts/check_fair.mjs']);
 checks.push(['District defence, lighting, industry and vehicles','scripts/check_districts.mjs']);

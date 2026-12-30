@@ -96,6 +96,8 @@ export function channelCraft(world){
   const ends=[quay(world.channel.industry.rig.group,0,29.9,0),quay(line.quays[1].root,-63,112,-Math.PI/2)];
   const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*smooth(u);
+  // The civil watch uses the same berths as the tanker pilot.
+  run.berths=ends.map(e=>e.point);
   function bunker(m){
     const i=Number(run.end==='boulogne'),a=ends[i],b=ends[1-i];
     const u=run.underway?Math.min(1,(world.simTime-life.origin-run.departed)/run.crossing):0;
@@ -128,7 +130,9 @@ export function channelCraft(world){
       const [r,h]=lanes[id];
       m.run.moored=id==='tanker'&&!run.underway;
       m.run.advance(dt);
-      orbit(m.root,r,h-m.run.depth,m.run.angle/r+i++*1.65);
+      const phase=m.run.angle/r+i++*1.65;
+      if(id==='tanker'&&run.disabled){m.root.rotation.x=.16;continue}
+      orbit(m.root,r,h-m.run.depth,phase);
       const rise=id==='tanker'?bunker(m):1;
       m.root.rotation.z=m.run.pitch*rise;
       buffet(m.root,rise*(id==='airship'?.57:.29));

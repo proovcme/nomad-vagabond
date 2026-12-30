@@ -104,7 +104,10 @@ export class Sector{
   }
   get live(){return this.n.online&&!this.n.off&&this.n.breakers?.guard!==false&&this.net.life.grid?.local?.connected('guard/'+this.n.id)!==false}
   get industrial(){return this.n.online&&!this.n.off&&this.n.breakers?.works!==false&&this.net.life.grid?.local?.connected('press/'+this.n.id)!==false}
-  hitBuilding(key){this.rebuild.hit(key)}
+  hitBuilding(key){
+    this.rebuild.hit(key);
+    this.net.life.civil?.strike(this.n.id+'/'+key);
+  }
   get light(){return !this.rebuild.command&&this.lamp&&this.live&&!this.damage}
   get cold(){return this.n.heat.cold}
   get press(){return !this.rebuild.works&&this.industrial&&!this.damage&&!this.trip&&this.power&&!this.cold&&(!!this.job||!this.autoMill)}
@@ -290,7 +293,8 @@ export class Sector{
     if(a.turned>=a.count||!a.eta){
       const leak=a.turned<a.count;
       if(leak){
-        this.damage=64;
+        if(this.net.life.civil)this.hitBuilding('works');
+        else this.damage=64;
         const line=this.n.links.find(l=>!l.open&&!l.broken);
         if(line)this.net.life.grid.trip(line);
       }

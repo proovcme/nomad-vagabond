@@ -34,7 +34,7 @@ function transport(l,north){
     const {a,b,u,eta}=tenderPosition(v,l.now);
     return ship(v.id,'«'+v.name+'»',settlements[a].name,settlements[b].name,
       v.hold?item(commodities[v.hold.kind],v.hold.lots):'Порожняком',
-      v.detained&&u===0?'Отход запрещён':v.waiting?'Шквал · выход задержан':(u?'В пути':'У причала')+' · до прибытия '+eta*2+' мин',u,v.id,v.id==='ore'?'mine':'rig');
+      v.disabled?'Авария · груз на борту':v.detained&&u===0?'Отход запрещён':v.waiting?'Шквал · выход задержан':(u?'В пути':'У причала')+' · до прибытия '+eta*2+' мин',u,v.id,v.id==='ore'?'mine':'rig');
   });
   const b=l.bunker,out=b.end==='rig';
   rows.push(ship('tanker','Танкер «Мазут»',out?'Стальной остров':'Булонь',out?'Булонь':'Стальной остров',
@@ -93,10 +93,10 @@ export function industrialLedger(l,north){
   const c=l.logistics,p=l.press,f=l.aval,g=l.glassRun,y=l.renewal,r=l.rotor,z=l.victuals;
   const m=l.ledger,q=c.quay,store=y.store,t=l.now,sites=l.sites;
   const fail=(why,action,link)=>({why,action,link});
-  const off=(id,site)=>!l.grid.power(id,'works',site)&&fail('Нет тока','Проверить ввод','@'+site);
+  const off=(id,site)=>l.civil?.offline.has(site)?fail('Авария · цех закрыт','Спасатели','/civil'):!l.grid.power(id,'works',site)&&fail('Нет тока','Проверить ввод','@'+site);
   function labour(id){
     const s=sites[id];
-    return !l.powered(id)?fail('Нет питания привода','К щитку','@'+({mine:'mineWorks',rig:'oilworks',boulogne:'flour',dover:'workshops'})[id]):
+    return s.evacuated&&l.now%40<20?fail('Смена в укрытии','Спасатели','/civil'):!l.powered(id)?fail('Нет питания привода','К щитку','@'+({mine:'mineWorks',rig:'oilworks',boulogne:'flour',dover:'workshops'})[id]):
       l.grid.byId[id].heat.cold?fail('Холодный цех · нужно 14 °C','В котельную','!'+id):
       s.stopped?fail('Механик остановил привод','К машине','/'+id):
       s.breakTime?fail('Обеденный перерыв','До конца '+(90-t%90)*2+' мин'):
@@ -192,7 +192,7 @@ function military(l,north,plant,routes,fail){
     const source=['','#mine','#wood','reper','','#rig'][i];
     const missing=needs[i].find(k=>!bins[k]);
     const problem=!r.industrial?fail('Нет тока у станка','Проверить ввод','@press/'+n.id):
-      r.damage||r.trip?fail(r.damage?'Цех повреждён':'Перегрев привода',bins[3]?'Ремонт':'Найти комплект',bins[3]?'/orders-'+i:'#shop3'):
+      r.rebuild?.works?fail(r.state,'Спасатели','/civil'):r.damage||r.trip?fail(r.damage?'Цех повреждён':'Перегрев привода',bins[3]?'Ремонт':'Найти комплект',bins[3]?'/orders-'+i:'#shop3'):
       r.cold?fail('Цех остыл','К отоплению','!'+n.id):
       !r.power||!r.feed?fail(!r.power?'Привод отключён':'Остановлена подача','К станку','/millCab-'+i):
       r.job?null:r.stock>=4?fail('Готовая продукция заняла склад','Проверить вывоз',lorry):
@@ -207,13 +207,13 @@ function military(l,north,plant,routes,fail){
     const arrived=trip&&trip.left>=trip.time;
     const load=ship(lorry,'«Курьер» № '+(i+1),n.name,trip?trip.to.n.name:'В парке',
       trip?product+' × 1':'Под погрузку · '+product,trip?arrived?'Груз на борту · нет тока на разгрузке':'В пути · '+name:
-      (net.dispatch?'Автоподвоз':'Ручная отправка')+' · '+(!r.industrial?'нет тока':r.damage?'цех повреждён':'на складе '+r.stock)+
+      (net.dispatch?'Автоподвоз':'Ручная отправка')+' · '+(!r.industrial?'нет тока':r.damage||r.rebuild?.works?'цех повреждён':'на складе '+r.stock)+
       (last?' · сдано в '+portTime(last.time).clock+' · '+net.rows[last.to].n.name:''),
       trip?smooth(Math.min(1,trip.left/trip.time)):null,trip?'delivery-'+i:'orders-'+i,key,'truck');
     load.goods=product;
     if(trip)load.recipient=(i===0?'aa':'shop')+trip.to.i;
     routes.push(load);
-    const trouble=!r.live?fail('Нет тока на посту','Щиток штаба','@guard/'+n.id):r.damage?fail('Пост повреждён','К мастерским','#shop'+i):
+    const trouble=r.rebuild?.command?fail('КП разрушен','Спасатели','/civil'):!r.live?fail('Нет тока на посту','Щиток штаба','@guard/'+n.id):r.damage?fail('Пост повреждён','К мастерским','#shop'+i):
       !r.online?fail('Оборвана связь','В штаб','/sectors-'+i):r.reloading?null:
       r.ammo<=3&&!bins[0]?fail('Нужны обоймы','К арсеналу','#shop0'):
       r.ammo<=3&&!r.auto?fail('Ждут команды на заряжание','На батарею','/flak-'+i):null;

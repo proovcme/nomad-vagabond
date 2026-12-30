@@ -42,18 +42,19 @@ export function buildHomes(parent,id){
     for(let i=0;i<8;i++)f.box(8.65*s,.5,-8+i*2,.082,1,.082,ink);
     if(marine)f.rounded(0,-2.16,s*4.7,17,1.85,4,ink);
   }
-  f.box(0,top/2,-4.08,16.35,top,8.16,marine?cream:paint);
-  f.box(0,top+.18,-3.91,16.96,.36,9.12,cream);
-  f.box(0,top+.46,-3.87,16.5,.21,8.86,paint);
+  const house=node(root,label+' · жильё',0,0,0),walls=fittings(scene,house,label+' · фасад');
+  walls.box(0,top/2,-4.08,16.35,top,8.16,marine?cream:paint);
+  walls.box(0,top+.18,-3.91,16.96,.36,9.12,cream);
+  walls.box(0,top+.46,-3.87,16.5,.21,8.86,paint);
   // Side stair windows and roof service head.
-  f.box(-5.3,top+1.46,-5.27,4.44,2.38,4,paint);
-  f.box(-5.3,top+2.72,-5.27,4.9,.24,4.4,cream);
+  walls.box(-5.3,top+1.46,-5.27,4.44,2.38,4,paint);
+  walls.box(-5.3,top+2.72,-5.27,4.9,.24,4.4,cream);
   for(const s of [-1,1]){
-    f.box(s*8.21,top/2,-4.6,.15,top-.9,1.68,glass);
-    for(let i=1;i<=levels;i++)f.box(s*8.32,3.25*i,-4.6,.14,.12,1.98,gold);
-    f.pipe([s*7.9,.18,.15],[s*7.9,top,.15],.089,iron);
-    f.pipe([5.5+s*.72,top,-5.31],[5.5+s*.72,top+2.95,-5.31],.39,iron);
-    f.pipe([5.5+s*.72,top+2.57,-5.31],[5.5+s*.72,top+2.87,-5.31],.43,red);
+    walls.box(s*8.21,top/2,-4.6,.15,top-.9,1.68,glass);
+    for(let i=1;i<=levels;i++)walls.box(s*8.32,3.25*i,-4.6,.14,.12,1.98,gold);
+    walls.pipe([s*7.9,.18,.15],[s*7.9,top,.15],.089,iron);
+    walls.pipe([5.5+s*.72,top,-5.31],[5.5+s*.72,top+2.95,-5.31],.39,iron);
+    walls.pipe([5.5+s*.72,top+2.57,-5.31],[5.5+s*.72,top+2.87,-5.31],.43,red);
   }
   // A passenger wicket between the rail posts faces the tender's aft deck.
   f.box(-9.45,-.22,3,1.56,.44,2.09,ink);
@@ -65,22 +66,22 @@ export function buildHomes(parent,id){
   const windows=[];
   for(let i=0;i<4;i++){
     const cx=i*4-6;
-    f.box(cx,1.16,.057,1.31,2.32,.19,colours[i]);
-    f.box(cx,1.66,.163,.98,.85,.047,glass);
-    f.box(cx+.43,1.08,.22,.11,.11,.14,gold);
+    walls.box(cx,1.16,.057,1.31,2.32,.19,colours[i]);
+    walls.box(cx,1.66,.163,.98,.85,.047,glass);
+    walls.box(cx+.43,1.08,.22,.11,.11,.14,gold);
     for(const s of [-1,1]){
-      f.box(cx+s*1.29,1.58,.13,.86,1.36,.27,glass);
-      f.box(cx+s*1.29,.87,.27,1.05,.12,.43,cream);
+      walls.box(cx+s*1.29,1.58,.13,.86,1.36,.27,glass);
+      walls.box(cx+s*1.29,.87,.27,1.05,.12,.43,cream);
     }
     for(let j=1;j<=levels;j++){
       const y=j*3.25;
-      f.box(cx,y+1.49,.117,3.41,2.1,.24,glass);
-      f.box(cx,y+1.55,.29,.12,2.25,.12,cream);
-      f.box(cx,y+2.26,.3,3.52,.1,.12,cream);
-      f.box(cx,y+.26,.25,3.56,.21,.56,paint);
+      walls.box(cx,y+1.49,.117,3.41,2.1,.24,glass);
+      walls.box(cx,y+1.55,.29,.12,2.25,.12,cream);
+      walls.box(cx,y+2.26,.3,3.52,.1,.12,cream);
+      walls.box(cx,y+.26,.25,3.56,.21,.56,paint);
     }
     // A curtain drawn across the window leaves a thin strip of light.
-    const pane=fittings(scene,root,label+' lamp '+i);
+    const pane=fittings(scene,house,label+' lamp '+i);
     pane.box(cx+.81,4.61,.25,1.42,1.54,.04,light);
     pane.box(cx-.72,4.61,.25,1.29,1.54,.04,light);
     const win=pane.finish();
@@ -89,24 +90,25 @@ export function buildHomes(parent,id){
   }
   for(let j=1;j<=levels;j++){
     const y=3.25*j;
-    f.box(0,y-.07,.82,16.2,.19,1.76,marine?paint:cream);
-    f.box(0,y+.98,1.62,16,.077,.088,gold);
-    for(let i=-8;i<=8;i++)f.box(i,y+.49,1.62,.056,1,.056,ink);
+    walls.box(0,y-.07,.82,16.2,.19,1.76,marine?paint:cream);
+    walls.box(0,y+.98,1.62,16,.077,.088,gold);
+    for(let i=-8;i<=8;i++)walls.box(i,y+.49,1.62,.056,1,.056,ink);
     for(const a of [-6.6,3.4]){
-      f.box(a,y+.24,1.28,1.36,.46,.54,plank);
-      for(let k=0;k<4;k++)f.box(a-.47+k*.32,y+.57,1.29,.28,.21+k*.059,.28,k%2?'#557255':'#849654');
+      walls.box(a,y+.24,1.28,1.36,.46,.54,plank);
+      for(let k=0;k<4;k++)walls.box(a-.47+k*.32,y+.57,1.29,.28,.21+k*.059,.28,k%2?'#557255':'#849654');
     }
     if(j%2){
-      f.bar([-4,y+2.04,1.42],[3,y+1.87,1.42],.022,ink);
+      walls.bar([-4,y+2.04,1.42],[3,y+1.87,1.42],.022,ink);
       for(let k=0;k<6;k++){
         const a=-3.9+k*1.06,b=y+2.04-k*.026;
-        f.cloth([a,b,1.42],[a+.84,b-.02,1.46],k%2?1.18:.82,[cream,'#87a8b1',red][k%3]);
+        walls.cloth([a,b,1.42],[a+.84,b-.02,1.46],k%2?1.18:.82,[cream,'#87a8b1',red][k%3]);
       }
     }
   }
   // Common mess hatch on the way out. Leave the centre of the walk free.
-  f.box(0,2.71,1.67,5.86,.19,1.11,ink);
-  sign(root,label,0,2.71,2.25,5.78);
+  walls.box(0,2.71,1.67,5.86,.19,1.11,ink);
+  walls.finish();
+  sign(house,label,0,2.71,2.25,5.78);
   const hatch=fittings(scene,root,label+' tea stall');
   hatch.box(3.21,.56,5.66,4.8,1.12,1.4,paint);
   hatch.box(3.21,1.17,5.66,5.05,.13,1.62,plank);
@@ -135,7 +137,7 @@ export function buildHomes(parent,id){
   ramp.rotation.z=-Math.PI/2;
   const berth=BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(-14.2,-1.34,-1.09),root.computeWorldMatrix(true));
   const yaw=root.rotation.y+parent.rotation.y+Math.PI/2;
-  return {root,name,point,windows,marine,berth,yaw,ramp,
+  return {root,house,top,name,point,windows,marine,berth,yaw,ramp,
     update(open){if(closed.isEnabled()===open)closed.setEnabled(!open)}};
 }
 

@@ -27,6 +27,7 @@ export function routes(world,air,own,views,ships,courier,scout){
   const sands=quarry(works,factory.run,views);
   const {wreck,tug}=lowerStation(lower);
   const relief=root('Аварийная посадка · северная полоса');
+  works.casings=[factory.building,factory.shell];
   const emergency=air.c30.model.root.clone('Почтовый автожир',relief);
   const blades=emergency.getChildTransformNodes().filter(n=>n.name.endsWith('Rotor head'));
   const frost=kit(air.pby.root,'Иней на передней кромке');

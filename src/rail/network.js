@@ -318,7 +318,7 @@ export function railNetwork(world,history,views,audio){
       (link<0?'':b('fort-'+link,'К форту'))+(depots.includes(d.here)?goYard(b,depots.indexOf(d.here)):'')];
   }
   let sectionStamp='';
-  return {north,current,get post(){return post},sectors,command,display,getTank,tap:(e,id)=>cabViews.includes(id)?controls.tap?.(e):id==='trimDesk'?station.tap?.(e):id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
+  return {path,north,current,get post(){return post},sectors,command,display,getTank,tap:(e,id)=>cabViews.includes(id)?controls.tap?.(e):id==='trimDesk'?station.tap?.(e):id==='signalbox'||id==='goodsbook'?desk?.tap(e):posts.tap(e),update(dt,id,eye){
     const dark=life.grid?.power('rail')===false;
     drift.load();
     const alerts=life.districts?.rows;

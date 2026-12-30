@@ -118,6 +118,7 @@ export function repairYard(world,tanker,buildingShip){
     out.y+=(255-out.y)*rise;
     return out;
   };
+  state.berths=[A,Bend];
   const pathYaw=Math.atan2(Bend.z-A.z,A.x-Bend.x);
   const windShip={},windDock={},windOrigin={};
   const exposure=w=>Math.max(w.rain,ease((w.speed-13)/15));

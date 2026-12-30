@@ -10,6 +10,7 @@ export class BunkerRun {
   get underway(){return this.departed!==null}
   get volume(){return 20+this.lots*20}
   get report(){
+    if(this.disabled)return 'Авария · груз '+this.lots+' · ждём спасателей';
     const out=this.end==='rig';
     const where=out?'промысел':'Булонь';
     const pump=this.repairEnds!==null?' · ремонт насоса':this.pump===0?' · насос отказал':this.pump<65?' · насос изношен':'';
@@ -19,6 +20,12 @@ export class BunkerRun {
       ' · груз '+this.lots+' · сдано '+this.delivered+pump;
   }
   step(life,t){
+    if(this.disabled){
+      if(this.underway)this.departed++;
+      else this.since++;
+      if(this.repairEnds!==null)this.repairEnds++;
+      return;
+    }
     const from=this.end,rig=life.sites.rig;
     if(this.underway){
       if(t-this.departed<this.crossing)return;

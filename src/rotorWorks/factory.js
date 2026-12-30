@@ -28,7 +28,8 @@ export function rotorWorks(world,audio){
   world.air.islands.push(shore);
   world.channel.traffic.stops.factory=root.position;
   line.supply=life.logistics;
-  halls(root,shell);clockTower(shell,world,actions);stand(root,shell,actions);street(root,shell);wharf(root,hold,ship,actions);
+  const facade=node(root,'Несущие стены корпусов'),cover=node(shell,'Остекление и кровля корпусов');
+  halls(facade,cover);clockTower(shell,world,actions);stand(root,shell,actions);street(root,shell);wharf(root,hold,ship,actions);
   function shadows(group){
     if(!world.shadowGenerator)return;
     for(const mesh of group.getChildMeshes()){
@@ -171,7 +172,7 @@ export function rotorWorks(world,audio){
     gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.043,t+.24);gain.gain.linearRampToValueAtTime(0,t+1.65);
     osc.connect(gain).connect(audio.masterGain);osc.start();osc.stop(t+1.7);
   }
-  return {mount,select,action,key,track,sectors:[[root,178,1800],[detail,124,460],[ship,28,950]],
+  return {halls:[facade,cover,detail],mount,select,action,key,track,sectors:[[root,178,1800],[detail,124,460],[ship,28,950]],
     get indoors(){return active&&walking&&(id==='barge'||(z<10&&z>-24&&x<36&&x>-72)||(x>36&&x<46&&Math.abs(z)<5)||(x>-23&&x<-3&&z<-34&&z>-46)||(z<-35&&z>-45&&houses.some(([a,w])=>Math.abs(x-a)<w/2)))},
     frame(elapsed,dt,camera,flying){
       if(line.phase===8||life.grid?.power('yard','works','factory')!==false)line.advance(elapsed);

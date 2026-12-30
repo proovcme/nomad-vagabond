@@ -56,6 +56,7 @@ export class NorthLine {
       other.section&&other.phase!=='arrived'&&other.index+other.dir===dest&&other.nextLane===lane;
   }
   unavailable(d){
+    if(this.block(d).closure)return this.block(d).closure.name;
     if(d.pathFault)return d.pathFault;
     if(d.tank?.blocked)return 'Экипировка';
     const b=this.block(d);
@@ -69,6 +70,7 @@ export class NorthLine {
     return '';
   }
   reason(d){
+    if(this.block(d).closure)return this.block(d).closure.name;
     if(this.block(d).jam&&!d.pilot)return 'Заклинило крыло';
     if(d.frozen)return 'Холодное депо';
     if(d.alarm)return 'Воздушная тревога';
@@ -228,7 +230,7 @@ export class NorthLine {
     }
   }
   green(index,lane,dir){
-    return this.trains.some(d=>!d.pathFault&&!d.pilot&&d.index===index&&d.lane===lane&&d.dir===dir&&
+    return this.trains.some(d=>!this.block(d).closure&&!d.pathFault&&!d.pilot&&d.index===index&&d.lane===lane&&d.dir===dir&&
       (d.at?d.authority&&!this.reason(d)&&!this.unavailable(d):Math.abs(d.x-d.here.x)<34));
   }
 }

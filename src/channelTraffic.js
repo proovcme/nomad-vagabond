@@ -150,15 +150,15 @@ export function startChannelLife(world){
       const leg=tenderPosition(v,t),a=stops[leg.a],b=stops[leg.b];
       const u=leg.u,boat=v.boat;
       // Lift vertically beyond the quay, then cross the high traffic lane.
-      V.LerpToRef(a,b,smooth(Math.max(0,Math.min(1,(u-.18)/.64))),boat.position);
-      boat.position.y=u<.18?a.y+(v.ceiling-a.y)*smooth(u/.18):
+      if(!v.disabled)V.LerpToRef(a,b,smooth(Math.max(0,Math.min(1,(u-.18)/.64))),boat.position);
+      if(!v.disabled)boat.position.y=u<.18?a.y+(v.ceiling-a.y)*smooth(u/.18):
         u>.82?b.y+(v.ceiling-b.y)*smooth((1-u)/.18):v.ceiling;
       // Turn only above the roofs. At either end the same rail gate
       // lines up with the after deck. A held tender stays alongside.
       const quay=homes[leg.a],dest=homes[leg.b];
       const yaw=Math.atan2(b.z-a.z,a.x-b.x);
       const turn=(from,to,f)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*smooth(Math.max(0,Math.min(1,f)));
-      boat.rotation.y=u<.5?turn(quay.yaw,yaw,(u-.1)/.18):turn(yaw,dest.yaw,(u-.72)/.18);
+      if(!v.disabled)boat.rotation.y=u<.5?turn(quay.yaw,yaw,(u-.1)/.18):turn(yaw,dest.yaw,(u-.72)/.18);
       const elapsed=leg.elapsed;
       dest.lines(false);quay.lines(elapsed<7.5||!!v.waiting);
       dest.ramp.rotation.z=-Math.PI/2;
@@ -179,7 +179,8 @@ export function startChannelLife(world){
         const cross=w.x*Math.sin(boat.rotation.y)+w.z*Math.cos(boat.rotation.y);
         for(const hub of v.rotors)hub.rotation.y+=dt*cross*.68;
       }
-      rock(boat,time,dt,.57,smooth(Math.min(1,Math.min(u,1-u)*7)));
+      if(v.disabled)boat.rotation.x=.14;
+      else rock(boat,time,dt,.57,smooth(Math.min(1,Math.min(u,1-u)*7)));
       boat.liftDrive.power=u===0 ? 0 : .88;
       v.packages.forEach((box,k)=>{
         const enabled=k<(v.hold?.lots||0);
@@ -195,7 +196,7 @@ export function startChannelLife(world){
       const {crew,id,root,home,watch,path,alongX}=person;
       const site=life.sites[id];
       const {age,phase,active,inside,asleep,reading,moving,reverse,distance,atWork}=watchAt(path,watch,t);
-      const near=!inside&&(!camera||V.DistanceSquared(camera,root.getAbsolutePosition())<175**2);
+      const near=!site.evacuated&&!inside&&(!camera||V.DistanceSquared(camera,root.getAbsolutePosition())<175**2);
       if(crew.root.isEnabled()!==near)crew.root.setEnabled(near);
       const window=home.windows[watch],lit=!asleep&&!active&&age<720-path.length/path.speed&&
         (!life.grid||life.grid.byId[id].lit.home>watch/4&&life.grid.local?.connected(id)!==false);
@@ -210,7 +211,8 @@ export function startChannelLife(world){
         site.breakTime?(site.fed?'Обеденный перерыв':site.food<site.rations?'Столовая закрыта':'Не хватило жетонов'):
         moving?(reverse?'Идёт в столовую':'Идёт на рабочее место'):
         work?task[id]:life.reason(id)||'Перерыв';
-      if(person.letter)person.activity='Читает письмо с запада';
+      if(site.evacuated)person.activity='В укрытии';
+      else if(person.letter)person.activity='Читает письмо с запада';
       const pos=path.at(distance,reverse);
       // The relief passes the returning watch on the open side of the walk.
       const lane=!active&&age>600?Math.min(.62,Math.max(0,distance-path.canteen),path.length-distance):0;

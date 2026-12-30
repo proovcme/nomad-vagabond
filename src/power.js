@@ -39,7 +39,7 @@ export class PowerGrid{
     this.solve(0,false);
   }
   power(id,key=id==='rail'?'rail':'works',site){
-    const n=this.byId[id];return n.online&&n.breakers[key]&&this.local.connected(site);
+    const n=this.byId[id];return !this.life.civil?.offline.has(site)&&n.online&&n.breakers[key]&&this.local.connected(site);
   }
   announce(msg){this.notice=msg;this.life.event('Сеть · '+msg)}
   command(key){

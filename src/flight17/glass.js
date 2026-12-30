@@ -56,7 +56,7 @@ export class GlassRun{
 export function glassworks(root){
   const B=BABYLON,scene=root.getScene(),run=new GlassRun();
   const building=node(root,'Стекольный цех'),shell=node(root,'Съёмный фасад и кровля');
-  const g=kit(building,'Кессон и переход','quay');
+  const g=kit(root,'Кессон и переход','quay');
   g.box(0,-.61,0,33,1.22,22,'#ac9776');
   g.box(4.5,-.46,12.25,4.6,.9,2.52,iron);
   for(const s of [-1,1]){
@@ -156,7 +156,7 @@ export function glassworks(root){
   wheel.hoop(0,0,0,1.19,.084,red,'z');
   for(let j=0;j<5;j++)wheel.bar([0,0,0],[.58*Math.sin(j*1.257),.58*Math.cos(j*1.257),0],.037,gold);
   wheel.finish();
-  return {run,shell,update(dt){
+  return {run,shell,building,update(dt){
     if(dt)for(let i=0,n=Math.ceil(dt*20);i<n;i++)run.advance(dt/n);
     ribbon.setEnabled(run.length>0&&run.phase!=='rack');ribbon.scaling.y=Math.max(.001,run.length);
     rack.setEnabled(run.phase==='rack');fault.setEnabled(run.phase==='crack');

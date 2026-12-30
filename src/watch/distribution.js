@@ -2,7 +2,7 @@
 // synthetic town load. Quantise at 1/64 kW to keep grid sums exact.
 const split=(amount,i,count)=>(Math.round(64*amount*(i+1)/count)-Math.round(64*amount*i/count))/64;
 const protection=()=>({closed:true,blown:false,fault:false,heat:0});
-const intact=q=>q.closed&&!q.blown;
+const intact=q=>q.closed&&!q.blown&&!q.isolated;
 export class Distribution {
   constructor(grid){
     this.grid=grid;this.blocks=[];this.houses=new Map();this.aliases=new Map();this.log=[];

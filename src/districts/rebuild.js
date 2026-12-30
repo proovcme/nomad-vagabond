@@ -14,13 +14,14 @@ export class Rebuild{
   }
   begin(key){
     const r=this.row,job=this[key];
-    if(!job||job.left||!r.bins[3])return;
+    if(!job||job.left||job.fire||!r.bins[3])return;
     r.bins[3]--;job.left=job.duration;
     r.net.log(r,label(key)+' · выдан ремкомплект');
   }
   describe(key){
     const job=this[key];
     if(!job)return '';
+    if(job.fire)return label(key)+' · пожар';
     return label(key)+(job.left?' · восстановление '+Math.ceil(job.left)+' с':this.row.bins[3]?' · завалы':' · нужен ремкомплект');
   }
   step(h){
@@ -28,6 +29,7 @@ export class Rebuild{
       const job=this[key];
       if(!job)continue;
       job.age+=h;
+      if(job.fire)continue;
       if(!job.left){
         if(job.age>=18&&this.row.autoMill)this.begin(key);
         continue;
