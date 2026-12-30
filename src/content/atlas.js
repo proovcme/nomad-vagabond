@@ -31,6 +31,8 @@ for(const a of aircraft){
   const card=additions.find(entry=>entry.title.startsWith(a.number+' · '));
   if(card){card.aircraftId=a.id;card.seeAlso.push(aircraftDrawings.find(d=>d.aircraftId===a.id).title)}
 }
+const mayo=additions.find(a=>a.title.startsWith('132 · '));
+if(mayo)mayo.links=[['Выпустить Mercury','../../?observe=1&view=ocean&craft=mayo'],['Разрез','../../?observe=1&view=ocean&craft=mayo&cut=1'],...mayo.links];
 const caproni=additions.find(a=>a.title.startsWith('120 · '));
 caproni.aircraftId='ca60';
 caproni.links=[['Музей Капрони · лётчик Федерико Семприни','https://mostre.museocaproni.it/sala/pilota/semprini-federico/'],...caproni.links];

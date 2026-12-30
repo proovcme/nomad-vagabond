@@ -461,3 +461,8 @@
   text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px;border:none;padding:.08em .2em;
 }
 #observer #drawings .entries button.journal-visit:hover{background:#e5c986}
+#observer.power-mode .watch:has([data-ocean]){align-items:center}
+#observer .watch [data-ocean]{max-width:min(18em,76vw)}
+#observer .ocean-orders{display:contents}
+#observer .watch [data-abyss=work]{color:var(--paper);background:#17554c}
+#observer .watch [data-abyss=work]:hover{background:#753326}

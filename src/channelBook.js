@@ -6,6 +6,7 @@ import {helmTrials} from './park/helm.js';
 import {districts} from './districts/index.js';
 import {pierFair} from './fair/index.js';
 import {homeGuard} from './guard/post.js';
+import {oceanStation} from './ocean/station.js';
 import {underPort} from './under/port.js';
 import {provision} from './watch/malt.js';
 import {switchboard} from './watch/switchboard.js';
@@ -46,7 +47,7 @@ import {startChannelLife} from './channelTraffic.js';
 const pictures={dover:'dover-town',boulogne:'boulogne-town',mine:'dredger',rig:'oilfield'};
 const port=id=>settlements[id].name;
 const clock=t=>portTime(t).clock;
-const subjects={civil:'Гражданская оборона',raidSite:'Воздушный налёт',airCover:'Истребители сопровождения',bombCam:'Подвеска «Ворона»',apron:'Булонь · стоянка И-16',nightCab:'За штурвал И-16 · перехват',chlDesk:'Chain Home Low · ночной рейд',earDesk:'Слушатель Денжа',filterRoom:'Фильтрационная комната',vectorDesk:'Наведение по радио',chainHome:'Chain Home · Дандженесс',radar:'Приёмная RDF',balance:'Служба устойчивости',trimDesk:'Пульт устойчивости',trimCut:'Компенсатор в разрезе',trimScope:'Оптический пост',waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
+const subjects={ocean:'Облачный океан',civil:'Гражданская оборона',raidSite:'Воздушный налёт',airCover:'Истребители сопровождения',bombCam:'Подвеска «Ворона»',apron:'Булонь · стоянка И-16',nightCab:'За штурвал И-16 · перехват',chlDesk:'Chain Home Low · ночной рейд',earDesk:'Слушатель Денжа',filterRoom:'Фильтрационная комната',vectorDesk:'Наведение по радио',chainHome:'Chain Home · Дандженесс',radar:'Приёмная RDF',balance:'Служба устойчивости',trimDesk:'Пульт устойчивости',trimCut:'Компенсатор в разрезе',trimScope:'Оптический пост',waterworks:'Водокачка',waterIntake:'Водосбор',waterCut:'Водонапорная башня в разрезе',waterDesk:'Пульт водокачки',quarter:'Квартальные сети',lowStation:'Трансформаторная подстанция',serviceBox:'Домовой щиток',powerDesk:'Энергодиспетчерская',rockbase:'Основание Хоннефа',honnef:'Башня Хоннефа',ringcut:'Кольцевой генератор',highdesk:'Пост на 240 м',highlift:'Подъёмник Хоннефа',electric:'Электричка',emucab:'Кабина NORD Z',emucut:'Разрез NORD Z',pantograph:'Пантограф',oiltrain:'Цистерны',oilcab:'Кабина № 82',oilcut:'Разрез № 82',pour:'Эстакада налива',substation:'Тяговая подстанция',subcut:'Разрез ТП',subdesk:'Пульт ТП',windfleet:'Ветряки островов',pneurail:'Колёса Мишелины',kempmagnet:'Подвеска Кемпера',micheline:'Мишелина',michcab:'Кабина Мишелины',michcut:'Разрез Мишелины',kemper:'Дорога Кемпера',kempcab:'Кабина Кемпера',kempcut:'Разрез Кемпера',skyrail:'Летучий паром',skyhelm:'Рубка парома',skylock:'Стык',skycut:'Разрез парома',tesla:'Тесла',blanche:'Бульвар Бланш',rouge:'Мулен Руж',midnight:'Город на ходу',sectors:'Сектора ПВО',lights:'Освещение',goldIsland:'Гарин',orders:'Промышленность',nightTrain:'Ночной экспресс',hq:'Штаб ПВО',defence:'ПВО',fair:'Народный мол',jonah:'Кит «Иона»',rocket:'Ракеты',generation:'Генераторы',span:'ЛЭП',heat:'Тепло',descent:'Под облака',cabaret:'Кабаре',power:'Стройка',harvest:'Еда',meridian:'411 кГц',flight17:'Борт 17',railnet:'Поезда',goods:'Товарные',signalbox:'Диспетчерская',fort:'Форты',glass:'Стекло',surcouf:'Флот',akron:'Авиация',airship:'Дирижабли',industry:'Здания',yard:'Верфь',town:'Порт-Авал',mine:'Рудокоп',rig:'Стальной остров',dover:'Дувр',boulogne:'Булонь',
   cruiser:'Бродяга',carrier:'Авианосец',ore:'Крот',fuel:'Фитиль',feeder:'Ласточка',coaster:'Сухогруз',rail:'Рудный состав',tower:'Башня Татлина'};
 
 export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=false){
@@ -151,6 +152,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   if(new URLSearchParams(location.search).get('night')==='1')board.command('night');
   const food=provision(world,views,life);
   const episode=nightWatch(world,life,views,audio);
+  const abyss=oceanStation(world,views,life,service,audio);
   const lower=underPort(world,views,life,audio);
   const fair=pierFair(world,views,life,homes.dover,audio);
   const guard=homeGuard(world,views,life,service,host,audio,fair.base);
@@ -159,7 +161,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const street=boulevard(world,life,views,audio);
   const cityTrain=midnight(world,life,views,audio);
   const region=districts(world,life,views,host,audio,homes,board);
-  const special=id=>lab.has(id)||street.has(id)||cityTrain.has(id)||region.has(id)||fair.has(id)||guard.has(id)||lower.has(id)||board.has(id)||food.has(id)||channels.includes(id);
+  const special=id=>id==='ocean'||lab.has(id)||street.has(id)||cityTrain.has(id)||region.has(id)||fair.has(id)||guard.has(id)||lower.has(id)||board.has(id)||food.has(id)||channels.includes(id);
   function openGrid(){
     if(book.hidden)toggleBook();
     board.open(true);$('#obsBook').textContent='Экономика';
@@ -274,7 +276,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     traffic.ferry.inspect(key);
     if(key==='waterworks'&&selected==='serviceBox')board.command('pick-'+board.low.district);
     if(key==='generation'&&region.has(selected))board.command('pick-'+region.report().n.id);
-    lower.open(key);
+    lower.open(key);abyss.open(key);
     if(key==='jonah'&&!automatic)fair.command('call');
     if(channels.includes(key))episode.enter();
     host.classList.toggle('power-mode',special(key));
@@ -328,6 +330,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       '<button data-room="'+i+'" aria-pressed="'+(room===i)+'">'+label+'</button>').join(''):workers.length?'<button data-worker="all" aria-pressed="'+(!person&&room!==-1)+'">Общий вид</button>'+
       '<button data-home aria-pressed="'+(room===-1)+'">Жильё</button>'+
       workers.map(p=>'<button data-worker="'+p.watch+'" aria-pressed="'+(person===p)+'">'+p.name+'</button>').join(''):'';
+    if(['surcouf','submarine','convoy','akron'].includes(key))$('.watch').insertAdjacentHTML('beforeend','<button data-view="ocean">Облачный океан</button>');
     const rescue=rescueLink(key);
     if(rescue)$('.watch').insertAdjacentHTML('beforeend',rescue);
   }
@@ -387,6 +390,13 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(selected==='industry')return 'mill';
     return byId[selected]?selected:({town:'post',slip:'yard',rail:'station3',mail:'post'})[selected];
   }
+  function issueOcean(k){
+    abyss.command(k);stamp=-1;
+    if(k==='cut'||k==='cab'||k.startsWith('pick-')){zoom=1;azimuth=elevation=0}
+  }
+  host.addEventListener('change',e=>{
+    if(e.target.matches('[data-ocean]')){issueOcean('pick-'+e.target.value);e.target.blur()}
+  });
   host.addEventListener('input',e=>{
     if(e.target.matches('[data-az]')){east.tune(+e.target.value);stamp=-1}
   });
@@ -425,6 +435,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(button?.dataset.district){region.command(button.dataset.district);stamp=-1;return}
     if(button?.dataset.hull){life.civil.board(button.dataset.hull);select('civil');return}
     if(button?.dataset.war){guard.command(button.dataset.war);stamp=-1;return}
+    if(button?.dataset.abyss){issueOcean(button.dataset.abyss);return}
     if(button?.dataset.deep){lower.command(button.dataset.deep);stamp=-1;return}
     if(button?.dataset.food){food.command(button.dataset.food);stamp=-1;return}
     if(button?.dataset.grid){
@@ -576,6 +587,9 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     if(driver.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return driver.key(e);
     if(destinations.key(e)){e.stopImmediatePropagation();return}
     if(e.ctrlKey||e.altKey||e.metaKey||!host.offsetWidth||(e.target===doors||e.target?.matches?.('.civil-address'))&&e.code!=='KeyH')return;
+    if(selected==='ocean'&&!flight.active&&!radio.open&&!host.classList.contains('reading')&&!e.target.closest?.('input,textarea,select')&&abyss.key(e)){
+      e.preventDefault();e.stopImmediatePropagation();issueOcean(abyss.key(e));return;
+    }
     if((selected==='nightCab'||selected==='interceptor')&&!flight.active&&!radio.open&&!host.classList.contains('reading')&&!e.target.closest?.('input,textarea')&&guard.stick.key(e)){
       e.preventDefault();e.stopImmediatePropagation();stamp=-1;return;
     }
@@ -1012,6 +1026,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       factory.frame(elapsed,dt,camera.position,flight.active);
       east.frame(elapsed,flight.active);
       service.frame(elapsed,selected);
+      abyss.update(elapsed,flight.active?'':selected);
       network.update(elapsed,selected,camera.position);
       watchDesk.update(elapsed);
       board.update(elapsed,selected);food.update(selected);lower.update(elapsed,flight.active?'':selected);
@@ -1046,7 +1061,7 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       if(doors.options[0].text!==hint)doors.options[0].text=hint;
       read();park.update(rate,world.simTime);
       if(special(selected)&&!flight.active&&!park.active){
-        const [title,status,note]=(lab.has(selected)?lab:street.has(selected)?street:cityTrain.has(selected)?cityTrain:region.has(selected)?region:fair.has(selected)?fair:guard.has(selected)?guard:lower.has(selected)?lower:food.has(selected)?food:board.has(selected)?board:episode).panel(selected,$('.watch'));
+        const [title,status,note]=(selected==='ocean'?abyss:lab.has(selected)?lab:street.has(selected)?street:cityTrain.has(selected)?cityTrain:region.has(selected)?region:fair.has(selected)?fair:guard.has(selected)?guard:lower.has(selected)?lower:food.has(selected)?food:board.has(selected)?board:episode).panel(selected,$('.watch'));
         for(const [id,value] of [['.focus h2',title],['.focus span',status],['.purse',note]]){
           const el=$(id);if(el.textContent!==value)el.textContent=value;
         }
@@ -1065,6 +1080,6 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
     dispose(){
       if(world.graphics)world.graphics.nightWatch=0;
       world.scene.environmentIntensity=daylightIBL;world.scene.fogColor.copyFrom(dayFog);
-      helm.stop();lab.dispose();street.dispose();cityTrain.dispose();region.dispose();fair.dispose();guard.dispose();lower.dispose();food.dispose();episode.dispose();board.dispose();ports.forEach(p=>p.dispose());network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
+      helm.stop();lab.dispose();street.dispose();cityTrain.dispose();region.dispose();fair.dispose();guard.dispose();abyss.dispose();lower.dispose();food.dispose();episode.dispose();board.dispose();ports.forEach(p=>p.dispose());network.dispose();factory.dispose();renewal.dispose();east.dispose();park.dispose();seat.dispose();service.dispose();fourth?.root.dispose();history?.root.dispose();restoreSight();radio.dispose();controller.abort();host.remove();world.channel.traffic=null;line.ledger.life=null}
   };
 }

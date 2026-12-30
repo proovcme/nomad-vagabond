@@ -1,6 +1,6 @@
 const groups=[
   ['Поезда','driver railnet balance signalbox shunt express goods rail electric oiltrain micheline kemper skyrail nightTrain emucab oilcab michcab kempcab skyhelm'],
-  ['Флот и авиация','cruiser carrier surcouf airship akron convoy ferry wheelhouse ore fuel feeder coaster birds'],
+  ['Флот и авиация','ocean cruiser carrier surcouf airship akron convoy ferry wheelhouse ore fuel feeder coaster birds'],
   ['Города','town dover boulogne blanche rouge cabaret fair tower midnight harvest'],
   ['Промышленность','industry orders yard factory repair glass rig mine power waterworks well waterIntake waterDesk waterCut'],
   ['Энергетика','trimDesk powerDesk generation quarter lowStation serviceBox windfleet honnef span lights heat substation subdesk highlift highdesk'],
@@ -12,7 +12,7 @@ const first=[
   ['cruiser','На «Бродягу»','Палуба и ангар'],['town','В порт','Площадь Порт-Авала'],
   ['waterworks','На водокачку','Вода и электричество'],['film','Кинохроника','Наблюдать за миром']
 ];
-const tags={civil:'эвакуация разрушения пожарные дома мосты пути суда ЛЭП налёт',raidSite:'бомбы бомбардировщики разрушение зданий истребители сопровождение эскорт ястреб',apron:'стоянка аэродром бензозаправщик механик ветер полоса истребитель',nightCab:'лётчик пилот сова пилотировать перехват налёты истребитель',chlDesk:'радар пво ночной перехват радиолокатор CHL',earDesk:'звук акустические зеркала Денж',vectorDesk:'сова истребитель радио',balance:'вес мост домкраты лебёдки компенсатор дрейф островов',shunt:'маневры манёвры вагоны сортировка',well:'вода туман',factory:'завод винты',convoy:'корабли суда эскорт',driver:'поезд машинист кабина вести экспресс железная дорога',waterworks:'вода водопровод вода дождь осадки башня насос цистерна водоснабжение',powerDesk:'сеть электросеть авария диспетчерская',quarter:'дом ввод свет щиток трансформатор предохранитель',honnef:'Хоннеф ветробашня высотная 270 метров',electric:'поезд электричка контактная сеть пантограф',oiltrain:'бензин солярка топливо заправка',substation:'тяговые подстанции напряжение',windfleet:'генерация ВЭС электричество ветер',micheline:'мишлен шины почта железная дорога micheline',kemper:'магнитная дорога подвес поезд кемпера',skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
+const tags={ocean:'подлодка поиск спасатель конвой тральщик госпиталь дирижабль besson коверт бел геддес эллинг маяк шаропоезд ярмольчук майо short mayo',civil:'эвакуация разрушения пожарные дома мосты пути суда ЛЭП налёт',raidSite:'бомбы бомбардировщики разрушение зданий истребители сопровождение эскорт ястреб',apron:'стоянка аэродром бензозаправщик механик ветер полоса истребитель',nightCab:'лётчик пилот сова пилотировать перехват налёты истребитель',chlDesk:'радар пво ночной перехват радиолокатор CHL',earDesk:'звук акустические зеркала Денж',vectorDesk:'сова истребитель радио',balance:'вес мост домкраты лебёдки компенсатор дрейф островов',shunt:'маневры манёвры вагоны сортировка',well:'вода туман',factory:'завод винты',convoy:'корабли суда эскорт',driver:'поезд машинист кабина вести экспресс железная дорога',waterworks:'вода водопровод вода дождь осадки башня насос цистерна водоснабжение',powerDesk:'сеть электросеть авария диспетчерская',quarter:'дом ввод свет щиток трансформатор предохранитель',honnef:'Хоннеф ветробашня высотная 270 метров',electric:'поезд электричка контактная сеть пантограф',oiltrain:'бензин солярка топливо заправка',substation:'тяговые подстанции напряжение',windfleet:'генерация ВЭС электричество ветер',micheline:'мишлен шины почта железная дорога micheline',kemper:'магнитная дорога подвес поезд кемпера',skyrail:'железнодорожный паром Дьеп Булонь жезл поезд',goods:'грузовые поезда грузы составитель вагоны расписание третьего пути экономика',signalbox:'жезл пути семафор разъезд связь график расписание телеграф',tesla:'биплан лаборатория катер бенни ворденклиф турбина',rouge:'канкан танец кабаре',
   goldIsland:'гиперболоид',surcouf:'подлодка сюркуф',akron:'самолёт самолеты',generation:'ток электричество',railnet:'поезд железная дорога'};
 const clean=s=>s.toLowerCase().replaceAll('ё','е').trim();
 export function worldMenu(host,subjects){
@@ -95,7 +95,7 @@ export function worldMenu(host,subjects){
   return {
     open(){open(true)},
     change(key,title){
-      instruments(['apron','civil','raidSite','airCover','bombCam'].includes(key));unfold(false);
+      instruments(['ocean','apron','civil','raidSite','airCover','bombCam'].includes(key));unfold(false);
       host.querySelector('#watchTitle').textContent=title||subjects[key]||'Ла-Манш';
     },
     close(){toolbox(false);if(!list.hidden)open(false);if(foot.classList.contains('show-angles'))showAngles(false)},
