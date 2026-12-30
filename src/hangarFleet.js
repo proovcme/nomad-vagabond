@@ -15,7 +15,27 @@ export const HANGAR_FLEET=Object.freeze([
 }));
 /** Six airframes. Active aircraft is controlled by ExplorerAircraft, not duplicated. */
 export class HangarFleet {
- constructor(scene,base,shadowGenerator=null){this.scene=scene;this.base=base;this.shadowGenerator=shadowGenerator;this.activeVariant='cargo';this.disposed=false;this.records=HANGAR_FLEET.map(d=>({...d,root:null,loaded:false,error:null}));this.readyPromise=Promise.all(this.records.map(r=>this._load(r)));scene.onDisposeObservable.addOnce(()=>{this.disposed=true;});}
+ constructor(scene,base,shadowGenerator=null){
+  this.scene=scene;this.base=base;this.shadowGenerator=shadowGenerator;
+  this.activeVariant='cargo';this.disposed=false;
+  this.records=HANGAR_FLEET.map(d=>({...d,root:null,loaded:false,error:null}));
+  scene.onDisposeObservable.addOnce(()=>{this.disposed=true});
+  if(!scene.metadata?.observerMode||scene.getEngine() instanceof BABYLON.NullEngine)this.load();
+  else{
+   // Defer both network and GLB decoding until the camera approaches the bays.
+   this.approach=scene.onAfterRenderObservable.add(()=>{
+    if(scene.getFrameId()<3)return;
+    const eye=scene.activeCamera?.position;
+    if(eye&&BABYLON.Vector3.DistanceSquared(eye,base.group.getAbsolutePosition())<210**2)this.load();
+   });
+  }
+ }
+ load(){
+  if(this.approach)this.scene.onAfterRenderObservable.remove(this.approach);
+  this.approach=null;
+  return this.loading??=Promise.all(this.records.map(r=>this._load(r)));
+ }
+ get readyPromise(){return this.load()}
  async _load(record){
   if(this.scene.getEngine() instanceof BABYLON.NullEngine)return;
   try{

@@ -4,7 +4,7 @@ import {buildChannelIndustry} from './props/channelIndustry.js';
 import {drawMoon} from './content/moon.js';
 import { dressCruiser } from './props/shipInteriors.js';
 import { installPortTown } from './props/portTowns.js';
-import { fillWoodlandLake, woodlandTrees, shadeForestFloor } from './props/woodlandLakes.js';
+import { fillWoodlandLake, woodlandTrees, shadeForestFloor, plantGrove } from './props/woodlandLakes.js';
 import { addDriftingCrags } from './props/driftingCrags.js';
 import { animateLiftPropellers } from './props/liftPropellers.js';
 import { dressMillFields, millCultivated, portCottages } from './props/millFields.js';
@@ -3078,7 +3078,10 @@ export class SkyArchipelagoWorld {
       shadeForestFloor(island,lake,trees);
       const undergrowth=new BABYLON.TransformNode(site.id+'NearTrees',this.scene);
       undergrowth.parent=root;
-      for(const [i,tree] of trees.entries()){
+      if(this.scene.metadata?.observerMode){
+        plantGrove(this.scene,root,trees.filter((_,i)=>i%3===0),island,instantiateGLBInto);
+        plantGrove(this.scene,undergrowth,trees.filter((_,i)=>i%3!==0),island,instantiateGLBInto);
+      }else for(const [i,tree] of trees.entries()){
         const parent=i%3===0?root:undergrowth;
         instantiateGLBInto(this.scene,'./assets/benchmark/models/trees/',tree.file,parent,
           new BABYLON.Vector3(tree.x,island.getHeight(tree.x,tree.z)-.12,tree.z),tree.scale,tree.rotation);

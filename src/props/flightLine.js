@@ -119,7 +119,8 @@ export function flightLine(scene,a){
     opened=on;model.cut(on);
     for(const m of materials)m.clipPlane=on?plane:null;
   }
-  const ready=B.SceneLoader.ImportMeshAsync('','./assets/aircraft/',a.file,scene).then(result=>{
+  let loading;
+  const load=()=>loading??=B.SceneLoader.ImportMeshAsync('','./assets/aircraft/',a.file,scene).then(result=>{
     if(disposed||scene.isDisposed||model.root.isDisposed()){
       for(const n of result.meshes)if(!n.parent)n.dispose(false,true);
       return;
@@ -132,7 +133,9 @@ export function flightLine(scene,a){
     }
     cut(opened);
   });
-  return {...model,ready,cut,tick(t){
+  if(!scene.metadata?.observerMode)load();
+  return {...model,get ready(){return load()},cut,tick(t){
+    if(!loading)load().catch(error=>console.warn('Aircraft unavailable',a.file,error.message));
     if(opened){
       const matrix=model.root.computeWorldMatrix(true);
       V.TransformNormalToRef(B.Axis.Z,matrix,plane.normal);

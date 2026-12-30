@@ -1,3 +1,4 @@
+import {windReport} from './strip.js';
 import {flightLine} from './flightArt.js';
 import {flightInput} from './cockpit.js';
 import {nightRooms,nightViews} from './rooms.js';
@@ -21,7 +22,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
   const station=s.fort.station.root;
   const {root,train,tower}=battery(station,views,owned);
   const scope=skyhook(root,views,owned),air=scramble(root,service.air.zveno,views,owned);
-  const strip=flightLine(world,root,s,owned);
+  const strip=flightLine(world,root,s,owned,views);
   let engine=false,shots=0,hits=0,guns=0,kills=0;
   const rooms=nightRooms(world,root,pier,views,owned,s),receiver=headphones(audio);
   owned.push(receiver);
@@ -52,7 +53,16 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       return [title,q.note,readout+' · трос '+q.length.toFixed(1)+' м'+(q.open?' · по высоте '+(q.h-q.length-q.y).toFixed(1)+' м':'')];
     }
     const w=s.watch;
-    const nightLinks=v('nightCab','И-16 · вылет')+v('chlDesk','CHL')+v('earDesk','Слух')+v('filterRoom','Фильтр')+v('vectorDesk','Наведение');
+    if(id==='apron'){
+      const c=s.service;
+      const html=v('nightCab','В кабину')+b('runwayLights',s.lights?'Погасить огни':'Дать огни',!!s.lights,!s.stores?.live)+
+        b('handPump',c.hand?'Электронасос':'Ручной насос',c.hand)+v('filterRoom','К ПВО')+v('fuel','К «Фитилю»');
+      if(old!==html||!watch.querySelector('[data-war=handPump]'))watch.innerHTML=old=html;
+      const status=c.busy?s.lineStatus:s.wave?.combat&&!s.result?'И-16 на задании':s.lineStatus;
+      return [nightViews[id],status+' · '+(!s.stores?.live?'Нет тока':s.lights?'Огни горят':'Полоса погашена')+' · горючее '+life.sites.boulogne.fuel,
+        s.horizon.text||windReport(s.field)+(c.hand?' · ручной насос':'')];
+    }
+    const nightLinks=v('nightCab','И-16 · вылет')+v('apron','Стоянка')+v('chlDesk','CHL')+v('earDesk','Слух')+v('filterRoom','Фильтр')+v('vectorDesk','Наведение');
     if(nightViews[id]||s.night&&['interceptor','bombers'].includes(id)){
       const pilot=w.pilot;
       const air=pilot?v('interceptor','Снаружи')+v('bombers','Группа'):'';
@@ -72,8 +82,8 @@ export function homeGuard(world,views,life,service,host,audio,pier){
       const html=(!s.active?b('sortie','Боевой вылет')+b('wingRaid','Учения в воздухе'):'')+steer+ops+nightLinks+air+v('mirrors','Зеркала')+v('chl','Антенна')+v('shadowRock','Страж')+v('filterCut','Разрез')+v('hqBoard','Штаб')+v('radar','CH');
       if(old!==html||!watch.querySelector('[data-view=earDesk]'))watch.innerHTML=old=html;
       const title=nightViews[id]||(id==='interceptor'?'Сова · дозор':'Ночная группа');
-      return [title,s.result?s.note:id==='nightCab'||id==='interceptor'?w.radio||'Приём':w.message,
-        !s.active?'Дежурство · запустите ночной рейд':'До рубежа '+s.eta+' с · '+(w.shade?'Тень · '+w.shade:w.joined?w.fresh?'Трасса H'+s.sequence:'Связь с целью потеряна':w.pair||'Сбор донесений')];
+      return [title,s.result?s.note:!s.active&&s.horizon.text?s.horizon.text:id==='nightCab'||id==='interceptor'?w.radio||s.lineStatus:w.message,
+        !s.active&&id==='nightCab'?windReport(s.field):!s.active?'Дежурство · запустите ночной рейд':'До рубежа '+s.eta+' с · '+(w.shade?'Тень · '+w.shade:w.joined?w.fresh?'Трасса H'+s.sequence:'Связь с целью потеряна':w.pair||'Сбор донесений')];
     }
     const battery=['mbv','mbvCut','mbvCab'].includes(id);
     const orders=s.night?'':s.active&&!s.result?
@@ -105,7 +115,7 @@ export function homeGuard(world,views,life,service,host,audio,pier){
   const aloft={},pos=new BABYLON.Vector3();
   return {has,stick,tap:(e,id)=>id==='radar'?scope.tap?.(e):rooms.tap(e,id),range:id=>ranges.includes(id),command,panel,update(dt,id){
     const wind=world.air.sample(tower.getAbsolutePosition(),world.simTime);
-    rooms.coast.move(dt);strip();
+    rooms.coast.move(dt);strip(dt,id);
     s.step(dt,wind.storm,wind.x);
     const c=s.wave?.combat;
     const running=c&&dt>0&&!c.a.loss&&!c.a.landed&&c.a.fuel>0&&['nightCab','interceptor'].includes(id);

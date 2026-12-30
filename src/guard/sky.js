@@ -1,3 +1,4 @@
+import {along,strip} from './strip.js';
 import {combatArt,defensiveGun} from './flightArt.js';
 import {patrolFighter} from '../props/zveno.js';
 import {airframeKit,sides} from '../props/airframeKit.js';
@@ -108,9 +109,10 @@ export function scramble(root,zveno,views,owned){
       const group=s.wave?.groups[i>>1];
       const b=s.wave?.combat?.planes[i];
       const live=active&&i<s.flight.length&&!b?.gone&&(!group?.outcome||s.age-group.turn<18);
-      m.root.setEnabled(live);
-      if(!live)continue;
-      s.position(i,point);
+      const approaching=!active&&s.distant(i,point,t-s.life.origin);
+      m.root.setEnabled(live||approaching);
+      if(!live&&!approaching)continue;
+      if(live)s.position(i,point);
       m.root.position.set(point.x,point.y,point.z);
       m.root.rotation.set(point.bank,point.yaw,point.pitch??(.025*Math.sin(t+i)));
       m.turret.rotation.set(b?-b.gunPitch:0,b?b.gunYaw-point.yaw:Math.PI/2,0);
@@ -125,19 +127,21 @@ export function scramble(root,zveno,views,owned){
     views.bombers[0]=s.wave?targets[s.wave.selected*2].root:active?targets[lead<0?s.flight.length-1:lead].root:zveno.root;
     const a=s.watch.pilot;
     fighter.seat.setEnabled(id!=='nightCab');
-    fighter.root.setEnabled(!!a||id==='nightCab');
-    if(!a&&id==='nightCab'){
-      fighter.root.position.set(-415,106,810);
-      fighter.root.rotation.set(0,Math.PI/2-20*Math.PI/180,0);
-      fighter.tick(t);
+    const parked=!a||a.loss&&id==='apron';
+    fighter.root.setEnabled(!!a||!!s.field);
+    if(parked&&s.field){
+      const f=s.field,c=s.service,p=along(f,c.stand,c.offset);
+      fighter.root.position.set(p.x,f.y+strip.axle,p.z);
+      fighter.root.rotation.set(0,Math.PI/2+(f.heading+c.turn)*Math.PI/180,0);
+      fighter.tick(0);
     }
     views.interceptor[0]=a?fighter.root:pilots[0].p;
     fighter.mat.emissiveColor.set(.13,.14,.17);
-    if(a){
+    if(a&&!parked){
       const yaw=Math.PI/2+a.heading*Math.PI/180;
       fighter.root.position.set(a.x,a.y,a.z);
       fighter.root.rotation.set(a.bank,yaw,-a.pitch);
-      fighter.tick(t);
+      fighter.tick(a.landed?0:t);
     }
     if(!active||s.night||s.launch===null)return;
     for(const rotor of model.props)rotor.rotation.x=.45+rotor.sign*t*10;

@@ -1,3 +1,4 @@
+import {belt} from '../sim/turnaround.js';
 import {advanceRound,strike} from '../sim/gunnery.js';
 import {signed,azimuth,shadow} from '../sim/sight.js';
 import {clamp} from '../rail/dispatch.js';
@@ -23,7 +24,7 @@ export class Combat{
   constructor(wave,field){
     this.wave=wave;this.field=field;this.a=wave.w.pilot;
     this.a.damage=airframe();park(this.a,field);
-    this.ammo=480;this.heat=0;this.next=0;this.trigger=false;this.jammed=false;
+    this.ammo=belt;this.heat=0;this.next=0;this.trigger=false;this.jammed=false;
     this.rounds=[];this.impacts=[];this.returning=false;this.down=0;this.lastCall=0;
     this.shots=0;this.incoming=0;this.hits=0;this.seed=451;
     this.planes=wave.s.flight.map((_,i)=>({i,group:wave.groups[i>>1],pose:{},last:{},damage:airframe(),
@@ -35,7 +36,7 @@ export class Combat{
   get report(){
     const a=this.a;
     return a.loss|| (a.landed?'Булонь · на стоянке':a.ground?(a.airborne?'Пробег · Q малый газ, B тормоза':
-      a.speed>=37?'Отрыв · держите ↑':a.throttle<.98?'Разбег · держите E до полного газа':'На 135 км/ч потяните ↑'):
+      a.ias>=37?'Отрыв · держите ↑':a.throttle<.98?'Разбег · держите E до полного газа':'На 135 км/ч потяните ↑'):
       this.wave.s.age<this.until?this.notice:this.returning?'Булонь · '+this.leg:'');
   }
   home(){
@@ -60,6 +61,24 @@ export class Combat{
       const lead=this.planes.find(b=>b.group===g&&!b.down);
       if(lead)Object.assign(g.actual,lead.pose);
     }
+  }
+  separate(t){
+    const a=this.a,wind=this.field.air;
+    // Predict closest approach to each live aircraft, including the wingman.
+    // Keep the stick back until clear, even after the ground station retargets.
+    if(t<this.breakUntil)return true;
+    for(const b of this.planes){
+      if(b.down||b.group.outcome)continue;
+      const p=b.pose,x=p.x-a.x,z=p.z-a.z;
+      if(x*x+z*z>155**2)continue;
+      const v=b.group.speed,theta=p.yaw-Math.PI/2;
+      const dx=v*Math.sin(theta)-a.speed*Math.sin(a.heading*rad)-(wind?.x||0);
+      const dz=v*Math.cos(theta)-a.speed*Math.cos(a.heading*rad)-(wind?.z||0);
+      const dt=-(x*dx+z*dz)/(dx*dx+dz*dz||1);
+      if(dt<=0||dt>1.3||Math.hypot(x+dx*dt,z+dz*dt,p.y-a.y-a.climb*dt)>12)continue;
+      this.breakUntil=t+dt+.35;this.say('Расходимся · вверх');return true;
+    }
+    return false;
   }
   guide(t){
     const a=this.a,w=this.wave.w;
@@ -88,11 +107,13 @@ export class Combat{
       a.controls.power=unit((.76-a.throttle)*5);
       const b=this.planes.find(b=>b.group===this.wave.chosen&&!b.down);
       this.trigger=false;
+      if(this.separate(t)){a.controls.pitch=1;a.controls.roll=0;return}
       if(!b||!this.wave.connected||a.assigned!==b.group.id)return;
       const p=b.pose,r=Math.hypot(p.x-a.x,p.z-a.z);
       if(r<515&&!shadow(a,p,w.islands)){
         const theta=p.yaw-Math.PI/2,travel=b.group.speed*(r/535)-6;
-        const aim={x:p.x+Math.sin(theta)*travel,z:p.z+Math.cos(theta)*travel};
+        const wind=this.field.air;
+        const aim={x:p.x+Math.sin(theta)*travel-(wind?.x||0)*r/535,z:p.z+Math.cos(theta)*travel-(wind?.z||0)*r/535};
         const err=signed(azimuth(a,aim)-a.heading);
         const pitch=Math.atan2(p.y+.000018*r*r-a.y-.5,r);
         a.controls.roll=unit(err/10-a.bank*.72);
@@ -115,7 +136,8 @@ export class Combat{
     if(this.heat>=1){this.jammed=true;this.say('Стволы перегреты')}
     const ang=a.heading*rad,s=Math.sin(ang),c=Math.cos(ang);
     const dir={x:s*Math.cos(a.pitch),y:Math.sin(a.pitch),z:c*Math.cos(a.pitch)};
-    const vel={x:dir.x*a.speed,y:a.climb,z:dir.z*a.speed};
+    const wind=this.field.air;
+    const vel={x:dir.x*a.speed+(wind?.x||0),y:a.climb,z:dir.z*a.speed+(wind?.z||0)};
     for(const d of [-1,1])this.shot({x:a.x+d*.39*c,y:a.y+.47,z:a.z-d*.39*s},{...dir,y:dir.y+.003},530,vel,false);
   }
   gunner(b,t,h){
@@ -123,9 +145,9 @@ export class Combat{
     const a=this.a,p=b.pose,u=p.yaw-Math.PI/2,s=Math.sin(u),c=Math.cos(u);
     const o={x:p.x-10*s,y:p.y+1.5,z:p.z-10*c};
     const r=Math.hypot(o.x-a.x,o.y-a.y,o.z-a.z);
-    const dt=r/430;
-    const x=a.x-o.x+dt*(a.speed*Math.sin(a.heading*rad)-b.group.speed*s);
-    const y=a.y-o.y+dt*(a.climb+4.9*dt),z=a.z-o.z+dt*(a.speed*Math.cos(a.heading*rad)-b.group.speed*c);
+    const dt=r/430,wind=this.field.air;
+    const x=a.x-o.x+dt*(a.speed*Math.sin(a.heading*rad)+(wind?.x||0)-b.group.speed*s);
+    const y=a.y-o.y+dt*(a.climb+4.9*dt),z=a.z-o.z+dt*(a.speed*Math.cos(a.heading*rad)+(wind?.z||0)-b.group.speed*c);
     const yaw=Math.atan2(x,z),pitch=Math.atan2(y,Math.hypot(x,z));
     const turn=signed((yaw-b.gunYaw)/rad)*rad;
     b.gunYaw+=clamp(turn,-h*2.7,h*2.7);b.gunPitch=clamp(pitch,-.25,1.22);
@@ -188,7 +210,7 @@ export class Combat{
     this.guide(t);
     if(a.ground)roll(a,this.field,h);
     else{
-      a.fly(h,this.wave.w.islands);
+      a.fly(h,this.wave.w.islands,this.field.air);
       touchdown(a,this.field,prev);
     }
     this.tie=a.ground?approach(a,this.field):null;

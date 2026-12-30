@@ -340,6 +340,7 @@ export class DistrictNetwork{
       for(const r of this.rows){
         r.n.mobile=train.station===r?train.load:0;
         r.wind=r.n.wind;r.step(h);r.n.press=r.press?4:0;r.n.defence=r.draw-r.n.press;
+        if(r.n.id==='boulogne'&&coastal?.service)r.n.defence+=coastal.service.pumpLoad+Number(!!coastal.lights);
       }
       for(let i=this.trips.length-1;i>=0;i--){
         const t=this.trips[i];t.left+=h;

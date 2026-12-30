@@ -224,7 +224,7 @@ export class PowerGrid{
       n.lineLoss=n.off?0:Math.floor(n.lossDebt);
       n.essential=loads(n,life)+n.lineLoss;
       const district=life.districts?.rows.find(r=>r.n===n);
-      n.masked=!!(n.shade||district?.danger||(n.id==='dover'&&life.fair?.blackout));
+      n.masked=!!(n.shade||district?.danger||(n.id==='boulogne'&&life.raid?.dim)||(n.id==='dover'&&life.fair?.blackout));
       n.saved=0;n.lighting=0;n.shed=0;
       const lit=this.night&&!n.off&&!n.masked;
       const reflection=lit&&life.sun?.lighting===n.id;

@@ -1,9 +1,10 @@
+import {apron} from './apron.js';
 import {node,kit,sand,gold,iron,ink,red} from '../park/eastKit.js';
 import {shine} from '../under/town.js';
 import {strip} from './strip.js';
 
 // A second deck with a service bridge to the passenger apron in Boulogne.
-export function flightLine(world,root,s,owned){
+export function flightLine(world,root,s,owned,views){
   const B=BABYLON,base=world.airLine.fields.services[1].root;
   const deck=node(base,'Булонь · истребительный дивизион',strip.offset,0,0);
   owned.push({dispose:()=>deck.dispose()});
@@ -41,12 +42,29 @@ export function flightLine(world,root,s,owned){
   shine(edge,'Свечи створа',3.3,2.1,1,owned);
   shine(threshold,'Красные ворота',3,.14,.08,owned);
   const inverse=new B.Matrix(),m=new B.Matrix();
-  s.field={};
-  return ()=>{
+  const ground=apron(deck,s,views);
+  const V=B.Vector3,at=new V(),velocity=new V(),weather={};
+  const f=s.field={wind:new V(),air:new V(),wet:0};
+  const sample=(point,target)=>{
+    world.air.sample(point,world.simTime,weather);
+    velocity.set(weather.x,weather.y,weather.z);
+    V.TransformNormalToRef(velocity,inverse,target);
+  };
+  return (dt,id)=>{
+    const lit=!!s.lights;
+    edge.setEnabled(lit);threshold.setEnabled(lit);
     root.computeWorldMatrix(true).invertToRef(inverse);
     deck.computeWorldMatrix(true).multiplyToRef(inverse,m);
     const v=m.m;
-    Object.assign(s.field,{x:v[12],y:v[13],z:v[14],heading:Math.atan2(v[8],v[10])*180/Math.PI});
+    Object.assign(f,{x:v[12],y:v[13],z:v[14],heading:Math.atan2(v[8],v[10])*180/Math.PI});
+    sample(deck.getAbsolutePosition(),f.wind);
+    f.wet+=(weather.rain-f.wet)*(1-Math.exp(-dt/(weather.rain>f.wet?5:75)));
+    const a=s.wave?.combat?.a;
+    if(a&&!a.ground&&!a.loss){
+      V.TransformCoordinatesFromFloatsToRef(a.x,a.y,a.z,root.getWorldMatrix(),at);
+      sample(at,f.air);
+    }else f.air.copyFrom(f.wind);
+    ground(id,world.simTime);
   };
 }
 
@@ -114,7 +132,7 @@ export function combatArt(root,fighter,owned){
   return (s,id)=>{
     const c=s.wave?.combat;
     flash.setEnabled(!!c&&c.next-s.age>.036&&!s.result);
-    wheel.setEnabled(!!c?.a.gear);ring.setEnabled(!!c&&id==='nightCab');
+    wheel.setEnabled(!s.watch.pilot||!!c?.a.gear||!!(c?.a.loss&&id==='apron'));ring.setEnabled(!!c&&id==='nightCab');
     port.setEnabled(!!c);
     if(!c)return;
     for(const draw of strokes)draw(c);
@@ -124,7 +142,7 @@ export function combatArt(root,fighter,owned){
     });
     haze.forEach((m,i)=>{
       const b=i===6?c.a:c.planes[i],p=b.pose||b;
-      m.setEnabled(!b.gone&&!!(b.down||(!b.group?.outcome&&(b.damage.motor||b.damage.tank))));
+      m.setEnabled(!b.gone&&!b.landed&&!!(b.down||(!b.group?.outcome&&(b.damage.motor||b.damage.tank))));
       if(!m.isEnabled())return;
       const yaw=p.yaw+Math.PI/2;
       m.rotation.y=yaw;m.rotation.x=b.down?-.53:-.09;

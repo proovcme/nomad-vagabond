@@ -1,3 +1,4 @@
+import {windReport} from './strip.js';
 import {instruments} from '../props/engraved.js';
 import {shine} from '../under/town.js';
 import {node,kit,sand,gold,iron,ink} from '../park/eastKit.js';
@@ -5,7 +6,7 @@ import {course} from './listening.js';
 import {signed} from '../sim/sight.js';
 
 const axes={ShiftLeft:'fine',ShiftRight:'fine',KeyF:'shoot',KeyB:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyQ:'less',KeyE:'more'};
-const commands={KeyT:'nextRaid',KeyP:'controls',KeyR:'repeatCall',KeyL:'radioLink',KeyG:'gear',KeyH:'return',Enter:'sortie'};
+const commands={KeyO:'runwayLights',KeyT:'nextRaid',KeyP:'controls',KeyR:'repeatCall',KeyL:'radioLink',KeyG:'gear',KeyH:'return',Enter:'sortie'};
 const held=new Set(Object.values(axes));
 
 export function flightInput(s,command){
@@ -70,10 +71,10 @@ function draw(c,s){
   };
   rect(12,9,1416,64,'#051415');
   if(!a){
-    print(720,42,s.active?'Вызовите дозор с пульта наведения':'И–16    /    «СОВА»    ·    НОЧНОЙ ПЕРЕХВАТ',36);
+    print(720,42,s.active?'Вызовите дозор с пульта наведения':s.horizon.text||'И–16    /    «СОВА»    ·    '+windReport(s.field),36);
     print(720,136,'←   →    крен       ↑   ↓    высота       Q   E    газ',46,green);
     print(720,219,'F   огонь     G   шасси     H   домой     P   экипаж',39);
-    print(720,312,!s.life.sites.boulogne.fuel?'Булонь · нет горючего':s.active?'Идёт налёт · к пульту':'Enter   ·   Боевой вылет из Булони',42,amber);
+    print(720,312,s.lineStatus!=='Борт готов'?s.lineStatus:s.active?'Идёт налёт · к пульту':'Enter   ·   Боевой вылет из Булони',42,amber);
     return;
   }
   const g=wave?.chosen,connected=wave?wave.connected:w.link;
@@ -83,7 +84,8 @@ function draw(c,s){
   const title=s.result?s.note:cbt?.report||a.loss||(a.stall?'СВАЛИВАНИЕ · ГАЗ, ОПУСТИТЕ НОС':!w.channel?'РАДИО ВЫКЛЮЧЕНО':!connected?'КП НЕ ОТВЕЧАЕТ':!fresh?'НЕТ НОВОЙ ЗАСЕЧКИ · ДЕРЖАТЬ КУРС':w.radio||'Сова, ждите наведения');
   print(720,42,home&&cbt.leg&&!a.ground&&!a.loss&&s.age>=cbt.until?
     'Булонь · '+cbt.leg+' · '+course(a.order)+' · '+Math.round(a.height)+' м · бок. '+Math.round(cbt.side)+' м':title,39,s.result||valid?ivory:red);
-  dial(148,'КМ/Ч',a.speed*3.6,400,Math.round(a.speed*3.6));
+  const speed=a.ground&&a.speed?a.ias:a.speed;
+  dial(148,'КМ/Ч',speed*3.6,400,Math.round(speed*3.6));
   dial(1292,'МЕТРЫ',a.y,500,Math.round(a.y),valid?a.height:null);
   rect(300,94,840,115,'#071818');
   const courseNow=signed(a.heading);
@@ -100,7 +102,7 @@ function draw(c,s){
   }
   print(446,252,course(courseNow),53,green);
   print(859,253,!valid?'—':Math.abs(turn)<3?'ПРЯМО':(turn<0?'ВЛЕВО  ':'ВПРАВО  ')+Math.round(Math.abs(turn))+'°',39,amber);
-  print(717,311,'ГАЗ  '+Math.round(a.throttle*100)+'%     •     '+(a.manual?'РУЧНОЕ':'ЭКИПАЖ')+'     •     '+(cbt&&!valid?'БУЛОНЬ':valid?'ΔH  '+Math.round(a.height-a.y)+' м':'ТОПЛ. '+Math.ceil(a.fuel)+' с'),29);
+  print(717,311,'ГАЗ  '+Math.round(a.throttle*100)+'%     •     '+(a.manual?'РУЧНОЕ':'ЭКИПАЖ')+'     •     '+(cbt&&(a.ground||home)?s.lights?'O · ОГНИ ВКЛ':'O · ДАТЬ ОГНИ':cbt&&!valid?'БУЛОНЬ':valid?'ΔH  '+Math.round(a.height-a.y)+' м':'ТОПЛ. '+Math.ceil(a.fuel)+' с'),29);
   if(cbt){
     const d=a.damage;
     const fault=[d.motor?'МОТОР':'',d.tank?'ТЕЧЬ':'',d.wing?'КРЫЛО':'',d.tail?'РУЛИ':''].filter(Boolean).join(' ');
@@ -144,12 +146,12 @@ export function cockpit(base,views,owned,s){
     cab.setEnabled(id==='nightCab');
     if(id!=='nightCab')return;
     const a=s.watch.pilot;
-    const stamp=[Math.floor(t*15),s.watch.radio,a?.manual,s.active,s.result,s.watch.channel].join();
+    const stamp=[Math.floor(t*15),s.watch.radio,a?.manual,s.active,s.result,s.watch.channel,s.lights,s.service.busy].join();
     if(prev===stamp)return;
     prev=stamp;
     const desk=['vectorDesk','К ПУЛЬТУ'];
-    const actions=!a?s.active?[desk,['filterRoom','ФИЛЬТР']]:[['sortie','В БОЙ · ВПП'],['wingRaid','УЧЕНИЯ'],['chlDesk','ОДИН РЕЙД'],desk]:
-      s.result||a.loss?[desk,['filterRoom','ФИЛЬТР']]:
+    const actions=!a?s.active?[desk,['filterRoom','ФИЛЬТР']]:[['sortie','В БОЙ · ВПП'],['wingRaid','УЧЕНИЯ'],['apron','СТОЯНКА'],desk]:
+      s.result||a.loss||a.landed?[['apron','СТОЯНКА'],desk,['filterRoom','ФИЛЬТР']]:
       !a.manual?[['controls','ЗА ШТУРВАЛ'],['repeatCall','ПОВТОР'],desk]:
       s.wave?.combat?[['left','←'],['right','→'],['up','↑'],['down','↓'],['less','−'],['more','+'],
         a.ground?['brake','ТОРМ.']:['shoot','ОГОНЬ'],['gear','ШАССИ'],['return','ДОМ'],['nextRaid','ЦЕЛЬ'],['controls','СДАТЬ'],desk]:

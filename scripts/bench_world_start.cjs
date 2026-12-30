@@ -38,7 +38,7 @@ const url=new URL(fromMenu?'?quality=medium':'?observe=1&quality=medium&view='+v
       // Hold the module until after a real click, even on a fast local server.
       let release;
       const gate=new Promise(resolve=>{release=resolve});
-      await p.route('**/src/main.js*',async route=>{await gate;await route.continue()});
+      await p.route(/\/src\/(?:main|client)\.js(?:\?|$)/,async route=>{await gate;await route.continue()});
       try{
         await p.goto(url.href,{waitUntil:'commit'});
         await p.click('#observe-btn',{timeout:30000});
@@ -50,8 +50,9 @@ const url=new URL(fromMenu?'?quality=medium':'?observe=1&quality=medium&view='+v
     }
     await p.waitForFunction(()=>window.worldRun?.firstFrameMs);
     if(fromMenu)assert.equal(await p.getAttribute('#menu-nav','aria-busy'),null);
+    if(!await p.locator('#observer [data-rate="0"]').isVisible())await p.click('#unfoldWatch');
     await p.locator('#observer [data-rate="0"]').click();
-    await p.waitForSelector('#observer [data-rate="0"][aria-pressed=true]');
+    await p.waitForSelector('#observer [data-rate="0"][aria-pressed=true]',{state:'attached'});
     const result=await p.evaluate(()=>{
       const s=BABYLON.EngineStore.LastCreatedScene,nav=performance.getEntriesByType('navigation')[0];
       return {...window.worldRun,domMs:Math.round(nav.domContentLoadedEventEnd),
@@ -66,10 +67,12 @@ const url=new URL(fromMenu?'?quality=medium':'?observe=1&quality=medium&view='+v
     await p.click('#places');
     await p.fill('#destinations input','канкан');
     await p.keyboard.press('Enter');
-    await p.waitForSelector('[data-blanche=band]');
+    await p.waitForSelector('[data-blanche=band]',{state:'attached'});
+    if(!await p.locator('[data-blanche=band]').isVisible())await p.click('#inHand');
     await p.waitForFunction(()=>document.querySelector('.focus h2')?.innerText.toLowerCase().includes('канкан'));
     assert.equal(await p.locator('#obsTime').textContent(),result.clock);
     await p.screenshot({path:path.join(out,tag+'-stage.jpg'),quality:90});
+    if(!await p.locator('[data-rate="1"]').isVisible())await p.click('#unfoldWatch');
     await p.click('[data-rate="1"]');
     await p.waitForFunction(old=>document.querySelector('#obsTime').textContent!==old,result.clock);
     assert.deepEqual(errors,[]);

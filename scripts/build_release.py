@@ -15,6 +15,7 @@ shutil.copy2(root/'index.html',out/'index.html')
 p=out/'src/main.js'
 s=p.read_text().replace("if (urlParams.get('qa') === '1') {", "if (['localhost','127.0.0.1'].includes(location.hostname) && urlParams.get('qa') === '1') {")
 p.write_text(s)
+subprocess.run(['node',str(root/'scripts/pack_world.mjs'),str(out)],cwd=root,check=True)
 # Source files written atomically by an editor may have private local modes.
 # Every file in this allowlisted static release must be readable by the web server.
 for asset in out.rglob('*'):

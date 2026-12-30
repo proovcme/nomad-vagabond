@@ -92,3 +92,33 @@ export function shadeForestFloor(island,lake,trees){
   }
   island.terrain.setVerticesData('color',shaded);
 }
+
+// Trees in the same streaming layer share a mesh per species and material.
+// Keep the original root transform (including GLB handedness) on the mesh.
+// Babylon applies a thin instance before that transform, hence L*T*inv(L).
+export async function plantGrove(scene,parent,trees,island,instantiate){
+  const B=BABYLON;
+  const stands=new Map();
+  for(const tree of trees){
+    if(!stands.has(tree.file))stands.set(tree.file,[]);
+    const pos=new B.Vector3(tree.x,island.getHeight(tree.x,tree.z)-.12,tree.z);
+    const rotation=B.Quaternion.RotationYawPitchRoll(tree.rotation,0,0);
+    stands.get(tree.file).push(B.Matrix.Compose(B.Vector3.One().scaleInPlace(tree.scale),rotation,pos));
+  }
+  for(const [file,placements] of stands){
+    if(scene.isDisposed||parent.isDisposed())return;
+    const trunk=await instantiate(scene,'./assets/benchmark/models/trees/',file,parent,B.Vector3.Zero(),1);
+    if(!trunk||scene.isDisposed||parent.isDisposed())continue;
+    const inverseRoot=parent.computeWorldMatrix(true).clone().invert();
+    for(const mesh of trunk.getChildMeshes()){
+      if(!mesh.getTotalVertices())continue;
+      const local=mesh.computeWorldMatrix(true).multiply(inverseRoot);
+      const inverse=local.clone().invert();
+      const transforms=new Float32Array(placements.length*16);
+      placements.forEach((tree,i)=>local.multiply(tree).multiply(inverse).copyToArray(transforms,i*16));
+      mesh.metadata={...mesh.metadata,groveRadius:mesh.getBoundingInfo().boundingSphere.radiusWorld};
+      mesh.thinInstanceSetBuffer('matrix',transforms,16,true);
+      mesh.thinInstanceRefreshBoundingInfo(true);
+    }
+  }
+}

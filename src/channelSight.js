@@ -118,11 +118,11 @@ export function channelSight(world,camera,yard,craft=[]){
   // Distant fittings are expensive to transform even if never drawn. Cache
   // distance rejections only. A camera jump or time acceleration expires them.
   const rejected=new WeakMap(),anchor=new V();
-  let until=0,epoch=0;
+  let previousTime=world.simTime,budget=0;
   function collect(items,planes,data,used){
     for(let i=0;i<items.length;i++){
       const m=items[i];
-      if(rejected.get(m)===epoch)continue;
+      if(rejected.get(m)>budget)continue;
       if(m.alwaysSelectAsActiveMesh||m.hasInstances||m.actionManager||m.hasLODLevels){
         data[used++]=m;continue;
       }
@@ -130,10 +130,13 @@ export function channelSight(world,camera,yard,craft=[]){
       m.computeWorldMatrix();
       const bounds=m.getBoundingInfo().boundingSphere;
       const r=bounds.radiusWorld;
-      if(r<17&&r>0){
+      if(m.metadata?.groveRadius){
+        const range=r+Math.max(145,m.metadata.groveRadius*detail*1.34);
+        if(V.DistanceSquared(bounds.centerWorld,camera.position)>range*range)continue;
+      }else if(r<17&&r>0){
         const d=V.DistanceSquared(bounds.centerWorld,camera.position),limit=Math.max(145,r*detail);
         if(d>limit*limit){
-          if(d>(limit+105)**2)rejected.set(m,epoch);
+          if(d>(limit+105)**2)rejected.set(m,budget+.6+(m.uniqueId%41)*.01);
           continue;
         }
       }
@@ -146,9 +149,11 @@ export function channelSight(world,camera,yard,craft=[]){
     const list=previous.call(scene);
     if(scene.activeCamera!==camera||!scene.frustumPlanes)return list;
     if(street()){candidates.data=block;candidates.length=block.length;return candidates}
-    if(dirty||world.simTime>=until||V.DistanceSquared(camera.position,anchor)>48**2){
-      anchor.copyFrom(camera.position);until=world.simTime+.32;epoch++;
-    }
+    // Stagger rechecks over 41 cohorts instead of rebuilding all distant
+    // transforms on a single frame. A jump invalidates even the newest entry.
+    budget+=dirty?1:Math.max(Math.abs(world.simTime-previousTime)/.32,V.Distance(camera.position,anchor)/48);
+    previousTime=world.simTime;
+    anchor.copyFrom(camera.position);
     if(dirty)rebuild(list);
     const planes=scene.frustumPlanes,data=candidates.data=visible;
     let used=collect(global,planes,data,0);

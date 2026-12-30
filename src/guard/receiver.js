@@ -13,7 +13,9 @@ export function headphones(audio){
   return {dispose:stop,update(w,id,dt){
     const c=audio?.ctx;
     const on=c?.state==='running'&&!audio.muted&&dt>0;
-    if(id==='earDesk'&&on&&w.busy&&w.level>.001){
+    const distant=w.raid.horizon.obscure&&['apron','nightCab','earDesk','fair','boulogne','mirrors','filterRoom'].includes(id);
+    const level=distant?(id==='earDesk'?.46:.18):id==='earDesk'&&w.busy?w.level:0;
+    if(on&&level>.001){
       if(!hum){
         const gain=c.createGain();gain.gain.value=0;gain.connect(audio.masterGain);
         const osc=[78,80.3,159.4].map(f=>{
@@ -21,7 +23,7 @@ export function headphones(audio){
         });
         hum={gain,osc};
       }
-      hum.gain.gain.setTargetAtTime(.17*w.level,c.currentTime,.075);
+      hum.gain.gain.setTargetAtTime(.17*level,c.currentTime,distant?.86:.22);
     }else stop();
     if(voice===w.voice)return;
     voice=w.voice;

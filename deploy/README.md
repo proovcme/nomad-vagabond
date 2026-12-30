@@ -6,10 +6,12 @@ Runtime: static Babylon.js8.56.2; no game server, accounts or private APIs.
 Build an isolated directory:
 
 ```sh
+npm install
+python3 -m pip install -r requirements.txt
 python3 scripts/build_release.py /tmp/nomad-release-NEXT
 ```
 
-The build runs `node scripts/validate_artifacts.mjs`: fourteen checks covering world surface overlaps, rock intrusion into the hangar, GLB winding, mounted lights, powered mechanisms, construction, instruments, aircraft takeoff and bays, role contracts, explosion pools and pilot floor clearance. It stops on a failing check. No arbitrary geometry is automatically deleted. These checks do not prove artistic quality or absence of every camera-dependent artifact.
+The build checks the workshop, simulation contracts, geometry and civil traffic. It then restricts QA to localhost in the copied tree and uses the pinned esbuild dev dependency to bundle the game and cover in `src/client.js`. The two references in the packaged index carry the same content hash. Source modules stay available for the atelier, atlas and workers. Test the packaged directory through HTTP, including a real early menu click with `NOMAD_URL=http://127.0.0.1:5188/ node scripts/bench_world_start.cjs early`.
 
 Upload the release into `/var/www/nomad/releases/<unique-id>/`, copy `deploy/nomad.caddy` to `/root/nomad-route.caddy` and `scripts/activate_release.py` to `/root/nomad-activate-release.py`, then run the activation script with the absolute release directory. It checks SHA-256 for every manifest file, saves the previous Caddy configuration under `/root/nomad-deploy-<UTC>/`, validates Caddy, atomically switches `current`, and reloads Caddy. Validation/reload failure restores the prior route and symlink.
 

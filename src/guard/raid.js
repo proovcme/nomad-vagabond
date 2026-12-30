@@ -1,3 +1,6 @@
+import {Horizon} from './horizon.js';
+import {Turnaround,belt} from '../sim/turnaround.js';
+import {signed} from '../sim/sight.js';
 import {Wave} from './wave.js';
 import {ListeningWatch,approach} from './listening.js';
 import {plot} from './plot.js';
@@ -7,6 +10,7 @@ import {Service,clamp,smooth} from '../rail/dispatch.js';
 // All times are on the same clock as the chalk train and port weather.
 export class Raid{
   constructor(life){
+    this.horizon=new Horizon();this.service=new Turnaround();this.lightUntil=0;
     this.life=life;this.fort=life.logistics.forts[2];this.branch=life.logistics.routes.find(q=>q.key==='chalkCoastRail');
     this.wave=null;this.stations=[];this.scout=new Lookout();this.watch=new ListeningWatch(this);this.night=false;
     this.car=new Service([{name:'Депо',x:0},{name:'Батарея',x:154}],{limit:14});
@@ -14,6 +18,30 @@ export class Raid{
     this.contact=null;this.darken=false;this.auto=true;this.rounds=6;this.cool=0;this.repair=0;this.storm=0;
     this.rdf=false;this.dial=-65;this.sense=false;this.leader={};
     this.bursts=[];this.flight=[];this.note='Дежурная смена. Выберите сценарий или дождитесь налёта.';
+  }
+  get stores(){return this.life.districts?.rows.find(r=>r.n.id==='boulogne')}
+  get dim(){return this.horizon.obscure||!!(this.active&&(this.alert||this.darken)&&!this.result)}
+  get lights(){return this.stores?.live&&this.service.lamps&&(!this.dim||this.lightUntil>this.life.now)}
+  get lineStatus(){
+    const crew=this.service;
+    return !crew.busy&&!crew.filled&&!this.life.sites?.boulogne.fuel?'Ждём горючее · «Фитиль»':crew.status;
+  }
+  serviceStep(dt){
+    const c=this.wave?.combat,crew=this.service;
+    if(c&&!c.received&&(c.a.loss||c.a.landed)){
+      c.received=true;
+      const lost=!!c.a.loss;
+      crew.receive(c.a.damage.hits,belt-c.ammo,lost,lost?0:c.tie.d,lost?0:c.tie.side);
+      crew.turn=lost?0:signed(c.a.heading-this.field.heading);
+      this.reportLine(lost?'Выкатить запасной борт':'Осмотр · пробоин '+c.a.damage.hits+' · расход '+c.shots);
+    }
+    if(!crew.busy)return;
+    const before=crew.block;
+    crew.step(dt,this.stores,this.life.sites.boulogne);
+    if(!crew.busy||crew.block&&before!==crew.block)this.reportLine(crew.status);
+  }
+  reportLine(text){
+    this.life.sim?.report('defence','boulogne','Булонь · И-16',text,'Стоянка',undefined,'apron');
   }
   get active(){return this.age>=0}
   get live(){return this.life.grid.power('dover','guard','guard/dover')}
@@ -42,6 +70,9 @@ export class Raid{
   start(low,manual,night=false,wave=false){
     if(this.active)return;
     this.rdf=this.sense=false;this.dial=-65;
+    const warned=this.horizon.phase==='incoming';
+    this.horizon.phase=this.horizon.text='';
+    this.darken=warned;
     this.watch.clear();this.night=night;
     this.watch.message='Отметки идут по телефону';
     this.restoreClock=night&&!this.life.grid.nightTest;
@@ -57,6 +88,12 @@ export class Raid{
     d.auto=true;d.hold=false;d.wait=6;
   }
   command(k){
+    if(k==='runwayLights'){
+      this.service.lamps=this.dim?!(this.lightUntil>this.life.now&&this.service.lamps):!this.service.lamps;
+      this.lightUntil=this.dim&&this.service.lamps?this.life.now+45:0;
+      return;
+    }
+    if(k==='handPump'){this.service.hand=!this.service.hand;return}
     const battle=this.wave?.combat;
     if(battle&&k==='gear'){
       if(!battle.a.ground)battle.a.gear=!battle.a.gear;
@@ -72,8 +109,13 @@ export class Raid{
       if(k==='sortie'&&!this.field)return;
       if(this.active||!this.stations.length)return;
       const depot=k==='sortie'&&this.life.sites?this.life.sites.boulogne:this.life.logistics.airfield;
-      if(!depot.fuel){this.watch.message='Дувр · нет горючего';return}
-      this.start(true,true,true,true);depot.fuel--;
+      if(k==='sortie'){
+        if(!this.service.launch(depot)){this.watch.message=this.lineStatus;return}
+      }else{
+        if(!depot.fuel){this.watch.message='Дувр · нет горючего';return}
+        depot.fuel--;
+      }
+      this.start(true,true,true,true);
       this.wave=new Wave(this,this.stations,k==='sortie'?this.field:null);
       return;
     }
@@ -145,10 +187,13 @@ export class Raid{
   }
   step(dt,storm=0,wind=0){
     this.storm=storm;
+    this.horizon.update(this);
+    if(this.horizon.phase==='incoming')this.darken=true;
     if(!this.active&&this.life.now>=this.next)this.start(this.sequence%2===1,false);
     for(let left=dt;left>1e-8;left-=.05){
       const h=Math.min(.05,left),d=this.car;
       this.scout.step(h,wind);
+      this.serviceStep(h);
       this.cool=Math.max(0,this.cool-h);
       this.repair=Math.max(0,this.repair-h);this.branch.d.damaged=this.repair>0;
       const visits=d.visits;
@@ -212,6 +257,14 @@ export class Raid{
         this.rdf=this.sense=false;this.next=this.life.now+645;this.age=-1;this.result=0;this.first=this.second=false;
       }
     }
+  }
+  distant(i,out,time=this.life.now){
+    const low=this.sequence%2===1;
+    if(this.active||!this.horizon.obscure||this.horizon.phase==='heard'||i>=(low?2:3))return false;
+    out.x=-154+(i===1?-46:i===2?46:0);
+    out.z=((low?51:72)+this.next-time)*34+i*22;
+    out.y=(low?36:116)+5*Math.sin(i)+i*9;
+    out.yaw=-Math.PI/2;out.bank=0;out.pitch=.025;return true;
   }
   position(i,out){
     if(this.wave)return this.wave.position(i,out);

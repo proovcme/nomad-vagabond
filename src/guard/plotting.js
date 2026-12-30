@@ -30,7 +30,13 @@ export function plotInstrument(g,s,id){
   text(27,45,heading[id],30,straw);
   text(510,43,!s.active?'СМЕНА   •   04':s.result?s.damage?'ПРОРЫВ':'ОТБОЙ':(s.wave?.chosen.id||'H'+s.sequence)+'    /    '+s.eta+' с до рубежа',25,s.active?straw:blue);
   line(490,406,994,406,'#76978a');
-  const footer=msg=>text(500,464,msg,25,straw);
+  const footer=msg=>{
+    const report=!s.active&&s.horizon?.text;
+    if(!report)return text(500,464,msg,25,straw);
+    const i=report.indexOf(' ',Math.floor(report.length*.39));
+    text(500,446,report.slice(0,i),22,straw);
+    text(500,479,report.slice(i+1),22,s.horizon.obscure?red:green);
+  };
   if(id==='chlDesk'){
     const a=239,b=280,r=188,rad=Math.PI/180;
     ring(a,b,r+15,'#89643a',7);ring(a,b,r+9,'#061a18',1,true);

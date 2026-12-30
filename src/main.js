@@ -1432,7 +1432,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
     buildingWorld = false;
   }
   // Stream distant assets in background for Fog Passage and Dover Convoy fast opening.
-  const assets = Promise.allSettled((demoState?.passage || fastStream) ? [] : [ship.readyPromise, player.readyPromise, world.landmarks?.readyPromise, world.fleet?.readyPromise, world.bakedLighting?.readyPromise, ...world.islands?.map(i=>i.readyPromise) || []]);
+  const assets = Promise.allSettled((demoState?.passage || fastStream) ? [] : [ship.readyPromise, player.readyPromise, world.landmarks?.readyPromise, observing ? null : world.fleet?.readyPromise, world.bakedLighting?.readyPromise, ...world.islands?.map(i=>i.readyPromise) || []]);
   const loaded = assets.then(results => {
     for (const r of results) if (r.status === 'rejected') console.warn('[startRun] Asset/subsystem load warning:', r.reason);
   });

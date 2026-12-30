@@ -41,12 +41,25 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await wait('Булонь · прямая',65000);await shot('final');
   await wait(' (5[0-5]) м ·',30000);await speed(1);
   // Take back control just above the threshold. Trim down, then brake by hand.
-  await wait(' 4[0-3] м ·');await press('p');
+  await wait(' 3[78] м ·');await shot('threshold');await press('p');
   await p.keyboard.down('ShiftLeft');await p.keyboard.down('ArrowDown');
   await wait('Пробег',25000);await p.keyboard.up('ArrowDown');await p.keyboard.up('ShiftLeft');
   await p.keyboard.down('q');await p.keyboard.down('b');await shot('touch');
   await wait('на стоянке');await p.keyboard.up('q');await p.keyboard.up('b');
   await wait('· 0 км/ч');await speed(0);await shot('landed');
-  assert.deepEqual(errors,[]);console.log('PASS flight from strip, trigger, defensive combat, approach and rollout');
+  // Use the physical plate in the cockpit, then let the ground crew take over.
+  await p.mouse.click(437,747);
+  await p.waitForSelector('.watch [data-war=handPump]');
+  await speed(4);
+  await wait('Набивка лент|Ремонт · пробоин|Ждём мастерские|Ждём арсенал',30000);
+  await shot('service');
+  await wait('Заправка|Ждём горючее|Нет тока',65000);
+  await shot('stores');
+  if((await p.locator('.focus span').textContent()).includes('Нет тока'))await p.click('.watch [data-war=handPump]');
+  await wait('Борт готов',95000);
+  await speed(0);await p.click('.watch [data-view=nightCab]');await speed(1);
+  await press('Enter');await wait('Разбег');await wait('БК 480');await wait('попаданий по нам 0');
+  await shot('again');
+  assert.deepEqual(errors,[]);console.log('PASS flight, defensive combat, approach, rollout, service and second departure');
  }catch(e){await p.screenshot({path:dir+'combat-error.jpg'}).catch(()=>{});throw e}finally{await b.close()}
 })()

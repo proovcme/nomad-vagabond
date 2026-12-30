@@ -6,7 +6,7 @@ import {shine} from '../under/town.js';
 import {plotInstrument} from './plotting.js';
 import {coastline} from './coast.js';
 
-export const nightViews={chlDesk:'Chain Home Low',earDesk:'Слушатель Денжа',filterRoom:'Фильтр · Дувр',vectorDesk:'Радионаведение',chl:'Антенна CHL',mirrors:'Зеркала Денжа',shadowRock:'Остров Страж',filterCut:'Фильтр в разрезе',nightCab:'Сова · И-16'};
+export const nightViews={apron:'Булонь · стоянка И-16',chlDesk:'Chain Home Low',earDesk:'Слушатель Денжа',filterRoom:'Фильтр · Дувр',vectorDesk:'Радионаведение',chl:'Антенна CHL',mirrors:'Зеркала Денжа',shadowRock:'Остров Страж',filterCut:'Фильтр в разрезе',nightCab:'Сова · И-16'};
 const desks=['chlDesk','earDesk','filterRoom','vectorDesk'];
 function handset(g,x,z){
   g.box(x,.97,z,.34,.19,.28,ink);

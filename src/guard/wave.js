@@ -134,7 +134,7 @@ export class Wave{
     const valid=g.fix&&t-g.fix.at<7&&this.connected;
     if(!valid){w.due=null;a.assigned=null}
     if(valid&&w.guide&&t>=w.nextCall&&g.history.length>=2){
-      w.due={...intercept(a,g.fix,t),time:t+.85};w.nextCall=t+3.75;
+      w.due={...intercept(a,g.fix,t,this.combat?.field.air),time:t+.85};w.nextCall=t+3.75;
     }
     if(w.due&&t>=w.due.time){
       const q=w.due;a.order=q.heading;a.height=q.height;a.calls++;a.assigned=g.id;a.range=q.range;
