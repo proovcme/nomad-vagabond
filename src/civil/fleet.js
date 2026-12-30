@@ -107,8 +107,8 @@ export function shipReport(a,j){
   const n=a.navy;
   if(!n.active)return ['В строю · команда '+n.aboard+' · над облаками '+Math.round(a.clearance())+' м',
     'При пробоине задраить отсеки и включить резерв · '+(n.auto?'вахта действует сама':'приказы отдаёте вы')];
-  const phase=n.lost?'Под облаками':n.evacuating?'Оставляем корабль':j?.left?'Ремонт · '+Math.ceil(j.left)+' с':
-    n.stable?(j?.heat?'Удерживаем высоту':'Ждём ремкомплект'):n.v>1?'Падение':n.v< -1?'Набираем высоту':'Борьба за живучесть';
+  const phase=n.lost?'Под облаками':n.evacuating?(n.pending?'Оставляем корабль':'Эвакуация завершена'):j?.left?'Ремонт · '+Math.ceil(j.left)+' с':
+    n.stable?(j?.heat?'Удерживаем высоту':a.salvage?'Высота устойчива':'Ждём ремкомплект'):n.v>1?'Падение':n.v< -1?'Набираем высоту':'Борьба за живучесть';
   const state=n.lost?'':Math.round(n.height)+' м · '+(n.v>0?'↓':'↑')+Math.abs(n.v).toFixed(1)+' м/с · крен '+Math.round(Math.abs(n.roll)*57.3)+'°';
   const tug=n.tug>0?'«Шмель» через '+Math.ceil(n.tug)+' с':n.rafts&&n.tug<0?'Уходят в туман через '+Math.ceil(n.air)+' с':'';
   const rescue=n.evacuating||n.lost;

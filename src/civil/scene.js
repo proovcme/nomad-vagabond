@@ -1,3 +1,4 @@
+import {workboats} from './workboats.js';
 import {smoke} from './smoke.js';
 import {kit,node,red,gold,sand,iron,ink,rust} from '../park/eastKit.js';
 import {poseGroundCrew,buildGroundCrew} from '../props/groundCrew.js';
@@ -102,6 +103,7 @@ export function rescueScene(world,views,c){
     const base=node(root,a.name),blaze=node(base,'Очаг'),display=smoke(blaze,owned);
     const pile=wreck(base,a,owned);
     const teams=[];
+    const tow=a.salvage?workboats(base,a):null;
     const rescue=a.navy?seaRescue(base,a):null;
     let crowd;
     return (j,near,t)=>{
@@ -121,6 +123,7 @@ export function rescueScene(world,views,c){
         return;
       }
       if(rescue)rescue(t,near);
+      tow?.(t,near);
       const on=!!j.heat;
       blaze.setEnabled(on);
       if(on){
@@ -141,7 +144,7 @@ export function rescueScene(world,views,c){
   }
   return {frame(id){
     const a=c.current,d=a.box,boats=a.navy&&a.rescueHeight&&(a.followBoats&&a.navy.rafts||a.navy.lost);
-    const span=boats?34:a.navy?d.halfX*1.06:a.kind==='line'?29:a.kind==='bridge'||a.kind==='rail'?d.halfX*.93:
+    const span=boats?34:a.effect?Math.max(26,d.halfZ*2,d.height*1.52,d.halfX*2):a.salvage?Math.max(19,d.halfX*1.7)+(a.navy.active?15:0):a.navy?d.halfX*1.06:a.kind==='line'?29:a.kind==='bridge'||a.kind==='rail'?d.halfX*.93:
       a.kind==='factory'?Math.max(31,d.halfX*1.32):a.vessel?Math.max(16,d.halfX*1.96):a.kind==='home'?(a.avenue?Math.max(28,d.height*1.72):28):19;
     eye.position.copyFrom(a.point);eye.rotation.y=a.yaw;
     if(boats){
@@ -149,10 +152,12 @@ export function rescueScene(world,views,c){
       eye.position.x+=Math.sin(a.yaw)*(d.halfZ+18);
       eye.position.z+=Math.cos(a.yaw)*(d.halfZ+18);
     }else if(a.navy?.lost)eye.position.y+=50;
-    views.civil[1][1]=a.navy?0:a.kind==='home'?(a.avenue?Math.max(6,d.height*.39):6):a.kind==='factory'?6:3;
+    views.civil[1][1]=a.effect?d.height*.35:a.navy?0:a.kind==='home'?(a.avenue?Math.max(6,d.height*.39):6):a.kind==='factory'?6:3;
     const from=views.civil[2];
     from[0]=span*(a.kind==='home'?-.57:a.vessel?-.74:.66);from[1]=span*.62+2;from[2]=span*1.13;
     if(a.navy&&!boats){from[0]=-.56*span;from[1]=span*.48;from[2]=1.53*span}
+    if(a.salvage&&a.salvage.progress>.85){from[0]=-.72*span;from[1]=span*.61;from[2]=1.31*span}
+    else if(a.manifest&&a.id!=='ship/coaster'&&!boats){from[0]=-span;from[1]=span*.78;from[2]=-1.21*span}
     if(a.id==='fleet/colossus'&&!boats){from[0]=-.68*span;from[1]=span*.68;from[2]=-1.51*span}
     if(a.navy?.lost&&!boats){from[0]=0;from[1]=151;from[2]=155}
     for(const j of c.calls.values())if(!visuals.has(j.site))visuals.set(j.site,attach(j.site));

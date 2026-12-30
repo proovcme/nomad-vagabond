@@ -276,6 +276,6 @@ export class Logistics{
     const freight=this.goods?.wagons.reduce((t,w)=>t+(w.kind==='wood'?w.qty:0),0)||0;
     const yard=this.yards?.[0].r;
     return freight+(yard?.ready||0)+(yard?.pending||0)+this.line.reduce((n,a)=>n+a.wood,0)+Object.values(this.holds).reduce((n,a)=>n+a.wood,0)+
-      (this.life.renewal.voyage.wood||0)+this.quay.wood+(this.raw?.wood||0)+this.woodUsed;
+      (this.life.renewal.voyage.wood||0)+(this.life.renewal.lighter?.wood||0)+this.quay.wood+(this.raw?.wood||0)+this.woodUsed;
   }
 }

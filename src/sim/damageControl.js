@@ -11,7 +11,7 @@ export class DamageControl{
     this.auto=true;this.sealed=this.boost=this.light=this.evacuating=false;
     this.active=this.lost=false;this.age=this.damage=this.repair=0;
     this.last=0;this.roll=this.pitch=this.v=this.drop=0;this.lift=1;
-    this.ceiling=0;this.launch=0;this.rafts=0;this.saved=this.missing=0;
+    this.assist=this.unloaded=0;this.ceiling=0;this.launch=0;this.rafts=0;this.saved=this.missing=0;
     this.tug=-1;this.hoist=0;this.air=52;this.drift=0;
   }
   get height(){return Math.max(0,this.ceiling-this.drop)}
@@ -71,7 +71,10 @@ export class DamageControl{
       }
       this.roll+=(-bound(across*1.35,.72)-this.roll)*(1-Math.exp(-dt*.86));
       this.pitch+=(bound(along*.69,.32)-this.pitch)*(1-Math.exp(-dt*.6));
-      this.lift=total*Math.cos(this.roll)*Math.cos(this.pitch)/(this.light?.86:1);
+      this.lift=(total*Math.cos(this.roll)*Math.cos(this.pitch)+this.assist)/Math.max(.6,(this.light?.86:1)-this.unloaded);
+      // A taut tow arrests descent. As the repaired ship reaches its
+      // assigned altitude the winch unloads and the governor trims thrust.
+      if(this.assist&&this.drop===0)this.lift=Math.min(1,this.lift);
       const accel=9.81*(1-this.lift)-.011*this.v*Math.abs(this.v);
       this.v=bound(this.v+dt*accel,30);
       this.drop=Math.max(0,this.drop+dt*this.v);
@@ -106,7 +109,7 @@ export class DamageControl{
     for(const s of this.shafts)s.health=s.rpm=1;
     this.active=this.sealed=this.boost=this.light=this.evacuating=false;
     this.v=this.drop=this.roll=this.pitch=this.age=this.damage=this.repair=0;
-    this.lift=1;this.tug=-1;this.air=52;this.launch=this.hoist=this.drift=0;
+    this.assist=this.unloaded=0;this.lift=1;this.tug=-1;this.air=52;this.launch=this.hoist=this.drift=0;
     this.aboard+=this.saved;this.saved=0;
   }
 }

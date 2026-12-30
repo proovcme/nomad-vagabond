@@ -63,7 +63,8 @@ function rotor(parent,x,y,z,r,axis,animate,field='spin',dir=1){
     f.bar(b(.09),b(.89),r*.072,black);
     f.bar(b(.89),b(.99),r*.073,amber);
   }
-  f.finish();animate.push(s=>turn.rotation.x=s[field]*dir);
+  f.finish();animate.push(s=>{if(!hub.shaft)turn.rotation.x=s[field]*dir});
+  return {mesh:hub,turn,dir,get shaft(){return hub.shaft},set shaft(q){hub.shaft=q}};
 }
 function motor(d,x,y,z,n){
   const w=n*.52;
@@ -183,7 +184,7 @@ function tubeHull(id,root,side,inside,animate){
         const z=s*8.46;
         deck.hoop(x,-.45,z,5.18,.19,blue,'y');
         for(const k of sides)deck.bar([x+2.6*k,1.5,s*5.2],[x,-.45,z],.17,steel);
-        rotor(s>0?side:root,x,-.45,z,2.45,'y',animate,'spin',s);
+        (root.emergencyFans??=[]).push(rotor(s>0?side:root,x,-.45,z,2.45,'y',animate,'spin',s));
       }
     }
     for(const x of [-17,-7,7,17]){

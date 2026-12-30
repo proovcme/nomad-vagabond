@@ -175,6 +175,11 @@ export function buildFreightQuays(scene,fields,materials){
 
 export function updateFreightQuays(line,time){
   const {quays,ledger}=line;
+  const run=ledger.life?.coaster;
+  if(run){
+    if(run.disabled)run.delay=Math.max(0,time-line.freightClock);
+    time-=run.delay;
+  }
   const visit=coasterVisitAt(time),origin=visit.port;
   const local=time-visit.start,work=local-visit.inspection;
   const inspecting=work<0,alongside=time<visit.departure;
@@ -215,7 +220,7 @@ export function updateFreightQuays(line,time){
       const lens=q.lenses[Number(held)];
       if(q.lamp.material!==lens)q.lamp.material=lens;
     }
-    const servicing=i===origin&&alongside&&!held,unloading=work<10;
+    const servicing=!run?.disabled&&i===origin&&alongside&&!held,unloading=work<10;
     const progress=unloading?clamp01((work-1.6)/6.4):clamp01((work-11)/9);
     const from=unloading?BERTH_X:QUAY_X,to=unloading?QUAY_X:BERTH_X;
     const approach=1-(visit.next-time)/8;

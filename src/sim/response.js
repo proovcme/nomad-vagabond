@@ -3,7 +3,7 @@
 /** @typedef {{bar:number,tower:number,out:number}} Hydrant */
 /** @typedef {{id:string,water:Hydrant,wind:number,rain:number,kit:()=>boolean}} District */
 /** @typedef {'home'|'factory'|'ship'|'bridge'|'rail'|'line'|'works'|'command'} Kind */
-/** @typedef {{id:string,kind:Kind,name:string,area:District,people:number,navy?:import('./damageControl.js').DamageControl,external?:()=>boolean,close:(closed:boolean)=>void}} Address */
+/** @typedef {{id:string,kind:Kind,name:string,area:District,people:number,salvage?:import('./salvage.js').Salvage,navy?:import('./damageControl.js').DamageControl,external?:()=>boolean,close:(closed:boolean)=>void}} Address */
 /** @typedef {{area:District,tank:number,travel:number,returning:number,call:Incident|null}} Engine */
 const time={home:48,factory:62,ship:38,bridge:64,rail:34,line:0,works:0,command:0};
 const tank=420;
@@ -20,6 +20,7 @@ export class Incident{
   get stage(){
     if(!this.hit)return this.allClear?'Возвращение':'Воздушная тревога';
     if(this.heat)return this.spray?'Тушение':this.ready?'Нет воды':this.engines.length?'Расчёт в пути':'Ждём расчёт';
+    if(this.site.salvage&&this.blocked)return this.site.salvage.status;
     if(this.left)return 'Ремонт · '+Math.ceil(this.left)+' с';
     if(this.blocked)return this.site.external?'Восстановление':'Нужен ремкомплект';
     return 'Возвращение';
@@ -92,10 +93,11 @@ export class Response{
       if(!j.hit)continue;
       if(a.navy){
         a.navy.step(h,j.heat);
+        a.salvage?.step(h,j.heat);
         if(a.navy.lost){
           for(const e of j.engines){e.call=null;e.returning=6}
           j.engines.length=0;j.heat=0;
-          if(!a.navy.pending)this.calls.delete(id);
+          if(!a.navy.pending&&!a.salvage?.loaded)this.calls.delete(id);
           continue;
         }
       }
@@ -124,7 +126,8 @@ export class Response{
         j.engines.length=0;this.report(j,'Пожар потушен');
       }
       if(a.navy&&(!a.navy.stable||a.navy.pending))continue;
-      if(a.external){if(a.external())continue}
+      if(a.salvage){if(a.salvage.phase!=='done')continue}
+      else if(a.external){if(a.external())continue}
       else{
         if(!j.left){
           if(!area.kit())continue;

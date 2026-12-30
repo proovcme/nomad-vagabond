@@ -11,6 +11,7 @@ export function ease(u){u=clamp(u);return u*u*(3-2*u)}
 
 export function convoyPhase(v){
   if(v.warehouse)return 'Пакгауз закрыт · ждём осмотра';
+  if(v.hulls?.some(q=>q.disabled))return 'Авария сухогруза · остановка каравана';
   if(v.distress)return 'Задержаны · авария эсминца';
   if(v.waiting)return 'Шквал · ждут на внешнем рейде';
   const p=v.age;
@@ -23,7 +24,7 @@ export class AtlanticLine {
     this.eastbound=[];this.aboard=[];
     this.store=[0,0];this.received=0;this.issued=0;this.shipped=0;
     this.groups=voyages.map((route,i)=>({...route,age:i?220:40,number:i?16:17,
-      incoming:i?0:4,outgoing:0,waiting:false}));
+      hulls:[0,1].map(()=>({incoming:i?0:2,outgoing:0})),incoming:i?0:4,outgoing:0,waiting:false}));
   }
   get active(){
     const [a,b]=this.groups;
@@ -49,7 +50,7 @@ export class AtlanticLine {
     for(const [i,v] of this.groups.entries()){
       const other=this.groups[1-i];
       v.warehouse=v.age>=110&&v.age<180&&!!life.civil?.offline.has('wharf');
-      if(v.warehouse||v.distress){v.waiting=true;continue}
+      if(v.warehouse||v.distress||v.hulls.some(q=>q.disabled)){v.waiting=true;continue}
       // Berth and pilot are shared. Wait clear of the outgoing lane.
       if(!v.age&&other.age<166)continue;
       if(v.age===110&&(life.closed?.('dover',t)||(other.age>110&&other.age<204))){
@@ -61,7 +62,10 @@ export class AtlanticLine {
       if(p===360){
         // The ocean leg is off the chart. The manifest of the next
         // sailing is independent of the cargo landed in the strait.
-        v.age=0;v.number+=2;v.incoming=Math.min(4,8-this.store[i]);v.outgoing=v.landed=0;
+        v.age=0;v.number+=2;v.incoming=0;v.outgoing=v.landed=0;
+        for(const q of v.hulls){
+          q.outgoing=0;q.incoming=q.lost?0:Math.min(2,8-this.store[i]-v.incoming);v.incoming+=q.incoming;
+        }
       }
       if(p===44)life.event('Маяк Уайта · видим конвой № '+v.number+'. '+v.from+' · '+v.goods+'.');
       if(p===100&&!v.lostEscort)life.event('Эсминец «'+v.escort+'» передал конвой № '+v.number+' рейдовому буксиру и остался у входа в пролив.');
@@ -75,20 +79,24 @@ export class AtlanticLine {
       if(p===156){
         this.store[i]+=v.incoming;this.received+=v.incoming;
         life.event('Таможня Дувра · '+v.goods+' · принято партий '+v.incoming+'.');
-        v.landed=v.incoming;v.incoming=0;
+        v.landed=v.incoming;v.incoming=0;for(const q of v.hulls)q.incoming=0;
       }
       if(p===159){
-        v.outgoing=Math.min(2,Math.max(0,life.ledger.spares-3));
+        v.outgoing=0;
+        for(const q of v.hulls){
+          q.outgoing=!q.lost&&life.ledger.spares-v.outgoing>3?1:0;v.outgoing+=q.outgoing;
+        }
         life.ledger.spares-=v.outgoing;this.shipped+=v.outgoing;
       }
       if(p===180)life.event('Конвой № '+v.number+' · обратная почта'+(v.outgoing?' и запчасти × '+v.outgoing:'')+' ушли на запад.');
     }
-    const visit=coasterVisitAt(t+life.origin);
-    const age=t+life.origin-visit.start;
-    if(!visit.port&&age>=11&&age<12&&this.eastbound.length){
+    const time=t+life.origin-(life.coaster?.delay||0);
+    const visit=coasterVisitAt(time);
+    const age=time-visit.start;
+    if(!life.coaster?.disabled&&!visit.port&&age>=11&&age<12&&this.eastbound.length){
       this.aboard=this.eastbound;this.eastbound=[];
     }
-    if(visit.port&&age>=visit.inspection+8&&age<visit.inspection+9&&this.aboard.length){
+    if(!life.coaster?.disabled&&visit.port&&age>=visit.inspection+8&&age<visit.inspection+9&&this.aboard.length){
       for(const number of this.aboard)this.pouch(life,'boulogne',number);
       this.aboard=[];
       life.event('Булонь · почта с запада принята. Дальше письма пойдут на «Фитиле».');

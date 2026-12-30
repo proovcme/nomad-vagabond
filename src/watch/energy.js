@@ -12,7 +12,7 @@ export class WindSet {
     const v=this.speed;
     if(v>24)this.storm=true;
     if(v<19)this.storm=false;
-    const stop=blocked||this.brake||this.storm;
+    const stop=this.damaged||blocked||this.brake||this.storm;
     const limit=this.maxRPM||(this.large?30:64);
     const goal=stop?0:limit*clamp((v-2)/7,0,1);
     if(tick||!this.primed){

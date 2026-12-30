@@ -1,3 +1,4 @@
+import {registerCargo} from './cargo.js';
 import {registerFleet,shipReport} from './fleet.js';
 import {registerTerrace} from './terrace.js';
 import {CivilDefence} from './defence.js';
@@ -5,6 +6,7 @@ import {rescueScene} from './scene.js';
 
 function loss(a,j){
   if(!j?.blocked)return '';
+  if(a.effect)return a.effect;
   if(a.kind==='line')return 'Обрыв · '+Math.ceil(a.line.broken/(a.row.net.life.grid.repair===a.line?8:1))+' с';
   if(a.kind==='home')return 'Смена сокращена';
   if(a.id.startsWith('nord/'))return 'Станция закрыта';
@@ -22,9 +24,9 @@ function loss(a,j){
 
 export function installCivil(world,views,board,network,factory){
   const c=new CivilDefence(world,views,board,network,factory);
-  registerFleet(c);
+  registerFleet(c);registerCargo(c,world.channel.traffic.renewalBoat.quay);
   const aboard=new URLSearchParams(location.search).get('ship');
-  if(aboard)c.current=c.fleet.find(a=>a.id==='fleet/'+aboard)||c.current;
+  if(aboard)c.current=c.fleet.find(a=>(a.id==='fleet/'+aboard||a.id==='ship/'+aboard)&&a.available())||c.current;
   const group=a=>a.category||(a.street?'street':a.kind);
   c.port=(island,city,rows)=>{
     for(const [block,list] of rows)registerTerrace(c,island,city,block,list);
@@ -41,10 +43,18 @@ export function installCivil(world,views,board,network,factory){
       if(s.wave.combat.spectator)s.wave.select(s.wave.groups.indexOf(g));
     }
   }
-  c.board=id=>select(c.fleet.find(a=>a.id==='fleet/'+id));
+  c.board=id=>{
+    if(id==='convoy'){
+      const g=c.life.atlantic.active;
+      const slot=g.hulls.findIndex(h=>h.disabled);
+      id='ocean'+c.life.atlantic.groups.indexOf(g)+Math.max(0,slot>=0?slot:g.hulls.findIndex(h=>!h.lost));
+    }
+    select(c.fleet.find(a=>a.id==='fleet/'+id||a.id==='ship/'+id));
+  };
   c.command=k=>{
     const j=c.calls.get(c.current.id);
     if(k==='rescue')c.current.followBoats=!c.current.followBoats;
+    if(k==='tow'||k==='transfer')c.current.salvage?.order(k);
     if(k.startsWith('ship-'))c.current.navy?.order(k.slice(5));
     if(k==='dispatch'&&j)c.service.dispatch(j);
     if(k==='auto')c.service.auto=!c.service.auto;
@@ -88,13 +98,16 @@ export function installCivil(world,views,board,network,factory){
     const calls=engine.teams.filter(e=>!e.call&&!e.returning).length;
     const n=a.navy;
     const helm=n?.active;
-    const controls=n?(!n.lost?b('civil:ship-watch',n.auto?'Автовахта':'Ручная вахта',n.auto):'')+
+    const job=a.salvage;
+    const support=helm&&job?.phase==='distress'?
+      (!job.tow?b('civil:tow','Буксир'):'')+(!job.transfer&&a.loaded()?b('civil:transfer','Снять груз'):''):'';
+    const controls=n?support+(!n.lost?b('civil:ship-watch',n.auto?'Автовахта':'Ручная вахта',n.auto):'')+
       (helm&&!n.lost?(!n.sealed?b('civil:ship-seal','Задраить'):'')+(!n.boost?b('civil:ship-boost','Резерв'):'')+
         (!n.light?b('civil:ship-ballast','Сбросить балласт'):'')+(!n.evacuating?b('civil:ship-boats','Шлюпки'):''):'')+
       (helm&&n.tug<0&&(!n.lost||n.rafts)?b('civil:ship-tug','Вызвать «Шмель»'):''):'';
     const html=(!s.active&&!helm?b('civilRaid','Начать налёт'):'')+
       (more?b('civil:next','Другой адрес'):'')+
-      controls+(n?.evacuating&&!n.lost?b('civil:rescue',a.followBoats?'К кораблю':'За шлюпками'):'')+
+      controls+(n?.evacuating&&n.pending&&!n.lost?b('civil:rescue',a.followBoats?'К кораблю':'За шлюпками'):'')+
       (assigned&&!j&&a.people?b('civil:alarm','Эвакуация'):'')+
       (j?.heat?b('civil:dispatch',j.engines.length?'Подмога':'Выслать расчёт',false,!calls||j.engines.length>=2):'')+
       (a.line?.broken?b('civil:line','Обходчики',false,!!c.life.grid.repair):'')+
@@ -108,6 +121,12 @@ export function installCivil(world,views,board,network,factory){
     const phase=g?.pendingBombs?'Сброс · в воздухе '+g.pendingBombs:assigned?g.id+' · до цели '+Math.max(0,Math.ceil(g.end-s.age))+' с':g?.outcome;
     if(n){
       const [state,orders]=shipReport(a,j);
+      if(job){
+        const holds=['Трюм '+a.loaded(),job.loaded?'Лихтер '+job.loaded:'',job.saved?'Сдано '+job.saved:'',
+          job.lost?'Утрачено '+job.lost:''].filter(Boolean).join(' · ');
+        return [a.name,(!helm&&phase?phase+' · ':'')+state,
+          (helm&&!n.lost?job.status+' · ':'')+holds+(helm?' · '+orders:'')];
+      }
       return [a.name,(!helm&&phase?phase+' · ':'')+state,orders];
     }
     const status=[j?.stage,loss(a,j),phase].filter(Boolean).join(' · ');

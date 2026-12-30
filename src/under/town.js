@@ -57,6 +57,10 @@ export function lowerTown(base,views,owned){
   for(const x of [-.33,.33])parcel.box(x,.45,0,.08,.91,.84,gold);
   parcel.finish();
   const city=node(base,'Нижний Порт-Авал',0,-drop,0),core=node(city,'Квартал',0,0,-81);
+  const blocks=[
+    {id:'hotel',name:'Гостиница нижнего города',x:0,z:-25,size:[34,71,24],people:42},
+    {id:'club',name:'Кабаре под облаками',x:0,z:16,size:[28,15,28],people:32,effect:'Представление прервано'}
+  ];
   const f=kit(core,'Аркады'),lit=kit(core,'Окна'),lights=kit(core,'Фонари'),trees=fittings(base.getScene(),core,'Сады');
   const leaves=['#407144','#779440','#4c8d58','#87ad55','#628d3c'];
   const crown=B.VertexData.CreatePolyhedron({type:1,size:1.04});
@@ -74,6 +78,8 @@ export function lowerTown(base,views,owned){
     if(!(i%4))lights.oval(x*66,.67,z*66,1.18,1.18,1.18,sand);
     if(z>.45)continue;
     const h=12+7*(i%5)+8*Math.sin(i*3.6),tone=[sea,rust,'#755055',ink,sand][i%5];
+    blocks.push({id:'house/'+i,name:'Кольцевая · дом '+(i+1),x:57*x,z:57*z,turn:a,
+      size:[8.32,h+4.3,10.3],people:Math.ceil(h*.62)});
     f.box(57*x,h/2,57*z,8.31,h,10,tone,a);
     f.box(57*x,h,57*z,8.75,1,10.4,gold,a);
     f.box(57*x,h+2,57*z,5,4.2,5,iron,a);
@@ -85,6 +91,8 @@ export function lowerTown(base,views,owned){
   // Two glasshouses with repeated arched ribs and espalier fruit trees.
   for(const s of [-1,1]){
     const X=s*30;
+    blocks.push({id:'garden/'+s,name:(s<0?'Западная':'Восточная')+' оранжерея',
+      x:X,z:2,size:[19,13.3,54],people:6,effect:'Потеря урожая'});
     for(let j=0;j<13;j++){
       const z=4*j-23;
       f.box(X,.31,z,18,.61,3.95,'#304f42');
@@ -156,7 +164,7 @@ export function lowerTown(base,views,owned){
   views.liftCut=[cars[0],[0,1.2,0],[3,4.9,6.82]];
   views.atlasBelow=[core,[0,14,0],[88,64,174]];
   views.orchard=[core,[29.9,3.62,13],[30.51,2.71,23.71]];
-  return {city,core,update(s,id){
+  return {city,core,blocks,update(s,id){
     drum.rotation.z=s.x/3;
     read(s.x/drop,Math.abs(s.speed)/20,s.tension/60);goods.setEnabled(!!(s.basket||s.bottles));
     cargo.setEnabled(!!s.fruit);windows.emissiveColor.set(...(s.lit&&s.power?[3.5,1.81,.61]:[.42,.24,.13]));

@@ -4,6 +4,8 @@ const {chromium}=require('playwright');
   try{
     const p=await browser.newPage({viewport:{width:1440,height:900}});
     const url=new URL('?observe=1&view=civil&quality=medium',process.env.NOMAD_URL||'http://127.0.0.1:5188/');
+    const cargo=!!process.env.SHIP;
+    if(cargo)url.searchParams.set('ship',process.env.SHIP);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     const start=Date.now();
@@ -33,9 +35,16 @@ const {chromium}=require('playwright');
     await sample('peace');
     await p.click('.watch [data-war=civilRaid]');
     await p.locator('[data-rate="4"]').first().evaluate(e=>e.click());
-    await p.waitForFunction(()=>/Расчёт в пути|Тушение/.test(document.querySelector('.focus').innerText),null,{timeout:85000});
+    const wait=pattern=>p.waitForFunction(pattern=>new RegExp(pattern).test(document.querySelector('.focus').innerText),pattern,{timeout:85000});
+    await wait(cargo?'Тяга':'Расчёт в пути|Тушение');
     await p.locator('[data-rate="1"]').first().evaluate(e=>e.click());
-    await sample('fire');
+    await sample(cargo?'distress':'fire');
+    if(cargo){
+      await p.locator('[data-rate="4"]').first().evaluate(e=>e.click());
+      await wait('На буксире');
+      await p.locator('[data-rate="1"]').first().evaluate(e=>e.click());
+      await sample('tow');
+    }
     if(errors.length)throw Error(errors.join('\n'));
   }finally{await browser.close()}
 })();

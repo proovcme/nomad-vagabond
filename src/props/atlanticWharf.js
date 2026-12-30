@@ -218,12 +218,15 @@ function merchant(source,root,v,i,accent){
   const hinges=ship.getDescendants().filter(n=>/coasterHatchHinge-?1$/.test(n.name));
   const seal=ship.getDescendants().find(n=>n.name.endsWith('coasterSeal'));
   const rotors=ship.getChildMeshes().filter(m=>m.name.endsWith('liftPropeller'));
+  ship.emergencyFans=rotors.map(mesh=>({mesh}));
+  let last=0;
   return {ship,pose(age,t){
     ship.rotation.y=convoyPose(age,i,ship.position);
     const open=ease((age-140)/3)-ease((age-175)/4);
     for(const h of hinges)h.rotation.x=(h.position.z>0?1:-1)*open*1.39;
     if(seal)enable(seal,open===0);
-    for(const r of rotors)r.rotation.y=Math.sign(r.position.z)*t*5;
+    for(const w of ship.emergencyFans)w.mesh.rotation.y+=Math.sign(w.mesh.position.z)*(t-last)*5*(w.shaft?.rpm??1);
+    last=t;
   }};
 }
 
@@ -281,9 +284,10 @@ export function buildAtlanticWharf(world,life,stops,materials){
         escorts[j].pose(age);
         for(const m of ships[j])m.pose(age,t);
       }
-      for(const m of ships[j])enable(m.ship,visible);
+      for(const [i,m] of ships[j].entries())enable(m.ship,visible&&!g.hulls[i].lost);
       if(g===v){
-        centre.position.copyFrom(lead.position);centre.rotation.y=lead.rotation.y;
+        const flagship=g.hulls[0].lost?ships[j][1].ship:lead;
+        centre.position.copyFrom(flagship.position);centre.rotation.y=flagship.rotation.y;
         V.TransformCoordinatesToRef(centre.position,root.getWorldMatrix(),position);
       }
     }

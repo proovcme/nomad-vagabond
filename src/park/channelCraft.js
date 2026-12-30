@@ -131,7 +131,11 @@ export function channelCraft(world){
       m.run.moored=id==='tanker'&&!run.underway;
       m.run.advance(dt);
       const phase=m.run.angle/r+i++*1.65;
-      if(id==='tanker'&&run.disabled){m.root.rotation.x=.16;continue}
+      if(id==='tanker'&&run.disabled){
+        lines[0](false);lines[1](false);
+        for(const w of m.root.emergencyFans)w.turn.rotation.x+=dt*5*w.dir*(w.shaft?.rpm??1);
+        m.run.volume=run.volume;m.render(m.run);continue;
+      }
       orbit(m.root,r,h-m.run.depth,phase);
       const rise=id==='tanker'?bunker(m):1;
       m.root.rotation.z=m.run.pitch*rise;

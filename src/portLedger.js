@@ -31,6 +31,7 @@ export class PortLedger {
     this.life?.update(time);
   }
   unload(east,hold='cargo'){
+    if(hold==='cargo'&&this.life?.civil?.offline.has(east?'terminal/boulogne':'terminal/dover'))return;
     this.life?.logistics?.land(east,hold);
     const {kind,lots}=this[hold];
     if(!lots)return;
@@ -44,11 +45,14 @@ export class PortLedger {
     this[hold]={kind:null,lots:0};
   }
   load(east,hold='cargo'){
+    if(hold==='cargo'&&this.life?.civil?.offline.has(east?'terminal/boulogne':'terminal/dover'))return;
     this.life?.logistics?.embark(east,hold);
     if(this[hold].lots)return;
     const other=this[hold==='cargo'?'shipCargo':'cargo'];
     const kind=east?'flour':'spares',room=10-(east?this.portFlour:this.millParts)-(other.kind===kind?other.lots:0);
-    const lots=Math.max(0,Math.min(this[kind],hold==='cargo'?4:6,room));
+    const lighter=this.life?.coaster?.lighter;
+    const reserved=lighter?.kind===kind?lighter.lots:0;
+    const lots=Math.max(0,Math.min(this[kind],hold==='cargo'?4:6,room-reserved));
     this[kind]-=lots;this[hold]={kind,lots};
     this.life?.sim?.report('freight',east?'boulogne':'dover',east?'Булонь':'Дувр',
       (hold==='cargo'?'Борт 36 · «Ласточка»':'Сухогруз')+' · '+this.describeHold(this[hold]),'Погрузка',undefined,hold==='cargo'?'feeder':'coaster');

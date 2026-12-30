@@ -160,10 +160,10 @@ export function startChannelLife(world){
       const turn=(from,to,f)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*smooth(Math.max(0,Math.min(1,f)));
       if(!v.disabled)boat.rotation.y=u<.5?turn(quay.yaw,yaw,(u-.1)/.18):turn(yaw,dest.yaw,(u-.72)/.18);
       const elapsed=leg.elapsed;
-      dest.lines(false);quay.lines(elapsed<7.5||!!v.waiting);
+      dest.lines(false);quay.lines(!v.disabled&&(elapsed<7.5||!!v.waiting));
       dest.ramp.rotation.z=-Math.PI/2;
       quay.ramp.rotation.z=-Math.PI/2*(1-smooth(Math.max(0,Math.min(1,elapsed*2,(8-elapsed)*2))));
-      const walking=elapsed>.5&&elapsed<7.5&&!v.waiting&&(!camera||V.DistanceSquared(camera,a)<110**2);
+      const walking=!v.disabled&&elapsed>.5&&elapsed<7.5&&!v.waiting&&(!camera||V.DistanceSquared(camera,a)<110**2);
       v.relief.forEach((visitor,i)=>{
         if(visitor.root.isEnabled()!==walking)visitor.root.setEnabled(walking);
         if(!walking)return;
@@ -179,9 +179,8 @@ export function startChannelLife(world){
         const cross=w.x*Math.sin(boat.rotation.y)+w.z*Math.cos(boat.rotation.y);
         for(const hub of v.rotors)hub.rotation.y+=dt*cross*.68;
       }
-      if(v.disabled)boat.rotation.x=.14;
-      else rock(boat,time,dt,.57,smooth(Math.min(1,Math.min(u,1-u)*7)));
-      boat.liftDrive.power=u===0 ? 0 : .88;
+      if(!v.disabled)rock(boat,time,dt,.57,smooth(Math.min(1,Math.min(u,1-u)*7)));
+      boat.liftDrive.power=!v.disabled&&u===0 ? 0 : .88;
       v.packages.forEach((box,k)=>{
         const enabled=k<(v.hold?.lots||0);
         if(box.isEnabled()!==enabled)box.setEnabled(enabled);

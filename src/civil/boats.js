@@ -41,7 +41,7 @@ export function seaRescue(base,a){
   const boats=[];
   let tug;
   return (t,near)=>{
-    station.setEnabled(!!n.rafts||n.tug>=0);
+    station.setEnabled(!!n.rafts||n.tug>=0&&(!n.evacuating||n.pending));
     if(!station.isEnabled())return;
     if(n.firstDrop===undefined)n.firstDrop=n.drop;
     const rise=Math.max(0,n.drop-n.firstDrop),away=a.box.halfZ+18;

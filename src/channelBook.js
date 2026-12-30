@@ -168,8 +168,12 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
   const controller=new AbortController();
   let selected='mine',person=null,rate=1,previous=1,zoom=1,azimuth=0,elevation=0,stamp=-1;
   factory.mount(host,controller.signal,()=>{zoom=1;azimuth=elevation=0;stamp=-1});
+  function rescueLink(id){
+    return ['ore','fuel','tanker','supply','coaster','convoy'].includes(id)?
+      '<button data-hull="'+id+'">Живучесть</button>':'';
+  }
   function renewControls(){
-    $('.watch').innerHTML=renewal.controls();
+    $('.watch').innerHTML=renewal.controls()+rescueLink(selected);
     zoom=1;azimuth=elevation=0;stamp=-1;
   }
   renewal.mount(host,controller.signal,renewControls);
@@ -324,6 +328,8 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       '<button data-room="'+i+'" aria-pressed="'+(room===i)+'">'+label+'</button>').join(''):workers.length?'<button data-worker="all" aria-pressed="'+(!person&&room!==-1)+'">Общий вид</button>'+
       '<button data-home aria-pressed="'+(room===-1)+'">Жильё</button>'+
       workers.map(p=>'<button data-worker="'+p.watch+'" aria-pressed="'+(person===p)+'">'+p.name+'</button>').join(''):'';
+    const rescue=rescueLink(key);
+    if(rescue)$('.watch').insertAdjacentHTML('beforeend',rescue);
   }
   const doors=document.createElement('select');
   doors.id='doorList';doors.setAttribute('aria-label','Войти в здание');
@@ -820,6 +826,13 @@ export function observeChannel(world,camera,exit,audio,enterBuilding,startPark=f
       const d=Math.round(colossus.position.length());
       $('.focus span').textContent=selected==='colossus'?'До «Чайки» '+d+' м · высота '+Math.round(focus.y)+' м':'«Чайка», «Колосс», «Стриж» и два эсминца';
       if(selected==='colossus')$('.purse').textContent='Метеопатруль · '+patrol.watch.destination+' · '+patrol.watch.phase;
+    }
+    if(['ore','fuel','supply','tanker','coaster'].includes(selected)){
+      const a=life.civil.fleet.find(q=>q.id==='ship/'+selected);
+      if(a?.navy.active){
+        $('.focus span').textContent=a.salvage.status;
+        $('.purse').textContent='В трюме '+a.loaded()+' · на лихтере '+a.salvage.loaded+' · доставлено '+a.salvage.saved;
+      }
     }
     if(cruiser[selected]||fleet[selected]){
       const target=cruiser[selected]?'cruiser':selected==='colossus'?'colossus':'carrier';

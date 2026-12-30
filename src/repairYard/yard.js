@@ -24,7 +24,7 @@ export function repairYard(world,tanker,buildingShip){
   road.finish();
   pier(base);
   const house=pumpHouse(base),crane=gantry(base),ship=supplyShip(scene);
-  traffic.renewalBoat={boat:ship.root,wake:ship.wake};
+  traffic.renewalBoat={quay:base,boat:ship.root,wake:ship.wake};
   const source=node(world.airLine.quays[1].root,'Причал снабжения',-110,0,110);
   const shoreLines=[landingWays(base,0,19.5,0,g.centre-19.5,5.18,10,5.2,-.59),
     landingWays(source,0,5,0,11.75,5.18,10,5.2,-.59)];
@@ -153,27 +153,29 @@ export function repairYard(world,tanker,buildingShip){
   function frame(dt,camera){
     const v=state.voyage;
     shoreLines[0](state.shipAtYard);
-    shoreLines[1](v.mode==='berth'&&v.from===1);
+    shoreLines[1](!state.disabled&&v.mode==='berth'&&v.from===1);
     enabled(gangway,state.shipAtYard&&state.ship.parts[1].hp>0&&state.ship.parts[3].hp>0);
     enabled(hose,state.shipAtYard&&state.pumpReady&&v.drums>0);
     tankerDetail?.update(traffic.life.bunker.pump);
     const time=world.simTime-traffic.life.origin;
     const blend=Math.max(0,Math.min(1,time-state.time));
     const u=state.previousPosition+(state.position-state.previousPosition)*blend,rise=ease(Math.min(u,1-u)/.19);
-    findPosition(u,rise,ship.root.position);
-    // Keep the hull aligned with each loading edge while rising or docking.
-    const oriented=v.mode==='tow'?ship.root.rotation.y:pathYaw+(v.from?Math.PI:0);
-    const start=v.from?Math.PI:mooringYaw,finish=v.from?mooringYaw:Math.PI;
-    const yaw=u<=.18&&v.from===0||u>=.82&&v.from===1?start:
-      u>=.82&&v.from===0||u<=.18&&v.from===1?finish:oriented;
-    const atSea= v.mode!=='berth';
-    const transition=ease(Math.min(u,1-u)/.2);
-    const short=Math.atan2(Math.sin(oriented-yaw),Math.cos(oriented-yaw));
-    ship.root.rotation.y=yaw+short*transition;
-    ship.root.rotation.z=atSea?Math.sin(time*.8)*.026*(1+(100-(state.ship.parts[1].hp??0))/55):0;
-    ship.root.rotation.x=atSea?Math.sin(time*.63)*.018*(1+(100-(state.ship.parts[2].hp??0))/42):0;
-    const showTow=v.mode==='tow'||v.mode==='stranded';
-    enabled(tug,showTow);enabled(cord,v.mode==='tow');
+    if(!state.disabled){
+      findPosition(u,rise,ship.root.position);
+      // Keep the hull aligned with each loading edge while rising or docking.
+      const oriented=v.mode==='tow'?ship.root.rotation.y:pathYaw+(v.from?Math.PI:0);
+      const start=v.from?Math.PI:mooringYaw,finish=v.from?mooringYaw:Math.PI;
+      const yaw=u<=.18&&v.from===0||u>=.82&&v.from===1?start:
+        u>=.82&&v.from===0||u<=.18&&v.from===1?finish:oriented;
+      const atSea= v.mode!=='berth';
+      const transition=ease(Math.min(u,1-u)/.2);
+      const short=Math.atan2(Math.sin(oriented-yaw),Math.cos(oriented-yaw));
+      ship.root.rotation.y=yaw+short*transition;
+      ship.root.rotation.z=atSea?Math.sin(time*.8)*.026*(1+(100-(state.ship.parts[1].hp??0))/55):0;
+      ship.root.rotation.x=atSea?Math.sin(time*.63)*.018*(1+(100-(state.ship.parts[2].hp??0))/42):0;
+    }
+    const showTow=!state.disabled&&(v.mode==='tow'||v.mode==='stranded');
+    enabled(tug,showTow);enabled(cord,showTow&&v.mode==='tow');
     if(showTow){
       towA.copyFrom(ship.root.position);
       if(v.mode==='stranded'){

@@ -28,17 +28,21 @@ function trains(north){
     return {...row,wagons,orders:onBoard.map(w=>({id:w.id,lot:w.lot,kind:w.kind,to:w.to}))};
   });
 }
+function distress(v){
+  const j=v.salvage;
+  return j?j.status+(j.loaded?' · на лихтере '+j.loaded:'')+(j.saved?' · сдано '+j.saved:'')+(j.lost?' · потеряно '+j.lost:''):'Авария';
+}
 function transport(l,north){
   const c=l.logistics,p=l.press,f=l.aval,y=l.renewal,v=y.voyage,r=l.rotor,z=l.victuals;
   const rows=l.vessels.map(v=>{
     const {a,b,u,eta}=tenderPosition(v,l.now);
     return ship(v.id,'«'+v.name+'»',settlements[a].name,settlements[b].name,
       v.hold?item(commodities[v.hold.kind],v.hold.lots):'Порожняком',
-      v.disabled?'Авария · груз на борту':v.detained&&u===0?'Отход запрещён':v.waiting?'Шквал · выход задержан':(u?'В пути':'У причала')+' · до прибытия '+eta*2+' мин',u,v.id,v.id==='ore'?'mine':'rig');
+      v.disabled?distress(v):v.detained&&u===0?'Отход запрещён':v.waiting?'Шквал · выход задержан':(u?'В пути':'У причала')+' · до прибытия '+eta*2+' мин',u,v.id,v.id==='ore'?'mine':'rig');
   });
   const b=l.bunker,out=b.end==='rig';
   rows.push(ship('tanker','Танкер «Мазут»',out?'Стальной остров':'Булонь',out?'Булонь':'Стальной остров',
-    'Топливо '+b.lots*20+' м³ · неснижаемый запас 20 м³',b.report,b.underway?(l.now-b.departed)/b.crossing:0,'tanker','rig'));
+    'Топливо '+b.lots*20+' м³ · неснижаемый запас 20 м³',b.disabled?distress(b):b.report,b.underway?(l.now-b.departed)/b.crossing:0,'tanker','rig'));
   const d=p.drive,clock=p.trainTime(l.now+l.origin)-l.origin+p.phase,leg=Math.floor(clock/p.half);
   const forward=d?d.sign>0:leg%2===0;
   const progress=d?1-d.remaining/(d.route.to-d.route.from):
@@ -50,11 +54,11 @@ function transport(l,north){
     const h=l.ledger[hold],a=c.aux[hold],east=h.lots?h.kind==='spares':a.kits?true:a.fuel?false:null;
     rows.push(ship(view,name,east===null?'Дувр / Булонь':east?'Дувр':'Булонь',east===null?'Оборотная линия':east?'Булонь':'Дувр',
       cargo(item(h.kind==='flour'?'Мука':'Запчасти',h.lots),item('Ремкомплекты',a.kits),item('Авиатопливо',a.fuel)),
-      'По грузовой ведомости · основной и добавочный трюмы',null,view,east===null?null:east?'works':'flour',hold==='cargo'?'plane':'ship'));
+      hold==='shipCargo'&&l.coaster?.disabled?distress(l.coaster):'По грузовой ведомости · основной и добавочный трюмы',null,view,east===null?null:east?'works':'flour',hold==='cargo'?'plane':'ship'));
   }
   rows.push(ship('reper','«Репер»',v.from?'Булонь':'Порт-Авал',v.from?'Порт-Авал':'Булонь',
     cargo(item('Лес',v.wood),item('Ящики с узлами',v.kits-v.plates),item('Прокат',v.plates),item('Бочки',v.drums)),
-    y.routeStatus+(v.hold?' · отход задержан':''),v.mode==='berth'?0:v.progress,'supply','steel'));
+    y.disabled?distress(y):y.routeStatus+(v.hold?' · отход задержан':''),v.mode==='berth'?0:v.progress,'supply','steel'));
   const sent=r.phase===8&&r.sent<r.serial;
   rows.push(ship('spindle','«Шпиндель»',sent||r.phase!==8?'Винтовые заводы':'Порт-Авал',sent||r.phase!==8?'Порт-Авал':'Винтовые заводы',
     sent?'Винт № '+r.serial:c.raw?'Лес и втулка':'Порожняком',
@@ -171,7 +175,7 @@ export function industrialLedger(l,north){
   const title='Конвой № '+u.number;
   const convoy=ship('convoy',title,back?'Дувр':u.from,back?u.from:'Дувр',
     cargo(item(u.goods,u.incoming),item('Запчасти',u.outgoing),u.age>=180&&'Обратная почта'),
-    convoyPhase(u)+' · «'+u.names.join('» и «')+'»',null,'convoy','works');
+    (u.hulls?.some(q=>q.disabled)?distress(u.hulls.find(q=>q.disabled)):convoyPhase(u))+' · «'+u.names.join('» и «')+'»',null,'convoy','works');
   convoy.recipient='wharf';
   routes.push(convoy);
   const close=u.age>=140&&u.age<180,waiting=u.waiting&&a.groups.some(x=>x!==u&&x.age>110&&x.age<204);

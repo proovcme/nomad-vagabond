@@ -86,7 +86,10 @@ export class ChannelLife {
       'Остров печати · остаток воды оставили жильцам. Прачечная закрыта.');
   }
   step(t){
-    if(this.lower&&t%85===0&&this.lower.fruit<6)this.lower.fruit++;
+    if(this.lower&&t%85===0&&this.lower.fruit<6){
+      const garden=(t/85)%2?1:-1;
+      if(!this.civil?.offline.has('below/garden/'+garden))this.lower.fruit++;
+    }
     this.grid?.solve(t);this.victuals?.step(t);
     if(t&&this.cloudAtWell)this.drawWater(t);
     // Docking is a transfer, never a new source of stock. Reserve room in
@@ -231,9 +234,10 @@ export class ChannelLife {
   space(id,kind){
     const waiting=this.vessels.reduce((n,v)=>{
       const to=v.hold?.kind==='food'?v.from:v.to;
-      return n+(id===to&&v.hold?.kind===kind?v.hold.lots:0);
+      const b=v.lighter;
+      return n+(b?.to===id&&b.kind===kind?b.lots:0)+(id===to&&v.hold?.kind===kind?v.hold.lots:0);
     },0);
-    const inbound=id==='boulogne'&&kind==='fuel'?this.bunker?.lots||0:0;
+    const inbound=id==='boulogne'&&kind==='fuel'?(this.bunker?.lots||0)+(this.bunker?.lighter?.lots||0):0;
     return cap-this.sites[id][kind]-waiting-inbound;
   }
 }

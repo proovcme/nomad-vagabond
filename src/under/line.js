@@ -12,6 +12,7 @@ export class LowerLine{
     this.basket=0;this.bottles=0;this.fruit=4;this.served=0;this.last=1;this.apples=0;
     this.travellers=0;this.arrivals=0;this.message='Поднимите трубку. С двенадцатого столика звонят уже три года.';
   }
+  get closed(){return !!this.life.civil?.offline.has('below/club')}
   get bottom(){return this.x===drop}
   get upper(){return this.x===0}
   get power(){return this.life.grid.power('yard','works','lower')}
@@ -44,8 +45,8 @@ export class LowerLine{
   depart(){
     const wine=this.life.victuals.wine;
     if(this.travellers||this.basket||this.bottles)return;
-    this.travellers=this.lit?Math.min(6,2+this.visits%5):0;
-    if(this.upper&&this.lit&&wine.cafe&&!this.bottles){
+    this.travellers=this.lit&&!this.closed?Math.min(6,2+this.visits%5):0;
+    if(this.upper&&this.lit&&!this.closed&&wine.cafe&&!this.bottles){
       wine.cafe--;this.bottles=1;
     }
     if(this.bottom&&this.lit&&!this.basket){

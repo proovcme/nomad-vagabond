@@ -3,6 +3,9 @@ import {buildings,datum,contact} from '../sim/airRaid.js';
 import {tenderPosition} from '../channelLife.js';
 import {smooth} from '../rail/dispatch.js';
 
+// Static addresses occupy narrow strips in the raid coordinate system.
+// Moving hulls are swept separately, including at the fastest clock rate.
+const strip=x=>Math.floor(x/96);
 const titles={home:'Дома',factory:'Заводы',bridge:'Мосты',rail:'Путь',line:'ЛЭП',ship:'Суда'};
 const cover={home:['bridge','ship'],bridge:['ship','home'],ship:['home','bridge'],
   factory:['rail','line'],rail:['line','factory'],line:['factory','rail']};
@@ -119,14 +122,27 @@ export class CivilDefence{
     // The full address book is only needed during the bomb runs. At other
     // times evaluate the current view and live jobs, including moving ships.
     const sweep=wave?.groups.some(g=>!g.outcome&&(g.pendingBombs||g.end-this.frameEnd<9));
+    // One last visual fix of the drifting quay, before the final run.
+    // The flight path and bombs are never steered after release.
+    if(wave)for(const g of wave.groups){
+      if(g.asset?.manifest&&!g.fixed&&g.end-this.frameEnd<16){
+        g.fixed=true;
+        const q=g.asset.aimAt(Math.max(0,g.end-this.frameEnd)+.6);
+        if(Math.hypot(q.x-g.aim.x,q.z-g.aim.z)<30)Object.assign(g.aim,{x:q.x,y:q.y,z:q.z});
+      }
+    }
     const refresh=sweep&&!this.sweeping;
     this.sweeping=sweep;
     const visible=this.visible??=new Set();
     visible.clear();visible.add(this.current);
     for(const j of this.calls.values())visible.add(j.site);
     for(const a of this.fleet||[])if(a.navy.lost)visible.add(a);
+    if(sweep&&!this.strips){
+      this.strips=new Map();
+      this.mobile=this.assets.filter(a=>a.mount&&(a.mobile||a.vessel));
+    }
     for(const a of sweep?this.assets:visible){
-      if(!refresh&&a.registered&&!a.vessel&&!a.span&&this.world.simTime<a.nextSample)continue;
+      if(!refresh&&a.registered&&!a.vessel&&!a.mobile&&!a.span&&this.world.simTime<a.nextSample)continue;
       this.sample(a,V);
     }
   }
@@ -139,11 +155,23 @@ export class CivilDefence{
       a.yaw=Math.atan2(m.m[8],m.m[10])+(a.turn||0);
     }else a.point.copyFrom(a.row.p).addInPlace(a.offset);
     const p=a.position;
-    if(a.vessel){
+    if(a.vessel||a.mobile){
       a.previous??=new V();
       a.previous.copyFrom(p);
     }
     V.TransformCoordinatesToRef(a.point,this.projection,p);
+    if(this.strips&&a.mount&&!a.mobile&&!a.vessel){
+      const margin=a.box.halfX+a.box.halfZ+1;
+      const lo=strip(p.x-margin),hi=strip(p.x+margin);
+      if(a.lo!==lo||a.hi!==hi){
+        for(let i=a.lo;i<=a.hi;i++)this.strips.get(i).delete(a);
+        for(let i=lo;i<=hi;i++){
+          if(!this.strips.has(i))this.strips.set(i,new Set());
+          this.strips.get(i).add(a);
+        }
+        a.lo=lo;a.hi=hi;
+      }
+    }
     a.registered=true;p.y+=datum;p.yaw=a.yaw+Math.atan2(this.projection.m[8],this.projection.m[10]);
   }
   plan(){
@@ -151,14 +179,14 @@ export class CivilDefence{
     const keys=a.navy?['home','line']:cover[a.kind]||['bridge','ship'];
     const targets=[a];
     for(const key of keys){
-      const options=this.assets.filter(q=>q.kind===key&&!q.navy&&!q.category&&!targets.some(t=>t.area===q.area));
+      const options=this.assets.filter(q=>q.kind===key&&(!q.available||q.available())&&!q.category&&!targets.some(t=>t.area===q.area));
       // The selected line can itself start in the industrial or railway district.
       targets.push(options.find(q=>!this.calls.has(q.id))||options[0]||
         this.assets.find(q=>q.kind==='home'&&!targets.some(t=>t.area===q.area)));
     }
 
     return targets.map((asset,i)=>{
-      if(asset.mount&&!asset.navy)this.sample(asset);
+      if(asset.mount&&(!asset.navy||asset.salvage))this.sample(asset);
       const speed=29-i*2,angle=[2.6,-1.23,.58][i];
       let end=58+i*19;
       const call=asset.berth?.();
@@ -180,9 +208,23 @@ export class CivilDefence{
   }
   firstHit(from,to,limit,t,h){
     let victim;
-    for(const a of this.assets){
+    if(this.strips){
+      const lo=strip(Math.min(from.x,to.x)),hi=strip(Math.max(from.x,to.x));
+      for(let i=lo;i<=hi;i++){
+        const sites=this.strips.get(i);
+        if(!sites)continue;
+        for(const a of sites){
+          if(i>lo&&a.lo<i)continue;
+          const radius=a.box.halfX+a.box.halfZ+1;
+          if(Math.min(from.z,to.z)>a.position.z+radius||Math.max(from.z,to.z)<a.position.z-radius)continue;
+          const k=contact(from,to,a.position,a.box);
+          if(k<limit){victim=a;limit=k}
+        }
+      }
+    }
+    for(const a of this.mobile||this.assets){
       if(!a.mount||a.navy&&(a.navy.lost||!a.mount.isEnabled()))continue; // sector buildings are tested in the same sweep by BombRun
-      if(!a.vessel&&Math.abs(to.x-a.position.x)+Math.abs(to.z-a.position.z)>2*(a.box.halfX+a.box.halfZ)+7)continue;
+      if(!a.vessel&&!a.mobile&&Math.abs(to.x-a.position.x)+Math.abs(to.z-a.position.z)>2*(a.box.halfX+a.box.halfZ)+7)continue;
       // Sweep in the moving vessel's frame, including substeps at 4x / 16x.
       let k;
       if(a.previous&&this.frameTime>0){

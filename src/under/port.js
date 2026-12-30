@@ -11,6 +11,7 @@ export function underPort(world,views,life,audio){
   base.rotation.y=Math.PI/2;
   base.metadata={independentVisibility:true};
   const town=lowerTown(base,views,owned);
+  s.blocks=town.blocks;s.core=town.core;
   let hall,track,old='',prev=0;
   const has=id=>keys.includes(id);
   function open(id){
@@ -45,6 +46,7 @@ export function underPort(world,views,life,audio){
     const status=!p?'Нет тока · проверьте Порт-Авал':s.trip?'Ловитель · '+Math.ceil(s.trip)+' с, затем малый ход':s.bottom?'Зимний сад · нижняя посадка':s.upper?'Порт-Авал · верхняя посадка':
       'До площадки '+Math.round(s.speed<0||!s.speed&&s.x<drop/2?s.x:drop-s.x)+' м · тормозной путь '+Math.ceil(s.stop)+' м';
     const receipt='Яблоки наверху '+s.apples+' · вино в зале '+s.served+' · гостей '+s.arrivals;
+    if(show&&s.closed)return ['Кабаре · закрыто','Идёт эвакуация зала','Дождитесь отбоя'];
     if(!show)return ['Этаж −1 · '+Math.round(s.x)+' м',status,
       s.lit&&(s.upper||s.bottom||id==='orchard')?receipt:Math.abs(s.speed).toFixed(1)+' м/с · трос '+Math.round(s.tension)+' кН · снос '+s.sway.toFixed(1)+' м · груз '+(s.basket?'яблоки':s.bottles?'вино':'нет')];
     return [id==='garin'?'Пётр Петрович Гарин':'Кабаре «Минус первый»',!p?status:s.message,
@@ -57,17 +59,17 @@ export function underPort(world,views,life,audio){
     point.copyFrom(base.getAbsolutePosition());point.y-=s.x;
     const weather=world.air.sample(point,world.simTime,wind);
     s.step(dt,weather.x);
-    const near=has(id)||eye.y<-185&&BABYLON.Vector3.DistanceSquared(eye,town.city.getAbsolutePosition())<560**2;
+    const near=has(id)||id==='civil'&&life.civil.current.subterranean||eye.y<-185&&BABYLON.Vector3.DistanceSquared(eye,town.city.getAbsolutePosition())<560**2;
     if(town.city.isEnabled(false)!==near)town.city.setEnabled(near);
     if(near||s.speed||id==='yard'||Math.abs(s.sway)>.002||prev!==s.x)town.update(s,id);
     if(hall){
-      const live=show||near&&BABYLON.Vector3.DistanceSquared(eye,hall.root.getAbsolutePosition())<90**2;
+      const live=!s.closed&&(show||near&&BABYLON.Vector3.DistanceSquared(eye,hall.root.getAbsolutePosition())<90**2);
       hall.root.setEnabled(live);
       if(live)hall.update(s,world.simTime,id);
     }
     if(track){
       track.muted=!!audio?.muted;
-      const play=show&&s.music&&s.power&&dt>0;
+      const play=show&&!s.closed&&s.music&&s.power&&dt>0;
       if(play&&track.paused)track.play().catch(()=>{s.music=false});
       if(!play&&!track.paused)track.pause();
     }

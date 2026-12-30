@@ -41,6 +41,26 @@ function scar(f,x,y,z,width,height,seed=1){
 export function pier(parent){
   const f=kit(parent,'Кессоны ремонтного мола','quay'),d=kit(parent,'Пути и ограждения');
   f.box(0,-1.7,0,66,3.4,39,'#9b876d');
+  // Outboard slip. Leave the supply line, pump house and main gantry clear.
+  d.box(-59,-.34,10,52,.68,6.6,iron);
+  for(const z of [7,13]){
+    d.bar([-33,-3,z],[-85,-3,z],.41,ink);
+    for(let i=0;i<13;i++){
+      const x=-33-i*4;
+      d.bar([x,-.65,z],[x-2,-3,z],.26,gold);
+      d.bar([x-2,-3,z],[x-4,-.65,z],.26,iron);
+      if(z===7||x<-70||x>-63)rail(d,x-2,0,z,4);
+    }
+    d.bar([-33,-5,z],[-62,-.69,z],.57,iron);
+  }
+  for(const x of [-83,-56]){
+    d.pipe([x,0,11],[x,1.3,11],.36,red);
+    d.pipe([x,1.26,11],[x,1.46,11],.48,sand);
+    d.bar([x,0,7.5],[x,6.7,7.5],.17,ink);
+    d.oval(x,6.8,7.5,.51,.51,.51,gold);
+  }
+  d.box(-69.5,4.87,7.5,27.5,1.62,.21,ink);
+  sign(parent,'АВАРИЙНЫЙ СТАПЕЛЬ   /   Б-12',-69.5,4.87,7.62,24,1.37);
   f.box(31,-.92,-3,15,1.84,8,'#796b58');
   f.box(9,-4.75,0,48,3.8,31,'#827664');
   for(const side of sides){
@@ -473,7 +493,7 @@ export function supplyShip(scene){
     }
   }
   m.finish();
-  const fans=[],wake={rotors:[],power:0};
+  const fans=root.emergencyFans=[],wake={rotors:[],power:0};
   for(const s of sides)for(const x of [-13.4,13.3]){
     const fan=node(machinery,'Винт «Репера»',x,-1.59,s*8.32),f=kit(fan,'Деревянные лопасти','timber');
     f.pipe([0,.31,0],[0,-.27,0],.37,rust);
@@ -482,7 +502,7 @@ export function supplyShip(scene){
       f.box(1.51*Math.cos(a),.018,1.51*Math.sin(a),2.72,.126,.42,'#b67c44',-a);
       f.box(2.74*Math.cos(a),.062,2.74*Math.sin(a),.27,.086,.44,gold,-a);
     }
-    f.finish();fans.push([fan,s]);
+    f.finish();fans.push({mesh:fan,side:s});
     wake.rotors.push({local:fan.position,r:2.91,side:s});
   }
   const helm=node(root,'Ходовая рубка',-14.2,0,0),roof=node(helm,'Крыша и рангоут'),h=kit(helm,'Дуб и эмаль'),top=kit(roof,'Крыша рубки');
@@ -570,7 +590,10 @@ export function supplyShip(scene){
     turns+=(power-turns)*(1-Math.exp(-dt/(power>turns?1.8:1.04)));
     wake.power=power?turns:0;
     spin+=dt*turns*5.2;
-    for(const [fan,side] of fans)fan.rotation.y=spin*side;
+    for(const w of fans){
+      if(s.disabled)w.mesh.rotation.y+=dt*5.2*w.side*(w.shaft?.rpm??1);
+      else w.mesh.rotation.y=spin*w.side;
+    }
     if(close){
       read((s.voyage.kits+s.voyage.drums)*.25,turns,(drive.hp??0)*.01);
       oilRead(turns,(drive.hp??0)*.01,turns);

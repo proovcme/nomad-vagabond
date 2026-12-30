@@ -336,7 +336,7 @@ export function railNetwork(world,history,views,audio){
       if(r.noPower&&!dark)r.notice='';
       r.noPower=dark;
     }
-    for(const f of forts)f.dark=life.grid?.power(fortSector[f.i],'guard')===false;
+    for(const f of forts)f.dark=!!f.damaged||life.grid?.power(fortSector[f.i],'guard')===false;
     for(let left=dt;left>0;left-=.05){
       const h=Math.min(.05,left);
       fuel.step(h,world.simTime-left+h);electric.step(h);

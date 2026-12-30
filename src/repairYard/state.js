@@ -52,7 +52,7 @@ export class RepairYard{
   }
   safe(id){return this[id].parts.every(p=>p.hp!==null&&p.hp>0)}
   get pumpReady(){return this.house.parts.every(p=>p.hp!==null&&p.hp>0)&&this.house.parts[3].hp>=20}
-  get shipAtYard(){return this.voyage.mode==='berth'&&this.voyage.from===0}
+  get shipAtYard(){return !this.disabled&&this.voyage.mode==='berth'&&this.voyage.from===0}
   get hasSupply(){const s=this.store;return s.steel<=8||s.parts<=5||s.fuel<=5}
   get position(){
     const v=this.voyage;

@@ -1,3 +1,4 @@
+import {registerOutworks} from './outworks.js';
 // Service drops are on the front wall, local +Z faces the street.
 // Dimensions of standalone premises are gameplay bounds around that input,
 // never the bounds of the whole island or its common quay.
@@ -35,6 +36,7 @@ export function buildingMasks(){
     }
     const B=BABYLON,V=B.Vector3,inv=B.Matrix.Invert(a.mount.computeWorldMatrix(true));
     const q=new V(),off=a.offset,{halfX,height,halfZ}=a.box;
+    const co=Math.cos(a.turn||0),si=Math.sin(a.turn||0);
     for(const mesh of a.structure.getChildMeshes()){
       if(!mesh.getTotalVertices()||mesh.isAnInstance||mesh.hasInstances||mesh.skeleton||mesh.billboardMode)continue;
       const frame=mesh.computeWorldMatrix(true).multiply(inv);
@@ -49,8 +51,9 @@ export function buildingMasks(){
         const u=index[i]*3,v=index[i+1]*3,w=index[i+2]*3;
         V.TransformCoordinatesFromFloatsToRef((p[u]+p[v]+p[w])/3,(p[u+1]+p[v+1]+p[w+1])/3,
           (p[u+2]+p[v+2]+p[w+2])/3,frame,q);
-        if(q.y<=off.y+.06||q.y>off.y+height+(a.avenue?6:2.5))continue;
-        if(Math.abs(q.x-off.x)<=halfX+.39&&Math.abs(q.z-off.z)<=halfZ+(a.avenue?3.4:.56))cuts.push(i);
+        if(q.y<=off.y+.06||q.y>off.y+height+(a.finial??(a.avenue?6:2.5)))continue;
+        const dx=q.x-off.x,dz=q.z-off.z;
+        if(Math.abs(dx*co-dz*si)<=halfX+.39&&Math.abs(dx*si+dz*co)<=halfZ+(a.avenue?3.4:.56))cuts.push(i);
       }
       if(!cuts.length)continue;
       if(mesh.geometry?.meshes.length>1)mesh.makeGeometryUnique();
@@ -86,6 +89,7 @@ export function registerAddresses(c){
     for(const name of inputs)byInput.set(name,a);
   }
   for(const [alias,h] of local.aliases)if(byInput.has(h.id))byInput.set(alias,byInput.get(h.id));
+  registerOutworks(c,mask);
   c.byInput=byInput;
   c.premises=c.assets.filter(a=>a.inputs);
 }

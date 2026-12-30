@@ -78,7 +78,7 @@ export class Victuals{
       if(!this.trip&&!this.trailer){
         this.trailer=Math.min(3,this.farm);this.farm-=this.trailer;
       }
-      if(this.trip!==25||!this.trailer||l.grid?.power('boulogne','works','brewery')!==false){
+      if(this.trip!==25||!this.trailer||!l.civil?.offline.has('silos')&&l.grid?.power('boulogne','works','brewery')!==false){
         if(this.trip===25){
           const n=Math.min(12-m.grain,this.trailer);
           this.trailer-=n;m.grain+=n;this.delivered+=n;
