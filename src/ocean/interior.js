@@ -1,5 +1,5 @@
 import {node,kit,ink,iron,red,sand,gold,sea,glass,rust} from '../park/eastKit.js';
-import {plan,Walk} from './layout.js';
+import {Passage,shipPlans} from './decks.js';
 
 const cream='#f7e5bf',black='#102028',teal='#366562',wood='#80472c',wine='#813426',white='#e1ece0';
 const sides=[-1,1];
@@ -171,27 +171,99 @@ function roomLights(root,layout){
   const mesh=g.finish(),m=new B.StandardMaterial('Матовое стекло плафонов',root.getScene());
   mesh.material=m;m.disableLighting=true;m.emissiveColor.set(1.34,1.1,.79);return m;
 }
-export function outfit(parent,id,previous){
-  const d=previous?.d||plan(id);
-  if(!d)return null;
-  const walk=previous||new Walk(d),base=node(parent,'Обитаемая палуба',0,d.y,d.shift);
+function level(parent,id,d){
+  const base=node(parent,d.label,0,d.y,d.shift);
   const shell=node(base,'Съёмный борт'),port=kit(base,'Шпангоуты и настил'),star=kit(shell,'Внутренняя обшивка');
   const c=(d.lo+d.hi)/2,l=d.hi-d.lo,h=d.h,w=d.width;
   const moving=[];
+  const covers=[];
+  // Leave the actual shaft open in the ceiling, floor and transverse frames.
+  function slab(f,s,y,t,col,hole){
+    if(!hole||s>0){f.box(c,y,s*w*.5,l,t,w,col);return}
+    const left=hole.x-.82,right=hole.x+.82;
+    f.box((d.lo+left)*.5,y,-w*.5,left-d.lo,t,w,col);
+    f.box((right+d.hi)*.5,y,-w*.5,d.hi-right,t,w,col);
+    f.box(hole.x,y,-(w+1.41)*.5,1.64,t,w-1.41,col);
+    f.box(hole.x,y,-.125,1.64,t,.25,col);
+  }
+  if(d.up){
+    const v=d.up,rise=v.rise,x=v.x,z=v.z;
+    for(const side of sides){
+      const offset=side*.39;
+      port.pipe([x-.61,.03,z+offset],[x+.22,rise+.84,z+offset],.046,gold);
+      port.pipe([x-.21,.03,z+offset],[x+.52,rise+.84,z+offset],.031,iron);
+      port.box(x+.37,rise+.84,z+offset,.38,.085,.084,gold);
+      const tall=rise-h;
+      if(tall>.15){
+        port.box(x+side*.84,h+tall/2,z,.06,tall,1.23,teal);
+        port.box(x,h+tall/2,z+side*.59,1.69,tall,.07,iron);
+      }
+    }
+    const n=Math.ceil(rise/.28);
+    for(let i=1;i<=n;i++){
+      const u=i/n;
+      port.box(x-.61+.83*u*rise/(rise+.84),rise*u,z,.19,.049,.79,i===n?gold:iron);
+    }
+    const cover=node(base,'Люк · '+v.high.label,x+.82,rise+.016,z),g=kit(cover,'Комингс');
+    g.box(-.82,0,0,1.64,.064,1.16,teal);
+    for(const t of sides){
+      g.box(-.82,.044*t,0,1.44,.026,.99,sea);
+      g.hoop(-.82,.11*t,0,.4,.045,red,'y');
+      g.pipe([-.82,0,0],[-.82,.13*t,0],.041,gold);
+      g.bar([-1,.11*t,0],[-.64,.11*t,0],.034,gold);
+    }
+    covers.push([v,cover,g.finish()]);
+  }
   const elegant=['liner','geddes','ball'].includes(id),medical=id==='hospital';
   for(const s of sides){
     const f=s<0?port:star,z=s*w;
+    slab(f,s,-.07,.14,elegant||d.outside?rust:iron,d.down);
+    if(d.outside){
+      for(const b of d.furniture){
+        const {x,z,kind}=b;
+        if((z>0?1:-1)!==s)continue;
+        if(kind==='wheel'){
+          f.box(x,.52,z,.65,1.04,.63,teal);f.hoop(x-.36,1.15,z,.48,.054,gold);
+        }else if(kind==='stack'){
+          f.pipe([x,0,0],[x+.84,7,0],1.38,red);
+          f.pipe([x+.64,5.6,0],[x+.87,7.2,0],1.44,ink);
+          for(let j=0;j<4;j++)f.hoop(x+j*.16,.28+j*1.42,0,2.88,.085,gold,'y');
+        }else if(kind==='conning'){
+          f.box(x,.51,z,2.22,1.02,1.28,teal);
+          f.box(x,1.07,z,2.36,.1,1.34,rust);
+          for(const t of sides){
+            f.bar([x+t,.99,.48],[x+t,2.42,.48],.068,gold);
+            f.pipe([x+t*.41,1.08,0],[x+t*.41,4.77,0],.084,iron);
+            f.pipe([x+t*.41,4.71,0],[x+t*.41-.5,4.71,0],.118,ink);
+            f.hoop(x-1.12,.7,t*.32,.37,.056,gold);
+          }
+          f.box(x,2.41,0,2.48,.14,1.44,sand);
+        }else if(kind==='bitt'){
+          f.pipe([x,0,z],[x,.83,z],.18,ink);
+          f.pipe([x,.72,z],[x,.89,z],.235,gold);
+          f.hoop(x,.24,z,.48,.059,rust,'y');
+        }
+      }
+      for(let x=d.lo;x<d.hi;x+=2.35)f.bar([x,0,z],[x,1.1,z],.05,iron);
+      for(const y of [.57,1.11])f.bar([d.lo,y,z],[d.hi,y,z],.056,gold);
+      for(const x of [d.hi,d.lo])f.bar([x,1.11,z],[x,1.11,0],.058,gold);
+      for(let j=1;j<=6;j++)f.box(c,.008,z*j/6,l,.014,.017,black);
+      if(id==='covert'){
+        f.box(6,.018,s*3.59,18,.034,7.18,gold);
+        for(const x of [3,8,13,18])f.pipe([x,.105,0],[x,.105,s*7],.067,ink);
+      }
+      continue;
+    }
     f.box(c,h*.5,z,l,h,.12,elegant?wood:medical?white:teal);
     f.box(c,h*.68,z-.073*s,l,h*.56,.052,medical?white:cream);
     f.box(c,h*.39,z-.11*s,l,.059,.047,gold);
-    f.box(c,h,s*w*.5,l,.102,w,sand);
-    f.box(c,-.07,s*w*.5,l,.14,w,elegant?rust:iron);
-    for(let i=0;i<6;i++)f.box(c,.008,s*(i+.48)*w/6,l,.014,.017,black);
+    slab(f,s,h,.102,sand,d.up);
+    if(!d.down||s>0)for(let i=0;i<6;i++)f.box(c,.008,s*(i+.48)*w/6,l,.014,.017,black);
     for(let i=d.lo+.4;i<d.hi;i+=1.38){
-      f.box(i,h-.091,z*.5,.087,.11,w,iron);
+      if(s>0||!d.up||Math.abs(i-d.up.x)>.88)f.box(i,h-.091,z*.5,.087,.11,w,iron);
       f.box(i,h*.5,z-.102*s,.087,h,.092,iron);
     }
-    for(let j=0;j<3;j++){
+    if(s>0||!d.up)for(let j=0;j<3;j++){
       const dz=s*(.38+j*.117);
       f.pipe([d.lo,h-.13,dz],[d.hi,h-.13,dz],.041,j===0?gold:j===1?red:ink);
     }
@@ -212,7 +284,7 @@ export function outfit(parent,id,previous){
     }
     for(const b of d.furniture)if(b.side===s)fittings(f,b,h);
   }
-  for(const room of d.rooms){
+  if(!d.outside)for(const room of d.rooms){
     port.box(room.x,h-.091,0,1.02,.094,.36,ink);
     for(const s of sides){
       port.pipe([room.x+s*.425,h-.085,0],[room.x+s*.425,h-.2,0],.07,gold);
@@ -222,14 +294,33 @@ export function outfit(parent,id,previous){
   const shader=lamplight(port.finish(),star.finish(),d);
   for(const entry of moving)entry[3].material=shader;
   const on=new BABYLON.Vector3(1.3,1,.65),off=new BABYLON.Vector3(.58,.062,.025);
-  const lamp=roomLights(base,d);
+  for(const entry of covers)entry[2].material=shader;
+  const lamp=d.outside?null:roomLights(base,d);
   base.setEnabled(false);
+  return {base,update(cut,enabled,power){
+    if(base.isEnabled(false)!==enabled)base.setEnabled(enabled);
+    if(!enabled)return;
+    if(shell.isEnabled(false)===cut)shell.setEnabled(!cut);
+    for(const [v,cover] of covers)cover.rotation.z=-v.angle*1.63;
+    for(const [leaf,v,s] of moving)leaf.position.z=s*v.slide*(v.gap+.04);
+    shader.setVector3('light',power?on:off);
+    lamp?.emissiveColor.set(power?1.34:.62,power?1.1:.13,power?.79:.05);
+  },dispose(){shader.dispose();lamp?.dispose();base.dispose()}};
+}
+
+export function outfit(parent,id,previous){
+  const walk=previous||new Passage(shipPlans(id));
+  const base=node(parent,'Палубы · '+id);
+  const loaded=new Map();
   return {walk,base,update(cut,enabled,power){
     if(base.isEnabled(false)!==enabled)base.setEnabled(enabled);
     if(!enabled)return;
-    shell.setEnabled(!cut);
-    for(const [leaf,v,s] of moving)leaf.position.z=s*v.slide*(v.gap+.04);
-    shader.setVector3('light',power?on:off);
-    lamp.emissiveColor.set(power?1.34:.62,power?1.1:.13,power?.79:.05);
-  },dispose(){shader.dispose();lamp.dispose();base.dispose()}};
+    const here=walk.d,target=walk.route?.target;
+    for(const d of walk.levels){
+      const show=cut||d===here||d===target||here.down?.low===d||target?.down?.low===d||
+        here.up?.open&&d===here.up.high;
+      if(show&&!loaded.has(d))loaded.set(d,level(base,id,d));
+      loaded.get(d)?.update(cut,show,power);
+    }
+  },dispose(){for(const layer of loaded.values())layer.dispose();base.dispose()}};
 }

@@ -59,6 +59,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
       if(process.env.ALL){await click('cut');await shot(id+'-cut');await click('cab');await shot(id+'-cab');await click('cab')}
     }
     if(process.env.CHECK_POSTS){
+      await check('diver');
+      await p.evaluate(()=>{
+        document.querySelector('[data-abyss=walk]').click();
+        window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR',key:'r',bubbles:true,cancelable:true}));
+      });
+      await wait('По трапу');
+      await wait('Промежуточная · 2/3');
+      await p.keyboard.press('r');await wait('Верхняя · 3/3');await shot('promenade');
+      await p.keyboard.press('f');await wait('Промежуточная · 2/3');
+      await p.keyboard.press('f');await wait('Главная · 1/3');
+      await p.keyboard.press('h');await wait('Открыть люк');
+      await click('walk');await click('cab');
       const ids=await pick.locator('option').evaluateAll(all=>all.map(o=>o.value));
       await click('cut');
       for(const id of ids){

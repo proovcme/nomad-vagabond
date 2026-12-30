@@ -1,7 +1,8 @@
+import {avoid} from './lookout.js';
 import {Traffic} from './contacts.js';
-import {equip,order,handleLanding,manualContact} from './airfield.js';
+import {equip,order,handleLanding,manualContact,clearance} from './airfield.js';
 import {clip,wrap,bearing,range,station,hullState,navigate,pilot,flyWing,approach,tension} from '../sim/cloudOcean.js';
-import {register,dive,airborne,rail} from './register.js';
+import {register,dive,airborne,rail,wings} from './register.js';
 
 const point=(x,y,z,yaw=0,speed=0)=>({x,y,z,yaw,speed});
 export const pi=Math.PI;
@@ -22,7 +23,7 @@ export class Expedition{
       liner:[150,-24,96],whale:[-26,-160,231],fitter:[-92,-28,8]};
     for(const [id,[title,len,m,speed]] of Object.entries(register)){
       const a=this.fleet[id]={...hullState(point(...(berths[id]||[0,0,0])),m,speed),id,title,len,
-        goal:null,linked:!!cradle[id],travel:0,open:false,level:0,load:0,manual:false,leg:0,trimLoad:0,transfer:0};
+        goal:null,linked:!!cradle[id],travel:0,open:false,level:0,load:0,manual:false,leg:0,trimLoad:0,transfer:0,rollRate:0};
       if(airborne(id))equip(a);
       if(lanes[id]){a.speed=speed;a.throttle=.72;this.orbit(a,0)}
       if(rail(id))this.railStep(a,0);
@@ -51,6 +52,16 @@ export class Expedition{
     a.leg+=a.speed*h/r;
     const u=a.leg+y;
     Object.assign(a,point((a.cx||0)-r*Math.sin(u),a.alt??y,(a.cz||0)-r*Math.cos(u),wrap(u),a.speed));
+    if(this.traffic&&h){
+      if(!(a.checkAt>this.time)){
+        const lead=u+6*a.speed/r;
+        avoid(this.traffic,a,point((a.cx||0)-r*Math.sin(lead),a.alt??y,(a.cz||0)-r*Math.cos(lead)),this.time,true);
+      }
+      const dy=(a.detour?a.detour.y-a.y:0)-(a.offset||0);
+      a.offset=(a.offset||0)+clip(dy,-6*h,6*h);
+      a.y+=a.offset;
+    }
+    a.turn=a.speed/r;
     a.bank=a.id==='covert'?0:-Math.atan(a.speed*a.speed/(9.81*r));
   }
   pad(id){
@@ -266,6 +277,7 @@ export class Expedition{
   // Final approach uses ground-relative velocity feedback. The pilot can
   // take the controls back with any trim, rudder or throttle order.
   guide(a,b,h){
+    if(a.goal!=='land'||a.landing.phase==='join'&&range(a,b)>210)b=avoid(this.traffic,a,b,this.time);
     const w=this.wind;
     const dx=b.x-a.x,dz=b.z-a.z;
     // Limit closing speed by remaining braking distance, including
@@ -277,7 +289,8 @@ export class Expedition{
     const stopped=b.speed<1&&range(a,b)<32;
     const angle=stopped&&Math.hypot(vz,vx)<.8?a.yaw:Math.atan2(vz,-vx);
     const delta=wrap(angle-a.yaw);
-    a.yaw=wrap(a.yaw+clip(delta,-h*.64,h*.64));
+    a.turn=clip(delta/Math.max(h,.001),-.64,.64);
+    a.yaw=wrap(a.yaw+h*a.turn);
     a.bank+=h*3*(clip(-delta,-.82,.82)-a.bank);
     a.speed+=clip(Math.hypot(vx,vz)-a.speed,-h*9,h*6);
     a.climb+=clip(clip((b.y-a.y)*.65,-19,19)-a.climb,-h*6,h*6);
@@ -307,7 +320,7 @@ export class Expedition{
       a.rudder=clip(-angle*3,-1,1);
       a.trim=clip((p.y-a.y)*.1-a.climb*.24-.29,-.9,.8);
       a.throttle=0;
-      flyWing(a,this.wind,h,register[id][5],pull);return;
+      flyWing(a,this.wind,h,register[id][5],pull,wings[id],true);return;
     }
     if(handleLanding(this,a,h))return;
     if(a.goal==='circle'&&a.charge){
@@ -334,7 +347,7 @@ export class Expedition{
     else{
       if(id==='sail')a.throttle=0;
       const prev=a.y;
-      flyWing(a,this.wind,h,register[id][5],0);
+      flyWing(a,this.wind,h,register[id][5],0,wings[id],id==='sail',clearance(this,a));
       manualContact(this,a,prev);
 
       if(a.y< -337){
@@ -365,16 +378,21 @@ export class Expedition{
           // mass over time, including while the helmsman holds the circle.
           const offset=(1-a.payload/24000)-a.trimLoad;
           a.trimLoad+=clip(a.transfer-a.trimLoad,-h*.19,h*.19);
-          a.turn+=h*(.56*offset-1.6*a.turn);
-          a.bank+=a.turn*(a.manual?h:.6);
+          a.rollRate+=h*(.56*offset-1.6*a.rollRate);
+          a.bank+=a.rollRate*(a.manual?h:.6);
         }
       }
       else if(a.id==='covert'){
         a.level=clip(a.level+h*(a.open?1:-1)*.25,0,1);
-        if(!a.manual)this.orbit(a,h);
+        if(!a.manual&&f.hook.goal==='land'){
+          // Steady the deck on the recovery heading. Rebase the patrol circle
+          // continuously so resuming the watch never teleports the carrier.
+          a.turn=0;a.x-=Math.cos(a.yaw)*h*a.speed;a.z+=Math.sin(a.yaw)*h*a.speed;
+          a.cx=a.x+lanes.covert[0]*Math.sin(a.yaw);a.cz=a.z+lanes.covert[0]*Math.cos(a.yaw);
+        }else if(!a.manual)this.orbit(a,h);
         else navigate(a,w,h,top,false);
       }else if(!airborne(a.id)){
-        if(a.goal)pilot(a,a.goal,top,w);
+        if(a.goal)pilot(a,avoid(this.traffic,a,a.goal,this.time),top,w);
         if(a.manual||a.goal){
           navigate(a,w,h,top,dive(a.id));
           if(a.goal&&range(a,a.goal)<15&&Math.abs(a.y-a.goal.y)<5&&Math.abs(a.speed)<2){

@@ -1,6 +1,6 @@
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {node,kit,rail,loft,ink,iron,red,sand,gold,sea,glass,rust} from '../park/eastKit.js';
-import {airborne} from './register.js';
+import {airborne,wings} from './register.js';
 import {pi} from './expedition.js';
 
 const sides=[-1,1],ivory='#f7ead0',blue='#163b52',mint='#72a99d',black='#1c2934',orange='#d96a31';
@@ -121,7 +121,7 @@ function boat(a,k,p,c,anim,detail){
     if(liner){
       for(let i=0;i<3;i++){
         const y=r+.51+i*2.65;
-        f.box(0,y,side*w*.38,l*.69,2.6,w*.76,ivory);
+        f.box(0,y,side*w*.747,l*.69,2.6,w*.026,ivory);
         f.box(0,y+1.31,side*w*.4,l*.71,.16,w*.8,iron);
         for(let x=-l*.32;x<l*.33;x+=2.05)f.box(x,y+.24,side*w*.77,1.36,1,.15,glass);
         if(detail&&id==='hospital')cross(f,-.2*l,y,side*(w*.77+.15),2.3);
@@ -133,23 +133,11 @@ function boat(a,k,p,c,anim,detail){
     c.box(0,keel,0,.68*l,.21,w*.61,iron);
     for(let x=-l*.306;x<l*.31;x+=3.2){
       c.bar([x,keel,.064],[x,-1.34,.064],.121,gold);
-      c.pipe([x+.14,keel+.55,-.15],[x+2.92,keel+.55,-.15],Math.min(.62,(-1.3-keel)*.37),sea);
+      if(r<3.74)c.pipe([x+.14,keel+.55,-.15],[x+2.92,keel+.55,-.15],Math.min(.62,(-1.3-keel)*.37),sea);
       c.pipe([x+.3,keel+.63,.39],[x+.36,-1.21,.39],.071,red);
     }
     c.pipe([l*.23,-1.6,.09],[l*.46,-.2,.09],.16,iron);
-    if(liner)for(let i=0;i<3;i++){
-      const y=r-.76+i*2.65;
-      c.box(0,y,1,.69*l,.14,2,rust);
-      for(let j=-5;j<=5;j++){
-        const x=j*l*.059;
-        c.box(x-2.21,y+1.34,1,.11,2.52,2,iron);
-        c.box(x,y+.52,1,2.6,.5,1.43,id==='hospital'?sea:rust);
-        c.box(x,y+.84,1,2.61,.19,1.46,ivory);
-        c.box(x-.96,y+1.03,1,.54,.19,1.32,sand);
-        c.box(x+1.72,y+.62,1,.64,1.24,1,blue);
-        if(id==='hospital')cross(c,x+1.72,y+.85,1.51,.44);
-      }
-    }
+
   }
   const deck=liner?r+7.25:r+.18;
   if(liner){
@@ -266,7 +254,7 @@ import {wheelHeight} from './airfield.js';
 function wing(a,k,p,c,anim,detail){
   const {len:l,id}=a,giant=id==='geddes',blimp=id==='covert',train=id==='ball',car=id==='phare';
   const w=blimp?18:giant?6:train?1.66:car?1:l*.073,r=blimp?17:w;
-  const span={geddes:161,mail:22,mayo:34,sail:22,tug:20,hook:10,tanker:33,besson:12}[id];
+  const span=wings[id];
   const frames=[[-.5,0,.03],[-.46,0,.6],[-.38,0,.89],[-.21,0,1],[.12,0,1],[.32,.08,blimp||train?.8:.54],[.49,.16,.12],[.5,.16,.025]].map(([x,y,d])=>[x*l,y*r,d*r,d*w]);
   if(blimp)frames.splice(4,0,[-3,0,r,w],[15,0,r,w]);
   for(const s of sides){

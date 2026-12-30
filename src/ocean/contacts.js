@@ -1,12 +1,12 @@
 import {bounce,contact,cylinder,shape,pose} from '../sim/oceanContact.js';
-import {airborne,rail} from './register.js';
+import {airborne,rail,wings} from './register.js';
 import {strip} from './airfield.js';
 
-const wings={besson:12,mail:22,mayo:34,geddes:161,hook:10,tanker:33,sail:22,tug:20};
+
 function hull(a){
   const radius=({dock:13,covert:17,shed:23,ball:2,phare:1})[a.id]||
     (airborne(a.id)?a.len*.074:Math.min(6.4,a.len*.083));
-  return shape(a.len,radius,wings[a.id]);
+  return {...shape(a.len,radius,wings[a.id]),radius};
 }
 function paired(a,b){
   if(a.id==='hook'&&b.id==='covert')return a.y>b.y+16.9;

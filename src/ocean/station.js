@@ -1,5 +1,7 @@
 import {node,kit,sand} from '../park/eastKit.js';
 import {cloudTop} from '../park/cloudDeck.js';
+import {Passage,shipPlans} from './decks.js';
+import {watchCrew} from './watchCrew.js';
 import {outfit} from './interior.js';
 import {strip} from './airfield.js';
 import {hasPassage} from './layout.js';
@@ -15,7 +17,7 @@ const keys={KeyW:'more',KeyS:'less',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowD
 export function oceanStation(world,views,life,service,audio){
   const B=BABYLON,V=B.Vector3,scene=world.scene,sub=service.ships.surcouf;
   const query=new URLSearchParams(location.search);
-  let s,root,active=false,mode='out',desk,read,sea,beam,tow,hose,assets,plane;
+  let s,root,crew,active=false,mode='out',desk,read,sea,beam,tow,hose,assets,plane;
   const walkers=new Map(),cabins=new Map(),models=new Map(),sample=new V(),air={};
   function start(){
     s=new Expedition(life);
@@ -23,6 +25,7 @@ export function oceanStation(world,views,life,service,audio){
     root.metadata={independentVisibility:true};
     root.position.copyFrom(world.channel.yard.root.getAbsolutePosition());root.position.y=0;root.position.z+=1660;root.position.x+=260;
     s.traffic.locate(world,root);
+    crew=watchCrew(root,scene.metadata.graphicsQuality==='low');
     if(Object.hasOwn(s.fleet,query.get('craft')))s.select(query.get('craft'));
     if(query.get('cut')==='1'||query.get('section')==='1')mode='cut';
     if(query.get('walk')==='1'&&hasPassage(s.id))mode='walk';
@@ -86,6 +89,9 @@ export function oceanStation(world,views,life,service,audio){
       if(['KeyW','KeyS','KeyA','KeyD','ShiftLeft'].includes(e.code))return 'held-'+e.code;
       if(!e.repeat&&e.code==='KeyE')return 'use';
       if(!e.repeat&&e.code==='KeyC')return 'low';
+      if(!e.repeat&&e.code==='KeyR')return 'ascend';
+      if(!e.repeat&&e.code==='KeyF')return 'descend';
+      if(!e.repeat&&e.code==='KeyH')return 'hatch';
       return !e.repeat&&({KeyI:'walk',KeyV:'cut'})[e.code];
     }
     return !e.repeat&&keys[e.code];
@@ -136,7 +142,8 @@ export function oceanStation(world,views,life,service,audio){
     const near=active||range(centre,{x:0,z:0})<1270;
     if(root.isEnabled(false)!==near)root.setEnabled(near);
     if(!near)return;
-    const enclosed=active&&mode==='walk';
+    const walking=cabins.get(a.id)?.walk;
+    const enclosed=active&&mode==='walk'&&!walking?.d.outside&&!walking?.route?.target.outside;
     if(!enclosed&&!assets&&centre.y> -108&&range(centre,{x:0,z:0})<940){
       assets=node(root,'Верхняя станция');grounds(assets);
     }
@@ -161,6 +168,7 @@ export function oceanStation(world,views,life,service,audio){
       if(here&&hasPassage(boat.id)&&(mode==='cut'||mode==='walk')&&!cabins.has(a.id)){
         if(cabins.size>=3){
           const oldest=cabins.keys().next().value;
+          crew.detach(cabins.get(oldest).base);
           cabins.get(oldest).dispose();cabins.delete(oldest);
         }
         const deck=outfit(m.root,a.id,walkers.get(a.id));
@@ -175,6 +183,7 @@ export function oceanStation(world,views,life,service,audio){
       }
       if(exterior)m.update(s.time,here&&mode==='cut'||boat.id==='covert'&&active&&a.id==='hook'&&a.linked&&boat.level<.95&&mode!=='cab',here&&mode!=='cab'&&mode!=='walk');
     }
+    crew.update(active&&['walk','cut'].includes(mode)?cabins.get(a.id):null,s,mode==='cut');
     trimModels();
     sea(!enclosed);
     const launch=f.sail.landing.phase==='launch';
@@ -187,8 +196,9 @@ export function oceanStation(world,views,life,service,audio){
     const m=display(a,true),[x,y,z,scale=1]=m.eye;
     if(a.lamp){beam.parent=m.root;beam.position.set(-a.len*.5,0,0);beam.rotation.z=.1}
     if(mode==='walk'&&tour){
-      const {x,z,eye}=tour;
-      views.ocean=[cabins.get(a.id).base,[x+3,eye-.27,z],[x,eye,z],true];
+      const {x,d}=tour,y=tour.eye+d.y+tour.rise,z=tour.z+d.shift;
+      const pitch=tour.route?.stage==='climb'?tour.route.sign*1.35:-.27;
+      views.ocean=[cabins.get(a.id).base,[x+3,y+pitch,z],[x,y,z],true];
     }else if(mode==='cab'){
       const width=scale===.72 ? .73 : .94;
       desk.parent=m.root;desk.scaling.set(scale*width,scale,scale);
@@ -204,23 +214,36 @@ export function oceanStation(world,views,life,service,audio){
     }
 
   }
+  function setView(next){
+    reset();
+    mode=next==='walk'&&!hasPassage(s.id)?'cab':next;
+    // Transfer input ownership immediately. R and F also have world bindings
+    // and may be pressed before the new compartment's first rendered frame.
+    tour=null;
+    if(mode==='walk'){
+      if(!walkers.has(s.id))walkers.set(s.id,new Passage(shipPlans(s.id)));
+      tour=walkers.get(s.id);
+    }
+  }
   function command(k){
     if(k.startsWith('held-')){tour?.keys.add(k.slice(5));return}
     if(k.startsWith('step-')&&tour){
       const sign=k==='step-up'?1:-1;
       tour.move(sign*1.13*Math.cos(viewYaw),sign*1.13*Math.sin(viewYaw));return;
     }
+    if(tour&&(k==='ascend'||k==='descend')){tour.request(k==='ascend');return}
+    if(tour&&k==='hatch'){tour.toggle();return}
     if(k==='low'&&tour){tour.crouch=!tour.crouch;return}
     if(k==='use'&&tour){
       const job=tour.use();
+      if(job==='cab'){setView('cab');return}
       if(['work','fill','empty','stop'].includes(job))s.command(job);
       else s.log(job||'Здесь нет органов управления');
       return;
     }
-    reset();
-    if(k==='walk'){mode=mode==='walk'?'cab':hasPassage(s.id)?'walk':'cab';return}
-    if(k.startsWith('pick-')){s.select(k.slice(5));tour=null}
-    else if(k==='cab'||k==='cut')mode=mode===k?'out':k;
+    if(k==='walk'){setView(mode==='walk'?'cab':'walk');return}
+    if(k.startsWith('pick-')){s.select(k.slice(5));setView(mode)}
+    else if(k==='cab'||k==='cut')setView(mode===k?'out':k);
     else{
       s.command(k);
       if(k==='work')audio?.playPing?.(.32);

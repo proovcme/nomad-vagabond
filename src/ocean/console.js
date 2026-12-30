@@ -1,5 +1,6 @@
 import {kit,node,ink,iron,gold,sand,sea,red,rust} from '../park/eastKit.js';
-import {airborne} from './register.js';
+import {flightPanel,flyingReadings,telegraph} from './flightPanel.js';
+import {airborne,rail} from './register.js';
 import {panels,labels} from './instruments.js';
 import {clip} from '../sim/cloudOcean.js';
 
@@ -30,13 +31,21 @@ function face(id,p,work){
   for(const x of [25,width-25])for(const y of [26,height-26]){
     disk(x,y,8,gold);c.fillStyle=dark;c.fillRect(x-6,y-1,12,2);
   }
-  c.fillStyle=black;c.fillRect(420,15,440,29);
-  label('PORT-AVAL   •   '+p.plate,640,31,20,letter);
+  if(airborne(id)){
+    label('PORT-AVAL',180,32,18,letter);label(p.plate,1100,32,18,letter);
+  }else{
+    c.fillStyle=black;c.fillRect(420,15,440,29);
+    label('PORT-AVAL   •   '+p.plate,640,31,20,letter);
+  }
   const centres=[];
+  const wing=airborne(id);
+  const pair={hook:[1,4],besson:[4,0],mail:[2,4],mayo:[1,4],tanker:[1,3],geddes:[1,3],sail:[2,1],tug:[1,2]}[id];
+  const orders=!wing&&!rail(id)&&id!=='diver';
   p.gauges.forEach(({label:name,unit,low,high,mark},i)=>{
-    const x=(i+.5)*(width-72)/p.gauges.length+36;
-    const r=p.gauges.length===4?127:i===2?128:111;
-    centres.push([x,177,r]);c.save();c.translate(x,177);
+    if(wing&&!pair.includes(i)||orders&&i===0)return;
+    const x=wing?(pair[0]===i?180:1100):(i+.5)*(width-72)/p.gauges.length+36;
+    const r=wing||p.gauges.length===4?127:i===2?128:111;
+    centres.push([x,177,r,i]);c.save();c.translate(x,177);
     const pale=p.style==='ivory'||p.style==='oak'&&i%2===0;
     const fg=pale?black:white;
     disk(2,6,r+4,'#10100c');disk(0,0,r+2,gold);disk(0,0,r-2,black);
@@ -58,7 +67,7 @@ function face(id,p,work){
     disk(x+32,354,15,gold);disk(x+32,354,12,'#442d22');
     return [k,x];
   });
-  return {sheet,centres,commands};
+  return {sheet,centres,commands,orders:orders?36+(width-72)/p.gauges.length*.5:0};
 }
 // Only one cabinet is resident. The scale plate is cached on the CPU and the
 // moving readings are quantised to a fraction of a graduation before upload.
@@ -106,21 +115,16 @@ export function bridge(root){
     next=now+80;
     const values=p.gauges.map(q=>Math.round(clip((q.get(a,s)-q.low)/(q.high-q.low),0,1)*490));
     const lights=p.keys.map(k=>({lamp:a.lamp,brake:a.landing?.brake,hook:a.landing?.armed,route:a.goal,land:a.goal==='land',work:a.open,home:a.goal==='land'||a.goal==='home',auto:!a.manual,more:a.throttle>0,less:a.throttle<0})[k]?1:0);
-    const pitch=Math.round(a.pitch*120);
-    const state=(airborne(a.id)?pitch:0)+'/'+values.join('/')+':'+lights.join('');
+    const flight=airborne(a.id)?flyingReadings(a,s):null;
+    const extra=flight?flight.map((v,j)=>Math.round(v*[1,101,80,.02,1,80,10,50][j])).join(','):
+      plate.orders?Math.round(a.rpm*100)+'/'+Math.round(a.throttle*100):'';
+    const state=extra+'/'+values.join('/')+':'+lights.join('');
     if(prev===state)return;prev=state;
     c.drawImage(plate.sheet,0,0);
-    plate.centres.forEach(([x,y,r],i)=>{
+    if(flight)flightPanel(c,flight);
+    if(plate.orders)telegraph(c,plate.orders,177,a.throttle,a.rpm);
+    plate.centres.forEach(([x,y,r,i])=>{
       c.save();c.translate(x,y);
-      if(p.gauges[i].label==='КРЕН'){
-        c.save();c.beginPath();c.arc(0,0,r-54,0,Math.PI*2);c.clip();c.rotate(-a.bank);
-        c.fillStyle='#53849a';c.fillRect(-r,-r,2*r,2*r);
-        c.fillStyle='#935237';c.fillRect(-r,-pitch,2*r,2*r);
-        c.fillStyle='#fcf1d8';c.fillRect(-r,-pitch-1,2*r,3);
-        for(let j=-4;j<=4;j++)if(j)c.fillRect(-15,-pitch+j*15,30,2);
-        c.restore();c.fillStyle='#ffc044';c.fillRect(-50,-3,40,6);c.fillRect(10,-3,40,6);c.fillRect(-5,-5,10,10);
-        c.restore();return;
-      }
       c.rotate(angle(values[i]/490));
       c.fillStyle='#ff733c';c.beginPath();c.moveTo(-19,-5);c.lineTo(r-14,0);c.lineTo(-19,5);c.fill();
       c.fillStyle='#b98143';c.beginPath();c.arc(0,0,10,0,7);c.fill();c.restore();

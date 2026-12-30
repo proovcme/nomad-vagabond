@@ -18,7 +18,7 @@ export function station(a,x,y,z){
 /** @param {Track} p @param {number} mass @param {number} cruise */
 export function hullState(p,mass,cruise){
   return {...p,mass,cruise,payload:0,ballast:0,throttle:0,rudder:0,turn:0,climb:0,bank:0,
-    pitch:0,rpm:0,charge:100,health:1,lamp:false,blows:2,trim:0,stress:0};
+    pitch:0,alpha:.054,rpm:0,charge:100,health:1,lamp:false,blows:2,trim:0,stress:0};
 }
 /** @typedef {ReturnType<typeof hullState>} Hull */
 /** @param {Hull} a @param {Air} w @param {number} h @param {number} top @param {boolean} diving */
@@ -58,21 +58,32 @@ export function pilot(a,p,top,w){
   const load=(a.payload+a.ballast)/a.mass;
   a.trim=clip((p.y-a.y)*.075-a.climb*.29+2.35*(load-Math.max(0,top-a.y)*.00065)-.04*w.y,-1,1);
 }
-/** @param {Hull} a @param {Air} w @param {number} h @param {number} wing @param {number} pull */
-export function flyWing(a,w,h,wing,pull){
-  const mass=a.mass+a.payload;
-  const rho=1.225*Math.exp(-a.y/8500),q=.5*rho*a.speed*a.speed*wing;
-  a.bank+=(a.rudder*1.08-a.bank)*(1-Math.exp(-h*2.1));
-  const gamma=Math.atan2(a.climb-w.y,Math.max(1,a.speed));
-  const alpha=.054+a.trim*.27;
-  const stall=clip((alpha-.22)/.12,0,1);
-  const cl=clip(.31+4.4*alpha,-.85,1.3)*(1-.65*stall);
-  const drag=q*(.038+.062*cl*cl+.25*stall);
-  const thrust=a.charge>0?a.throttle*mass*3.35*a.health:0;
-  a.speed=clip(a.speed+h*((thrust+pull-drag)/mass-9.81*Math.sin(gamma)),3,117);
-  a.climb=clip(a.climb+h*(q*cl*Math.cos(a.bank)/mass-9.81-.48*(a.climb-w.y)),-36,25);
-  a.yaw=wrap(a.yaw-h*q*cl*Math.sin(a.bank)/mass/Math.max(a.speed,8));
-  a.pitch=-gamma-alpha;
+/** @param {Hull} a @param {Air} w @param {number} h @param {number} wing @param {number} pull
+ * @param {number} [span] @param {boolean} [glider] @param {number} [agl] */
+export function flyWing(a,w,h,wing,pull,span=Math.sqrt(wing*6),glider=false,agl=Infinity){
+  // Air-relative point mass. Resolve lift normal to the flight path and
+  // drag along it so a dive gains speed at the expense of potential energy.
+  const mass=a.mass+a.payload,rho=1.225*Math.exp(-a.y/8500);
+  const u=Math.max(1,a.speed),v=a.climb-w.y,V=Math.hypot(u,v);
+  const q=.5*rho*V*V*wing,aspect=span*span/wing;
+  const response=clip(1.7*Math.sqrt(12/span),.82,2.4);
+  a.bank+=(a.rudder*1.08-a.bank)*(1-Math.exp(-h*response*1.8));
+  a.alpha+=(.054+a.trim*.27-a.alpha)*(1-Math.exp(-h*response*3));
+  const stall=clip((Math.abs(a.alpha)-.215)/.094,0,1);
+  const cl=clip(.31+4.4*a.alpha,-.78,1.29)*(1-.68*stall*stall*(3-2*stall));
+  const ground=Math.max(0,16*agl/span);
+  const induced=1/(Math.PI*.78*aspect)*(1-1/(1+ground*ground));
+  const drag=q*((glider?.022:.035)+induced*cl*cl+.33*stall);
+  a.rpm+=((a.charge>0&&!glider?a.throttle:0)-a.rpm)*(1-Math.exp(-2.2*h));
+  const thrust=Math.max(0,a.rpm)*mass*3.65*a.health*Math.min(1,a.cruise/V);
+  const lift=q*cl+thrust*Math.sin(a.alpha);
+  const tangent=thrust*Math.cos(a.alpha)+pull-drag;
+  const normal=lift*Math.cos(a.bank);
+  a.speed=clip(u+h*(tangent*u-normal*v)/(mass*V),1,185);
+  a.climb=clip(a.climb+h*((tangent*v+normal*u)/(mass*V)-9.81),-94,82);
+  a.turn=-lift*Math.sin(a.bank)/mass/Math.max(8,u);
+  a.yaw=wrap(a.yaw+h*a.turn);
+  a.pitch=-Math.atan2(v,u)-a.alpha;
   a.x+=h*(w.x-a.speed*Math.cos(a.yaw));a.z+=h*(w.z+a.speed*Math.sin(a.yaw));a.y+=h*a.climb;
   a.charge=Math.max(0,a.charge-h*thrust/mass*.16);
   a.stress=stall;

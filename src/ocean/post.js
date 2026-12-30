@@ -22,7 +22,10 @@ export function watch(s,view,el,tour){
   const door=tour?.door,room=tour?.room;
   const html=tour?
     b('walk','К управлению',true)+b('cut','Разрез')+b('step-down','Шаг назад')+b('step-up','Вперёд')+
-    b('use',door?(door.open?'Задраить':'Открыть дверь'):room.job==='work'?s.action:({stop:'Стоп машин',fill:'Балласт +',empty:'Осушить'})[room.job]||'Осмотреть',!!door)+
+    (tour.d.up?b('ascend','↑ '+tour.d.up.high.label,!!tour.route&&tour.route.sign>0):'')+
+    (tour.d.down?b('descend','↓ '+tour.d.down.low.label,!!tour.route&&tour.route.sign<0):'')+
+    (tour.hatch?b('hatch',tour.hatch.open?'Задраить люк':'Открыть люк',tour.hatch.open):'')+
+    b('use',door?(door.open?'Задраить':'Открыть дверь'):room.job==='work'?s.action:({cab:'К штурвалу',stop:'Стоп машин',fill:'Балласт +',empty:'Осушить'})[room.job]||'Осмотреть',!!door)+
     b('low','Пригнуться',tour.crouch):
     (hasPassage(id)?b('walk','Внутрь'):'')+b('cab','Из кабины',view==='cab')+b('cut','Разрез',view==='cut')+
     b('work',s.action,a.open||id==='besson'&&s.launch)+
@@ -31,15 +34,15 @@ export function watch(s,view,el,tour){
       (id!=='dock'?b('home','В док'):''):'')+
     (dive(id)?b('fill','Балласт +')+b('empty','−')+b('blow','Продуть'):'')+
     (!tied&&cradle[id]?b('home','Заход',a.goal==='home')+(id!=='sail'?b('fuel','Заправка',a.goal==='fuel'):''):'')+
-    (plane&&!tied&&a.landing.phase!=='park'?(a.landing.kind==='strip'?b('land','На полосу',a.goal==='land'):'')+b('brake','Тормоз',a.landing.brake)+(['join','final','roll'].includes(a.landing.phase)?b('go','На второй круг'):''):'')+
+    (plane&&!tied&&a.landing.phase!=='park'?(a.landing.kind==='strip'?b('land','На полосу',a.goal==='land'):'')+b('brake','Тормоз',a.landing.brake)+(['join','align','final','roll'].includes(a.landing.phase)?b('go','На второй круг'):''):'')+
     (id==='besson'&&!tied?b('route','К сигналу'):'')+(id==='geddes'?b('balance','Перекачать'):'')+
     (!tied?(!shed&&id!=='sail'?b('less','− ход')+b('more','+ ход'):'')+
     (!train||shed?b('left','←')+b('right','→'):'')+
     (!train?b('down','↓')+b('up','↑'):'')+
     (shed||id==='covert'?b('auto','Автомат',!a.manual):'')+b('stop','Нейтраль'):'');
   if(controls.dataset.last!==html){controls.innerHTML=html;controls.dataset.last=html}
-  if(tour)return [a.title,room.name+' · '+(tour.d.rooms.indexOf(room)+1)+' / '+tour.d.rooms.length+' · '+(tour.x-tour.d.lo).toFixed(1)+' м',
-    s.time<s.until?s.notice:door?'E · '+(door.open?'Задраить':'Открыть'):'WASD · идти   E · действие   I · к управлению'];
+  if(tour)return [a.title,tour.label+' · '+room.name+' · '+(tour.d.rooms.indexOf(room)+1)+' / '+tour.d.rooms.length+' · '+(tour.x-tour.d.lo).toFixed(1)+' м',
+    tour.route?(tour.route.stage==='walk'?'К трапу · ':'По трапу · ')+tour.route.target.label:s.time<s.until?s.notice:door?'E · '+(door.open?'Задраить':'Открыть'):'WASD · идти   E · действие   I · рубка'+(tour.levels.length>1?'   R/F · трап':'')+(tour.hatch?'   H · люк':'')];
   let status=n(a.speed*3.6)+' км/ч · '+n(a.y)+' м · тяга '+n(a.throttle*100)+' % · руль '+n((plane?-1:1)*a.rudder*100)+' % · ↑ '+a.climb.toFixed(1);
   let note='Запас '+n(a.charge)+' % · корпус '+n(a.health*100)+' %';
   if(ship){
@@ -73,5 +76,6 @@ export function watch(s,view,el,tour){
     if(id!=='phare'&&!s.power)note='Нет питания с мола';
   }
   if(plane&&!tied)note=landingNote(s,a)||note;
+  if(a.detour&&(a.goal||!a.manual)&&!tied)status+=' · Обход';
   return [a.title,status,s.time<s.until?s.notice:note];
 }

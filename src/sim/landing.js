@@ -1,6 +1,6 @@
 // Coordinates in the moving landing frame. X increases astern, Z to starboard.
 // Lengths in metres, velocities in m/s, forces integrated per kilogram.
-import {clip,wrap,station} from './cloudOcean.js';
+import {clip,wrap,station,flyWing} from './cloudOcean.js';
 /** @typedef {import('./cloudOcean.js').Hull} Wing */
 /** @typedef {import('./cloudOcean.js').Track & {omega?:number, heave?:number}} Base */
 /** @typedef {import('./cloudOcean.js').Air} Air */
@@ -33,52 +33,68 @@ export function circuit(r,auto=true){
 export function waveOff(r,why){
   r.phase='climb';r.elapsed=0;r.attempts++;r.failed=why;r.caught=false;
 }
-/** @param {Wing} a @param {Recovery} r @param {Base} b @param {Air} wind @param {number} h */
-export function approachPath(a,r,b,wind,h){
+/** @param {Wing} a @param {Recovery} r @param {Base} b @param {Air} wind @param {number} h
+ * @param {number} area @param {number} span @param {boolean} glider */
+export function approachPath(a,r,b,wind,h,area,span,glider){
   const f=fields[r.kind],track=relative(a,b,wind,r.gear);
-  const x=track.x,level=r.kind==='deck'?11:r.kind==='strip'?37:17;
-  const target=station(b,f.entry,r.gear+level,0);
-  if(r.phase==='climb'){
-    a.climb+=clip(7-a.climb,-6*h,6*h);
-    a.speed=Math.min(88,a.speed+h*3);
-    a.x+=h*(wind.x-a.speed*Math.cos(a.yaw));a.z+=h*(wind.z+a.speed*Math.sin(a.yaw));a.y+=h*a.climb;
-    a.pitch=-.13;a.bank*=Math.exp(-2*h);
-    r.elapsed+=h;
-    if(r.elapsed>3){r.phase=r.auto?'join':'free';r.elapsed=0}
-    return null;
-  }
+  const deck=r.kind==='deck',strip=r.kind==='strip',x=track.x;
+  const c=Math.cos(b.yaw),s=Math.sin(b.yaw),omega=b.omega||0;
+  const rho=1.225*Math.exp(-a.y/8500),mass=a.mass+a.payload;
+  const head=wind.x*c-wind.z*s,cross=wind.x*s+wind.z*c;
+  const level=deck?11:strip?37:17;
+  const minimum=Math.sqrt(2*mass*9.81/(rho*area*1.04));
+  const targetSpeed=Math.max(minimum,b.speed+f.approach+head);
+  const side=clip(-track.z*.52,-6,6)-omega*x-cross;
+  const desired=b.yaw+Math.atan2(side,targetSpeed);
+  const delta=wrap(desired-a.yaw);
   if(r.phase==='join'){
-    // Lead a turning deck. Hold a clear altitude until behind the stern.
-    const omega=b.omega||0;
-    target.y+=clip((Math.abs(track.z)+Math.abs(x-f.entry)-55)*.17,0,42);
-    const side=omega*f.entry;
-    target.speed=Math.hypot(b.speed,side);
-    target.yaw=b.yaw-Math.atan2(side,b.speed);
-    if(Math.abs(x-f.entry)<19&&Math.abs(track.z)<10&&Math.abs(track.y-level)<6&&Math.abs(track.slip)<6){
-      r.phase='final';r.elapsed=0;
+    const entry=f.entry+(deck?0:strip?135:97);
+    const target=station(b,entry,r.gear+level,0);
+    target.y+=clip((Math.abs(track.z)+Math.abs(x-entry)-55)*.17,0,42);
+    target.speed=Math.hypot(b.speed,omega*entry);
+    target.yaw=b.yaw-Math.atan2(omega*f.entry,b.speed);
+    if(Math.abs(x-entry)<19&&Math.abs(track.z)<10&&Math.abs(track.y-level)<6&&Math.abs(track.slip)<6){
+      r.phase='align';r.elapsed=0;
     }
     return target;
   }
-  // Controlled descent, then round out. Velocity commands are resolved into
-  // airspeed and crab angle. The contact gate below is shared with manual flight.
-  const forward=f.approach,side=clip(-track.z*.87,-7,7)-(b.omega||0)*x;
-  const c=Math.cos(b.yaw),s=Math.sin(b.yaw);
-  const u=b.speed+forward+wind.x*c-wind.z*s,v=side-wind.x*s-wind.z*c;
-  const desired=b.yaw+Math.atan2(v,u);
-  const delta=wrap(desired-a.yaw);
-  a.yaw=wrap(a.yaw+clip(delta,-h*.85,h*.85));
-  a.bank+=h*3*(clip(-delta*.56,-.52,.52)-a.bank);
-  a.speed+=clip((Math.abs(delta)>.48?Math.min(12,a.speed):Math.hypot(u,v))-a.speed,-h*9,h*6);
-  const glide=level/Math.max(1,f.entry-f.flare);
-  const agl=glide*(x-f.flare);
-  const sink=clip((track.y-agl)*1.3+glide*track.speed,.78,r.kind==='strip'?5.9:3.6);
-  const demand=Math.abs(delta)>.48||track.speed<0||agl>track.y+1?0:track.y<2.1?clip(sink*.54,.76,1.56):sink;
-  a.climb+=clip((b.heave||0)-demand-a.climb,-h*5,h*6);
-  a.pitch+=h*2*((track.y<3?-.073:.033)-a.pitch);
-  a.x+=h*(wind.x-a.speed*Math.cos(a.yaw));a.z+=h*(wind.z+a.speed*Math.sin(a.yaw));a.y+=a.climb*h;
-  a.charge=Math.max(0,a.charge-.19*h);
+  if(r.phase==='align'){
+    // The circuit pilot finishes the turn and builds airspeed before release.
+    // Lead the rotating stern. Never engage the glide controller below flying speed.
+    a.yaw=wrap(a.yaw+clip(delta,-h*.85,h*.85));
+    a.bank+=h*3*(clip(-delta*.56,-.52,.52)-a.bank);
+    a.speed+=clip((Math.abs(delta)>.38?Math.min(11,a.speed):Math.hypot(targetSpeed,side))-a.speed,-h*9,h*6);
+    a.climb+=clip((b.heave||0)+clip((level-track.y)*.8,-3,3)-a.climb,-h*5,h*5);
+    a.pitch=-Math.atan2(a.climb,a.speed);
+    a.x+=h*(wind.x-a.speed*Math.cos(a.yaw));a.z+=h*(wind.z+a.speed*Math.sin(a.yaw));a.y+=a.climb*h;
+    r.elapsed+=h;
+    if(Math.abs(delta)<.09&&a.speed>targetSpeed*.96&&Math.abs(track.slip)<4){
+      r.phase='final';r.elapsed=0;
+      a.alpha=clip((2*mass*9.81/(rho*area*a.speed*a.speed)-.31)/4.4,-.14,.21);
+      a.rpm=glider?0:.32;
+    }else if(r.elapsed>22)waveOff(r,'Не вышли на створ');
+    return null;
+  }
+  const climb=r.phase==='climb';
+  const glide=level/(f.entry-f.flare);
+  const sink=clip((track.y-glide*(x-f.flare))*1.12+glide*track.speed,.83,strip?6:3.7);
+  const demand=climb?6:(b.heave||0)-(track.y<(strip?8:3)?clip(sink*.32,.72,1.42):sink);
+  const v=a.climb-wind.y,V=Math.hypot(a.speed,v),q=.5*rho*area*V*V;
+  // Feed forward deck curvature and command a coordinated bank. The same
+  // force integrator handles stick input, final, flare and missed approach.
+  const rate=climb?0:(deck?clip((track.y-.35)/3.6,0,1):1)*clip(delta*1.35+omega*(1+track.speed/targetSpeed),-.24,.24);
+  a.rudder=clip(-Math.atan(rate*V/9.81)/1.08,-.58,.58);
+  const ay=clip((demand-a.climb)*1.7,-6,5);
+  const cl=clip((9.81+ay)*mass*V/(Math.max(1,q*a.speed)*Math.cos(a.bank)),-.6,1.22);
+  a.trim=clip(((cl-.31)/4.4-.054)/.27,-1,1);
+  const drag=q*(.035+area*cl*cl/(Math.PI*.78*span*span));
+  const ax=.7*(Math.hypot(targetSpeed,side)-a.speed)+9.81*v/V;
+  a.throttle=glider?0:climb?1:clip((drag/mass+ax)/3.65,0,1);
+  flyWing(a,wind,h,area,0,span,glider,x<f.aft?track.y+r.gear:Infinity);
   r.elapsed+=h;
-  if(x<f.bow+4||r.elapsed>35||track.y<-.6)waveOff(r,'Перелёт');
+  if(climb){
+    if(r.elapsed>3){r.phase=r.auto?'join':'free';r.elapsed=0}
+  }else if(x<f.bow+4||r.elapsed>35||track.y<-.6)waveOff(r,'Перелёт');
   return null;
 }
 /** @param {Wing} a @param {Recovery} r @param {Base} b @param {Air} w @param {number} previousHeight */

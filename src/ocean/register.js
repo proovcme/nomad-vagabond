@@ -32,4 +32,5 @@ export const groups=[
 ];
 export const rail=id=>['ball','phare','shed'].includes(id);
 export const dive=id=>['diver','runner','whale','rescue','sweep','miner'].includes(id);
+export const wings={besson:12,mail:22,mayo:34,geddes:161,hook:10,tanker:33,sail:22,tug:20};
 export const airborne=id=>!!register[id]?.[5];

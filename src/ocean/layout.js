@@ -24,6 +24,8 @@ const sections={
   tug:[-4.3,3.4,-.73,.92,1.47,'radio winch']
 };
 export const rooms={
+  bridge:['Мостик','desk','radio','cab'],catwalk:['Галерея','tools','switch'],
+  toolsRoom:['Инструментальная','tools','locker'],
   radio:['Радиорубка','radio','desk','work'],tanks:['Цистерны','tank','pump','fill'],
   battery:['Аккумуляторная','battery','switch','empty'],motor:['Машинное отделение','engine','pump','stop'],
   bunks:['Кубрик','bunk','locker'],winch:['Лебёдочная','drum','locker','work'],
@@ -41,8 +43,7 @@ export const rooms={
   post:['Почтовый отсек','boxes','desk','work'],coach:['Вагон','seat','seat','work']
 };
 export const hasPassage=id=>Object.hasOwn(sections,id);
-export function plan(id){
-  const entry=sections[id];
+export function plan(id,entry=sections[id]){
   if(!entry)return null;
   const [lo,hi,y,width,h,list]=entry;
   const kinds=list.split(' '),pitch=(hi-lo)/kinds.length;
@@ -54,6 +55,7 @@ export function plan(id){
     d.rooms.push({type,name,x,job});
     if(i)d.doors.push({x:start,open:false,slide:0,gap:compact?.53:.7});
     for(const side of [-1,1]){
+      if(type==='catwalk'||type==='bridge'&&pitch>20)continue;
       const kind=side<0?port:star,n=Math.max(1,Math.floor(pitch/2.62));
       const depth=Math.min(width-(compact?.48:.76),kind==='bed'||kind==='table'?1.54:1.26);
       for(let j=0;j<n;j++){

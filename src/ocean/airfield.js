@@ -1,9 +1,9 @@
-import {register} from './register.js';
+import {register,wings} from './register.js';
 import {clip,station} from '../sim/cloudOcean.js';
 import {recovery,fields,relative,circuit,approachPath,touchdown,rollout,waveOff} from '../sim/landing.js';
 
 export const strip={x:70,y:104,z:-438,yaw:0,speed:0};
-export const phases={join:'К четвёртому',final:'Глиссада',roll:'Пробег',climb:'Второй круг',taxi:'Руление',park:'На стоянке',launch:'Разбег'};
+export const phases={join:'К четвёртому',align:'Выход на створ',final:'Глиссада',roll:'Пробег',climb:'Второй круг',taxi:'Руление',park:'На стоянке',launch:'Разбег'};
 // Wheel contact measured from the fuselage axis. Float carriers use
 // beaching dollies under their twin pontoons on the high station.
 export const wheelHeight={mail:2.86,mayo:4.48,geddes:13.6,tug:1.88,sail:1.35,tanker:2.54};
@@ -14,7 +14,7 @@ export function base(s,a){
   const r=a.landing;
   if(r.kind==='deck'){
     const c=s.fleet.covert;
-    return {x:c.x,z:c.z,speed:c.speed,yaw:c.yaw,y:c.y+17.49,omega:c.manual?c.turn:c.speed/585,heave:c.climb};
+    return {x:c.x,z:c.z,speed:c.speed,yaw:c.yaw,y:c.y+17.49,omega:c.manual?c.turn:a.goal==='land'?0:c.speed/585,heave:c.climb};
   }
   if(r.kind==='float'){
     const b=s.home,w=s.wind;
@@ -26,6 +26,11 @@ export function base(s,a){
   if(r.reverse===undefined)r.reverse=s.wind.x<0;
   return r.reverse?{...strip,yaw:Math.PI}:strip;
 }
+export function clearance(s,a){
+  const b=base(s,a),r=a.landing,f=fields[r.kind];
+  const q=relative(a,b,s.wind,r.gear);
+  return Math.abs(q.z)<f.half&&q.x>f.bow&&q.x<f.aft?Math.max(.5,q.y+r.gear):Infinity;
+}
 export function order(s,a,k){
   const r=a.landing;
   if(!r)return false;
@@ -33,7 +38,7 @@ export function order(s,a,k){
   if(k==='hook'){r.armed=!r.armed;return true}
   if(k==='go'){
     if(r.phase==='taxi')return true;
-    if(!a.linked&&!a.towed&&['join','final','roll'].includes(r.phase)){waveOff(r,'Уход по команде');a.goal=null;r.auto=false}
+    if(!a.linked&&!a.towed&&['join','align','final','roll'].includes(r.phase)){waveOff(r,'Уход по команде');a.goal=null;r.auto=false}
     return true;
   }
   if(r.phase==='park'){
@@ -83,11 +88,12 @@ export function handleLanding(s,a,h){
     return true;
   }
   if(r.phase==='taxi'){
+    r.elapsed+=h;
     const x=r.kind==='deck'?6:0;
     r.run+=clip(x-r.run,-h*4,h*4);r.cross+=clip(-r.cross,-h*2,h*2);
     const p=station(b,r.run,r.gear-r.compression,r.cross);
     Object.assign(a,p);
-    if(Math.abs(x-r.run)<.02&&Math.abs(r.cross)<.02){
+    if(r.elapsed>.85&&Math.abs(x-r.run)<.02&&Math.abs(r.cross)<.02){
       r.phase='free';r.armed=false;a.linked=true;a.goal=null;a.manual=false;a.climb=a.throttle=a.bank=a.pitch=0;
       if(a.id==='besson')s.launch=false;
       s.log('Принят на борт · '+a.title,true);
@@ -95,12 +101,12 @@ export function handleLanding(s,a,h){
     return true;
   }
   if(r.phase==='roll'){
-    rollout(a,r,b,w,h);
+    rollout(a,r,b,w,h);a.turn=b.omega||0;
     if(r.phase==='park'){a.speed=a.climb=a.throttle=0;a.goal=null;a.manual=false;s.log('Посадка · пробег '+Math.round(r.dist)+' м',true)}
     return true;
   }
   const prev=a.y-b.y-r.gear,phase=r.phase;
-  const p=approachPath(a,r,b,w,h);
+  const p=approachPath(a,r,b,w,h,register[a.id][5],wings[a.id],a.id==='sail');
   if(p)s.guide(a,p,h);
   if(phase==='final'&&r.phase==='final'){
     if(r.kind==='deck'&&s.fleet.covert.level<.99)waveOff(r,'Лифт не поднят');
