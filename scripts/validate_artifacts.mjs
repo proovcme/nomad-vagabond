@@ -50,6 +50,7 @@ checks.push(['Civil defence, evacuation and transport closures','scripts/check_c
 checks.push(['Naval damage, rescue and district traffic holds','scripts/check_damage_control.mjs']);
 checks.push(['First person restoration and voyages','scripts/check_voyages.mjs']);
 checks.push(['Cruiser chart, free navigation, post and shore recall','scripts/check_cruise.mjs']);
+checks.push(['Regional cargo, background industries and receipts','scripts/check_seas.mjs']);
 checks.push(['Helm, mooring, shore parties and suspended repairs','scripts/check_passage.mjs']);
 checks.push(['Watch, traffic separation and cruiser refit','scripts/check_watchnav.mjs']);
 checks.push(['Flight forces, traffic avoidance and deck traversal','scripts/check_ocean_watch.mjs']);

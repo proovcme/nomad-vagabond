@@ -71,7 +71,7 @@ export function channelSight(world,camera,yard,craft=[]){
   const added=scene.onNewMeshAddedObservable.add(invalidate);
   const removed=scene.onMeshRemovedObservable.add(invalidate);
   function rebuild(list){
-    for(const entry of world.fleet.records)if(entry.root&&!sectors.has(entry.root)){
+    for(const entry of world.fleet?.records||[])if(entry.root&&!sectors.has(entry.root)){
       // From outside the opaque hangar these imported aircraft (and
       // their many material sections) cannot be resolved through a hatch.
       sector(entry.root,18,134);groups.push(sectors.get(entry.root));

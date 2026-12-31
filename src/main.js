@@ -1,5 +1,7 @@
 import {outfit} from './refit/outfit.js';
 import {repairs,readLog} from './refit/voyages.js';
+import {isNorth} from './seas/passage.js';
+import {buildNorth} from './seas/north.js';
 import {cruise} from './refit/cruise.js';
 import {refit} from './refit/episode.js';
 import {chapters,journey,checkpoint,delivery,epilogue} from './campaign.js';
@@ -271,9 +273,10 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, cruising
 
   if (worldMode === 'sky') {
     world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, {
-      menuPreview, levelId, deferBuild:true, deferDistant:fogMission,
+      menuPreview, northern:cruising&&isNorth(), levelId, deferBuild:true, deferDistant:fogMission,
     });
     yield* world.build();
+    if(world.northern)yield* buildNorth(world);
     if(observing)Prologue.showLoading('Готовим «Бродягу» и воздушные линии…');
     asteroidBase = new AsteroidBase(scene, 742);
     yield;
@@ -313,9 +316,14 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, cruising
   player.placeOnAsteroid(asteroidBase);
   if (worldMode==='sky' && !menuPreview) {
     world.islandConstruction=construction;
-    world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship,{deferCarrier:fogMission});
+    if(!world.northern)world.practicalLights=new PracticalLights(scene,world,asteroidBase,ship,{deferCarrier:fogMission});
     if(observing)Prologue.showLoading('Открываем ангары и подключаем освещение…');
-    if (!fogMission) yield* buildWorldServices();
+    if(cruising){
+      installCruiser(scene,asteroidBase);
+      const log=readLog();
+      if(Object.keys(log).length)asteroidBase.shipHistory=outfit(scene,asteroidBase.exterior.root,log);
+      // The free voyage has no airframe selection or hangar missions.
+    }else if (!fogMission) yield* buildWorldServices();
     ship.onProjectileImpact=event=>{
       const target = event.mesh?.metadata?.convoyTarget;
       const doverHit = target?.alive && demoState?.doverMission?.onPlayerHit(event.position, event.kind === 'bomb' ? 140 : event.kind === 'rocket' ? 85 : 22, target);
@@ -1401,7 +1409,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
   gameState = 'loading';
   buildingWorld = true;
   document.body.classList.add('in-prologue');
-  Prologue.showLoading(observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
+  Prologue.showLoading(cruising&&isNorth()?'Открываем Северное море…':observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
   audio.init();
   audio.preloadPassageClips(skipPrologue?[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]:
     [RADIO_CUES.reserve.clip,RADIO_CUES.chase.clip,RADIO_CUES.escape.clip]);
@@ -1692,7 +1700,7 @@ async function startObserver(calais=false,rescue=false,park=false,repair=false){
     audio.stopPassageRadio();
     const url=new URL(location.href);
     url.searchParams.delete('observe');
-    if(repair)url.searchParams.delete('refit');
+    if(repair){url.searchParams.delete('refit');url.searchParams.delete('course')}
     if(rescue)url.searchParams.delete('rescue');
     if(calais)url.searchParams.delete('calais');
     url.searchParams.delete('shop');url.searchParams.delete('section');

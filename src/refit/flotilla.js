@@ -1,3 +1,4 @@
+import {arcade,block,crane,standard} from '../seas/street.js';
 import {forge,releaseFittings} from './patina.js';
 import {fittings,plaque} from '../props/shipInteriors.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
@@ -14,7 +15,7 @@ function group(scene,parent,name){
 }
 // Loft the keel, bilge and deck at common stations, using the same sheer
 // in both detail levels. One indexed batch for all the ship plating.
-function hulk(f,a,near){
+export function hulk(f,a,near){
  const {x,z,l,b,h,skin}=a,N=near?36:14;
  const bands=[[0,1],[.06,1],[.095,1.012],[.38,.99],[.65,.91],[.85,.68],[.96,.41],[1,0]];
  function strip(y,u,Y,U,color){
@@ -90,15 +91,15 @@ function silhouette(scene,root,near){
   k.finish();
   f.pipe([x,-4,z],[x*.45,-3,z<80?66:z>134?128:96],.36,wood);
  }
- for(const o of lodgings){
-  const {x,z,w,d,levels,side,dir}=o;
-  const c=side===dir?cream:dir===1?'#bd7951':'#75908b';
-  for(let j=0;j<levels;j++){
-   if(near)f.case(x,j*3+1.47,z,w,2.96,d,c);
-   else f.rounded(x,j*3+1.47,z,w,2.96,d,c);
-   f.rounded(x,j*3+2.99,z,w+.68,.19,d+.55,iron);
+ let serial=0;
+ for(const {x,z,w,d,levels,side,dir} of lodgings){
+  const n=Math.max(1,Math.floor(w/9)),span=w/n;
+  for(let i=0;i<n;i++){
+   const h=Math.max(1,levels+(i+serial)%3-1+(i===0?1:0));
+   block(f,x+side*((i+.5)*span-w/2),0,z,span-.075,d,h,serial++,near);
   }
  }
+ crane(f,-20,96,0,15,1);crane(f,38,96,0,12,-1);
  // Salvaged gas cells, suspension cables and bracing between the keels.
  for(const s of [-1,1]){
   const u=s*55;
@@ -117,18 +118,11 @@ function street(scene,root){
  const lamps=fittings(scene,root,'Окна машинного отделения');
  for(const {x,z,w,d,levels,side,dir} of lodgings){
   const u=x-side*(w/2+.03);
-  for(let i=0;i<levels;i++){
-   for(let j=0;j<Math.floor((w-2)/2.75);j++){
-    const X=x+side*(2.45+j*2.75-w/2),Z=z-dir*(d/2+.038);
-    f.box(X,1.56+i*3,Z,1.38,1.52,.11,iron);
-    const k=j%4===0?lamps:f;
-    for(const a of [-1,1])k.box(X+.29*a,1.56+i*3,Z-dir*.065,.51,1.27,.06,j%4===0?gold:jade);
-   }
-   for(const t of [-1,1]){
-    f.box(u,1.43+i*3,z+t*.91,.15,1.36,1.1,iron);
-    (side===dir?lamps:f).box(u-side*.09,1.43+i*3,z+t*.91,.06,1.15,.88,side===dir?gold:jade);
-    f.box(u-side*.14,1.46+i*3,z+t*.91,.07,.092,.98,iron);
-   }
+  const sign=z<81?(side>0?'CAFÉ   DES   QUAIS':'BUREAU   DE   POSTE'):z<110?(side>0?'ATELIER  •  318':'TRANSIT'):side>0?'BAINS':'EAU  DOUCE';
+  if(dir===-1){
+   f.box(u-side*.44,3.8,z,.223,.88,4.78,iron);
+   plaque(scene,root,'Shop '+sign,sign,[u-side*.57,3.8,z],-side*Math.PI/2,4.54,.75,side>0?rust:jade);
+   standard(f,u-side*2.67,0,z-2.2,-side);
   }
   f.pipe([u,0,z],[u,3*levels+.7,z],.085,wood);
   const marine=z>81,stores=z<81&&side===-1;
@@ -194,7 +188,7 @@ function street(scene,root){
    f.box(gate,.008,v,L*2,.021,.312,planks[(j*31+j%3)%5]);
   }
   for(const s of [-1,1])f.box(gate+s*1.38,.023,z,.057,.017,2*b-.35,gold);
-  if(z===128)continue;
+  if(z!==96)continue;
   for(let i=0;i<17;i++){
    const point=j=>[gate-6+j*.75,6.8-2.23*Math.sin(j/16*Math.PI),z+2.55];
    if(i<16)f.pipe(point(i),point(i+1),.027,iron);
@@ -204,6 +198,13 @@ function street(scene,root){
    }
   }
   for(const t of [-1,1])f.pipe([gate+t*6,0,z+2.55],[gate+t*6,7.12,z+2.55],.089,wood);
+ }
+ for(const x of [gate-3,gate+3]){
+  for(let j=0;j<4;j++){
+   const z=62+j*2.77;
+   f.box(x,.044,z,.069,.043,2.77,cream);
+   f.box(x,.044,z,.33,.041,.08,cream);
+  }
  }
  for(const [a,b] of [[74,86],[106,120]]){
   const N=(b-a)*2;
@@ -215,8 +216,10 @@ function street(scene,root){
    for(const y of [.51,1.06])f.pipe([u,y,a],[u,y,b],.045,gold);
   }
  }
+ arcade(scene,root,f,gate,73,'LA   CITÉ   DES   ÉPAVES');
  const {stamp:A,signal:S}=station;
  // Street ends at the transverse bulkhead of the old stern.
+ for(let i=-3;i<=3;i++)lamps.oval(gate+i*1.04,5.84,72.23,.11,.13,.11,cream);
  f.case(gate,1.8,131.65,11.9,3.61,.71,jade);
  f.rounded(gate,3.62,131.5,12.41,.2,1.48,iron);
  for(let i=-4;i<=4;i++){
@@ -262,9 +265,16 @@ function street(scene,root){
 function residents(scene){
  const node=group(scene,null,'Смена со «Сцепки»');
  const post=buildGroundCrew(node,'Старший почтальон',1,'traveller');
- post.root.position.set(gate-3.1,0,66.8);post.root.rotation.y=2.4;
+ post.root.position.set(gate-3.1,0,66.4);post.root.rotation.y=2.4;
  const fitter=buildGroundCrew(node,'Клепальщик',2,'mechanic');
+ const publicans=['porter','fuel','dispatch','traveller'].map((role,i)=>{
+  const person=buildGroundCrew(node,'Сосед '+i,i,role);
+  person.root.position.set(gate+(i%2?1:-1)*3.24,0,[60,69,101,125][i]);
+  person.root.rotation.y=i%2?1.26:-1.26;
+  return person;
+ });
  return {node,step(t){
+  for(const [i,v] of publicans.entries())poseGroundCrew(v,t+i,0,i===2);
   poseGroundCrew(post,t,0,false);
   const a=t*.22;
   fitter.root.position.set(gate-3.45-2.7*(1+Math.cos(a)),.01,96);

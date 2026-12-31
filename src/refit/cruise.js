@@ -2,7 +2,7 @@ import {wreckId,inquiry} from './wrecks.js';
 import {registerCoast,keelGuard} from './anchorages.js';
 import {Sailing,compass} from './sailing.js';
 import {coastScene,ShoreBoots} from './landing.js';
-import {chart,button} from './chart.js';
+import {chart,button,fleetMarks} from './chart.js';
 import {letter} from './logbook.js';
 import {WatchRoute,wheelKeys} from './watchRoute.js';
 import {Work} from './work.js';
@@ -14,20 +14,38 @@ import {engineEffects} from './exhaust.js';
 import {startChannelLife} from '../channelTraffic.js';
 import {channelSight} from '../channelSight.js';
 
-const slot='nomad.cruise.v1';
+import {track,yardLength,carAt} from '../seas/tram.js';
+import {rangeCache} from '../seas/range.js';
+import {northernTraffic} from '../seas/ports.js';
+import {lineService} from '../seas/convoys.js';
+import {Exchange,marketId} from '../seas/exchange.js';
+import {cross,slot,readVoyage,quotation,bulletin} from '../seas/passage.js';
 export function cruise(world,camera,exit,audio){
  const B=BABYLON,V=B.Vector3,scene=world.scene,base=world.vagabondBase,group=base.group,root=base.exterior.root;
  const position=group.position.clone(),rotation=group.rotation.clone(),near=camera.minZ,fov=camera.fov;
  const restoreVelocity=base.velocity.clone();
- startChannelLife(world);
- const restore=channelSight(world,camera,world.channel.yard);
- const coast=registerCoast(world);
- let saved,canSave=true;
- try{saved=JSON.parse(localStorage.getItem(slot))}catch{canSave=false}
- const requested=new URLSearchParams(location.search).get('course')===wreckId;
- if(requested&&!saved)saved={target:wreckId};
+ const north=world.northern;
+ if(!north)startChannelLife(world);
+ const restore=north?()=>{}:channelSight(world,camera,world.channel.yard);
+ const coast=north?{ports:world.northPorts,restore(){}}:registerCoast(world);
+ const saved=readVoyage();
+ let canSave=true,mode='courses',dispatch=-1,transit=false;
+ const course=new URLSearchParams(location.search).get('course');
+ const requested=!north&&course===wreckId;
+ if(requested&&!saved.target)saved.target=wreckId;
  const p=new Sailing(coast.ports,saved),b=new ShoreBoots(),quays=coastScene(scene,coast.ports);
  if(requested)p.choose(wreckId);
+ p.sea=north?'north':'channel';
+ p.exchange=new Exchange(saved.network,world.airLine);
+ if(north)p.exchange.obstructed=(id,t)=>{
+  if(!b.ashore||b.port.id!==id||Math.abs(b.x-track)>1.49)return false;
+  const z=b.z-b.port.end,length=yardLength(id);
+  const a=carAt(length,t-1),c=carAt(length,t+1);
+  return Math.abs(c-z)<Math.abs(a-z)&&Math.abs(a-z)<3.4+Math.abs(c-a);
+ };
+ world.simTime=p.exchange.state.now;
+ const places=saved.places||{},cache=rangeCache(scene,group);
+ const towns=north?northernTraffic(world):null,shipping=lineService(scene,p);
  p.clearance=keelGuard(coast.ports,world.railAirspace?.spans);
  const focus=new V(),engine=engineEffects(world,root),rig=gear(scene,root);
  const ship=new Work('refit');ship.r.bushed=true;ship.workshop=true;ship.visible={};
@@ -47,10 +65,28 @@ export function cruise(world,camera,exit,audio){
  const get=q=>el.querySelector(q),book=get('section'),nav=get('nav'),foot=get('.footkeys');
  const footG=get('[data-walk=KeyG]');
  const busy=()=>!!(lift.hoist||lift.lower);
- function save(){
+ function save(crossing=false){
+  if(transit)return;
   p.serviced=lift.serviced|(lift.fixed===4?1:0);
-  try{localStorage.setItem(slot,JSON.stringify({...p.save(),shake}))}catch{canSave=false}
+  const position=p.save();
+  places[p.sea]={stamps:position.stamps,visited:position.visited};
+  let record={...position,shake,places,sea:p.sea,network:p.exchange.record()};
+  try{
+   if(crossing){
+    const voyage=new Exchange(JSON.parse(JSON.stringify(record.network)));
+    voyage.advance(voyage.state.now+30,true);
+    record=cross(p,{...record,network:voyage.record()});
+   }
+   localStorage.setItem(slot,JSON.stringify(record));canSave=true;
+  }catch{canSave=false}
   lastSave=time;
+  return canSave;
+ }
+ const checkpoint=()=>save();
+ window.addEventListener('pagehide',checkpoint);
+ function redraw(){
+  chart(book,p,shake,b,mode);
+  dispatch=p.exchange.state.now;
  }
  function onDeck(){
   b.port=p.berth;b.cradle=true;b.inland=b.recall=held=false;b.trail=[];b.path=[];b.keys.clear();
@@ -71,12 +107,28 @@ export function cruise(world,camera,exit,audio){
   return [];
  }
  function act(k){
+  if(transit)return;
   if(k==='leave'){save();exit();return}
-  if(k==='shake'){shake=!shake;save();chart(book,p,shake);return}
+  if(reading&&['routes','courses','cross'].includes(k)){
+   mode=k;redraw();book.scrollTop=0;return;
+  }
+  if(reading&&['buy','sell'].includes(k)&&p.berth&&b.near('wheel')&&!b.ashore&&!busy()){
+   if(p.exchange.trade(marketId(p.berth.id),k))save();
+   redraw();return;
+  }
+  if(reading&&mode==='cross'&&k==='sail'&&!busy()&&(p.phase==='flight'||p.berth&&b.near('wheel')&&!b.ashore)){
+   if(!save(true)){book.querySelector('h3').textContent='Не удалось сохранить рейс. Переход отменён.';return}
+   transit=true;
+   book.querySelector('h3').textContent='Переходим облачный фронт…';
+   const url=new URL(location.href);
+   url.searchParams.delete('course');url.searchParams.set('refit','cruise');
+   location.replace(url.href);return;
+  }
+  if(k==='shake'){shake=!shake;save();redraw();return}
   if(k==='book'||k?.startsWith('course')){
-   if(k!=='book')p.choose(p.ports[Number(k.slice(6))]?.id);
+   if(k!=='book'&&p.phase!=='lines')p.choose(p.ports[Number(k.slice(6))]?.id);
    reading=!reading;book.hidden=!reading;b.keys.clear();b.taps.clear();
-   if(reading){chart(book,p,shake);book.scrollTop=0}
+   if(reading){mode='courses';redraw();book.scrollTop=0}
    save();next=0;return;
   }
   if(reading)return;
@@ -169,6 +221,9 @@ export function cruise(world,camera,exit,audio){
   for(const key of ['KeyT','KeyL'])get('[data-walk='+key+']').hidden=b.ashore||b.onBridge;
  }
 
+ if(!north&&course==='north'){
+  act('book');act('cross');
+ }
  return {focus,get sheltered(){return !outside&&!b.high},
   update(dt){
    time+=dt;
@@ -181,7 +236,7 @@ export function cruise(world,camera,exit,audio){
      helm.pan+=(turn-helm.pan)*(1-Math.exp(-7*dt));
      if(was==='lines'&&p.berth){onDeck();save()}
     }else if(!outside||busy())walk(dt);
-    if(time-lastSave>4&&(p.atWheel||busy()))save();
+
    }
    const rpm=p.atWheel?.83+Math.abs(p.throttle)*.17:0;
    for(const shaft of ship.r.rotors)shaft.rpm=rpm;
@@ -204,12 +259,30 @@ export function cruise(world,camera,exit,audio){
    engine.update(dt,camera,p,p.atWheel,rpm,!outside&&!reading&&p.atWheel,shake);
    world._skyLifeCtx={airLine:world.airLine,isPlaying:false,camera};
    world.update(dt,null,camera.position);world.updateShadowFocus?.(focus);
+   p.exchange.advance(world.simTime,north);
+   towns?.update(camera.position,p.exchange.state);
+   cache?.update(dt,camera.position);
+   shipping.update(world.simTime,camera.position);
+   if(time-lastSave>5)save();
+   if(reading&&mode!=='cross'&&dispatch!==p.exchange.state.now){
+    const marks=book.querySelector('.sea-marks');
+    if(marks)marks.innerHTML=fleetMarks(p);
+    const desk=book.querySelector('.exchange');
+    if(desk){
+     const quote=quotation(p,b,button);
+     if(desk.lastElementChild.innerHTML!==quote)desk.lastElementChild.innerHTML=quote;
+    }
+    const report=book.querySelector('.report');
+    if(report)report.outerHTML=bulletin(p);
+    dispatch=p.exchange.state.now;
+   }
    if(time>=next){display();next=time+.105}
   },
   dispose(){
-   stop();el.remove();restore();coast.restore();engine.dispose();rig.dispose();quays.dispose();
+   cache?.dispose();towns?.dispose();shipping.dispose();
+   window.removeEventListener('pagehide',checkpoint);stop();el.remove();restore();coast.restore();engine.dispose();rig.dispose();quays.dispose();
    root.liftDrive.rotors.forEach((r,i)=>r.shaft=assigned[i]);
    group.position.copyFrom(position);group.rotation.copyFrom(rotation);base.velocity.copyFrom(restoreVelocity);
-   camera.minZ=near;camera.fov=fov;world.channel.traffic=null;world.airLine.ledger.life=null;
+   camera.minZ=near;camera.fov=fov;if(!north){world.channel.traffic=null;world.airLine.ledger.life=null}
   }};
 }

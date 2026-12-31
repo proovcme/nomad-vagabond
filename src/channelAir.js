@@ -16,13 +16,13 @@ export class ChannelAir {
     this.phase=h%628*.01;
   }
   static fromWorld(world){
-    const [ex,minusEz]=world.channel.toChart(1,0);
+    const [ex,minusEz]=world.northern?[1,0]:world.channel.toChart(1,0);
     const islands=world.islands.filter(i=>i.group&&i.generated?.geometry).map(i=>{
       const g=i.generated.geometry,root=i.group,angle=root.rotation.y;
       return {name:i.name,outline:g.top.positions,segments:g.segments,p:root.position,rx:g.radiusX,rz:g.radiusZ,depth:g.depth||96,
         top:i.topY||4,c:Math.cos(angle),s:Math.sin(angle)};
     });
-    return new ChannelAir(islands,world.industrialIsland.group.position,ex,-minusEz,world.seedStr);
+    return new ChannelAir(islands,world.northern?world.northOrigin:world.industrialIsland.group.position,ex,-minusEz,world.seedStr);
   }
   chart(p){
     const x=p.x-this.origin.x,z=p.z-this.origin.z;

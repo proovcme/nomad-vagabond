@@ -2406,6 +2406,7 @@ export class SkyArchipelagoWorld {
     this.seedStr = seedStr;
     this.theme = theme || 'sunset';
     this.quality = quality || 'medium';
+    this.northern=Boolean(options.northern);
     this.menuPreview = Boolean(options?.menuPreview);
     this.deferDistant = Boolean(options.deferDistant);
     this.levelConfig = options?.levelId ? getLevel(options.levelId) : null;
@@ -2440,6 +2441,7 @@ export class SkyArchipelagoWorld {
   *build() {
     this._setupAtmosphereAndLighting();
     yield;
+    if(this.northern)return;
     this._buildHorizonSilhouetteIslands();
     yield;
     if (!this.menuPreview) yield* this._buildIslands();
@@ -3424,7 +3426,7 @@ export class SkyArchipelagoWorld {
     this.simTime += dt;
     this.railAirspace?.watch.begin(this.simTime,this.flightRoutes,this.islands);
     animateLiftPropellers(this.scene,dt);
-    for(const train of this.horizonRail.trains)if(!train.dispatched)train.update(this.simTime);
+    for(const train of this.horizonRail?.trains||[])if(!train.dispatched)train.update(this.simTime);
     // The menu preview builds only the horizon scenery.
     if (this.channel) {
       this.channel.tower?.update(this.simTime);

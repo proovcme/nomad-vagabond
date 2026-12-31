@@ -104,4 +104,55 @@ const loop=()=>{
 const first=loop();
 for(let i=0;i<3;i++)assert.deepEqual(loop(),first);
 console.log('PASS mixed LOD, 4 tours · meshes, nodes, geometries, materials, textures',JSON.stringify(first));
-cell.dispose();test.dispose();engine.dispose();
+cell.dispose();test.dispose();
+
+const {buildNorth}=await import('../src/seas/north.js');
+const {northernTraffic}=await import('../src/seas/ports.js');
+const {Exchange}=await import('../src/seas/exchange.js');
+const {rangeCache}=await import('../src/seas/range.js');
+const north={scene:new B.Scene(engine),simTime:0,islands:[]};
+north.scene.useRightHandedSystem=true;north.scene.metadata={};
+for(const _ of buildNorth(north)){}
+const towns=northernTraffic(north),exchange=new Exchange();
+const guard=keelGuard(north.northPorts);
+for(const a of north.northPorts){
+ towns.update(a,exchange.state);
+ const b=Object.assign(new ShoreBoots(),{port:a,high:true,x:gate,y:deck,z:5.6});
+ for(let k=0;k<1100&&!b.ashore;k++)b.guide(.025);
+ for(let k=0;k<500&&b.postDistance>2;k++)b.move(0,.082,{});
+ assert(b.ashore&&b.postDistance<=2,a.name);
+ b.recall=true;for(let k=0;k<1800&&b.ashore;k++)b.guide(.025);
+ assert(!b.ashore);
+ for(const target of north.northPorts){
+  if(target===a)continue;
+  const ship=new Sailing(north.northPorts,{target:target.id,port:a.id});
+  ship.depart();ship.clearance=guard;ship.air={x:6,z:-5};ship.pilot=true;
+  const keys=new Set();
+  for(let i=0;i<1800&&!ship.ready;i++)ship.step(.1,keys);
+  assert(ship.ready,a.id+' → '+target.id);
+ }
+}
+towns.dispose();north.scene.dispose();
+console.log('PASS North Sea approaches, streets and postal round trip');
+
+const staging=new B.Scene(engine);staging.metadata={};
+const rig=new B.TransformNode('carrier',staging);
+const visible=B.MeshBuilder.CreateSphere('lamp',{segments:38},staging);
+const physical=B.MeshBuilder.CreateSphere('wall',{segments:38},staging);
+visible.isPickable=false;
+const cache=rangeCache(staging,rig);
+// The renderer uploads FLOAT attributes even for a builder using JS doubles.
+const sample=()=>[Uint32Array.from(visible.getIndices()),...['position','normal','uv'].map(k=>Float32Array.from(visible.getVerticesData(k)))];
+const original=sample();
+for(let cycle=0;cycle<3;cycle++){
+ for(const d of [3000,0]){
+  cache.update(2,new B.Vector3(d,0,0));
+  for(let k=0;k<200&&!!visible.geometry===!!d;k++)await new Promise(r=>setTimeout(r,5));
+  assert(physical.geometry);
+  assert.equal(!!visible.geometry,!d);
+ }
+ assert.deepEqual(sample(),original);
+}
+assert.equal(staging.metadata.rangeCache.errors,0);
+cache.dispose();staging.dispose();engine.dispose();
+console.log('PASS three lossless geometry reloads with persistent solid mesh');

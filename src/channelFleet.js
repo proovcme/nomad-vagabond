@@ -32,7 +32,7 @@ export function channelFleet(world,life,stops){
   formationOffset(0,colossus.position);
   // In observer mode the player's own plane is hidden. Show its parked
   // counterpart in the same bay as the rest of the workshop fleet.
-  world.fleet.setActiveVariant(null);
+  world.fleet?.setActiveVariant(null);
   base.cargoHatch.setEnabled(false);
   const carriage=new B.TransformNode('Sounding elevator',scene);
   carriage.parent=root;

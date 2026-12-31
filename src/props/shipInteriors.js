@@ -77,7 +77,12 @@ export function fittings(scene,root,name) {
   }
   function finish(sharedMaterial=null){
     const mesh=new B.Mesh(name,scene);
-    Object.assign(new B.VertexData(),data).applyToMesh(mesh);
+    const packed=new B.VertexData();
+    packed.positions=Float32Array.from(data.positions);
+    packed.normals=Float32Array.from(data.normals);
+    packed.colors=Float32Array.from(data.colors);
+    packed.indices=data.positions.length/3>65535?Uint32Array.from(data.indices):Uint16Array.from(data.indices);
+    packed.applyToMesh(mesh);
     const m=sharedMaterial||new B.PBRMaterial(name+' enamel',scene);
     if(!sharedMaterial){m.metallic=.13;m.roughness=.74;m.environmentIntensity=.83}
     mesh.material=m;mesh.parent=root;mesh.isPickable=false;

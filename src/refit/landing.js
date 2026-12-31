@@ -54,7 +54,7 @@ function dispatch(scene,parent,a){
  f.oval(0,1.68,0,.88,.29,.88,red);
  f.pipe([0,1.8,0],[0,1.96,0],.046,brass);
  f.pipe([.087,1.54,.18],[.087,4.35,.18],.044,iron);
- for(let j=0;j<11;j++)f.box(.14+j*.113,4.07+.039*Math.sin(j),.18+.08*Math.cos(j*.7),.12,.54,.039,j<4?red:cream);
+ for(let j=0;j<11;j++)f.box(a.id==='wrecks'?-.02-j*.113:.14+j*.113,4.07+.039*Math.sin(j),.18+.08*Math.cos(j*.7),.12,.54,.039,j<4?red:cream);
  f.finish();plaque(scene,post,'Почта','ПОЧТА',[0,1.04,-.35],Math.PI,.49,.33,iron);
  const k=forge(scene,post,'Письмо');
  k.case(0,1.39,-.422,.284,.172,.12,cream);k.oval(0,1.394,-.49,.065,.065,.022,red);

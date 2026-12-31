@@ -537,3 +537,11 @@
 #refit .log-chart li button:hover{color:#8e341c;background:#cda5714d}
 #refit .log-chart p{font-size:15px;margin-top:8px;line-height:1.35}
 @media(max-width:700px){#refit .log-chart .paper{display:block}#refit .log-chart svg{max-height:215px}#refit .log-chart{padding:10px}#refit .log-chart li button{font-size:14px;padding:7px 0}#refit .footkeys button{padding:10px 6px;font-size:12px}}
+#refit .log-chart .exchange{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:15px;border-bottom:1px solid #73532f;padding:6px 0}
+#refit .log-chart .report{margin:16px auto;font:16px/1.35 Georgia,serif}
+#refit .log-chart .report table{border-collapse:collapse;width:100%;margin:8px 0 15px}
+#refit .log-chart .report td,#refit .log-chart .report th{border:1px solid #967e57;padding:5px;text-align:left}
+#refit .log-chart .report th{color:#773a22;background:#97754616}
+#refit .log-chart .report h3{font:700 24px Georgia,serif;margin:16px 0}
+#refit .log-chart button[data-refit=cross],#refit .log-chart button[data-refit=sail]{background:#854026;color:#fff4ce}
+@media(max-width:600px){#refit .log-chart .report table{font-size:12px;overflow-wrap:anywhere;table-layout:fixed}#refit .log-chart .report td,#refit .log-chart .report th{padding:3px}}

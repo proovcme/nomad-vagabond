@@ -148,6 +148,10 @@ function islandSurface(options) {
         (1-smooth(width*.5+9,width*.5+21,Math.abs(z-center)));
       h += (topY+1.25-h)*blend;
     }
+    if(options.quayApron){
+      const blend=(1-smooth(53,78,Math.abs(x)))*(1-smooth(46,68,z));
+      h+=(topY-h)*blend;
+    }
     // Crisp cliff rim edge without a saucer lip or rounded dome
     h -= smooth(0.96, 1.025, r) * 0.45;
     return r <= 1.025 ? h : topY - depth;
