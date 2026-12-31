@@ -22,16 +22,21 @@ const {chromium}=require('playwright');
    scene.useRightHandedSystem=true;
    const camera=new B.FreeCamera('test',B.Vector3.Zero(),scene);
    new B.HemisphericLight('sky',B.Vector3.Up(),scene);
+   const {market}=await import('./src/quays/market.js');
+   const {Exchange}=await import('./src/seas/exchange.js');
    const world={channel:{},scene,simTime:0};
    const port=wreckPort(),quays=coastScene(scene,[port]);
-   const p={to:port,stamps:new Set(),rope:0};
+   const p={exchange:new Exchange(),to:port,stamps:new Set(),rope:0};
+   const shops=market(scene,p,{});
    window.tour=async d=>{
     camera.position.set(port.x,port.oy+48,port.oz-d);
     camera.setTarget(new B.Vector3(port.x,port.oy,port.oz));
     world.simTime+=2;
     p.x=camera.position.x;p.y=camera.position.y;p.z=camera.position.z;
     p.time=world.simTime;
+    p.berth=d<200?port:null;
     updateFlotilla(world,camera.position);quays.update(p);
+    for(let i=0;i<8;i++)shops.update(p.time+i*.1);
     for(let i=0;i<3;i++){scene.render();await new Promise(r=>requestAnimationFrame(r))}
     return [scene.meshes.length,scene.transformNodes.length,scene.geometries.length,
       scene.materials.length,scene.textures.length,engine.getLoadedTexturesCache().length,scene.getTotalVertices()];

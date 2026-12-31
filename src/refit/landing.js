@@ -1,3 +1,6 @@
+import {platform,frontage} from '../quays/architecture.js';
+import {districts} from '../quays/districts.js';
+import {centre,walkable,onSquare,span} from '../quays/plan.js';
 import {forge,releaseFittings} from './patina.js';
 import {deck} from '../content/cruiserHull.js';
 import {clamp,gate} from './passage.js';
@@ -12,11 +15,15 @@ function pier(scene,node,a){
  for(let i=0;i<n;i++)f.box(gate,-.098,25+(i+.5)*(end-25)/n,4.24,.19,(end-25)/n-.009,woods[i%4]);
  for(const s of [-1,1]){
   const x=gate+2*s;
-  for(const h of [-1.76,-.24,.57,1.05])f.pipe([x,h,25],[x,h,end],h<0?.12:.044,h<0?teal:brass);
+  const z0=centre(a);
+  for(const h of [-1.76,-.24,.57,1.05]){
+   if(h<0)f.pipe([x,h,25],[x,h,end],.12,teal);
+   else for(const [lo,hi] of [[25,z0-span],[z0+span,end]])f.pipe([x,h,lo],[x,h,hi],.044,brass);
+  }
   const bays=Math.ceil((end-25)/3);
   for(let i=0;i<=bays;i++){
    const z=25+(end-25)*i/bays;
-   f.pipe([x,-1.81,z],[x,1.07,z],.061,teal);
+   f.pipe([x,-1.81,z],[x,Math.abs(z-z0)<span?-.16:1.07,z],.061,teal);
    if(i<bays)f.bar([x,-1.71,z],[x,-.18,z+(end-25)/bays],.079,iron);
   }
   const u=gate+s*5;
@@ -68,7 +75,11 @@ export function coastScene(scene,ports){
   node.position.set(a.x,a.y+deck,a.z);node.rotation.y=-a.angle;
   pier(scene,node,a);
   const envelope=dispatch(scene,node,a);
-  docks.set(a,{node,envelope});
+  const base=new B.TransformNode('Торговые ряды',scene);
+  base.parent=node;base.position.set(gate,0,centre(a));
+  platform(scene,base,districts[a.id].style);
+  const shells=[-1,1].map(s=>frontage(scene,base,districts[a.id],s,false));
+  docks.set(a,{node,envelope,shells});
  }
  const ramp=new B.TransformNode('Перекидные сходни',scene);ramp.parent=root;
  const f=forge(scene,ramp,'Сходни');
@@ -101,6 +112,9 @@ export function coastScene(scene,ports){
   }
   const item=docks.get(a);
   if(item)item.envelope.setEnabled(!p.stamps.has(a.id));
+  for(const [port,{shells}] of docks)for(const m of shells){
+   if(m.isEnabled(false)===(p.berth===port))m.setEnabled(p.berth!==port);
+  }
   ramp.setEnabled(p.rope>.54);
   if(p.rope>.54){
    ramp.position.set(a.x+gate*a.face,a.y+deck+.024,a.z+5.73*a.face);
@@ -114,7 +128,7 @@ export function coastScene(scene,ports){
 export class ShoreBoots extends Boots{
  constructor(){super();this.trail=[];this.recall=false}
  get ashore(){return !!this.port&&this.high&&!!this.inland}
- get onBridge(){return this.high&&this.z>5.63&&Math.abs(this.x-gate)<2.1}
+ get onBridge(){return this.high&&this.z>5.63&&(Math.abs(this.x-gate)<2.1||onSquare(this))}
  get postDistance(){return Math.hypot(this.x-this.port.box.x,this.z-this.port.box.z)}
  move(dx,dz,log){
   const a=this.port;
@@ -122,11 +136,17 @@ export class ShoreBoots extends Boots{
    super.move(dx,dz,log);return;
   }
   const x=this.x,z=this.z,u=x+dx,v=z+dz;
-  if(v<a.end&&(!this.inland||Math.abs(x-gate)<1.86&&z>=a.end-.25)){
+  if(!this.inland&&(onSquare(this)||Math.abs(v-centre(a))<=span)){
+   const can=(X,Z)=>walkable(X-gate,Z-centre(a));
+   if(can(u,z))this.x=u;
+   if(can(this.x,v))this.z=v;
+   this.y=deck;
+  }else if(v<a.end&&(!this.inland||Math.abs(x-gate)<1.86&&z>=a.end-.25)){
    const limit=v<25?1.13:1.75;
    if(z>=a.end&&Math.abs(u-gate)>limit){
     this.land(u,v,a);
    }else if(Math.abs(x-gate)<=limit+.09||dz>=0){
+    if(this.inland)this.trail.length=0;
     this.inland=false;this.x=clamp(u,gate-limit,gate+limit);this.z=Math.max(v,5.51);this.y=deck;
    }else this.x=u;
   }else if(!this.land(u,v,a))this.land(x,v,a)||this.land(u,z,a);
@@ -150,7 +170,9 @@ export class ShoreBoots extends Boots{
   let dest;
   if(this.recall){
    while(this.trail.length&&Math.hypot(this.x-this.trail.at(-1)[0],this.z-this.trail.at(-1)[1])<.15)this.trail.pop();
-   dest=this.trail.at(-1)||[gate,4.6];
+   if(!this.ashore&&onSquare(this)&&Math.abs(this.x-gate)>.21){
+    dest=Math.abs(this.x-gate)>5.27&&Math.abs(this.z-centre(a))>.05?[this.x,centre(a)]:[gate,centre(a)];
+   }else dest=this.trail.at(-1)||[gate,4.6];
    if(!this.ashore&&!this.onBridge&&this.z<=5.63)return true;
   }else{
    if(this.ashore)return true;

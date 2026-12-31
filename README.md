@@ -4,6 +4,12 @@
 
 [Играть](https://locia.work/nomad/) · [Сразу в кабину поезда](https://locia.work/nomad/?observe=1&view=driver) · [Открыть схемы](https://locia.work/nomad/?observe=1&view=waterworks&plans=1) · [Инструкция дежурного](workshop/WATCH.md)
 
+## Торговые пристани
+
+[Открыть свободный рейс](https://locia.work/nomad/?refit=cruise) · [Часы работы, посылки и история архитектуры](workshop/TOWNS.md)
+
+На любой из 25 стоянок после швартовки удерживайте **G** до берега. Выберите **1** для лавки или **2** для кабака. Купленную посылку можно отвезти на кухню другого порта. Путь в оба зала открыт и для пешей прогулки.
+
 ## Северное море · свободный рейс
 
 [К северному створу](https://locia.work/nomad/?refit=cruise&course=north) · [Маршруты и торговля](workshop/VOYAGES.md#северное-море) · [Симуляция и память](workshop/REGIONS.md)

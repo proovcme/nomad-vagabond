@@ -283,7 +283,10 @@ export function poseGroundCrew(person,time,walking=0,working=true,contact={}){
   if(!seated&&legs.length)plantCrewFeet(person,walking,travel);
   if(contact.left)reachCrewGrip(person,-1,contact.left);
   if(contact.right)reachCrewGrip(person,1,contact.right);
-  if(person.character)act(person,time,contact);
+  if(person.character){
+    if(contact.onErrand)person.speech.influence=.0001;
+    else act(person,time,contact);
+  }
   person.contacts=reach?{left:contact.left,right:contact.right}:null;
   person.updateCloth?.();
 }

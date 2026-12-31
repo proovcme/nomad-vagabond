@@ -24,9 +24,16 @@ export function crane(f,x,z,y,H,side){
  f.box(x,y+H+4,z,6,.26,4.72,slate);
  f.hoop(x+side*14,y+H*.58-.51,z,1.18,.216,brass,'z');
 }
-export function block(f,x,y,z,w,d,levels,seed,near){
- const h=levels*3.35,facade=walls[seed%walls.length],roof=seed%3===0?'#874336':slate;
- const gabled=seed%4!==2;
+const localPaint={
+ tyne:['#984331','#a0573e','#804234','#b05c38'],
+ esbjerg:['#d8cbb1','#f0dcad','#babcae','#dcdbcc'],
+ dogger:['#9f4427','#365b60','#956a39','#204852'],
+ helgoland:['#a54b37','#ae593d','#d29359','#6e5347']
+};
+export function block(f,x,y,z,w,d,levels,seed,near,port){
+ const palette=localPaint[port]||walls;
+ const h=levels*3.35,facade=palette[seed%palette.length],roof=port==='helgoland'||seed%3===0?'#874336':slate;
+ const gabled=port?port!=='esbjerg'&&(port!=='tyne'||seed%3!==0):seed%4!==2;
  const sill=seed%3?linen:oak;
  f.box(x,y+h/2,z,w,h,d,facade);
  f.box(x,y+.51,z,w+.14,1.04,d+.16,seed%2?paint:slate);
@@ -43,6 +50,11 @@ export function block(f,x,y,z,w,d,levels,seed,near){
    for(let j=0;j<8;j++){
     const H=pitch/8;
     f.box(u,y+h+H*(j+.5),z,.12,H,d*(1-j/8),facade);
+   }
+   if(port==='helgoland')for(let j=-4;j<=4;j++){
+    const H=pitch*(1-Math.abs(j)*.21)+.51;
+    f.box(u+s*.13,y+h+H/2,z+j*d/9,.21,H,d/9+.013,facade);
+    f.box(u+s*.13,y+h+H,z+j*d/9,.33,.13,d/9+.06,linen);
    }
    if(near){
     f.box(u+s*.07,y+h+.6,z,.13,.98,.89,linen);
@@ -73,14 +85,23 @@ export function block(f,x,y,z,w,d,levels,seed,near){
     f.box(U,Y+.33,v+s*.148,1.14,.083,.086,sill);
     f.box(U,Y-.99,v+s*.02,1.53,.145,.32,sill);
    }
-   for(const t of [-1,1]){
+   if(port==='esbjerg'&&j){
+    f.box(u,Y,z,.23,1.66,d*.89,glass);
+    for(let i=-4;i<=4;i++)f.box(u+s*.15,Y,z+i*d/10,.12,1.66,.08,linen);
+    f.box(u+s*.23,Y-.97,z,1.1,.19,d*.96,linen);
+    f.pipe([u+s*.71,Y-.23,z-d*.46],[u+s*.71,Y-.23,z+d*.46],.055,paint);
+    for(let i=-4;i<=4;i++)f.pipe([u+s*.71,Y-.96,z+i*d/9],[u+s*.71,Y-.23,z+i*d/9],.038,paint);
+   }else for(const t of [-1,1]){
     const Z=z+t*d*.22;
     f.box(u,Y,Z,.18,2,1.5,sill);f.box(u+s*.118,Y,Z,.093,1.82,1.33,coal);
     f.box(u+s*.18,Y,Z,.06,1.56,1.1,(seed+j+t+1)%3?glass:'#feba57');
     f.box(u+s*.246,Y,Z,.079,1.68,.076,sill);
     f.box(u+s*.247,Y+.28,Z,.087,.07,1.23,sill);
     f.box(u+s*.19,Y-.96,Z,.38,.14,1.64,sill);
-    if(j&&seed%2){
+    if(port==='tyne'){
+     f.box(u+s*.14,Y+1.04,Z,.37,.17,1.99,linen);
+     for(const q of [-1,1])f.box(u+s*.13,Y+1.04,Z+q*.75,.42,.31,.22,oak);
+    }else if(j&&seed%2){
      f.box(u+s*.4,Y-.96,Z,.8,.16,1.9,coal);
      f.box(u+s*.78,Y-.1,Z,.062,.088,1.9,coal);
      for(let i=-4;i<=4;i++)f.box(u+s*.78,Y-.58,Z+i*.22,.05,.97,.048,coal);
@@ -88,6 +109,7 @@ export function block(f,x,y,z,w,d,levels,seed,near){
    }
    f.box(x,Y+1.38,z,w+.32,.13,d+.3,sill);
   }
+  if(port==='dogger')for(let k=0;k<31;k++)f.box(u,y+h/2,z+d*(k-15)/32,.09,h,.052,slate);
   f.box(u+s*.12,y+1.34,z,.26,2.7,1.34,coal);
   f.box(u+s*.28,y+1.29,z,.12,2.54,1.13,oak);
   f.box(u+s*.36,y+1.82,z,.09,1,.85,'#f1bb6a');

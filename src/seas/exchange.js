@@ -1,3 +1,4 @@
+import {townTick} from '../quays/shops.js';
 import {freightTick,homeRecord,inland,restoreHome} from './channel.js';
 import {portTime} from '../channelLife.js';
 export const labels={channel:'Ла-Манш',north:'Северное море'};
@@ -64,6 +65,7 @@ export class Exchange{
    const t=++s.now;
    if(background)freightTick(this.ledger,t);
    this.produce(t);
+   townTick(this,t);
    for(const r of s.routes)this.transfer(r,t);
   }
  }

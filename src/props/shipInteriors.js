@@ -100,7 +100,7 @@ export function fittings(scene,root,name) {
   return {box,rounded,bar,pipe,bore,hoop,cloth,finish,oval,cone,shape:add};
 }
 
-function print(scene,root,name,pos,rotation,width,height,draw,px=1024,py=256){
+export function print(scene,root,name,pos,rotation,width,height,draw,px=1024,py=256){
   const B=BABYLON;
   const tex=new B.DynamicTexture(name,{width:px,height:py},scene,true);
   const ctx=tex.getContext();draw(ctx,px,py);

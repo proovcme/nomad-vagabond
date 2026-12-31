@@ -61,7 +61,7 @@ function construction(scene,a,near){
   boxes.push({x,z,w:w+1,d:d+1});
   return h;
  };
- let trolley;
+ let trolley,hands;
  const [name,label,kind]=manifest[id];
  const home=id==='tyne'||id==='esbjerg';
  const count=home?7:4;
@@ -70,7 +70,7 @@ function construction(scene,a,near){
   if(Math.abs(x-a.box.x)<9&&Math.abs(z-a.box.z)<12)continue;
   const y=floor(x,z,10.45,10.91);
   if(y==null)continue;
-  block(f,x,y,z,10.45,10.91,home?2+(i+(side>0?1:0))%3:1+i%2,i+(side>0?3:0),near);
+  block(f,x,y,z,10.45,10.91,home?2+(i+(side>0?1:0))%3:1+i%2,i+(side>0?3:0),near,id);
   if(near)standard(f,x-side*5.91,y,z-4.61,-side);
  }
  for(let i=-3;i<=3;i++){
@@ -78,8 +78,29 @@ function construction(scene,a,near){
   const y=floor(x,z,20,16);
   if(y==null)continue;
   if(id==='tyne'&&Math.abs(i)===1)headgear(f,x,z,y,i>0?41:33);
-  else if(!i)tower(f,x,z,y);
-  else block(f,x,y,z,20,16,id==='esbjerg'?4:2,i+4,near);
+  else if(!i&&id==='tyne'){
+   // Pithead clock, with a glazed lift shaft and a winding-house cornice.
+   for(let j=0;j<4;j++)f.box(x,y+3.09+6*j,z,17-2*j,6.21,14-j,brick);
+   for(let j=-3;j<=3;j++)f.box(x+j*1.14,y+10,z-7.02,.64,19,.49,j%2?iron:ochre);
+   f.box(x,y+24,z,12,.84,13,iron);
+   f.pipe([x,y+21,z-5],[x,y+21,z-5.8],2.42,cream);
+   f.hoop(x,y+21,z-5.86,4.87,.27,iron,'z');
+   hands=[1.29,1.76].map((r,i)=>{
+    const hub=new BABYLON.TransformNode('Часы шахты',scene);
+    hub.parent=node;hub.position.set(x,y+21,z-6-i*.12);
+    const hand=forge(scene,hub,'Стрелка');hand.box(0,r/2,0,i?.099:.2,r,.086,iron);hand.finish();
+    return hub;
+   });
+   for(let k=0;k<12;k++)f.box(x+1.98*Math.sin(k*Math.PI/6),y+21+1.98*Math.cos(k*Math.PI/6),z-5.9,.18,.28,.14,iron);
+  }else if(!i&&id==='esbjerg'){
+   for(let j=0;j<4;j++){
+    f.rounded(x,y+2+j*4,z,22-j*2,4,12-j,cream);
+    f.rounded(x,y+2.42+j*4,z,22.17-j*2,1.79,12.12-j,jade);
+   }
+   f.pipe([x,y+16,z],[x,y+30,z],.081,iron);
+   f.cloth([x,y+30,z],[x+5,y+29.43,z-.72],2.23,brick);
+  }else if(!i)tower(f,x,z,y);
+  else block(f,x,y,z,20,16,id==='esbjerg'?4:2,i+4,near,id);
  }
  for(const s of [-1,1]){
   const x=gate+s*39,z=end+41;
@@ -150,6 +171,10 @@ function construction(scene,a,near){
  }
  return {node,near,show(s,time){
   trolley?.(s.transfer[id],time);
+  if(hands){
+   hands[0].rotation.z=(time+240)*Math.PI/180;
+   hands[1].rotation.z=time*Math.PI/15;
+  }
   const amount=s[id][kind];
   for(let i=0;i<stock.length;i++)if(stock[i].isEnabled()!==(i<amount))stock[i].setEnabled(i<amount);
  },blocked:(u,v)=>trolley?.blocks(u,v)||boxes.some(b=>Math.abs(u-b.x)<b.w/2+.24&&Math.abs(v-b.z)<b.d/2+.24)||
@@ -160,16 +185,35 @@ export function northernTraffic(world){
  const {scene,northPorts:ports}=world,active=new Map();
  const motors=[];
  let workers;
- function duties(a,t){
+ let nextPose=0,lastPort;
+ function duties(a,t,state){
+  if(t<nextPose&&a===lastPort&&sceneRoot.isEnabled())return;
+  lastPort=a;nextPose=t+.05;
   if(!workers)workers=['porter','mechanic','traveller','dispatch','fuel'].map((role,i)=>buildGroundCrew(sceneRoot,'Северная смена '+i,i%4,role));
   if(!sceneRoot.isEnabled())sceneRoot.setEnabled(true);
   sceneRoot.position.set(a.x,a.y+deck+.12,a.z+a.end);
+  const dock=state.transfer[a.id],hour=((t+240)%720)/30;
+  const job=yardLength(a.id)-6;
   for(const [i,person] of workers.entries()){
-   const angle=.13*t+i*1.38,walking=i<3;
    const side=i%2?1:-1;
-   person.root.position.set(gate+side*(3.46+.31*Math.cos(angle)),0,walking?25+15*Math.sin(angle):i===3?19:14);
-   person.root.rotation.y=walking?Math.atan2(-.12*side*Math.sin(angle),Math.cos(angle)):side*1.54;
-   poseGroundCrew(person,t+i,walking?Math.abs(Math.cos(angle)):0,!walking,{travel:15*Math.sin(angle)});
+   // Early fish auction, pit shifts, the evening lamplighter. The signalman
+   // comes back on duty for late arrivals, even after the port has closed.
+   const start=[a.id==='dogger'?3:6,7,9,6,17][i];
+   const present=(hour-start+24)%24<[10,10,9,14,12][i]||i===3&&!!dock;
+   if(person.root.isEnabled(false)!==present)person.root.setEnabled(present);
+   if(!present)continue;
+   const home=14+i*6,post=[job,job-7,17,26,9][i];
+   const span=Math.abs(home-post),journey=span/1.32;
+   const cycle=journey*2+46,age=(t+17*i)%cycle;
+   const elapsed=Math.max(0,Math.min(journey,age-5,cycle-5-age));
+   const going=age<journey+6;
+   const working=elapsed===journey;
+   const z=home+Math.sign(post-home)*elapsed*1.32;
+   const x=gate+side*(3.25+.28*(i%3));
+   const walking=elapsed>0&&!working;
+   person.root.position.set(x,0,z);
+   person.root.rotation.y=walking?(going===(post>home)?0:Math.PI):side*(working?-1.56:1.56);
+   poseGroundCrew(person,t+i,+walking,working,{travel:elapsed*1.32,lookDown:working?.21:0});
   }
  }
  const sceneRoot=new BABYLON.TransformNode('Северная смена',scene);
@@ -197,7 +241,7 @@ export function northernTraffic(world){
    old?.show(state,world.simTime);
    if(d<305)street=a;
   }
-  if(street)duties(street,world.simTime);
+  if(street)duties(street,world.simTime,state);
   else if(sceneRoot.isEnabled())sceneRoot.setEnabled(false);
  },dispose(){sceneRoot.dispose();for(const v of active.values())releaseFittings(v.node);for(const n of motors)releaseFittings(n)}};
 }

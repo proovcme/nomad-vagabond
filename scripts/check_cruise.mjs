@@ -17,6 +17,8 @@ const {gate}=await import('../src/refit/passage.js');
 const {deck}=await import('../src/content/cruiserHull.js');
 const world=new SkyArchipelagoWorld(scene,'AETHER-742','sunset','medium',{levelId:'hangar'});
 const {ports,restore}=registerCoast(world);
+const {verifyLanding}=await import('./check_towns.mjs');
+for(const a of ports)verifyLanding(a);
 const failures=[];
 const {wreckId,inquiry}=await import('../src/refit/wrecks.js');
 assert(ports.some(v=>v.id===wreckId));
@@ -117,6 +119,7 @@ const towns=northernTraffic(north),exchange=new Exchange();
 const guard=keelGuard(north.northPorts);
 for(const a of north.northPorts){
  towns.update(a,exchange.state);
+ verifyLanding(a);
  const b=Object.assign(new ShoreBoots(),{port:a,high:true,x:gate,y:deck,z:5.6});
  for(let k=0;k<1100&&!b.ashore;k++)b.guide(.025);
  for(let k=0;k<500&&b.postDistance>2;k++)b.move(0,.082,{});

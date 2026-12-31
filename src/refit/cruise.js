@@ -1,3 +1,5 @@
+import {market} from '../quays/market.js';
+import {approach,onSquare} from '../quays/plan.js';
 import {wreckId,inquiry} from './wrecks.js';
 import {registerCoast,keelGuard} from './anchorages.js';
 import {Sailing,compass} from './sailing.js';
@@ -46,6 +48,7 @@ export function cruise(world,camera,exit,audio){
  world.simTime=p.exchange.state.now;
  const places=saved.places||{},cache=rangeCache(scene,group);
  const towns=north?northernTraffic(world):null,shipping=lineService(scene,p);
+ const district=market(scene,p,b);
  p.clearance=keelGuard(coast.ports,world.railAirspace?.spans);
  const focus=new V(),engine=engineEffects(world,root),rig=gear(scene,root);
  const ship=new Work('refit');ship.r.bushed=true;ship.workshop=true;ship.visible={};
@@ -100,6 +103,8 @@ export function cruise(world,camera,exit,audio){
   if(reading||p.phase==='lines')return [];
   if(p.atWheel)return [...(p.ready?[['moor','Подать швартовы']]:[]),['pilot',p.pilot?'Ручное управление':'Лоцман до створа']];
   if(outside)return [['view','Вернуться на борт']];
+  const civic=district.details();
+  if(civic)return civic.actions;
   if(island())return inquiry(p,b).actions;
   if(b.ashore)return b.postDistance<3.6?[['mail',p.stamps.has(p.berth.id)?'Перечитать письмо':'Вскрыть конверт']]:[];
   if(atRig())return watch.commands()||[];
@@ -134,6 +139,7 @@ export function cruise(world,camera,exit,audio){
   if(reading)return;
   if(k==='view'){outside=!outside;b.keys.clear();next=0;return}
   if(!actions().some(v=>v[0]===k))return;
+  if(district.act(k)){save();next=0;audio?.playPing?.(.19);return}
   if(k==='pilot')p.pilot=!p.pilot;
   else if(k==='moor')p.moor();
   else if(k==='depart'){
@@ -160,6 +166,10 @@ export function cruise(world,camera,exit,audio){
  function walk(dt){
   const g=b.keys.has('KeyG'),right=b.keys.has('KeyT'),left=b.keys.has('KeyL');
   if(!g){held=false;heldDone=false}
+  if(b.errand){
+   if(g||b.keys.size)b.errand=0;
+   else{approach(b,dt);return}
+  }
   if(busy()){
    watch.update(dt,false);
    if(!busy()){b.recall=false;heldDone=false;save()}
@@ -171,10 +181,14 @@ export function cruise(world,camera,exit,audio){
    return;
   }
   if(g){
-   if(!held){held=true;b.recall=b.ashore||b.recall||letterOpen;clear()}
+   if(!held){held=true;b.recall=b.ashore||b.recall||letterOpen||onSquare(b);clear()}
    if(b.recall&&!b.ashore&&!b.onBridge){
     b.step(dt,'wheel',{});
-    if(b.near('wheel')){letterOpen=false;message='';if(!b.path.length){b.recall=false;heldDone=true}}
+    if(b.near('wheel')){
+     // The return ends as soon as the wheel accepts commands. A second G
+     // must head out even if the player released it before the last waypoint.
+     letterOpen=false;message='';b.recall=false;heldDone=true;clear();
+    }
    }else if(!b.high||b.z>6&&!b.ashore&&!b.onBridge||b.z< -5.63){
     b.step(dt,'quay',{});
    }else if(!heldDone){
@@ -209,6 +223,9 @@ export function cruise(world,camera,exit,audio){
    const info=inquiry(p,b);
    title=info.title;hint=info.hint;
   }
+  const civic=!flying&&!outside&&district.details();
+  if(civic){title=civic.title;hint=civic.hint;top=a.name+'　/　Причал'}
+  if(b.errand){title=b.errand>0?'К трактиру':'К лавке';hint='WASD — продолжить путь самостоятельно.'}
   el.dataset.x=b.x.toFixed(1);el.dataset.z=b.z.toFixed(1);el.dataset.phase=p.phase;el.dataset.land=b.ashore?'shore':b.onBridge?'pier':'deck';
   get('small').textContent=(canSave?'':'Без сохранения · ')+top;get('h2').textContent=title;get('p').textContent=hint;
   get('aside').textContent=flying?'W/S · ход　A/D · руль　Q/R · сдвиг　↑↓ · высота　Пробел · стоп':'WASD · идти　 Мышь · осмотр　 E или 1–5 · действие';
@@ -217,7 +234,7 @@ export function cruise(world,camera,exit,audio){
   if(last!==actionsHtml){nav.innerHTML=last=actionsHtml}
   get('.steer').hidden=!flying||reading;
   foot.hidden=flying||reading||outside||busy();
-  footG.textContent=b.ashore||b.recall?'G · К штурвалу':'G · На берег';
+  footG.textContent=b.ashore||b.recall||onSquare(b)?'G · К штурвалу':'G · На берег';
   for(const key of ['KeyT','KeyL'])get('[data-walk='+key+']').hidden=b.ashore||b.onBridge;
  }
 
@@ -261,6 +278,7 @@ export function cruise(world,camera,exit,audio){
    world.update(dt,null,camera.position);world.updateShadowFocus?.(focus);
    p.exchange.advance(world.simTime,north);
    towns?.update(camera.position,p.exchange.state);
+   district.update(world.simTime,camera);
    cache?.update(dt,camera.position);
    shipping.update(world.simTime,camera.position);
    if(time-lastSave>5)save();
@@ -279,7 +297,7 @@ export function cruise(world,camera,exit,audio){
    if(time>=next){display();next=time+.105}
   },
   dispose(){
-   cache?.dispose();towns?.dispose();shipping.dispose();
+   cache?.dispose();district.dispose();towns?.dispose();shipping.dispose();
    window.removeEventListener('pagehide',checkpoint);stop();el.remove();restore();coast.restore();engine.dispose();rig.dispose();quays.dispose();
    root.liftDrive.rotors.forEach((r,i)=>r.shaft=assigned[i]);
    group.position.copyFrom(position);group.rotation.copyFrom(rotation);base.velocity.copyFrom(restoreVelocity);
