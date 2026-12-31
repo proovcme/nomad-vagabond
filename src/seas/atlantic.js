@@ -5,9 +5,9 @@ export const oceanPorts=[
  ['belem',-484,-21,-894,199,112,'fields']
 ];
 export const transits={
- horta:['HORTA   •   CABOS','Кабельный двор'],
- dakar:['DAKAR   •   ESCALE','Воздушная почта'],
- belem:['BELÉM   •   MERCADO','Рынок у реки']
+ horta:['HORTA   •   CABOS','Кабельный двор','cable'],
+ dakar:['DAKAR   •   ESCALE','Воздушная почта','oil'],
+ belem:['BELÉM   •   MERCADO','Рынок у реки','coffee']
 };
 const iron='#1c3441',yellow='#e4a449',green='#136359',red='#a54b2b',cream='#eed7a1';
 function mast(f,x,y,z,h){

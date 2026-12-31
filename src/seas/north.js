@@ -1,3 +1,4 @@
+import {openRange} from '../meridian/ports.js';
 import {oceanPorts} from './atlantic.js';
 import {buildGeneratedIsland} from '../islandGenerator.js';
 import {survey} from '../refit/anchorages.js';
@@ -9,7 +10,9 @@ const stations=[
  ['esbjerg',1265,67,-3040,210,120,'fields'],
  ['helgoland',-380,108,-2300,143,108,'downs']
 ];
-export function* buildNorth(world,atlantic=false){
+export function* buildNorth(world,sea='north'){
+ if(sea==='andes'||sea==='pacific'){openRange(world,sea);yield;return}
+ const atlantic=sea===true||sea==='atlantic';
  const B=BABYLON;
  world.atlantic=atlantic;world.northern=true;
  const points=atlantic?oceanPorts:stations;

@@ -1,3 +1,4 @@
+import {wreck} from '../meridian/wreck.js';
 import {engineEffects} from './exhaust.js';
 import {ports} from './harbour.js';
 import {gear} from './gear.js';
@@ -32,13 +33,15 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
  const B=BABYLON,V=B.Vector3,base=world.vagabondBase,group=base.group,root=base.exterior.root;
  const original=group.position.clone(),rot=group.rotation.clone(),near=camera.minZ,fov=camera.fov;
  group.position.set(-4180,16,4270);group.rotation.setAll(0);group.computeWorldMatrix(true);
- world.refitting=true;startChannelLife(world);
+ const stranded=world.stranded;
+ world.refitting=true;if(!stranded)startChannelLife(world);
  const scene=world.scene,focus=new V(),boots=new Boots(),log=readLog();
  const hide=base.shipHistory;hide?.setEnabled(false);base.repairCollars?.setEnabled(false);
- const restore=channelSight(world,camera,world.channel.yard);
+ const restore=stranded?()=>{}:channelSight(world,camera,world.channel.yard);
  const yard=equipment(scene,root);
  const origin=group.position.clone();origin.y+=root.position.y;
- const harbour=ports(scene,origin),rigging=gear(scene,root);
+ const harbour=stranded?{update(){},dispose(){}}:ports(scene,origin),rigging=gear(scene,root);
+ const scars=stranded?wreck(scene,root,true):null;
  const plume=engineEffects(world,root);
  const lamps=landingLights(scene,root);
  const lamp=new B.PointLight('Ручной фонарь',new V(),scene);
@@ -89,12 +92,17 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
   rebuild();next=0;
  }
  begin(start);
+ let discovery=stranded&&!w.r.choice;
+ if(stranded)find('strong').textContent='01　НЕМАЯ БАНКА';
+ if(discovery)exterior=true;
  function complete(){
   if(!w.result||seen)return;
   seen=true;save();checkpoint(w.id);rebuild();next=0;audio?.playPing?.(.4);
  }
  function commands(){
   if(reading)return [];
+  if(discovery)return [['board','Перейти с катера на борт']];
+  if(stranded&&w.result)return [['landfall','Курс на Ла-Манш'],['inspect',inspect?'Вернуться на борт':'Осмотреть ремонт']];
   if(w.result)return [...w.task().actions,['inspect',inspect?'Вернуться на борт':'Осмотреть ремонт']];
   if(exterior&&!route.p.atWheel)return [['view','Вернуться на борт']];
   const transit=route.commands();
@@ -105,6 +113,9 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
  }
  function act(k){
   if(k==='leave'){if(!w.result)save();exit(null);return}
+  if(k==='board'&&discovery){discovery=false;exterior=false;next=0;return}
+  if(k==='landfall'&&stranded&&w.result){save();location.assign('?refit=cruise&course=landfall');return}
+  if(discovery)return;
   if(k==='book'){
    reading=!reading;book.hidden=!reading;boots.keys.clear();
    if(reading){
@@ -155,6 +166,14 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
   if(change&&(!exterior||p.atWheel)&&!inspect){
    gauge.textContent=(durable?'':'Без сохранения · ')+change[0];heading.textContent=change[1];hint.textContent=change[2];
   }
+  if(discovery){
+   heading.textContent='Немая банка';
+   gauge.textContent='МАЛЫЙ СПАСАТЕЛЬНЫЙ КАТЕР　/　ЗА ПРЕДЕЛАМИ КАРТ';
+   hint.textContent='Мы шли за дымом второй день. Горела краска на левом борту. Под ней проступили старые буквы. «Бродяга». Из обшивки торчало сломанное крыло. На катере нас было трое.';
+  }else if(stranded&&w.result){
+   heading.textContent='Тридцать восемь метров';
+   hint.textContent='На одном дизеле. Вера не даёт убирать подпорки. В кассете аэросъёмки остался последний кадр. Проявить его негде. Алиса поймала слабый маяк Булони.';
+  }
   el.dataset.phase=p.phase;
   if(p.phase==='search'){
    el.dataset.x=boots.x.toFixed(2);el.dataset.z=boots.z.toFixed(2);
@@ -177,17 +196,17 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
  return {focus,get sheltered(){return !exterior&&!boots.high},
   update(dt){
    const {r}=w;t+=dt;
-   if(!reading){
+   if(!reading&&!discovery){
     if(!route.active){w.step(dt);complete()}
     if(route.update(dt,exterior||inspect))save();
    }
-   const mood=w.id==='earlycall'&&route.p.phase==='job'&&!w.result||w.id==='sunforge'&&w.stage>0&&!w.result?'night':w.id==='friday'?'dawn':'day';
+   const mood=discovery?'dawn':w.id==='earlycall'&&route.p.phase==='job'&&!w.result||w.id==='sunforge'&&w.stage>0&&!w.result?'night':w.id==='friday'?'dawn':'day';
    if(theme!==mood){theme=mood;world.setPreviewTheme(mood)}
    const p=route.p;
    const altitude=p.phase==='reef'?r.height:p.y+(w.id==='friday'&&p.phase==='job'?r.height-38:0);
    group.position.set(origin.x+p.x,16+altitude,origin.z+p.z);
    group.rotation.y=-p.yaw;group.rotation.z=r.pitch*.42-p.climb*.003;group.rotation.x=.063*Math.max(0,1-r.pull)+p.turn*.21;
-   for(const a of world.fleet.records)if(a.x<40&&a.root?.isEnabled())a.root.setEnabled(false);
+   for(const a of world.fleet?.records||[])if(a.x<40&&a.root?.isEnabled())a.root.setEnabled(false);
    rig.rock.setEnabled(p.x> -950);
    yard.update(w,p);rig.step(t);harbour.update(p,w,t);rigging.update(p);lamps.setEnabled(w.id==='earlycall'&&w.stage===2&&!w.result);
    const m=root.computeWorldMatrix(true);
@@ -209,10 +228,10 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
    if(t>=next){render();next=t+.105}
   },
   dispose(){
-   stop();world.refitting=false;restore();rig.dispose();el.remove();lamp.dispose();
+   stop();scars?.dispose();world.refitting=false;restore();rig.dispose();el.remove();lamp.dispose();
    plume.dispose();harbour.dispose();rigging.dispose();lamps.dispose(false,true);yard.dispose(false,true);history.dispose(false,true);camera.minZ=near;camera.fov=fov;
    world.setPreviewTheme(world.theme);hide?.setEnabled(true);base.repairCollars?.setEnabled(true);
    group.position.copyFrom(original);group.rotation.copyFrom(rot);
-   world.channel.traffic=null;world.airLine.ledger.life=null;
+   if(!stranded){world.channel.traffic=null;world.airLine.ledger.life=null}
   }};
 }

@@ -1,3 +1,4 @@
+import {restore} from '../meridian/log.js';
 import {terminals,cable,postscript,endNote} from './ocean.js';
 // One postal docket travels with the cruiser. Its evidence is independent
 // of the island stamps and the decision about the wrecks' beacon.
@@ -34,6 +35,7 @@ export function readCase(saved){
  d.witnesses=terminals.filter(id=>d.home&&Array.isArray(saved?.witnesses)&&saved.witnesses.includes(id));
  d.decoded=terminals.every(id=>d[id])&&saved?.decoded===true;
  d.guess=terminals.includes(saved?.guess)?saved.guess:'';
+ d.meridian=restore(d,saved?.meridian);
  return d;
 }
 export function leads(d){

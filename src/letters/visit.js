@@ -1,3 +1,5 @@
+import {commands,use,tick} from '../meridian/control.js';
+import {officers} from '../meridian/crew.js';
 import {testimony} from './ocean.js';
 import {sites,stationInfo,operate,homecoming,log,halt} from './case.js';
 import {admit,nearStand} from './route.js';
@@ -11,6 +13,10 @@ export function investigation(scene,p,b,district){
  function details(){
   const a=p.berth;
   if(!a||b.recall||b.errand||!b.high)return;
+  if(a.remote&&b.ashore){
+   if(b.postDistance<3.6)return commands(a.id,p.docket.meridian,p.exchange.state.now,view);
+   return {title:a.name+' · '+Math.round(b.postDistance)+' м',hint:'К пульту прямо по настилу. W — вперёд. G — вернуться к авианосцу.',actions:[]};
+  }
   if(a.station&&b.ashore){
    if(b.postDistance<3.6)return stationInfo(p.docket,halt,view);
    return {title:'Разъезд Ноль · '+Math.round(b.postDistance)+' м',hint:'В конце платформы звонит телефон. Идите по настилу к вагону.',actions:[]};
@@ -20,6 +26,14 @@ export function investigation(scene,p,b,district){
   if(!c)return;
   if(sites[a.id]&&c.actions.some(([k])=>k==='pub')){
    c.actions.push(['inspect',sites[a.id].device]);
+  }
+  if(c.role==='pub'&&officers[a.id]&&c.actions.some(([k])=>k==='listen')){
+   const o=officers[a.id];
+   if(!p.docket.meridian.crew.includes(a.id)){
+    c.actions.push(['sign',o.name+' · в экипаж']);
+    if(!reply)c.hint=o.name+' · '+o.job+'. «'+o.line+'»';
+   }
+   if(reply)c.hint=reply;
   }
   if(c.role==='pub'&&testimony(p.docket,a.id)&&c.actions.some(([k])=>k==='listen')){
    c.actions.push(['line','О нижней линии']);
@@ -37,6 +51,15 @@ export function investigation(scene,p,b,district){
  }
  function act(k){
   if(k==='inspect'){b.errand='inspect';return true}
+  const id=p.berth?.id,m=p.docket.meridian;
+  if(p.berth?.remote&&use(id,m,p.exchange.state.now,k,view)){
+   if(k==='seal'||m.choice||m.cars===3)p.stamps.add(id);
+   return true;
+  }
+  if(k==='sign'&&officers[id]&&!m.crew.includes(id)){
+   m.crew.push(id);reply=officers[id].name+' подписывает судовую роль. '+m.crew.length+' из 3. J · Кильватер.';
+   p.exchange.note(reply);return true;
+  }
   if(k==='line'){
    const d=p.docket,id=p.berth.id;
    reply=testimony(d,id);
@@ -62,6 +85,6 @@ export function investigation(scene,p,b,district){
   if(p.berth!==port){
    port=p.berth;view.error='';view.confirm='';reply='';
   }
-  rail.update(eye,t);
+  tick(p.docket.meridian,t);rail.update(eye,t);
  }};
 }

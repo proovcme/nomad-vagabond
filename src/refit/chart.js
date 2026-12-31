@@ -1,3 +1,4 @@
+import {journal,charts} from '../meridian/log.js';
 import {docket} from '../letters/paper.js';
 import {position} from '../seas/convoys.js';
 import {trading,bulletin,lineTitle,crossingForm} from '../seas/passage.js';
@@ -27,10 +28,12 @@ export function chart(el,p,shake,b,mode='courses'){
  }
  const points=p.ports.map(marker).join('');
  const head='<header><b>'+lineTitle(p)+'</b>'+button('book','Закрыть ×')+'</header>';
+ if(mode==='wake'){el.innerHTML=head+journal(p,button,p.phase==='flight'||p.berth&&b.near('wheel')&&!b.ashore);return}
+ if(charts[mode]){el.innerHTML=head+crossingForm(p,button,mode);return}
  if(mode==='case'){el.innerHTML=head+docket(p,button,p.phase==='flight'||p.berth&&b.near('wheel')&&!b.ashore);return}
  if(mode==='west'){el.innerHTML=head+crossingForm(p,button,'atlantic');return}
  if(mode==='cross'){el.innerHTML=head+crossingForm(p,button);return}
- const desk=trading(p,b,button).replace('<div>', '<div>'+button('case','✉ До востребования')+' ');
+ const desk=trading(p,b,button).replace('<div>', '<div>'+button('wake','Кильватер')+' '+button('case','✉ До востребования')+' ');
  if(mode==='routes'){
   el.innerHTML=head+desk.replace(button('routes','Сводка и конвои'),button('courses','К стоянкам'))+bulletin(p);return;
  }

@@ -273,10 +273,13 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, cruising
 
   if (worldMode === 'sky') {
     world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, {
-      menuPreview, northern:cruising&&offshore(), levelId, deferBuild:true, deferDistant:fogMission,
+      menuPreview, northern:cruising&&(urlParams.get('course')==='reef'||offshore()), levelId, deferBuild:true, deferDistant:fogMission,
     });
     yield* world.build();
-    if(world.northern)yield* buildNorth(world,readVoyage().sea==='atlantic');
+    if(world.northern){
+      if(urlParams.get('course')==='reef'){world.stranded=true;world.northOrigin=new BABYLON.Vector3(-4180,16,4270)}
+      else yield* buildNorth(world,readVoyage().sea);
+    }
     if(observing)Prologue.showLoading('Готовим «Бродягу» и воздушные линии…');
     asteroidBase = new AsteroidBase(scene, 742);
     yield;
@@ -1409,7 +1412,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
   gameState = 'loading';
   buildingWorld = true;
   document.body.classList.add('in-prologue');
-  Prologue.showLoading(cruising&&offshore()?(readVoyage().sea==='atlantic'?'Открываем Атлантику…':'Открываем Северное море…'):observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
+  Prologue.showLoading(cruising&&urlParams.get('course')==='reef'?'Немая банка · вне радиуса маяков…':cruising&&offshore()?'Переходим облачный фронт…':observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
   audio.init();
   audio.preloadPassageClips(skipPrologue?[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]:
     [RADIO_CUES.reserve.clip,RADIO_CUES.chase.clip,RADIO_CUES.escape.clip]);
@@ -1642,6 +1645,7 @@ function enterBuilding(id,story=false){
     if(action==='calais')startChapter('calais');
   },observer?.life);
 }
+document.getElementById('keel-btn').onclick=()=>location.assign(readLog().refit?'?refit=cruise&course=wake':'?refit=1&course=reef');
 document.getElementById('start-btn').onclick=()=>startChapter(chapters[journey.step]?.[0]||'world');
 document.getElementById('journal-close').onclick=()=>journal.close();
 document.getElementById('journal-btn').onclick=()=>{
@@ -1680,7 +1684,7 @@ async function startObserver(calais=false,rescue=false,park=false,repair=false){
   if(gameState!=='menu')return;
   hideCombatOverlays();
   const generation=runGeneration+1;
-  await startRun(seedInput.value,{skipPrologue:true,observing:true,cruising:repair==='cruise'});
+  await startRun(seedInput.value,{skipPrologue:true,observing:true,cruising:repair==='cruise'||repair==='refit'&&urlParams.get('course')==='reef'});
   if(generation!==runGeneration||gameState!=='playing')return;
   installWeather(world,audio);
   gameState='observer';
@@ -1900,6 +1904,7 @@ MENU_PREVIEW_INFO['observe-btn']={
   title:'Исследовать мир',desc:'Выберите место на архипелаге. Можно облететь острова, выйти на улицу или заступить на смену.',role:'Ла-Манш · Свободный режим',
 };
 MENU_PREVIEW_INFO['vehicles-btn']={title:'Управлять техникой',desc:'Отправьте экспресс из Ла-Ага, поднимите самолёт в воздух или встаньте за штурвал крейсера.',role:'Своими руками'};
+MENU_PREVIEW_INFO['keel-btn']={theme:'dawn',tag:'Кругосветный рейс',title:'Кильватер',desc:'За пределами судоходных трасс на камнях лежит авианосец. Верните его в воздух. Первой гаванью будет Ла-Манш.',role:'Немая банка'};
 MENU_PREVIEW_INFO['story-btn']={title:'Обратный адрес',desc:'Найдите «Бродягу» на камнях, верните его в строй и узнайте, куда ушёл последний поезд на Кале.',role:'Кампания · Шесть глав'};
 MENU_PREVIEW_INFO['library-btn']={title:'Атлас и галереи',desc:'Рассмотрите машины со всех сторон, загляните под обшивку и найдите исторические прототипы.',role:'Справочник интербеллума'};
 MENU_PREVIEW_INFO['cutaway-btn']={title:'«Бродяга» в разрезе',desc:'Палубы, подъёмники и машинные отделения крейсера.'};

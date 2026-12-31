@@ -23,6 +23,12 @@ export function groceries(exchange,id){
 // postpones delivery and never draws down the last crew rations.
 export function restock(x,id,shop){
  if(shop.shelf>2)return;
+ const local={horta:'coffee',dakar:'oil',belem:'coffee'}[id];
+ if(local){
+  const source=x.state[id];
+  if(source[local]>1){source[local]--;shop.shelf+=6}
+  return;
+ }
  const north=['tyne','helgoland','dogger','esbjerg'].includes(id);
  const depot=north?'esbjerg':id==='Дувр'?'dover':id==='Булонь-сюр-Мер'?'boulogne':
   districts[id].serial%2?'boulogne':'dover';

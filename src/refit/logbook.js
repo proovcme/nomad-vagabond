@@ -1,6 +1,7 @@
+import {letters} from '../meridian/log.js';
 import {cable} from '../letters/ocean.js';
 // Findings are deliberately contradictory. The stamped envelopes stay in the log.
-const mail={
+const mail={...letters,
  zero:['Разъезд Ноль','Обратный адрес меняется с каждой вахтой. Письма в Долину принимаются по фамилии.'],
  tyne:['Ночной маркшейдер','В нижней штольне слышен паровоз. Рельсы сняли в двадцать первом. Прошу проверить, кто по сей день выписывает ему уголь.'],
  dogger:['Кок траулера','Получили вашу муку. Сухари удались на славу. Одним забили течь, остальными завтракаем.'],

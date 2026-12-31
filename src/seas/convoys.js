@@ -4,7 +4,8 @@ import {marketId} from './exchange.js';
 import {hulk} from '../refit/flotilla.js';
 
 const iron='#1e3843',brick='#9b3b29',gold='#e9aa45',cream='#ecd39c',haze='#5b7376';
-const gate={north:{x:390,z:480,y:230},channel:{x:1560,z:345,y:230}};
+const stages=['Азор','Арава','Пара','Иволга'];
+const gate={atlantic:{x:1720,z:-3910,y:230},north:{x:390,z:480,y:230},channel:{x:1560,z:345,y:230}};
 export function stations(ports){
  return new Map(ports.map(a=>[marketId(a.id),{x:a.x+125,z:a.z-55,y:a.y+34}]));
 }
@@ -19,10 +20,13 @@ export function position(r,sea,harbours,time){
   a??=gate[sea];b??=gate[sea];
  }
  const ease=u*u*(3-2*u);
- const altitude=260+(r.name==='Фарн'?56:r.duration<90?28:0);
+ // Hold at separate mooring buoys clear of the carrier approach.
+ const stage=r.packet?stages.indexOf(r.name):-1;
+ const shift=stage<0?0:stage*100-362;
+ const altitude=r.packet?265+stage*39:260+(r.name==='Фарн'?56:r.duration<90?28:0);
  const t=Math.min(1,Math.min(u,1-u)*5);
- return {x:a.x+(b.x-a.x)*ease,z:a.z+(b.z-a.z)*ease,
-  y:(a.y+(b.y-a.y)*ease)*(1-t)+altitude*t,
+ return {x:a.x+(b.x-a.x)*ease+shift,z:a.z+(b.z-a.z)*ease+(stage<0?0:-65-stage*82),
+  y:(a.y+(b.y-a.y)*ease+(stage<0?0:15+stage*19))*(1-t)+altitude*t,
   yaw:Math.atan2(b.z-a.z,a.x-b.x)};
 }
 function launch(scene,root,guard,local){

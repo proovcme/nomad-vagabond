@@ -30,7 +30,7 @@ export function transatlantic(d,button){
  if(!d.home)return '';
  const links=terminals.filter(id=>d[id]).map(id=>'<div><b>'+cable[id].name+'</b><p>'+cable[id].text+'</p></div>').join('');
  if(!cableReady(d))return links+'<p>В кабаках спрашивайте, кто слышал нижнюю линию.</p>';
- return (d.decoded?'<div><b>ПЕРЕХВАТ　/　14:02</b><p>Вахта сдана. Плёнку с голосом Алисы убрали в сейф.</p><em>Конец второго рейса</em></div>':
+ return (d.decoded?'<div><b>ПЕРЕХВАТ　/　14:02</b><p>Вахта сдана. Плёнку с голосом Алисы убрали в сейф.</p><em>Запись принята «Орионом»</em>'+button('wake','Кильватер')+'</div>':
   '<div><b>СВЕРКА ЧАСОВ</b><p>'+(d.guess?'Проверьте поправку к местным часам. ':'')+'Где легла самая ранняя отметка?</p>'+
   terminals.map(id=>button('utc-'+id,cable[id].name)).join('')+'</div>')+links;
 }

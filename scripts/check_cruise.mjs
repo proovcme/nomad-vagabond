@@ -163,5 +163,7 @@ for(let cycle=0;cycle<3;cycle++){
  assert.deepEqual(sample(),original);
 }
 assert.equal(staging.metadata.rangeCache.errors,0);
-cache.dispose();staging.dispose();engine.dispose();
+cache.dispose();staging.dispose();
+const {checkRange}=await import('./check_wake.mjs');
+checkRange(engine);engine.dispose();
 console.log('PASS three lossless geometry reloads with persistent solid mesh');

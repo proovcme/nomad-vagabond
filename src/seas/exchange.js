@@ -1,14 +1,17 @@
+import {charts,ports} from '../meridian/log.js';
+import {exportsByPort,restorePackets,oceanKind,nextCall,packetWork} from './packet.js';
 import {townTick} from '../quays/shops.js';
 import {freightTick,homeRecord,inland,restoreHome} from './channel.js';
 import {portTime} from '../channelLife.js';
-export const labels={atlantic:'Атлантика',channel:'Ла-Манш',north:'Северное море'};
-export const goods={fish:'треска',coal:'уголь',spares:'запчасти',flour:'мука'};
-export const names={horta:'Орта',dakar:'Дакар',belem:'Белен',dover:'Дувр',boulogne:'Булонь',tyne:'Тайн',esbjerg:'Эсбьерг',dogger:'Доггер-банка',helgoland:'Гельголанд'};
+export const labels={...charts,atlantic:'Атлантика',channel:'Ла-Манш',north:'Северное море'};
+export const goods={cable:'кабель',oil:'масло',coffee:'кофе',fish:'треска',coal:'уголь',spares:'запчасти',flour:'мука'};
+export const names={...ports,horta:'Орта',dakar:'Дакар',belem:'Белен',dover:'Дувр',boulogne:'Булонь',tyne:'Тайн',esbjerg:'Эсбьерг',dogger:'Доггер-банка',helgoland:'Гельголанд'};
 export const markets={
+ ...exportsByPort,
  dover:{sell:'spares',buy:'fish'},boulogne:{sell:'flour',buy:'coal'},
  tyne:{sell:'coal',buy:'spares'},esbjerg:{sell:'fish',buy:'flour'}
 };
-const price={flour:5,spares:8,coal:6,fish:4};
+const price={cable:9,oil:8,coffee:6,flour:5,spares:8,coal:6,fish:4};
 const circuit={dover:'tyne',tyne:'boulogne',boulogne:'esbjerg',esbjerg:'dover'};
 const lane=(name,from,to,depart,duration)=>({name,from,to,depart,duration,serial:0,load:null});
 const stock=()=>({
@@ -24,6 +27,7 @@ export class Exchange{
  constructor(saved,line){
   this.state=saved?.trade||stock();
   this.state.transfer??={};
+  restorePackets(this.state);
   this.ledger=line?.ledger||inland(saved?.home);
   if(line){
    restoreHome(this.ledger,saved?.home);
@@ -71,6 +75,7 @@ export class Exchange{
  }
  produce(t){
   const s=this.state,life=this.ledger.life;
+  packetWork(s,t);
   for(const [port,job] of Object.entries(s.transfer)){
    if(this.obstructed?.(port,t-job.start)){
     job.start++;continue;
@@ -101,11 +106,13 @@ export class Exchange{
   const s=this.state;
   if(!r.load){
    if(t<r.depart)return;
-   const kind=r.from==='dogger'?'fish':r.from==='helgoland'?null:r.from==='esbjerg'&&r.to==='dogger'?'flour':markets[r.from].sell;
+   const kind=r.packet?oceanKind(r):r.from==='dogger'?'fish':r.from==='helgoland'?null:r.from==='esbjerg'&&r.to==='dogger'?'flour':markets[r.from].sell;
    const local=r.to==='helgoland'||r.from==='helgoland'||r.from==='dogger'||r.to==='dogger';
-   const reserve=kind==='spares'||kind==='flour'?1:0;
+   const reserve=r.packet?2:kind==='spares'||kind==='flour'?1:0;
    const inbound=s.routes.reduce((sum,v)=>sum+(v.to===r.to&&v.load?.kind===kind?v.load.lots:0),0);
-   const lots=kind?Math.max(0,Math.min(local?2:3,this.amount(r.from,kind)-reserve,12-this.amount(r.to,kind)-inbound)):0;
+   const pending=s.transfer[r.to];
+   const onPier=pending&&!pending.unloaded&&pending.kind===kind?pending.lots:0;
+   const lots=kind?Math.max(0,Math.min(local?2:3,this.amount(r.from,kind)-reserve,12-this.amount(r.to,kind)-inbound-onPier)):0;
    if(lots)this.store(r.from,kind)[kind]-=lots;
    r.load={kind:lots?kind:null,lots,id:++s.serial};r.serial++;
    this.note(r.name+' № '+s.serial+' · '+names[r.from]+' → '+names[r.to]+' · '+(lots?goods[kind]+' × '+lots:'балласт'));
@@ -120,7 +127,7 @@ export class Exchange{
     this.note(names[r.to]+' · квитанция № '+id+' · '+goods[kind]+' × '+lots);
    }
    const shuttle=['helgoland','dogger'].some(id=>id===r.from||id===r.to);
-   [r.from,r.to]=[r.to,shuttle?r.from:circuit[r.to]];r.load=null;r.depart=t+18;r.wait=false;
+   [r.from,r.to]=[r.to,r.packet?nextCall(r):shuttle?r.from:circuit[r.to]];r.load=null;r.depart=t+18;r.wait=false;
   }
  }
 }
