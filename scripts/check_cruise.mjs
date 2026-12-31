@@ -18,7 +18,9 @@ const {deck}=await import('../src/content/cruiserHull.js');
 const world=new SkyArchipelagoWorld(scene,'AETHER-742','sunset','medium',{levelId:'hangar'});
 const {ports,restore}=registerCoast(world);
 const {verifyLanding}=await import('./check_towns.mjs');
+const {reachStand,testNorth}=await import('./check_letters.mjs');
 for(const a of ports)verifyLanding(a);
+reachStand(ports.find(a=>a.id==='sky_sat_2'));
 const failures=[];
 const {wreckId,inquiry}=await import('../src/refit/wrecks.js');
 assert(ports.some(v=>v.id===wreckId));
@@ -112,14 +114,16 @@ const {buildNorth}=await import('../src/seas/north.js');
 const {northernTraffic}=await import('../src/seas/ports.js');
 const {Exchange}=await import('../src/seas/exchange.js');
 const {rangeCache}=await import('../src/seas/range.js');
+for(const atlantic of [false,true]){
 const north={scene:new B.Scene(engine),simTime:0,islands:[]};
 north.scene.useRightHandedSystem=true;north.scene.metadata={};
-for(const _ of buildNorth(north)){}
+for(const _ of buildNorth(north,atlantic)){}
 const towns=northernTraffic(north),exchange=new Exchange();
 const guard=keelGuard(north.northPorts);
 for(const a of north.northPorts){
  towns.update(a,exchange.state);
  verifyLanding(a);
+ if(a.id==='tyne'||a.id==='helgoland')reachStand(a);
  const b=Object.assign(new ShoreBoots(),{port:a,high:true,x:gate,y:deck,z:5.6});
  for(let k=0;k<1100&&!b.ashore;k++)b.guide(.025);
  for(let k=0;k<500&&b.postDistance>2;k++)b.move(0,.082,{});
@@ -135,8 +139,10 @@ for(const a of north.northPorts){
   assert(ship.ready,a.id+' → '+target.id);
  }
 }
+if(!atlantic)testNorth(north.northPorts);
 towns.dispose();north.scene.dispose();
-console.log('PASS North Sea approaches, streets and postal round trip');
+console.log('PASS',atlantic?'Atlantic':'North Sea','approaches, streets and postal round trip');
+}
 
 const staging=new B.Scene(engine);staging.metadata={};
 const rig=new B.TransformNode('carrier',staging);

@@ -26,7 +26,7 @@ export function market(scene,p,b){
  function update(time,camera){
   const a=p.berth;
   if(block&&block.a!==a)clear();
-  if(!a)return;
+  if(!a||a.station)return;
   if(!block)build(a);
   const {node,area,fronts,trays}=block;
   // Amortise shop, saloon and rig construction over separate frames.
@@ -48,7 +48,7 @@ export function market(scene,p,b){
   trays[0].setEnabled(stock.shelf>0);trays[1].setEnabled(stock.kitchen>0);
  }
  function location(){
-  const a=p.berth;if(!a||!b.high||b.recall||b.errand)return;
+  const a=p.berth;if(!a||a.station||!b.high||b.recall||b.errand)return;
   const area=districts[a.id],x=b.x-gate;
   if(onSquare(b)&&Math.abs(x)>front){
    const role=roleFor(x);
@@ -64,7 +64,7 @@ export function market(scene,p,b){
   if(role){
    const info=counter(p.exchange,area,role);
    if(until>p.exchange.state.now&&speaking===(role==='pub'?1:0))info.hint=receipt;
-   return info;
+   return {...info,role};
   }
   if(inside)return {title:area[inside],hint:'Подойдите к стойке. G — вернуться на корабль.',actions:[]};
   return {title:'Торговая пристань',hint:area.shop+' · '+area.pub,actions:[['shop','К лавке'],['pub','В кабак']]};

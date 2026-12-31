@@ -1,9 +1,9 @@
 import {townTick} from '../quays/shops.js';
 import {freightTick,homeRecord,inland,restoreHome} from './channel.js';
 import {portTime} from '../channelLife.js';
-export const labels={channel:'Ла-Манш',north:'Северное море'};
+export const labels={atlantic:'Атлантика',channel:'Ла-Манш',north:'Северное море'};
 export const goods={fish:'треска',coal:'уголь',spares:'запчасти',flour:'мука'};
-export const names={dover:'Дувр',boulogne:'Булонь',tyne:'Тайн',esbjerg:'Эсбьерг',dogger:'Доггер-банка',helgoland:'Гельголанд'};
+export const names={horta:'Орта',dakar:'Дакар',belem:'Белен',dover:'Дувр',boulogne:'Булонь',tyne:'Тайн',esbjerg:'Эсбьерг',dogger:'Доггер-банка',helgoland:'Гельголанд'};
 export const markets={
  dover:{sell:'spares',buy:'fish'},boulogne:{sell:'flour',buy:'coal'},
  tyne:{sell:'coal',buy:'spares'},esbjerg:{sell:'fish',buy:'flour'}

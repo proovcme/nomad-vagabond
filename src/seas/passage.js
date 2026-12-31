@@ -5,13 +5,13 @@ export const slot='nomad.cruise.v1';
 export function readVoyage(){
  try{return JSON.parse(localStorage.getItem(slot))||{}}catch{return {}}
 }
-export const isNorth=()=>readVoyage().sea==='north';
-const region=p=>p.sea==='north'?'channel':'north';
+export const offshore=()=>['north','atlantic'].includes(readVoyage().sea);
+const region=p=>p.sea==='channel'?'north':'channel';
 const name=id=>names[id]||id;
-export function cross(p,previous){
- const sea=region(p);
+export function cross(p,previous,destination=region(p)){
+ const sea=destination;
  const remembered=previous.places?.[sea]||{};
- const target=sea==='north'?'tyne':'Дувр';
+ const target=sea==='atlantic'?'horta':sea==='north'?'tyne':'Дувр';
  // Navigation is reset at the receiving pilot station. The old save stays
  // intact until the complete record fits in one atomic storage operation.
  const record={...previous,...remembered,sea,target,port:null,stamps:remembered.stamps||[],visited:remembered.visited||[]};
@@ -19,6 +19,7 @@ export function cross(p,previous){
  return record;
 }
 export function lineTitle(p){
+ if(p.sea==='atlantic')return 'АТЛАНТИКА　/　ПОЧТОВАЯ СХЕМА № 38';
  return (p.sea==='north'?'СЕВЕРНОЕ МОРЕ':'ЛА-МАНШ')+'　/　ЛОЦИЯ № '+(p.sea==='north'?'37':'36');
 }
 export function quotation(p,b,button){
@@ -39,6 +40,7 @@ export function trading(p,b,button){
  const allowed=p.phase==='flight'||p.berth&&b.near('wheel')&&!b.ashore;
  const desk=quotation(p,b,button);
  return '<div class="exchange"><div>'+button('routes','Сводка и конвои')+' '+
+ (allowed&&p.docket?.home&&p.sea!=='atlantic'?button('west','Атлантика'):'')+
  (allowed?button('cross','Дальний рейс → '+labels[region(p)]):'<span>Для перехода вернитесь к штурвалу</span>')+'</div><div>'+desk+'</div></div>';
 }
 export function bulletin(p){
@@ -58,8 +60,8 @@ export function bulletin(p){
  '</p><p>'+Object.entries(s.transfer).map(([id,v])=>names[id]+' · дрезина № '+v.id+' · '+(v.unloaded?'обратно к причалу':'до склада '+(15+v.start-s.now)+' с')).join('<br>')+
  '</p><b>ПОРТОВАЯ КНИГА · принято '+s.received+'</b><p>'+s.journal.slice(0,10).join('<br>')+'</p></div>';
 }
-export function crossingForm(p,button){
- return '<div class="report"><h3>'+labels[p.sea]+' → '+labels[region(p)]+'</h3><p>Лоцман проводит крейсер через облачный фронт. До приёмного створа один портовый час. Смена карт потребует загрузки. Линии снабжения продолжат работу.</p>'+
- '<p>По прибытии · '+(p.sea==='north'?'Дувр':'Тайн')+'　 /　'+(p.exchange.state.hold?'Груз под пломбой № '+p.exchange.state.hold.id:'Без груза')+'</p>'+
+export function crossingForm(p,button,to=region(p)){
+ return '<div class="report"><h3>'+labels[p.sea]+' → '+labels[to]+'</h3><p>Лоцман проводит крейсер через облачный фронт. До приёмного створа один портовый час. Смена карт потребует загрузки. Линии снабжения продолжат работу.</p>'+
+ '<p>По прибытии · '+(to==='atlantic'?'Орта':to==='channel'?'Дувр':'Тайн')+'　 /　'+(p.exchange.state.hold?'Груз под пломбой № '+p.exchange.state.hold.id:'Без груза')+'</p>'+
  button('sail','Подтвердить переход')+' '+button('courses','Остаться')+'</div>';
 }

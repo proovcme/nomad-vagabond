@@ -29,7 +29,7 @@ export function walkable(x,z){
  return true;
 }
 export function onSquare(b){
- return b.port&&b.high&&Math.abs(b.z-centre(b.port))<=span;
+ return b.port&&!b.port.station&&b.high&&Math.abs(b.z-centre(b.port))<=span;
 }
 export function approach(b,dt){
  const dx=b.errand*8.55+gate-b.x,dz=centre(b.port)-b.z;

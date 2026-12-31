@@ -25,6 +25,9 @@ export function crane(f,x,z,y,H,side){
  f.hoop(x+side*14,y+H*.58-.51,z,1.18,.216,brass,'z');
 }
 const localPaint={
+ horta:['#ebddbd','#ddd7ba','#9eb4b9','#d5a354'],
+ dakar:['#be723b','#dbac68','#d98941','#ecd093'],
+ belem:['#659781','#db9748','#457572','#c25b3c'],
  tyne:['#984331','#a0573e','#804234','#b05c38'],
  esbjerg:['#d8cbb1','#f0dcad','#babcae','#dcdbcc'],
  dogger:['#9f4427','#365b60','#956a39','#204852'],
@@ -33,7 +36,7 @@ const localPaint={
 export function block(f,x,y,z,w,d,levels,seed,near,port){
  const palette=localPaint[port]||walls;
  const h=levels*3.35,facade=palette[seed%palette.length],roof=port==='helgoland'||seed%3===0?'#874336':slate;
- const gabled=port?port!=='esbjerg'&&(port!=='tyne'||seed%3!==0):seed%4!==2;
+ const gabled=port?!['esbjerg','dakar'].includes(port)&&(port!=='tyne'||seed%3!==0):seed%4!==2;
  const sill=seed%3?linen:oak;
  f.box(x,y+h/2,z,w,h,d,facade);
  f.box(x,y+.51,z,w+.14,1.04,d+.16,seed%2?paint:slate);

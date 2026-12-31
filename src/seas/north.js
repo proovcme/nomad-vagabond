@@ -1,3 +1,4 @@
+import {oceanPorts} from './atlantic.js';
 import {buildGeneratedIsland} from '../islandGenerator.js';
 import {survey} from '../refit/anchorages.js';
 import {names} from './exchange.js';
@@ -8,10 +9,12 @@ const stations=[
  ['esbjerg',1265,67,-3040,210,120,'fields'],
  ['helgoland',-380,108,-2300,143,108,'downs']
 ];
-export function* buildNorth(world){
+export function* buildNorth(world,atlantic=false){
  const B=BABYLON;
- world.northern=true;world.northOrigin=new B.Vector3(-425,54,-520);world.northPorts=[];
- for(const [id,x,y,z,radiusX,radiusZ,coast] of stations){
+ world.atlantic=atlantic;world.northern=true;
+ const points=atlantic?oceanPorts:stations;
+ world.northOrigin=new B.Vector3(...points[0].slice(1,4));world.northPorts=[];
+ for(const [id,x,y,z,radiusX,radiusZ,coast] of points){
   const group=new B.TransformNode(names[id],world.scene);
   group.position.set(x,y,z);
   const generated=buildGeneratedIsland(world.scene,{seed:id,radiusX,radiusZ,depth:84,coast,coastSide:-1,quayApron:true,granite:true,fractured:true,parent:group});

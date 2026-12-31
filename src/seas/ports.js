@@ -1,3 +1,4 @@
+import {transits,landmark,arcadeFront} from './atlantic.js';
 import {freightCar,track,yardLength} from './tram.js';
 import {buildGroundCrew,poseGroundCrew} from '../props/groundCrew.js';
 import {forge,releaseFittings} from '../refit/patina.js';
@@ -8,7 +9,7 @@ import {plaque} from '../props/shipInteriors.js';
 import {installLiftPropellers} from '../props/liftPropellers.js';
 
 const iron='#203547',jade='#225d5e',coal='#19272d',brick='#8a392c',ochre='#d49037',cream='#f2d8ab';
-const manifest={
+const manifest={...transits,
  tyne:['TYNE  •  COLLIERY  N° 4','Угольная биржа','coal'],
  dogger:['DOGGER  •  1936','Рыбный причал','fish'],
  esbjerg:['ESBJERG   •   FISKEHAL','Ледники','fish'],
@@ -71,13 +72,15 @@ function construction(scene,a,near){
   const y=floor(x,z,10.45,10.91);
   if(y==null)continue;
   block(f,x,y,z,10.45,10.91,home?2+(i+(side>0?1:0))%3:1+i%2,i+(side>0?3:0),near,id);
-  if(near)standard(f,x-side*5.91,y,z-4.61,-side);
+  if(near&&transits[id])arcadeFront(f,id,x,y,z,side,i,boxes);
+  else if(near)standard(f,x-side*5.91,y,z-4.61,-side);
  }
  for(let i=-3;i<=3;i++){
   const x=gate+i*22,z=end+(home?94:60)+Math.abs(i)*1.38;
   const y=floor(x,z,20,16);
   if(y==null)continue;
-  if(id==='tyne'&&Math.abs(i)===1)headgear(f,x,z,y,i>0?41:33);
+  if(!i&&transits[id])landmark(f,id,x,y,z,near);
+  else if(id==='tyne'&&Math.abs(i)===1)headgear(f,x,z,y,i>0?41:33);
   else if(!i&&id==='tyne'){
    // Pithead clock, with a glazed lift shaft and a winding-house cornice.
    for(let j=0;j<4;j++)f.box(x,y+3.09+6*j,z,17-2*j,6.21,14-j,brick);
@@ -122,7 +125,7 @@ function construction(scene,a,near){
  }
  if(near){
   const length=yardLength(id);
-  trolley=freightCar(scene,node,a,length);
+  if(kind)trolley=freightCar(scene,node,a,length);
   const start=end+.1;
   f.box(gate,-.056,start+length/2,15,.17,length,'#595854');
   for(const s of [-1,1]){
@@ -157,7 +160,7 @@ function construction(scene,a,near){
  f.finish();
  const stock=[];
  if(near){
-  for(let i=0;i<12;i++){
+  if(kind)for(let i=0;i<12;i++){
    const x=gate-5-(i%3)*1.34,z=end+9+Math.floor(i/3)*1.6;
    const y=a.surface(x,z);
    if(y==null)continue;
@@ -175,10 +178,10 @@ function construction(scene,a,near){
    hands[0].rotation.z=(time+240)*Math.PI/180;
    hands[1].rotation.z=time*Math.PI/15;
   }
-  const amount=s[id][kind];
+  const amount=kind?s[id][kind]:0;
   for(let i=0;i<stock.length;i++)if(stock[i].isEnabled()!==(i<amount))stock[i].setEnabled(i<amount);
  },blocked:(u,v)=>trolley?.blocks(u,v)||boxes.some(b=>Math.abs(u-b.x)<b.w/2+.24&&Math.abs(v-b.z)<b.d/2+.24)||
- u<gate-4.21&&u>gate-8.39&&v>end+8&&v<end+15};
+ !!kind&&u<gate-4.21&&u>gate-8.39&&v>end+8&&v<end+15};
 }
 const oak='#94552f';
 export function northernTraffic(world){

@@ -1,3 +1,5 @@
+import {instrument} from '../letters/instruments.js';
+import {sites} from '../letters/case.js';
 import {platform,frontage} from '../quays/architecture.js';
 import {districts} from '../quays/districts.js';
 import {centre,walkable,onSquare,span} from '../quays/plan.js';
@@ -17,13 +19,13 @@ function pier(scene,node,a){
   const x=gate+2*s;
   const z0=centre(a);
   for(const h of [-1.76,-.24,.57,1.05]){
-   if(h<0)f.pipe([x,h,25],[x,h,end],.12,teal);
+   if(h<0||a.station)f.pipe([x,h,25],[x,h,end],.12,teal);
    else for(const [lo,hi] of [[25,z0-span],[z0+span,end]])f.pipe([x,h,lo],[x,h,hi],.044,brass);
   }
   const bays=Math.ceil((end-25)/3);
   for(let i=0;i<=bays;i++){
    const z=25+(end-25)*i/bays;
-   f.pipe([x,-1.81,z],[x,Math.abs(z-z0)<span?-.16:1.07,z],.061,teal);
+   f.pipe([x,-1.81,z],[x,!a.station&&Math.abs(z-z0)<span?-.16:1.07,z],.061,teal);
    if(i<bays)f.bar([x,-1.71,z],[x,-.18,z+(end-25)/bays],.079,iron);
   }
   const u=gate+s*5;
@@ -74,6 +76,7 @@ export function coastScene(scene,ports){
   const node=new B.TransformNode(a.name,scene);node.parent=root;
   node.position.set(a.x,a.y+deck,a.z);node.rotation.y=-a.angle;
   pier(scene,node,a);
+  if(a.station){docks.set(a,{node,shells:[]});return}
   const envelope=dispatch(scene,node,a);
   const base=new B.TransformNode('Торговые ряды',scene);
   base.parent=node;base.position.set(gate,0,centre(a));
@@ -111,9 +114,22 @@ export function coastScene(scene,ports){
    if(missing)build(missing);
   }
   const item=docks.get(a);
-  if(item)item.envelope.setEnabled(!p.stamps.has(a.id));
-  for(const [port,{shells}] of docks)for(const m of shells){
-   if(m.isEnabled(false)===(p.berth===port))m.setEnabled(p.berth!==port);
+  if(item?.envelope)item.envelope.setEnabled(!p.stamps.has(a.id));
+  if(item&&p.berth&&sites[a.id]&&p.docket){
+   if(!item.instrument){
+    item.booth=new B.TransformNode('Стол дежурного',scene);
+    item.booth.parent=item.node;
+    item.instrument=instrument(scene,item.booth,a);
+   }
+   item.instrument(p.docket,p.viewer);
+  }
+  for(const [port,quay] of docks){
+   if(quay.booth&&p.berth!==port){
+    releaseFittings(quay.booth);quay.instrument=quay.booth=null;
+   }
+   for(const m of quay.shells){
+    if(m.isEnabled(false)===(p.berth===port))m.setEnabled(p.berth!==port);
+   }
   }
   ramp.setEnabled(p.rope>.54);
   if(p.rope>.54){
@@ -136,8 +152,9 @@ export class ShoreBoots extends Boots{
    super.move(dx,dz,log);return;
   }
   const x=this.x,z=this.z,u=x+dx,v=z+dz;
-  if(!this.inland&&(onSquare(this)||Math.abs(v-centre(a))<=span)){
-   const can=(X,Z)=>walkable(X-gate,Z-centre(a));
+  if(!a.station&&!this.inland&&(onSquare(this)||Math.abs(v-centre(a))<=span)){
+   const can=(X,Z)=>walkable(X-gate,Z-centre(a))&&
+    !(sites[a.id]&&X>gate+1.79&&Z>centre(a)+4.2&&Z<centre(a)+5.7);
    if(can(u,z))this.x=u;
    if(can(this.x,v))this.z=v;
    this.y=deck;

@@ -1,6 +1,6 @@
 import {outfit} from './refit/outfit.js';
 import {repairs,readLog} from './refit/voyages.js';
-import {isNorth} from './seas/passage.js';
+import {offshore,readVoyage} from './seas/passage.js';
 import {buildNorth} from './seas/north.js';
 import {cruise} from './refit/cruise.js';
 import {refit} from './refit/episode.js';
@@ -273,10 +273,10 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, cruising
 
   if (worldMode === 'sky') {
     world = new SkyArchipelagoWorld(scene, currentSeed, activeMissionTheme, selectedQuality, {
-      menuPreview, northern:cruising&&isNorth(), levelId, deferBuild:true, deferDistant:fogMission,
+      menuPreview, northern:cruising&&offshore(), levelId, deferBuild:true, deferDistant:fogMission,
     });
     yield* world.build();
-    if(world.northern)yield* buildNorth(world);
+    if(world.northern)yield* buildNorth(world,readVoyage().sea==='atlantic');
     if(observing)Prologue.showLoading('Готовим «Бродягу» и воздушные линии…');
     asteroidBase = new AsteroidBase(scene, 742);
     yield;
@@ -1409,7 +1409,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
   gameState = 'loading';
   buildingWorld = true;
   document.body.classList.add('in-prologue');
-  Prologue.showLoading(cruising&&isNorth()?'Открываем Северное море…':observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
+  Prologue.showLoading(cruising&&offshore()?(readVoyage().sea==='atlantic'?'Открываем Атлантику…':'Открываем Северное море…'):observing ? 'Открываем Ла-Манш…' : levelId === 'hangar' ? 'Готовим самолёты в ангаре…' : 'Прокладываем курс…');
   audio.init();
   audio.preloadPassageClips(skipPrologue?[PORT_RADIO.hold.clip,PORT_RADIO.release.clip]:
     [RADIO_CUES.reserve.clip,RADIO_CUES.chase.clip,RADIO_CUES.escape.clip]);
@@ -1905,8 +1905,8 @@ MENU_PREVIEW_INFO['library-btn']={title:'Атлас и галереи',desc:'Р�
 MENU_PREVIEW_INFO['cutaway-btn']={title:'«Бродяга» в разрезе',desc:'Палубы, подъёмники и машинные отделения крейсера.'};
 MENU_PREVIEW_INFO['menu-back']={title:'Главное меню',desc:'Вернуться к выбору режима.',role:'Esc · Назад'};
 MENU_PREVIEW_INFO['cruise-btn']={
-  theme:'sunset',tag:'Свободный рейс',title:'Остров погибших кораблей',
-  desc:'J открывает лоцию. Ищите город на сцепленных судах на западе пролива. Швартуйтесь и сходите на берег.',role:'Крейсер',
+  theme:'sunset',tag:'Свободный рейс',title:'До востребования',
+  desc:'В лоции J вас ждёт письмо с Острова погибших кораблей. Роза ищет дочь. Семь лет от неё приходят только размеры обуви.',role:'Крейсер',
 };
 MENU_PREVIEW_INFO['helm-start-btn']={
   theme:'sunset',tag:'Свободный полёт',title:'Штурвал «Бродяги»',

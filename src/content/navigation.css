@@ -545,3 +545,15 @@
 #refit .log-chart .report h3{font:700 24px Georgia,serif;margin:16px 0}
 #refit .log-chart button[data-refit=cross],#refit .log-chart button[data-refit=sail]{background:#854026;color:#fff4ce}
 @media(max-width:600px){#refit .log-chart .report table{font-size:12px;overflow-wrap:anywhere;table-layout:fixed}#refit .log-chart .report td,#refit .log-chart .report th{padding:3px}}
+#refit .log-chart .docket{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;margin-top:12px;color:#213b42;font:16px/1.35 Georgia,serif}
+#refit .docket .fold{align-self:start;padding:19px 22px 22px;background:#fff2d6c9;box-shadow:0 3px 8px #55371840;transform:rotate(-.5deg);border-top:5px solid;border-image:repeating-linear-gradient(120deg,#a04026 0 14px,#f9efd6 14px 26px,#194451 26px 40px,#f9efd6 40px 52px) 5}
+#refit .docket .airpost{font:700 11px/1.4 system-ui;letter-spacing:1.6px}
+#refit .docket h3{font:normal clamp(23px,3vw,34px)/1.1 Georgia,serif;margin:14px 0;color:#752f20}
+#refit .docket .ink{font:italic 18px/1.52 Georgia,serif;color:#153e56}
+#refit .docket .imprint{width:fit-content;margin:6px auto;border:3px double;padding:4px 10px;transform:rotate(-5deg);font:bold 14px Georgia,serif;letter-spacing:1px;color:#9e3b27}
+#refit .docket .notes>div{border-top:1px dashed #99754f;padding:9px 0}
+#refit .docket .notes b{color:#7b3525}
+#refit .docket .notes p{margin:4px 0 8px}
+#refit .docket button,#refit .log-chart button[data-refit=case]{color:#ffedc3;background:#25414a}
+#refit .docket button:hover,#refit .log-chart button[data-refit=case]:hover{background:#873420}
+@media(max-width:650px){#refit .log-chart .docket{grid-template-columns:1fr;gap:14px}#refit .docket .fold{padding:10px 13px}#refit .docket .ink{font-size:16px}#refit .log-chart .docket svg{max-height:88px}}
