@@ -1,5 +1,6 @@
 import {outfit} from './refit/outfit.js';
 import {repairs,readLog} from './refit/voyages.js';
+import {cruise} from './refit/cruise.js';
 import {refit} from './refit/episode.js';
 import {chapters,journey,checkpoint,delivery,epilogue} from './campaign.js';
 import {visitBuilding} from './shore/visit.js';
@@ -213,7 +214,7 @@ function initWorld(seedStr, options) {
   for (const _ of buildWorld(seedStr, options)) {}
 }
 
-function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMission = false, levelId = 'prologue' } = {}) {
+function* buildWorld(seedStr, { menuPreview = false, observing = false, cruising = false, fogMission = false, levelId = 'prologue' } = {}) {
   audio.stopPassageRadio?.();
   if (scene) {
     scene.dispose();
@@ -247,7 +248,7 @@ function* buildWorld(seedStr, { menuPreview = false, observing = false, fogMissi
     channel1938: paintedIllustration && urlParams.get('transport') !== '0',
     posterPeople: paintedIllustration && urlParams.get('people') !== '0',
     posterPorts: paintedIllustration && urlParams.get('islands') !== '0' && urlParams.get('ports') !== '0',
-    posterIslands: paintedIllustration && urlParams.get('islands') !== '0',
+    posterIslands: !cruising && paintedIllustration && urlParams.get('islands') !== '0',
     cloudWakes: urlParams.get('wakes') !== '0' && urlParams.get('clouds') !== '0',
     sculptedClouds: urlParams.get('clouds') === '3d',
     posterClouds: paintedIllustration && urlParams.get('clouds') !== '0',
@@ -1393,7 +1394,7 @@ async function streamFogScenery(passage, currentWorld, currentScene) {
   if (!currentScene.isDisposed) await passage.addFleet(currentScene,currentWorld.fleet);
 }
 
-async function startRun(seedStr, { skipPrologue = false, fastStream = false, observing = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
+async function startRun(seedStr, { skipPrologue = false, fastStream = false, observing = false, cruising = false, levelId = skipPrologue ? 'hangar' : 'prologue' } = {}) {
   if (gameState === 'loading') return;
   document.getElementById('nav-weather').hidden=true;
   const generation = ++runGeneration;
@@ -1413,7 +1414,7 @@ async function startRun(seedStr, { skipPrologue = false, fastStream = false, obs
   await nextLoadingFrame();
   try {
     let sliceStart = performance.now();
-    for (const _ of buildWorld(seedStr, {fogMission:!skipPrologue,levelId,observing})) {
+    for (const _ of buildWorld(seedStr, {fogMission:!skipPrologue,levelId,observing,cruising})) {
       if (performance.now() - sliceStart >= 8) {
         await nextLoadingFrame();
         sliceStart = performance.now();
@@ -1671,7 +1672,7 @@ async function startObserver(calais=false,rescue=false,park=false,repair=false){
   if(gameState!=='menu')return;
   hideCombatOverlays();
   const generation=runGeneration+1;
-  await startRun(seedInput.value,{skipPrologue:true,observing:true});
+  await startRun(seedInput.value,{skipPrologue:true,observing:true,cruising:repair==='cruise'});
   if(generation!==runGeneration||gameState!=='playing')return;
   installWeather(world,audio);
   gameState='observer';
@@ -1683,7 +1684,7 @@ async function startObserver(calais=false,rescue=false,park=false,repair=false){
   player.boardShip();
   ship.group.setEnabled(false);
   world.explosions=explosionEffects;
-  observer=(repair?refit:rescue?rescueMission:calais?expedition:observeChannel)(world,camera,(next)=>{
+  observer=(repair==='cruise'?cruise:repair?refit:rescue?rescueMission:calais?expedition:observeChannel)(world,camera,(next)=>{
     observer.dispose();
     observer=null;
     gameState='menu';
@@ -1721,6 +1722,7 @@ async function startFreeFlight(seed,{atHelm=false}={}){
   ui.showRadio('dispatcher','Шесть бортов готовы. Самолёты стоят вдоль ангара. Подойди к машине и нажми E. Для фоторазведки выбери «Осу» и нажми Shift+E.',7500);
 }
 document.getElementById('hangar-start-btn').addEventListener('click',()=>startFreeFlight(seedInput.value));
+document.getElementById('cruise-btn').addEventListener('click',()=>startObserver(false,false,false,'cruise'));
 document.getElementById('helm-start-btn').addEventListener('click',()=>startFreeFlight(seedInput.value,{atHelm:true}));
 async function startDoverConvoy(seed) {
   hideCombatOverlays();
@@ -1894,6 +1896,10 @@ MENU_PREVIEW_INFO['story-btn']={title:'Обратный адрес',desc:'Най
 MENU_PREVIEW_INFO['library-btn']={title:'Атлас и галереи',desc:'Рассмотрите машины со всех сторон, загляните под обшивку и найдите исторические прототипы.',role:'Справочник интербеллума'};
 MENU_PREVIEW_INFO['cutaway-btn']={title:'«Бродяга» в разрезе',desc:'Палубы, подъёмники и машинные отделения крейсера.'};
 MENU_PREVIEW_INFO['menu-back']={title:'Главное меню',desc:'Вернуться к выбору режима.',role:'Esc · Назад'};
+MENU_PREVIEW_INFO['cruise-btn']={
+  theme:'sunset',tag:'Свободный рейс',title:'Остров погибших кораблей',
+  desc:'J открывает лоцию. Ищите город на сцепленных судах на западе пролива. Швартуйтесь и сходите на берег.',role:'Крейсер',
+};
 MENU_PREVIEW_INFO['helm-start-btn']={
   theme:'sunset',tag:'Свободный полёт',title:'Штурвал «Бродяги»',
   desc:'Ведите крейсер между островами. Из ангара можно вылететь на самолёте.',role:'Крейсер',
@@ -4764,7 +4770,8 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
   }, 400);
 }
 
-if(!shotMode&&(urlParams.get('refit')==='1'||repairs.includes(urlParams.get('refit')))){
+if(!shotMode&&urlParams.get('refit')==='cruise')startObserver(false,false,false,'cruise');
+else if(!shotMode&&(urlParams.get('refit')==='1'||repairs.includes(urlParams.get('refit')))){
   const id=urlParams.get('refit');
   startObserver(false,false,false,id==='1'?'refit':id);
 }

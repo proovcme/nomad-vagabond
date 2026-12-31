@@ -70,3 +70,14 @@ export function forge(scene,root,name){
  return {...k,case(x,y,z,w,h,d,c){k.shape(casing(w,h,d),x,y,z,c)},
   finish(){return wear(k.finish(enamel(scene)))}};
 }
+
+// Plaque textures and one-off paints belong to the streamed cell. Enamel is
+// shared by other cells, the ship's gear and the gangway in this scene.
+export function releaseFittings(node){
+ const shared=finishes.get(node.getScene()),local=new Set();
+ for(const mesh of node.getChildMeshes()){
+  if(mesh.material&&mesh.material!==shared)local.add(mesh.material);
+ }
+ node.dispose();
+ for(const m of local)m.dispose(false,true);
+}

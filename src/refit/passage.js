@@ -15,7 +15,8 @@ export const cargo={
 };
 // The walkable pier faces the ship's port rail.
 export const shafts=[-3,-57,49];
-export const gate=10.4, davit=-8.55;
+export const gate=10.4, davit=-8.55, starboard=15.8;
+export function stationBit(p){return 1<<(p.shaft+(p.right?3:0))}
 export const racks=[[-9,65,'Павильон'],[29,65,'Цистерна'],[10,78,'Кран']];
 export const clamp=(n,l,h)=>Math.max(l,Math.min(n,h));
 const ease=t=>t*t*(3-2*t);
@@ -28,15 +29,16 @@ export class Passage{
   this.order=cargo[id];
   const {x,z,y}=this.from;
   Object.assign(this,{x,z,y,speed:0,drift:0,climb:0,yaw:0,turn:0,throttle:0,rudder:0,
-   phase:this.index?'bridge':'reef',paused:false,pilot:false,time:0,wind:0,notice:'',opened:0,part:'',lower:0,fixed:0,hoist:0,shaft:0,serviced:0});
+   phase:this.index?'bridge':'reef',paused:false,pilot:false,time:0,wind:0,notice:'',opened:0,part:'',lower:0,fixed:0,hoist:0,shaft:0,right:false,serviced:0});
   if(!saved||saved.id!==id)return;
   if(!this.index){
-   this.fixed=clamp(saved.fixed|0,0,4);this.serviced=saved.serviced&6;
+   this.fixed=clamp(saved.fixed|0,0,4);this.serviced=saved.serviced&63;
    const lift=saved.lift;
    if(lift&&Number.isFinite(lift.lower)){
+    this.right=!!lift.right;
     this.lower=clamp(lift.lower,0,1);
-    this.shaft=this.fixed===4?clamp(lift.shaft|0,0,2):0;
-    this.destination=this.fixed===4?clamp(lift.destination|0,0,2):0;
+    this.shaft=this.right||this.fixed===4?clamp(lift.shaft|0,0,2):0;
+    this.destination=this.right||this.fixed===4?clamp(lift.destination|0,0,2):0;
     this.hoist=Math.sign(lift.hoist|0);
     if(this.lower>0&&this.lower<1&&!this.hoist)this.hoist=1;
     this.paused=this.hoist!==0;
@@ -57,7 +59,7 @@ export class Passage{
  save(){
   const {phase,x,y,z,yaw,opened,fixed,serviced}=this;
   const {lower,hoist,shaft,destination}=this;
-  const lift=this.index?undefined:{lower,hoist,shaft,destination};
+  const lift=this.index?undefined:{lower,hoist,shaft,destination,right:this.right};
   return {id:this.to.id,lift,phase:phase==='lines'?'flight':phase,x,y,z,yaw,opened,fixed,serviced};
  }
  get atWheel(){return this.phase==='flight'||this.phase==='lines'}
@@ -100,7 +102,7 @@ export class Passage{
  step(dt,keys){
   this.time+=dt;
   if(this.hoist&&!this.paused){
-   this.lower=clamp(this.lower+dt*this.hoist/(this.shaft?12:6.4),0,1);
+   this.lower=clamp(this.lower+dt*this.hoist/(this.shaft?12:this.right?8:6.4),0,1);
    if(this.lower===0&&this.destination){
     this.shaft=this.destination;this.destination=0;this.hoist=1;
    }else if(this.lower===0||this.lower===1)this.hoist=0;
@@ -108,7 +110,7 @@ export class Passage{
   if(this.phase==='lines'){
    this.elapsed=Math.min(4,this.elapsed+dt);
    const u=this.rope,[x,y,z,a]=this.capture;
-   this.x=x+(this.to.x-x)*u;this.y=y+(this.to.y-y)*u;this.z=z+(this.to.z-z)*u;this.yaw=a*(1-u);
+   this.x=x+(this.to.x-x)*u;this.y=y+(this.to.y-y)*u;this.z=z+(this.to.z-z)*u;this.yaw=a+wrap((this.to.angle||0)-a)*u;
    this.speed*=Math.exp(-dt*3);this.climb=this.drift=this.turn=this.throttle=this.rudder=0;
    if(u===1){this.phase='search';this.speed=0}
    return;

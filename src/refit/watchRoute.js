@@ -1,4 +1,4 @@
-import {Passage,davit,racks,clamp} from './passage.js';
+import {Passage,starboard,davit,racks,clamp} from './passage.js';
 import {stop,readyForRig,ward,nextDoor,yardTask,basketPose,wheel} from './handling.js';
 import {deck} from '../content/cruiserHull.js';
 const signed=v=>(v>.05?'+':'')+v.toFixed(1);
@@ -14,7 +14,7 @@ export class WatchRoute{
    p.phase='job';p.x=p.to.x;p.y=p.to.y;p.z=p.to.z;
   }
   if(p.lower||p.hoist){
-   Object.assign(boots,{x:davit,z:14.42,y:deck,high:true,yaw:-Math.PI/2,pitch:-.21});
+   Object.assign(boots,{x:p.right?starboard:davit,z:p.right?-14.42:14.42,y:deck,high:true,yaw:p.right?Math.PI/2:-Math.PI/2,pitch:-.21});
   }else if(p.phase==='return'){
    const [x,z]=racks[p.order[3]];
    Object.assign(boots,{x,z:z-2,y:deck,high:true,yaw:-Math.PI/2,pitch:-.12});
@@ -23,15 +23,18 @@ export class WatchRoute{
   }
   this.lastWrite=0;this.zoom=0;this.pan=0;
  }
- get active(){return !!yardTask(this.p,this.w)}
+ get active(){return !!yardTask(this.p,this.w)||readyForRig(this.w)&&this.b.near('right')}
  get busy(){return this.p.atWheel||this.p.lower>0||this.p.hoist!==0}
  commands(){
   const {p,w,b}=this,t=yardTask(p,w);
+  if(readyForRig(w)&&!p.hoist&&!p.lower&&b.near('right'))return [['right','Встать в правую люльку']];
+  if(w.workshop&&!this.busy&&b.near('hoist'))return [['basket','Встать в левую люльку']];
   if(!t)return null;
-  if(t.action==='mend'&&p.fixed===4&&(!p.shaft||p.serviced&(1<<p.shaft))){
+  if(t.action==='mend'&&(p.right||p.fixed===4)){
+   const mask=p.serviced>>(p.right?3:0);
    const options=[['mend',t.label]];
-   if(!(p.serviced&2))options.push(['bow','К носовому винту']);
-   if(!(p.serviced&4))options.push(['stern','К кормовому винту']);
+   if(!(mask&2))options.push(['bow','К носовому винту']);
+   if(!(mask&4))options.push(['stern','К кормовому винту']);
    return options;
   }
   if(p.phase==='flight')return [...(p.ready?[['moor','Подать швартовы']]:[]),['pilot',p.pilot?'Ручное управление':'Лоцман до створа']];
@@ -45,6 +48,7 @@ export class WatchRoute{
  action(k){return ward(this.p,this.w,this.b,k)}
  label(){
   const {p,b,w}=this,job=yardTask(p,w);
+  if(readyForRig(w)&&!this.busy&&b.near('right'))return ['Правый борт','Таль № 2','Проверьте замок средней обоймы, маслёнку и хомут.'];
   if(!job)return null;
   const name=p.order?.[0]||'Немая банка';
   if(p.atWheel){
@@ -55,8 +59,9 @@ export class WatchRoute{
   }
   if(p.hoist||p.lower){
    const pay=(deck-basketPose(p)[1]).toFixed(1);
-   const name=['Средний винт · '+p.fixed+' / 4','Носовой винт','Кормовой винт'][p.shaft];
-   return ['Спуск '+pay+' м　/　Стопор закрыт',name,job.text];
+   const name=p.shaft===0&&!p.right?'Средний винт · '+p.fixed+' / 4':
+    ['Средний винт','Носовой винт','Кормовой винт'][p.shaft]+(p.serviced&(1<<(p.shaft+(p.right?3:0)))?' · готов':'');
+   return [(p.right?'Правый':'Левый')+' борт · '+pay+' м　/　Стопор закрыт',name,job.text];
   }
   if(p.phase==='search'||p.phase==='return'){
    const i=nextDoor(p,b);
@@ -79,7 +84,7 @@ export class WatchRoute{
   this.zoom=p.atWheel?Math.min(1,this.zoom+dt*1.65):0;
   b.travelOut=p.phase==='search';
   b.pier=p.phase==='search'||p.phase==='return';
-  b.cradle=readyForRig(w)&&p.fixed<4||p.phase==='reef'&&b.z>8&&Math.abs(b.x-davit)<1.12;
+  b.cradle=readyForRig(w)||p.phase==='reef'&&Math.abs(b.z)>8;
   if(this.busy){
    if(p.atWheel){
     w.r.rotors.forEach((v,i)=>v.rpm=.91+p.climb*.018+p.turn*.12*(i%2?1:-1));
@@ -87,7 +92,9 @@ export class WatchRoute{
   }else if(!external){
    const k=b.keys.has('KeyG'),job=k&&yardTask(p,w);
    const goal=k?(job?.site||w.task().site):null;
-   b.step(dt,goal,w.visible);
+   if(readyForRig(w)&&b.keys.has('KeyT')){
+    b.keys.add('KeyG');b.step(dt,'right',w.visible);if(!k)b.keys.delete('KeyG');
+   }else b.step(dt,goal,w.visible);
    if(p.phase==='return'&&b.z<=5.61){
     p.phase='install';p.notice='';b.path=[];
    }

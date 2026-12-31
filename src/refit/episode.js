@@ -1,3 +1,4 @@
+import {engineEffects} from './exhaust.js';
 import {ports} from './harbour.js';
 import {gear} from './gear.js';
 import {WatchRoute,wheelKeys} from './watchRoute.js';
@@ -38,6 +39,7 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
  const yard=equipment(scene,root);
  const origin=group.position.clone();origin.y+=root.position.y;
  const harbour=ports(scene,origin),rigging=gear(scene,root);
+ const plume=engineEffects(world,root);
  const lamps=landingLights(scene,root);
  const lamp=new B.PointLight('Ручной фонарь',new V(),scene);
  lamp.range=7.5;lamp.diffuse.set(1,.79,.51);lamp.intensity=7.4;lamp.specular.set(.2,.15,.1);
@@ -46,7 +48,7 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
  el.id='refit';
  el.innerHTML='<header><strong></strong>'+b('view','V · С борта')+b('book','J · Журнал')+b('leave','В меню')+'</header>'+
   '<article><small></small><h2></h2><p></p><nav></nav><aside>WASD · идти　 Тянуть мышью · осмотр　 E или 1–5 · работа</aside></article>'+
-  '<div class="footkeys"><button data-walk="KeyG">G · Вести к посту</button><button data-walk="KeyW">↑</button><button data-walk="KeyS">↓</button></div><div class="steer" hidden>'+wheelKeys()+'</div><section hidden></section>';
+  '<div class="footkeys"><button data-walk="KeyG">G · Вести к посту</button><button hidden data-walk="KeyT">T · Правый борт</button><button data-walk="KeyW">↑</button><button data-walk="KeyS">↓</button></div><div class="steer" hidden>'+wheelKeys()+'</div><section hidden></section>';
  document.body.append(el);
  const find=q=>el.querySelector(q);
  const nav=find('nav'),hint=find('p'),heading=find('h2'),gauge=find('small'),book=find('section');
@@ -166,6 +168,7 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
    if(btn.textContent!==s)btn.textContent=s;
    if(k.startsWith('pair')||k==='pump')btn.setAttribute('aria-pressed',String(k==='pump'?r.pump:r.pairs[Number(k.at(-1))]));
   });
+  find('[data-walk=KeyT]').hidden=w.id!=='refit'||!w.r.bushed||w.r.diesel;
   find('.footkeys').hidden=exterior||reading||inspect||route.busy;
   find('[data-walk=KeyG]').textContent=p.phase==='return'?'G · На борт':p.phase==='search'?'G · На причал':!change&&close?'У поста':'G · Вести к посту';
   find('[data-walk=KeyG]').hidden=!!w.result||p.phase==='search'&&boots.z>=48;
@@ -199,6 +202,7 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
    }else route.look(camera,m,focus);
    const aspect=scene.getEngine().getAspectRatio(camera);
    if(aspect<1)camera.fov=2*Math.atan(Math.tan(camera.fov*.5)/Math.max(.4,aspect));
+   plume.update(dt,camera,p,r.diesel,r.rotors[2].rpm,!exterior&&!inspect&&!reading&&boots.z<8&&boots.z>-8);
    lamp.position.copyFrom(camera.position);lamp.setEnabled(!exterior);
    world._skyLifeCtx={airLine:world.airLine,isPlaying:false,camera};
    world.update(dt,null,camera.position);world.updateShadowFocus?.(focus);
@@ -206,7 +210,7 @@ export function refit(world,camera,exit,audio,_enter,_park,start='refit'){
   },
   dispose(){
    stop();world.refitting=false;restore();rig.dispose();el.remove();lamp.dispose();
-   harbour.dispose();rigging.dispose();lamps.dispose(false,true);yard.dispose(false,true);history.dispose(false,true);camera.minZ=near;camera.fov=fov;
+   plume.dispose();harbour.dispose();rigging.dispose();lamps.dispose(false,true);yard.dispose(false,true);history.dispose(false,true);camera.minZ=near;camera.fov=fov;
    world.setPreviewTheme(world.theme);hide?.setEnabled(true);base.repairCollars?.setEnabled(true);
    group.position.copyFrom(original);group.rotation.copyFrom(rot);
    world.channel.traffic=null;world.airLine.ledger.life=null;

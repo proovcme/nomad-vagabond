@@ -1,5 +1,5 @@
 import {stop,pierMove} from './handling.js';
-import {gate,davit} from './passage.js';
+import {gate,davit,starboard} from './passage.js';
 import {deck,hangar} from '../content/cruiserHull.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -36,6 +36,7 @@ export class Boots{
    path.push([gate,4.9]);
    return path;
   }
+  if(this.z< -5.62)path.push([this.x,0]);
   if(up!==this.high||onSteps(this)){
    const a=up?7.4:-6.6,b=up?-6.6:7.4;
    if(!onSteps(this)){
@@ -48,6 +49,11 @@ export class Boots{
   return path;
  }
  move(dx,dz,log){
+  if(this.cradle&&this.high&&Math.abs(this.x-starboard)<.89&&this.z+dz< -5.62){
+   const x=this.x,z=this.z;this.z=clamp(z+dz,-14.98,-5.62);
+   this.x=clamp(x+dx,starboard-.84,starboard+.84);
+   this.distance+=Math.hypot(x-this.x,z-this.z);return;
+  }
   if(this.cradle&&this.high&&Math.abs(this.x-davit)<.89&&this.z+dz>5.63){
    const x=this.x,z=this.z;this.z=clamp(z+dz,5.63,14.98);
    this.x=clamp(x+dx,davit-.84,davit+.84);
@@ -118,7 +124,7 @@ export class Boots{
 }
 export function input(el,boots,action){
  const controller=new AbortController(),opt={signal:controller.signal,capture:true};
- const moves=['Space','KeyQ','KeyR','KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','KeyG'];
+ const moves=['KeyT','KeyL','Space','KeyQ','KeyR','KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','KeyG'];
  window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(moves.includes(e.code)){

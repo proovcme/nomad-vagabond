@@ -1,7 +1,7 @@
 import {forge} from './patina.js';
 import {deck} from '../content/cruiserHull.js';
 import {basketPose,wheel} from './handling.js';
-import {shafts,davit} from './passage.js';
+import {shafts,davit,starboard} from './passage.js';
 import {plaque} from '../props/shipInteriors.js';
 
 const iron='#17313b',teal='#236474',wood='#994c2a',gold='#e6ac50',ivory='#fff1cc',red='#b03921',steel='#769495';
@@ -69,12 +69,14 @@ function helmsman(scene,root){
   indicators[1].rotation.x=-2.16+4.31*p.y/125;
  };
 }
-function cradle(scene,parent){
+function cradle(scene,parent,right){
+ const start=right?starboard:davit;
  const frame=pivot(parent,'Таль · подвеска');
+ if(right)frame.scaling.z=-1;
  const g=forge(scene,frame,'Выносные балки и барабан');
- for(let i=0;i<13;i++)g.case(davit,deck+.066,8.05+i*.46,1.74,.092,.441,i%2?wood:'#b06f43');
+ for(let i=0;i<13;i++)g.case(start,deck+.066,8.05+i*.46,1.74,.092,.441,i%2?wood:'#b06f43');
  for(const s of [-1,1]){
-  const x=davit+s*1.49;
+  const x=start+s*1.49;
   g.pipe([x,deck,11.86],[x,deck+3.4,11.86],.14,teal);
   for(let i=0;i<3;i++)rim(g,x,deck+.38+i*1.39,11.86,.16,'y',gold);
   g.bar([x,deck+.1,10.05],[x,deck+2.75,11.86],.079,iron);
@@ -156,16 +158,18 @@ function cradle(scene,parent){
   return part.finish();
  });
  return p=>{
-  const [x,y,z]=basketPose(p);
+  const active=!!p.right===right;
+  const [x,y,v]=active?basketPose(p):[start,deck,14.45],z=Math.abs(v);
+  const mask=p.serviced>>(right?3:0),fixed=right?(mask&1?4:0):p.fixed;
   carriage.position.set(x,deck+3.37,z);
-  repairs.forEach((v,i)=>v.setEnabled(!!(p.serviced&(2<<i))));
+  repairs.forEach((v,i)=>v.setEnabled(!!(mask&(2<<i))));
   cage.position.set(x,y,z);rope.position.set(x,y+1.35,z);rope.scaling.y=deck+3.37-y-1.35;
-  pieces.forEach((m,i)=>m.setEnabled((p.lower>0||p.hoist||p.fixed===4)&&(i===0?p.fixed===0:p.fixed>=i+1)));
-  frame.setEnabled(p.phase==='reef');
+  pieces.forEach((m,i)=>m.setEnabled((active&&(p.lower>0||p.hoist)||fixed===4)&&(i===0?fixed===0:fixed>=i+1)));
+  frame.setEnabled(p.phase==='reef'||p.free&&p.moored);
  };
 }
 export function gear(scene,root){
  const group=pivot(root,'Палубная служба');
- const helm=helmsman(scene,group),lift=cradle(scene,group);
- return {update(p){helm(p);lift(p)},dispose(){group.dispose(false,true)}};
+ const helm=helmsman(scene,group),lift=cradle(scene,group,false),right=cradle(scene,group,true);
+ return {update(p){helm(p);lift(p);right(p)},dispose(){group.dispose(false,true)}};
 }

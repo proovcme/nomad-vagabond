@@ -62,7 +62,7 @@ export function reef(scene,root,run){
       worker.root.setEnabled(!run.diesel);
       if(!run.diesel)poseGroundCrew(worker,t,0,true,{lean:.32,lookDown:.45});
       root.liftDrive.power=root.liftDrive.speed=1;
-      if(!run.diesel)for(const r of root.liftDrive.rotors)if(r.side>0)r.mesh.rotation.y=Math.PI/4+.06;
+      if(!run.diesel)for(const r of root.liftDrive.rotors)r.mesh.rotation.y=r.side*(Math.PI/4+.06);
     },
     dispose(){
       root.liftDrive.rotors.forEach((w,i)=>w.shaft=original[i]);

@@ -41,6 +41,14 @@ for(const hz of [20,60,120]){
  }
  assert(r.action('mend'));tick(13);
  assert(!r.active);assert.equal(p.serviced,6);
+ b.keys.add('KeyT');for(let i=0;i<20*hz;i++)r.update(1/hz,false);b.keys.clear();
+ assert(r.action('right'));tick(10);assert(p.right&&basketPose(p)[2]<0);
+ assert(r.action('service'));
+ for(const k of ['bow','stern']){
+  assert(r.action(k));tick(25);assert.equal(p.lower,1);assert(basketPose(p)[2]<0);
+  assert(r.action('service'));
+ }
+ assert.equal(p.serviced,62);assert(r.action('mend'));tick(13);assert(!r.busy);
  for(const {id} of berths.slice(1)){
   load(id);
   go('helm');assert(!r.action('moor'));assert(!r.action('search'));
@@ -63,7 +71,7 @@ for(const hz of [20,60,120]){
   assert.equal(new Passage(id,p.save()).phase,'job');
  }
 }
-console.log('PASS three suspended repairs and five port calls at 20, 60 and 120 Hz');
+console.log('PASS six suspended repairs and five port calls at 20, 60 and 120 Hz');
 
 // A straight run with only player inputs. Counter the wind with side thrust
 // and arrest headway using the measured stopping distance under braking.

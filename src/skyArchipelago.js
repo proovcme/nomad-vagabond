@@ -2398,6 +2398,7 @@ function sceneOr(s) {
  * - Holds all floating islands in a unified 3D coordinate space with streaming/LOD + floating-origin readiness
  * - Keeps SolarWorld / TerrainPlanet completely intact as a separate mode
  */
+import {updateFlotilla} from './refit/flotilla.js';
 import {CLOUD_DECK} from './park/cloudDeck.js';
 export class SkyArchipelagoWorld {
   constructor(scene, seedStr = 'ARCHIPELAGO-1', theme = 'sunset', quality = 'medium', options = {}) {
@@ -3419,6 +3420,7 @@ export class SkyArchipelagoWorld {
   }
 
   update(dt, _ship, cameraPos) {
+    updateFlotilla(this,cameraPos);
     this.simTime += dt;
     this.railAirspace?.watch.begin(this.simTime,this.flightRoutes,this.islands);
     animateLiftPropellers(this.scene,dt);

@@ -524,3 +524,16 @@
 @media(max-height:500px){
  #refit:is([data-phase=flight],[data-phase=lines]) article{width:63vw;bottom:1vh;max-height:58dvh}
 }
+#refit .log-chart{width:min(900px,95vw);max-height:88dvh;background:linear-gradient(96deg,#dfcea8,#f2e3bf 40%,#ebdab0);padding:17px 22px;touch-action:pan-y}
+#refit .log-chart header{position:static;background:none;color:#18323c;padding:0 0 8px;justify-content:space-between;max-width:100%;border:0;border-bottom:3px double}
+#refit .log-chart .paper{display:grid;grid-template-columns:1.04fr 1fr;gap:22px;margin:12px auto}
+#refit .log-chart svg{width:100%;align-self:center}
+#refit .log-chart g{cursor:pointer;text-anchor:middle;font-size:12px;font-weight:bold}
+#refit .log-chart g circle{fill:#214150;stroke:#f3e3bb;stroke-width:1}
+#refit .log-chart g text{fill:#fff4ce}
+#refit .log-chart .destination circle,#refit .log-chart g:hover circle{fill:#ad3e22}
+#refit .log-chart ol{margin:6px 0;padding-left:28px;font-size:15px}
+#refit .log-chart li button{font:16px Georgia,serif;text-align:left;width:100%;border:0;border-bottom:1px dotted #977d53;background:none;color:#203845;padding:4px 1px;margin:0}
+#refit .log-chart li button:hover{color:#8e341c;background:#cda5714d}
+#refit .log-chart p{font-size:15px;margin-top:8px;line-height:1.35}
+@media(max-width:700px){#refit .log-chart .paper{display:block}#refit .log-chart svg{max-height:215px}#refit .log-chart{padding:10px}#refit .log-chart li button{font-size:14px;padding:7px 0}#refit .footkeys button{padding:10px 6px;font-size:12px}}

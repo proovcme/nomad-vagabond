@@ -1,11 +1,11 @@
-import {shafts,davit,gate,racks,clamp} from './passage.js';
+import {starboard,stationBit,shafts,davit,gate,racks,clamp} from './passage.js';
 import {deck} from '../content/cruiserHull.js';
 import {sites} from './work.js';
 
 export const wheel=[-28,-2.4,1,'Ходовой пост'];
 export const hoist=[davit,16.3,1,'Таль люльки'];
 export const quay=[gate,7,1,'Сходни'];
-export const stations={wheel,hoist,quay};
+export const stations={wheel,hoist,quay,right:[starboard,-16.3,1,'Таль правого борта']};
 export const stop=id=>stations[id]||sites[id];
 export const readyForRig=w=>w.id==='refit'&&w.r.bushed&&!w.r.diesel;
 export const installation={
@@ -18,12 +18,13 @@ export const installation={
 export function yardTask(p,w){
  if(w.result)return null;
  if(p.phase==='reef'){
-  if(!readyForRig(w)||p.fixed===4&&!p.lower&&!p.hoist)return null;
+  if(!readyForRig(w)||p.fixed===4&&!p.lower&&!p.hoist&&!w.workshop)return null;
   if(p.hoist)return {action:'brake',label:p.paused?'Отдать тормоз':'Тормоз тали',text:p.paused?'Люлька на тормозе.':p.hoist>0?'Спуск. Маховик на стопоре.':'Подъём. Не отпускайте поручень.'};
-  if(!p.lower)return {site:'hoist',action:'basket',label:'Встать в люльку',text:'Втулки готовы. На наружном винте трещина у комля. Возьмите страховку у тали на палубе.'};
+  if(!p.lower)return {site:'hoist',action:'basket',label:'Встать в люльку',text:w.workshop?'Машины остановлены. Замкните стопор, прежде чем выйти за борт.':'Втулки готовы. На наружном винте трещина у комля. Возьмите страховку у тали на палубе.'};
   if(p.lower===1){
-   if(p.shaft)return p.serviced&(1<<p.shaft)?
+   if(p.shaft||p.right)return p.serviced&stationBit(p)?
     {action:'mend',label:'Поднять люльку',text:'Контрольная риска совпала. Путь до тали свободен.'}:
+    p.shaft===0?{action:'service',label:'Поставить замок обоймы',text:'От вибрации вышел шплинт. Смените его и разведите концы.'}:
     p.shaft===1?{action:'service',label:'Сменить маслёнку',text:'Засорён канал смазки. Ключом на 17 выверните старую пресс-маслёнку.'}:
     {action:'service',label:'Обжать хомут',text:'Трубка подачи масла трётся о кожух. Подложите под хомут резину и обожмите.'};
 
@@ -49,10 +50,10 @@ export function nextDoor(p,b){
 }
 export function ward(p,w,b,k){
  const task=yardTask(p,w);
- if(!task)return false;
- if((k==='bow'||k==='stern')&&task.action==='mend'&&p.fixed===4){
+ if(!task&&!(k==='right'&&readyForRig(w)&&b.near('right')))return false;
+ if((k==='bow'||k==='stern')&&task.action==='mend'&&(p.fixed===4||p.right)){
   const n=k==='bow'?1:2;
-  if(p.serviced&(1<<n))return false;
+  if(p.serviced&(1<<(n+(p.right?3:0))))return false;
   p.destination=n;p.hoist=-1;return true;
  }
  if(k==='pilot'&&p.phase==='flight'){p.pilot=!p.pilot;return true}
@@ -67,23 +68,27 @@ export function ward(p,w,b,k){
   if(i<0||p.opened&(1<<i))return false;
   p.find(i);return true;
  }
- if(k!==task.action||!k||(task.site&&!b.near(task.site)))return false;
- if(k==='service'){p.serviced|=1<<p.shaft}
+ if(k==='right'&&p.phase==='reef'&&readyForRig(w)&&!p.lower&&!p.hoist&&b.near('right')){
+  p.right=true;p.shaft=0;p.hoist=1;b.yaw=Math.PI/2;b.pitch=-.21;b.keys.clear();b.path=[];return true;
+ }
+ if(k!==task?.action||!k||(task.site&&!b.near(task.site)))return false;
+ if(k==='service'){p.serviced|=stationBit(p)}
  else if(k==='install'){p.phase='job';p.part=''}
  else if(k==='brake'){p.paused=!p.paused}
  else if(k==='basket'){
   if(w.r.rotors.some(r=>r.rpm>.01)||w.r.diesel)return false;
-  p.hoist=1;b.yaw=-Math.PI/2;b.pitch=-.21;
+  p.right=false;p.shaft=0;p.hoist=1;b.yaw=-Math.PI/2;b.pitch=-.21;
  }else if(k==='mend'){
-  if(p.fixed<4)p.fixed++;
+  if(!p.right&&p.fixed<4)p.fixed++;
   else p.hoist=-1;
  }else if(k==='helm'){p.sail();b.yaw=Math.PI;b.pitch=-.155}
  b.keys.clear();b.path=[];return true;
 }
 export function basketPose(p){
- const u=p.lower,travel=p.shaft?.58:.25,slide=clamp(u/travel,0,1);
+ const start=p.right?starboard:davit;
+ const u=p.lower,travel=p.shaft?.58:p.right?.39:.25,slide=clamp(u/travel,0,1);
  const v=slide*slide*(3-2*slide),drop=clamp((u-travel)/(1-travel),0,1);
- return [davit+(shafts[p.shaft]-davit)*v,deck-22.3*drop*drop*(3-2*drop),14.45+1.62*v];
+ return [start+(shafts[p.shaft]-start)*v,deck-22.3*drop*drop*(3-2*drop),(p.right?-1:1)*(14.45+1.62*v)];
 }
 // A single continuous floor from the deck through the hinged gangway.
 // The quayside widens first, then the shed apron. Collision rails on both sides.
