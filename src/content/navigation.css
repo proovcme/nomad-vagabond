@@ -509,3 +509,18 @@
  #refit article h2{font-size:17px}
  #refit aside{display:none}
 }
+#refit .steer{position:absolute;bottom:3vh;right:2vw;grid-template-columns:repeat(3,1fr);gap:3px}
+#refit .steer:not([hidden]){display:grid}
+#refit .steer button{margin:0;min-width:64px;touch-action:none;padding:11px 8px;background:#102932ef}
+#refit .steer button:active{background:#9e462b}
+#refit .steer button:last-child{background:#803527}
+#refit[data-phase=flight] small,#refit[data-phase=lines] small{font-size:15px;letter-spacing:.03em}
+@media(max-width:850px) {
+ #refit .steer{bottom:1vh}
+ #refit .steer button{padding:7px;min-width:56px}
+ #refit:is([data-phase=flight],[data-phase=lines]) article{bottom:125px}
+ #refit[data-phase=flight] small,#refit[data-phase=lines] small{font-size:12px}
+}
+@media(max-height:500px){
+ #refit:is([data-phase=flight],[data-phase=lines]) article{width:63vw;bottom:1vh;max-height:58dvh}
+}

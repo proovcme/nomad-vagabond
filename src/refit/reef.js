@@ -50,31 +50,23 @@ export function reef(scene,root,run){
     cable.pipe([sign*57,1,7*z],[sign*4,-12,4*z],.126,'#6a4328');
   }
   const lines=cable.finish();
-  const jig=fittings(scene,root,'Ремонтная люлька');
-  jig.box(-3,-8.4,18.3,6,.19,2.1,'#986239');
-  for(const x of [-5.7,-.3]){
-    for(const z of [17.4,19.2])jig.pipe([x,-8.5,z],[x,1.6,8.5],.059,iron);
-    jig.pipe([x,-8.47,19.2],[x,-7.3,19.2],.062,gold);
-  }
-  jig.pipe([-5.7,-7.3,19.2],[-.3,-7.3,19.2],.06,gold);
-  for(const x of [-5,-4.45])jig.box(x,-8.05,18.6,.48,.56,.52,red);
-  const platform=jig.finish();
   const collar=collars(scene,root);
   const worker=buildGroundCrew(root,'Вера · моторист',7,'mechanic',{flags:false});
-  worker.root.position.set(-2.51,-8.31,18.52);worker.root.rotation.y=Math.PI;
+  worker.root.position.set(-12.72,10.22,8.52);worker.root.rotation.y=Math.PI;
   const original=root.liftDrive.rotors.map(w=>w.shaft);
   root.liftDrive.rotors.forEach((w,i)=>w.shaft=run.rotors[i]);
   return {
     rock,
     step(t){
       lines.setEnabled(run.lashed);collar.setEnabled(run.bushed);
-      worker.root.setEnabled(!run.diesel);platform.setEnabled(!run.diesel);
+      worker.root.setEnabled(!run.diesel);
       if(!run.diesel)poseGroundCrew(worker,t,0,true,{lean:.32,lookDown:.45});
       root.liftDrive.power=root.liftDrive.speed=1;
+      if(!run.diesel)for(const r of root.liftDrive.rotors)if(r.side>0)r.mesh.rotation.y=Math.PI/4+.06;
     },
     dispose(){
       root.liftDrive.rotors.forEach((w,i)=>w.shaft=original[i]);
-      for(const m of [rock,platform,collar])m.dispose(false,true);
+      for(const m of [rock,collar])m.dispose(false,true);
       worker.root.dispose();
     }
   };

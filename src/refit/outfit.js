@@ -1,3 +1,6 @@
+import {spare} from './spares.js';
+import {installation} from './handling.js';
+import {forge} from './patina.js';
 import {fittings,plaque} from '../props/shipInteriors.js';
 import {deck,hangar} from '../content/cruiserHull.js';
 import {buildGroundCrew} from '../props/groundCrew.js';
@@ -11,7 +14,7 @@ function bench(scene,parent,id,dials){
  const [x,z,high,title]=sites[id],root=node(scene,parent,title);
  root.position.set(x,high?deck:hangar,z);
  if(high)root.rotation.y=Math.PI;
- const f=fittings(scene,root,title),{box,bar,pipe,hoop,oval}=f;
+ const f=forge(scene,root,title),{box,bar,pipe,hoop,oval}=f;
  if(high&&id!=='signal'){
   const pedestal=id==='chart';
   pipe([0,.045,0],[0,.98,0],pedestal?.18:.26,iron);
@@ -20,8 +23,8 @@ function bench(scene,parent,id,dials){
   box(0,.96,0,2.34,.12,1.04,iron);
   plaque(scene,root,title,title.toUpperCase(),[0,.87,.54],0,1.24,.23);
  }else{
- box(0,.47,0,2.4,.91,1.08,blue);
- box(0,.96,0,2.57,.12,1.22,wood);
+ f.case(0,.47,0,2.4,.91,1.08,blue);
+ f.case(0,.96,0,2.57,.12,1.22,wood);
  for(const side of [-1,1]){
   box(side*1.14,.47,.548,.09,.92,.05,gold);
   for(let i=0;i<3;i++){
@@ -34,7 +37,12 @@ function bench(scene,parent,id,dials){
  plaque(scene,root,title,title.toUpperCase(),[0,2.11,-.329],0,2.32,.39);
  }
  if(id==='radio'||id==='pump'||id==='signal'){
-  box(0,1.43,-.1,2.1,.78,.62,iron);
+  f.case(0,1.43,-.1,2.1,.78,.62,iron);
+  for(const s of [-1,1]){
+   for(const y of [1.2,1.7])pipe([s*1.03,y,-.09],[s*1.25,y,-.09],.037,gold);
+   pipe([s*1.25,1.2,-.09],[s*1.25,1.7,-.09],.037,gold);
+   for(let j=0;j<7;j++)box(.934*s,1.31+j*.046,.225,.114,.017,.024,metal);
+  }
   const labels={pump:['МАСЛО','ТЯГА','ВАЛ'],radio:['ТОК','ЗАРЯД','ЭФИР'],signal:['КУРС','РИСКА','ТЯГА']};
   const hands=[];
   for(const u of [-.65,0,.65]){
@@ -129,6 +137,16 @@ export function equipment(scene,root){
  const dials={};
  const posts={};
  for(const id of Object.keys(sites))posts[id]=bench(scene,group,id,dials);
+ const installed=[];
+ for(const [id,[site]] of Object.entries(installation)){
+  const [x,y,z,scale]={
+   signatures:[-.86,1.13,.436,.89],earlycall:[0,1.56,0,.74],sunforge:[0,1.26,.31,.81],
+   matches:[0,1.09,.24,.89],friday:[.74,1.21,.32,.73]
+  }[id];
+  const mesh=spare(scene,posts[site],id,x,z,false);
+  mesh.rotation.y=Math.PI;mesh.position.y=y;mesh.scaling.setAll(scale);
+  installed.push([id,mesh]);
+ }
  const rings=[];
  for(const x of [-11.59,-10.41]){
   const kit=fittings(scene,group,'Старая обойма');
@@ -148,7 +166,8 @@ export function equipment(scene,root){
  tool.box(20,hangar+1.51,-6.62,.49,.07,.07,gold);
  for(const s of [-1,1])tool.bar([20+s*.21,hangar+1.51,-6.62],[20+s*.27,hangar+1.16,-6.62],.034,red);
  const puller=tool.finish();
- group.update=w=>{
+ group.update=(w,passage)=>{
+  for(const [id,m] of installed)m.setEnabled(!!w.visible[id]||w.id===id&&passage.phase==='job');
   posts.truss.setEnabled(!w.visible.sunforge);
   posts.lathe.setEnabled(!w.visible.signatures);
   const r=w.r;

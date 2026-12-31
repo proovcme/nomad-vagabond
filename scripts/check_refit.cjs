@@ -26,7 +26,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
     };
     const go=async(k,s)=>{
       await p.keyboard.down('g');
-      try{await btn(k).waitFor({state:'visible',timeout:37000});await p.waitForTimeout(490)}
+      try{await btn(k).waitFor({state:'visible',timeout:84000});await p.waitForTimeout(490)}
       finally{await p.keyboard.up('g')}
       if(s)await shot(s);
       await click(k);await p.waitForTimeout(140);
@@ -37,7 +37,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
     await p.keyboard.down('s');await p.waitForTimeout(890);await p.keyboard.up('s');
     await btn('hand').waitFor({state:'detached',timeout:2000});
     await go('hand','radio');await repeat('crank',3);await go('case','case');await go('puller','tools');
-    await go('fit','shaft');await repeat('fit',2);await go('line','pump');await repeat('line',2);await click('start');
+    await go('fit','shaft');await repeat('fit',2);
+    await go('basket','cradle');await click('brake');await click('brake');
+    await btn('mend').waitFor();await shot('repair');await repeat('mend',5);
+    await btn('brake').waitFor({state:'detached'});
+    await go('line','pump');await repeat('line',2);await click('start');
     await click('pump');
     await p.waitForFunction(()=>parseFloat(document.querySelector('#refit small').textContent.split('/')[2])>2.6);
     for(const i of [1,0,2]){
@@ -46,11 +50,27 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
     }
     await shot('engine');await click('release');
     await btn('next').waitFor({timeout:35000});
-    await inspect('lift');await click('next');
-    await go('cart');await go('get');await go('plus','lathe');await repeat('plus',2);await click('cut');await inspect('shopdone');await click('next');
-    await go('light','deck');await go('plus','beacon');await repeat('plus',4);await click('fly');await inspect('flightdone');await click('next');
-    await go('read');await go('rivets');await go('get','return');await go('join','truss');await repeat('join',5);await inspect('trussdone');await click('next');
-    await go('get');await go('low','winch');await go('high');await go('stack');await go('fit');await repeat('fit',2);await inspect('intake');await click('next');
+    const crossing=async(id,x,z)=>{
+      await go('helm');await click('pilot');
+      await btn('moor').waitFor({timeout:80000});await shot(id);await click('moor');
+      await p.locator('#refit[data-phase=search]').waitFor();
+      const until=async(key,axis,to,sign=1)=>{
+        await p.keyboard.down(key);
+        try{
+          await p.waitForFunction(([axis,to,sign])=>sign*(Number(document.querySelector('#refit').dataset[axis])-to)>=0,[axis,to,sign],{timeout:43000});
+        }finally{await p.keyboard.up(key)}
+      };
+      await until('g','z',48);
+      if(x<0)await until('d','x',x+.32,-1);
+      else if(x>20)await until('a','x',x-.32);
+      await until('w','z',z-2.45);await shot('shore-'+id);await click('search');await shot('part-'+id);await click('take');
+      await go('install');await p.locator('#refit[data-phase=job]').waitFor();
+    };
+    await inspect('lift');await click('next');await crossing('signatures',10,78);
+    await go('cart');await go('get');await go('plus','lathe');await repeat('plus',2);await click('cut');await inspect('shopdone');await click('next');await crossing('earlycall',-9,65);
+    await go('light','deck');await go('plus','beacon');await repeat('plus',4);await click('fly');await inspect('flightdone');await click('next');await crossing('sunforge',29,65);
+    await go('read');await go('rivets');await go('get','return');await go('join','truss');await repeat('join',5);await inspect('trussdone');await click('next');await crossing('matches',10,78);
+    await go('get');await go('low','winch');await go('high');await go('stack');await go('fit');await repeat('fit',2);await inspect('intake');await click('next');await crossing('friday',-9,65);
     await go('get');await go('plus','pilot');await click('plus');await p.waitForTimeout(2300);await click('mark');
     await repeat('plus',2);await p.waitForTimeout(2300);await click('mark');
     await repeat('minus',3);await p.waitForTimeout(2600);await click('mark');
