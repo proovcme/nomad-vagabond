@@ -74,7 +74,8 @@ export function reef(scene,root,run){
     },
     dispose(){
       root.liftDrive.rotors.forEach((w,i)=>w.shaft=original[i]);
-      for(const m of [rock,platform,collar,worker.root])m.dispose();
+      for(const m of [rock,platform,collar])m.dispose(false,true);
+      worker.root.dispose();
     }
   };
 }

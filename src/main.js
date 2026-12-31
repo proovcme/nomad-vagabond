@@ -1,3 +1,5 @@
+import {outfit} from './refit/outfit.js';
+import {repairs,readLog} from './refit/voyages.js';
 import {refit} from './refit/episode.js';
 import {chapters,journey,checkpoint,delivery,epilogue} from './campaign.js';
 import {visitBuilding} from './shore/visit.js';
@@ -474,6 +476,8 @@ function* buildWorldServices() {
   world.bakedLighting=new BakedLighting(scene);
   yield;
   installCruiser(scene,asteroidBase);
+  const log=readLog();
+  if(Object.keys(log).length)asteroidBase.shipHistory=outfit(scene,asteroidBase.exterior.root,log);
   world.fleet=new HangarFleet(scene,asteroidBase,world.shadowGenerator);
   world.jobs=new AircraftJobs(scene,world,asteroidBase,{onReward:amount=>construction.addSalvage(amount),onToast:msg=>ui.showToast(msg,4500),onExplosion:(pos,scale)=>spawnDemoExplosion(pos,scale)});
 }
@@ -1593,7 +1597,7 @@ function startChapter(id){
   activeFlakRig=null;
   hideCombatOverlays();
   if(id==='prologue')return startRun(seedInput.value);
-  if(id==='refit')return startObserver(false,false,false,true);
+  if(repairs.includes(id))return startObserver(false,false,false,id);
   if(id==='dover')return startDoverConvoy(seedInput.value);
   if(id==='post')return enterBuilding('post',true);
   if(id==='world'){
@@ -1639,7 +1643,7 @@ document.getElementById('journal-btn').onclick=()=>{
   chapters.forEach(([id,title],i)=>{
     const b=document.createElement('button');
     b.id=(id==='dover'?'mission-dover':id)+'-btn';
-    b.innerHTML='<span>'+(i<journey.step?'Пройдено':i===journey.step?'В пути':'')+'</span>0'+(i+1)+'　'+title;
+    b.innerHTML='<span>'+(i<journey.step?'Пройдено':i===journey.step?'В пути':'')+'</span>'+String(i+1).padStart(2,'0')+'　'+title;
     b.classList.toggle('current',i===journey.step);
     b.onclick=()=>startChapter(id);
     section.append(b);
@@ -1696,7 +1700,7 @@ async function startObserver(calais=false,rescue=false,park=false,repair=false){
     if(url.href!==location.href)history.replaceState(null,'',url);
     refreshStory();
     if(next==='post'||next==='dover')startChapter(next);
-  },audio,enterBuilding,park);
+  },audio,enterBuilding,park,repair);
 }
 document.getElementById('train-btn').onclick=()=>startObserver(false,false,'driver');
 document.getElementById('machines-btn').addEventListener('click',()=>startObserver(false,false,true));
@@ -4760,7 +4764,10 @@ if (urlParams.get('dev') === '1' && isLocalDevHost) {
   }, 400);
 }
 
-if(urlParams.get('refit')==='1'&&!shotMode)startObserver(false,false,false,true);
+if(!shotMode&&(urlParams.get('refit')==='1'||repairs.includes(urlParams.get('refit')))){
+  const id=urlParams.get('refit');
+  startObserver(false,false,false,id==='1'?'refit':id);
+}
 else if(urlParams.get('rescue')==='1'&&!shotMode)startObserver(false,true);
 else if(urlParams.get('calais')==='1'&&!shotMode)startObserver(true);
 else if(urlParams.get('observe')==='1'&&!shotMode)startObserver();

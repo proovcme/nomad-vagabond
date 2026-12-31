@@ -1,3 +1,4 @@
+import {chapterIndex} from '../campaign.js';
 import {journey,checkpoint,postmark,epilogue} from '../campaign.js';
 import {startChannelLife} from '../channelTraffic.js';
 import {channelSight} from '../channelSight.js';
@@ -62,7 +63,7 @@ export function expedition(world,camera,exit,audio){
     const played=state.log.length||state.visited.length>1;
     page('БРОДЯГА &nbsp; / &nbsp; ОБРАТНЫЙ АДРЕС','Последний поезд<br>на Кале',
       '<div class="cl-ticket"><b>BOULOGNE &nbsp; → &nbsp; CALAIS</b><span>6</span><em>Один детский &nbsp; • &nbsp; без обратного</em></div>'+
-      (journey.step>=5?para(postmark(journey.light)):'')+
+      (journey.step>=chapterIndex('calais')?para(postmark(journey.light)):'')+
       para(played?'В журнале '+state.log.length+' записей. Последняя стоянка — '+places[state.at][0]+'.':'Раз в минуту в эфире звонит вокзальный колокол. В расписании эту ветку зачеркнули ещё до того, как вы стали капитаном.')+
       list(b('begin',played?'Продолжить экспедицию':'Принять вахту →')+(played?b('reset','Начать заново'):'')+b('help','Как играть')+b('exit','В главное меню'))+
       '<small>'+(durable?'Автосохранение в этом браузере':'Хранилище недоступно · прогресс только до выхода')+'</small>','intro');
@@ -80,7 +81,7 @@ export function expedition(world,camera,exit,audio){
     book=true;
     const entries=[...state.log].reverse().map(n=>b('note '+n,notes[n][0])).join('');
     page('КАПИТАНСКАЯ КНИЖКА · '+state.log.length,'Дело № 6',
-      para(lead(state))+(journey.step>=5?para(postmark(journey.light)):'')+list(b('near','Осмотреть стоянку')+b('chart','Карта причалов')+(state.ending?b('edition','Итоговый выпуск'):''))+
+      para(lead(state))+(journey.step>=chapterIndex('calais')?para(postmark(journey.light)):'')+list(b('near','Осмотреть стоянку')+b('chart','Карта причалов')+(state.ending?b('edition','Итоговый выпуск'):''))+
       '<h3>Свидетельства</h3>'+list(entries||'Здесь останутся найденные документы.'),'journal');
   }
   function note(id,record=false){
@@ -136,7 +137,7 @@ export function expedition(world,camera,exit,audio){
       list(b('check',id==='route'?'Пустить дрезину':id==='safe'?'Отстучать':id==='receiver'?'Слушать':'Проверить')+
         '<div class="cl-row">'+b('clear','Сброс')+b('hint',hints?'Ещё подсказка':'Подсказка')+'</div>')+
       (hints?para(spec[indices+hints-1]):'')+evidence+
-      (journey.step>=5&&((id==='locker'&&journey.light==='dock')||(id==='safe'&&journey.light==='light'))?
+      (journey.step>=chapterIndex('calais')&&((id==='locker'&&journey.light==='dock')||(id==='safe'&&journey.light==='light'))?
         '<details><summary>Из ящика № 6</summary>'+para(postmark(journey.light))+'</details>':''),'instrument');
   }
   function talk(id){

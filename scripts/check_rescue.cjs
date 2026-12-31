@@ -6,6 +6,7 @@ const path=require('node:path');
 const url=process.argv[2]||'http://127.0.0.1:5197/';
 const port=process.argv[3]||'dock';
 (async()=>{
+  const {campaignSlot,chapters}=await import('../src/campaign.js');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:process.platform==='darwin'?['--use-gl=angle','--use-angle=metal']:[]});
  try{
   const p=await browser.newPage({viewport:{width:1280,height:752},hasTouch:true});
@@ -49,7 +50,7 @@ const port=process.argv[3]||'dock';
   if(campaign){
     await button('post').click();
     await p.waitForSelector('#inside');
-    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v2')).step),4);
+    assert.equal(chapters[await p.evaluate(slot=>JSON.parse(localStorage.getItem(slot)).step,campaignSlot)][0],'post');
     const hold=async(key,ms)=>{
       await p.keyboard.down(key);await p.waitForTimeout(ms);await p.keyboard.up(key);
     };
@@ -60,7 +61,7 @@ const port=process.argv[3]||'dock';
     await p.click('[data-op=next]');
     await p.waitForSelector('#calais');
     assert.match(await p.locator('#calais').innerText(),port==='light'?/песенка/:/восемь минут/);
-    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v2')).step),5);
+    assert.equal(chapters[await p.evaluate(slot=>JSON.parse(localStorage.getItem(slot)).step,campaignSlot)][0],'calais');
     await shot('train');
     assert.deepEqual(errors,[]);
     return;

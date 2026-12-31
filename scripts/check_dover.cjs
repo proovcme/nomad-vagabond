@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 
 async function main() {
+  const {campaignSlot,chapters}=await import('../src/campaign.js');
   const url = new URL(process.argv[2] || 'http://127.0.0.1:5188/');
   url.searchParams.set('profile', '1');
   url.searchParams.set('quality', 'low');
@@ -39,7 +40,7 @@ async function main() {
     assert.equal(await page.locator('#victory-title').textContent(), 'Перехват у Дувра завершён');
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('nomad_rec_dover_convoy'))?.time > 0));
     assert.equal(await page.locator('#victory-next').innerText().then(s=>s.toLowerCase()),'четвёртый огонь →');
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('nomad.return.v2')).step),3);
+    assert.equal(chapters[await page.evaluate(slot=>JSON.parse(localStorage.getItem(slot)).step,campaignSlot)][0],'rescue');
     assert.deepEqual(errors, []);
     console.log(await page.locator('#victory-stats').textContent());
   } finally {

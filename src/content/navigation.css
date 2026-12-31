@@ -485,3 +485,27 @@
 #refit aside button{border:0;font:italic 16px Georgia,serif}
 #refit button[aria-pressed=true],#refit button:hover{background:#9e462b;color:white}
 @media(max-width:680px){#refit{font-size:15px}#refit article{padding:10px;bottom:1vh}#refit h2{font-size:21px}#refit button,#refit aside button{font-size:13px;padding:7px}#refit header{font-size:12px;gap:4px}}
+#refit{pointer-events:auto;touch-action:none;user-select:none;cursor:grab}
+#refit header{max-width:95vw;box-sizing:border-box;gap:6px;flex-wrap:wrap}
+#refit header strong{margin-right:12px}
+#refit header button{font:14px Georgia,serif}
+#refit article{width:min(535px,95vw);padding:11px 16px}
+#refit article h2{font-size:22px}
+#refit article p{margin:4px 0;font-size:16px}
+#refit aside{font-size:13px;color:#ddcba6}
+#refit .footkeys{position:absolute;right:2vw;bottom:3vh}
+#refit .footkeys button{background:#102932ef;padding:12px 15px;touch-action:none}
+#refit .footkeys button:active{background:#8c3925}
+#refit>section{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(480px,91vw);padding:22px;box-sizing:border-box;background:#f3dfb2;color:#1c3840;border:5px double;max-height:88dvh;overflow:auto;touch-action:pan-y;cursor:auto}
+#refit>section small{color:#8e3824}
+#refit>section button{color:#f3dfb2;background:#1c3840}
+@media(max-width:850px){
+ #refit header{padding:3px 6px;top:1vh;gap:2px}
+ #refit header strong{margin:0}
+ #refit header button{font-size:12px;padding:5px}
+ #refit .footkeys{bottom:1vh}
+ #refit article{bottom:59px;max-height:39dvh;padding:8px 11px;touch-action:pan-y}
+ #refit article p,#refit small{font-size:13px}
+ #refit article h2{font-size:17px}
+ #refit aside{display:none}
+}

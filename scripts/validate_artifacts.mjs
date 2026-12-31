@@ -48,6 +48,7 @@ checks.push(['Combat sortie, tracer sweeps, return fire and landing roll','scrip
 checks.push(['Escorts, bomb release and sector reconstruction','scripts/check_air_raid.mjs']);
 checks.push(['Civil defence, evacuation and transport closures','scripts/check_civil_defence.mjs']);
 checks.push(['Naval damage, rescue and district traffic holds','scripts/check_damage_control.mjs']);
+checks.push(['First person restoration and voyages','scripts/check_voyages.mjs']);
 checks.push(['Watch, traffic separation and cruiser refit','scripts/check_watchnav.mjs']);
 checks.push(['Flight forces, traffic avoidance and deck traversal','scripts/check_ocean_watch.mjs']);
 checks.push(['Port-Aval instruments, decks, collisions and landings','scripts/check_ocean_decks.mjs']);
